@@ -85,7 +85,7 @@ scheduled patterns still lacks a provider. The client shows normal-weight red
 `NO PROVIDER` only for pending work and the matching menu/CPU context.
 Live missing-provider tracking clears with the job, disable, or sample reload.
 The saved remembered-status fallback is separate from these live trackers:
-delayed, waiting, no-provider, and no-power rows can survive a reload until live
+delayed, waiting, and no-provider rows can survive a reload until live
 observations supersede them. See [world-save persistence](world-save-persistence.md).
 See the [specification](no-provider-status/spec.md),
 [technical design](no-provider-status/technical-design.md), and

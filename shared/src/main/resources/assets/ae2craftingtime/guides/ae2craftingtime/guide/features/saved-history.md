@@ -13,10 +13,10 @@ Restarting therefore does not require learning every recipe from zero.
 
 Pending batches, live no-progress timers, recent parallel capacity and job
 accuracy are runtime-only. A separate remembered-status fallback can preserve
-Delayed, Waiting, No provider and No power labels until live observations
-replace them; it does not restore live warning plates by itself. Missing mod
-outputs can leave harmless saved entries that are not displayed. Reset removes
-one output's retained history when you choose to relearn it.
+Delayed, Waiting and No provider labels until live observations replace them.
+No power uses current dispatch checks. Remembered statuses alone do not restore
+live warning plates. Missing mod outputs can leave harmless hidden entries.
+Reset removes one output's retained history when you choose to relearn it.
 
 ![Retained production samples in the TTC tooltip](images/ttc-production-sample-details.png)
 

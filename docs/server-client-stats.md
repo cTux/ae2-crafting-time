@@ -366,13 +366,13 @@ never creates one. Finished, cancelled, and invalidated links expire.
 
 ### Status persistence
 
-Per-output statuses (delayed, waiting, no provider, no power) persist in the
+Per-output statuses (delayed, waiting, no provider) persist in the
 world `SavedData` under a `statuses` section beside samples and provider
 links:
 
 ```text
 statuses: [
-  { networkId, key, kind: delayed | waiting | no_provider | no_power,
+  { networkId, key, kind: delayed | waiting | no_provider,
     idleTicks, typicalTicks, acceptedAtTick }
 ]
 ```
@@ -381,8 +381,9 @@ Bounded to 256 entries, tolerant reads, no save-version bump; old saves
 load with no remembered statuses. Live dispatch data always wins: any new
 pending craft drops the remembered status for its output, finishing or
 cancelling drops it, and a still-remembered row only shows while nothing
-live contradicts it. `NO SPACE` stays live-only because the client derives
-it from the open CPU screen each frame.
+live contradicts it. `NO POWER` uses current dispatch checks, and the server
+discards legacy `no_power` entries on load. The client derives `NO SPACE`
+from the open CPU screen each frame.
 
 ## UI Flow
 
