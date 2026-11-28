@@ -561,19 +561,20 @@ public final class CraftProfiler {
     }
 
     public void rememberStatus(PersistedOutputStatus status) {
-        if (status == null) {
+        // Older saves can contain a power failure that has already ended.
+        if (status == null || status.kind() == StatusKind.NO_POWER) {
             return;
         }
         statusesDirty |= !status.equals(rememberedStatuses.put(status.key(), status));
     }
 
     public void rememberBlockReason(ProfileKey key, CraftingBlockReason reason, long tick) {
-        var kind = reason == CraftingBlockReason.NO_PROVIDER
-                ? StatusKind.NO_PROVIDER
-                : reason == CraftingBlockReason.NO_POWER ? StatusKind.NO_POWER : null;
+        if (reason != CraftingBlockReason.NO_PROVIDER) {
+            return;
+        }
         var previous = rememberedStatuses.get(key);
-        if (kind != null && (previous == null || previous.kind() != kind)) {
-            rememberStatus(new PersistedOutputStatus(key, kind, 0, 0, tick));
+        if (previous == null || previous.kind() != StatusKind.NO_PROVIDER) {
+            rememberStatus(new PersistedOutputStatus(key, StatusKind.NO_PROVIDER, 0, 0, tick));
         }
     }
 
@@ -609,11 +610,7 @@ public final class CraftProfiler {
         if (statuses == null) {
             return;
         }
-        for (var status : statuses) {
-            if (status != null) {
-                rememberedStatuses.put(status.key(), status);
-            }
-        }
+        statuses.forEach(this::rememberStatus);
     }
 
     /**
@@ -655,9 +652,7 @@ public final class CraftProfiler {
             if (livePending != null && livePending.containsKey(status.key())) {
                 continue;
             }
-            if (status.kind() == StatusKind.NO_POWER) {
-                reasons.put(status.key(), CraftingBlockReason.NO_POWER);
-            } else if (status.kind() == StatusKind.NO_PROVIDER) {
+            if (status.kind() == StatusKind.NO_PROVIDER) {
                 reasons.put(status.key(), CraftingBlockReason.NO_PROVIDER);
             }
         }

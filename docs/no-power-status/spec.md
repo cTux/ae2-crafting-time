@@ -62,6 +62,8 @@ supply the energy required to dispatch the next batch of that pattern.
 - An inactive CPU alone never produces `NO POWER`.
 - `NO PROVIDER` wins deterministically if both blockers contribute to one row.
 - Finish, cancellation, disable, and runtime reload clear the state.
+- Saved `NO_POWER` entries from older versions are dropped on load so they
+  cannot restore a status or trigger a chat warning after recovery.
 - The visible status and tooltip fit and read naturally in English and
   Ukrainian on every supported target.
 - New executable branches and packet boundaries have full line and branch

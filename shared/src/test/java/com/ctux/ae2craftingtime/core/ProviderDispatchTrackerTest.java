@@ -203,7 +203,7 @@ class ProviderDispatchTrackerTest {
         for (var reason : CraftingBlockReason.values()) {
             profiler.rememberBlockReason(output, reason, 50);
             var remembered = profiler.rememberedReasons().get(output);
-            if (reason == CraftingBlockReason.NO_PROVIDER || reason == CraftingBlockReason.NO_POWER) {
+            if (reason == CraftingBlockReason.NO_PROVIDER) {
                 assertEquals(reason, remembered);
             } else {
                 assertNull(remembered);

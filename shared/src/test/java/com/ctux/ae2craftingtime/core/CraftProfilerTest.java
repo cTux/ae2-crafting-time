@@ -1042,10 +1042,10 @@ class CraftProfilerTest {
 
         profiler.start(key, first, 1, ProfileUnit.ITEM, 0);
         profiler.start(key, second, 1, ProfileUnit.ITEM, 0);
-        profiler.rememberStatus(new PersistedOutputStatus(key, StatusKind.NO_POWER, 0, 0, 0));
+        profiler.rememberStatus(new PersistedOutputStatus(key, StatusKind.NO_PROVIDER, 0, 0, 0));
 
         profiler.clearPending(first);
-        assertEquals(CraftingBlockReason.NO_POWER, profiler.rememberedReasons().get(key));
+        assertEquals(CraftingBlockReason.NO_PROVIDER, profiler.rememberedReasons().get(key));
 
         profiler.clearPending(second);
         assertTrue(profiler.rememberedReasons().isEmpty());
@@ -1141,7 +1141,7 @@ class CraftProfilerTest {
     }
 
     @Test
-    void rememberedReasonsOnlyCoverBlockReasons() {
+    void onlyProviderWarningsAreReturnedAsRememberedBlockReasons() {
         var profiler = new CraftProfiler(10);
         var delayed = new ProfileKey("minecraft:iron_plate");
         var waiting = new ProfileKey("minecraft:copper_plate");
@@ -1154,9 +1154,7 @@ class CraftProfilerTest {
         profiler.rememberStatus(new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
 
         var reasons = profiler.rememberedReasons();
-        assertEquals(2, reasons.size());
-        assertEquals(CraftingBlockReason.NO_POWER, reasons.get(power));
-        assertEquals(CraftingBlockReason.NO_PROVIDER, reasons.get(provider));
+        assertEquals(Map.of(provider, CraftingBlockReason.NO_PROVIDER), reasons);
     }
 
     @Test
@@ -1170,7 +1168,6 @@ class CraftProfilerTest {
         profiler.start(provider, cpu, 1, ProfileUnit.ITEM, 0);
         profiler.start(power, cpu, 1, ProfileUnit.ITEM, 0);
         profiler.rememberStatus(new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
-        profiler.rememberStatus(new PersistedOutputStatus(power, StatusKind.NO_POWER, 0, 0, 0));
         profiler.rememberStatus(new PersistedOutputStatus(restored, StatusKind.NO_PROVIDER, 0, 0, 0));
 
         assertEquals(Map.of(restored, CraftingBlockReason.NO_PROVIDER), profiler.rememberedReasons(cpu));

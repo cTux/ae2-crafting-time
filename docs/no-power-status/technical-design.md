@@ -55,7 +55,8 @@ color, and is treated as unknown by TTC sorting.
   next snapshot.
 - A null grid or CPU returns no blocker.
 - Unknown packet values are rejected at the shared compatibility boundary.
-- No runtime blocker is persisted.
+- The profiler keeps `NO_POWER` live-only. It accepts the old save format and
+  drops legacy `no_power` entries before preparing the next save.
 - AE2's energy extraction and dispatch behavior remains untouched.
 
 ## Approved implementation update (2026-09-03)

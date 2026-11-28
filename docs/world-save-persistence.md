@@ -24,7 +24,7 @@ cannot consume persistence updates.
 
 Provider records and statuses have separate dirty state. Notification polling
 does not serialize them; the shared end-tick/save flush snapshots each changed
-collection once. Repeated NO POWER/NO PROVIDER observations keep the episode's
+collection once. Repeated NO PROVIDER observations keep the episode's
 original timestamp instead of rewriting an unused timestamp every tick. Waiting
 and delayed timing, resolution, deletion and owner-bound click fallbacks retain
 their existing meaning. Save History off leaves dirty changes pending.
@@ -91,7 +91,7 @@ statuses: [
   {
     networkId: "minecraft:overworld|10,64,10"
     key: "minecraft:iron_ingot"
-    kind: "delayed" | "waiting" | "no_provider" | "no_power"
+    kind: "delayed" | "waiting" | "no_provider"
     idleTicks: 300
     typicalTicks: 20.0
     acceptedAtTick: 18400
@@ -101,7 +101,8 @@ statuses: [
 
 Live dispatch data always wins: a new pending craft drops the remembered
 status for its output, finishing or cancelling drops it, and a remembered
-row only renders while nothing live contradicts it. `NO SPACE` stays
+row only renders while nothing live contradicts it. `NO POWER` uses current
+dispatch checks. Legacy `no_power` entries are discarded on load. `NO SPACE` stays
 live-only because the client derives it from the open CPU screen each frame.
 Bounded to 256 entries with tolerant reads and no save-version bump, same
 as the other sections.
