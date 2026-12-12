@@ -254,7 +254,12 @@ foreach ($id in $ids) {
             }
             if ($id -eq '1.21.1-neoforge') {
                 # The helper fork is required only alongside Data Energistics.
-                $excluded = @($excluded | Where-Object { $_ -ne 'a1RwDz90' }) + '1086241'
+                $excluded = @($excluded | Where-Object { $_ -ne 'a1RwDz90' }) + @('1086241','1527395','1631756')
+                $primary = @($primary | Where-Object { $_ -ne 'lightningtech-cpu' })
+                $graphs += [pscustomobject]@{ id='1527395'; profile='latest'; cases=@('lightningtech-cpu')
+                    projectId=@('1527395','1631756'); baseOnly=$false
+                    reason='Lightning Tech jobs fail to serialize with Crafting Tree Refreshed (#789)'
+                    adapterPolicy='Lightning Tech and Thunderbolt' }
                 $primary = @($primary | Where-Object { $_ -ne 'appliede-cpu' })
                 $graphs += [pscustomobject]@{ id='SyKS54UY'; profile='latest'; cases=@('appliede-cpu')
                     projectId=@('SyKS54UY', '226410'); baseOnly=$false

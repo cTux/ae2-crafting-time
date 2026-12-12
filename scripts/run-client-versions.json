@@ -12,7 +12,7 @@
       { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 9304849, "filename": "ExtendedAE-1.20-1.4.22-forge.jar", "sha512": "7a9c79563fd32f8dc59387e8a485880b07125c518900bc9a905bdb292274d1d70352211abdb5d1bf1395dfd183b235a7eb084db0ef5a045d3baecabe29c8a297"} },
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon" },
-      { "name": "Crazy AE2 Addons", "project_id": "anaGQD2Q", "mod_id": "crazyae2addons", "modrinth_dependencies": ["p19vrgc2"] },
+      { "name": "Crazy AE2 Addons", "project_id": "anaGQD2Q", "mod_id": "crazyae2addons", "modrinth_dependencies": ["p19vrgc2", "B1CBVXHX"] },
       { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt" },
       { "name": "AE2 Wireless Terminals", "project_id": "pNabrMMw", "mod_id": "ae2wtlib" },
       { "name": "MEGA Cells", "project_id": "jjuIRIVr", "mod_id": "megacells" },

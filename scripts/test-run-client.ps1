@@ -3,9 +3,11 @@ $script = Join-Path $PSScriptRoot "run-client.ps1"
 $matrix = Get-Content -LiteralPath (Join-Path $PSScriptRoot "run-client-versions.json") -Raw | ConvertFrom-Json
 $forge = $matrix | Where-Object id -eq "1.20.1-forge"
 $crazyAe2 = $forge.projects | Where-Object project_id -eq "anaGQD2Q"
-if ("p19vrgc2" -notin @($crazyAe2.modrinth_dependencies) -or
-        "p19vrgc2" -notin @($forge.compatible.versions.project_id)) {
-    throw "Crazy AE2 Addons 2.6.2 compatible graph must include its required Fusion dependency"
+foreach ($dependency in 'p19vrgc2','B1CBVXHX') {
+    if ($dependency -notin @($crazyAe2.modrinth_dependencies) -or
+            $dependency -notin @($forge.compatible.versions.project_id)) {
+        throw "Crazy AE2 Addons must include Fusion and LDLib even without NeoEco. Missing $dependency"
+    }
 }
 $neoForge = $matrix | Where-Object id -eq "1.21.1-neoforge"
 $omniSequence = $neoForge.curseforge | Where-Object project_id -eq 1624558

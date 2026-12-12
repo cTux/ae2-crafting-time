@@ -17,7 +17,7 @@ clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
 Run the unfiltered latest suite first. On Forge 1.20.1 and NeoForge 1.21.1,
 add `-SplitConflicts` to `scripts/run-ui-smoke-matrix.ps1 -Latest -Target <id>`
 for a separate diagnostic. It checks Lightning Tech apart from Crafting Tree
-Refreshed and NeoEco AE apart from OmniSequence on Forge. On NeoForge, it
+Refreshed on both loaders and NeoEco AE apart from OmniSequence on Forge. On NeoForge, it
 checks Data Energistics apart from JEI. A split run leaves the combined
 installation unverified.
 
