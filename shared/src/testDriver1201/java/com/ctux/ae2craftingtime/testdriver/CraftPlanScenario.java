@@ -140,6 +140,12 @@ public final class CraftPlanScenario {
             return;
         }
         try {
+            if ("ae2wcwt-terminal".equals(options.scenario()) && minecraft.screen != null
+                    && minecraft.screen.getClass().getName().equals("com.lhy.wcwt.client.gui.WcwtPracticeGuideScreen")) {
+                // WCWT 1.4 opens its practice guide on first use. Return to the real terminal.
+                minecraft.screen.onClose();
+                return;
+            }
             // Reload futures can complete while the loading overlay still covers the rendered screen.
             if (minecraft.getOverlay() != null) return;
             switch (state) {
