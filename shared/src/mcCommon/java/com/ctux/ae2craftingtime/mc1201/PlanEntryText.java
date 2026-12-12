@@ -47,7 +47,7 @@ public final class PlanEntryText {
         if (showStoredVariant(entry)) {
             lines.addAll(TtcText.storedVariantHints());
         }
-        if (entry.getMissingAmount() > 0 && ((RecurrentPlanEntry) entry).recurrent()
+        if (entry.getMissingAmount() > 0 && ((RecurrentPlanEntry) entry).ae2craftingtime$recurrent()
                 && ClientOptionsRuntime.enabled(OptionFeature.RECURRENT_STATUS)
                 && ClientOptionsRuntime.profilingEnabled()) {
             lines.add(TtcText.recurrentHint());
@@ -72,7 +72,7 @@ public final class PlanEntryText {
     private static boolean showStoredVariant(CraftingPlanSummaryEntry entry) {
         return com.ctux.ae2craftingtime.core.PlanStoredVariantLifecycle.show(
                 entry.getWhat() instanceof appeng.api.stacks.AEItemKey, entry.getMissingAmount(),
-                ((RecurrentPlanEntry) entry).storedVariant(),
+                ((RecurrentPlanEntry) entry).ae2craftingtime$storedVariant(),
                 ClientOptionsRuntime.profilingEnabled());
     }
 
