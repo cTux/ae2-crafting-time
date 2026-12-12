@@ -533,6 +533,7 @@ public final class CraftPlanScenario {
     }
 
     private void stabilizePlan() throws IOException {
+        if (addonFixture != null && AelisPlanScenario.openNativePlan(minecraft)) return;
         if (CraftingTreeScenario.supports(options.scenario())) {
             verifyCraftingTree();
             return;
@@ -801,6 +802,7 @@ public final class CraftPlanScenario {
     }
 
     private void verifyAddonTtc() throws IOException {
+        if (addonFixture != null && AelisPlanScenario.openNativePlan(minecraft)) return;
         if (checks.getOrDefault("ttc-after-sample", false)) {
             if (addonFixture.verifyAfterSample(minecraft, this::screenshotUnchecked)) writePass();
             return;

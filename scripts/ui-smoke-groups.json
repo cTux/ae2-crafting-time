@@ -7,7 +7,7 @@
   "focusedCases": {
     "1.20.1-forge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "chance-output-status", "crafting-suspension", "neoeco-status-cpu", "neoeco-long-batch-cpu"],
     "1.20.1-fabric": ["delayed-resource-icons"],
-    "1.21.1-neoforge": ["delayed-resource-icons", "appmek-resource-icons", "neoeco-cpu", "omnisequence-cpu"],
+    "1.21.1-neoforge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "neoeco-cpu", "omnisequence-cpu"],
     "26.1.2-neoforge": ["delayed-resource-icons"]
   },
   "cases": {

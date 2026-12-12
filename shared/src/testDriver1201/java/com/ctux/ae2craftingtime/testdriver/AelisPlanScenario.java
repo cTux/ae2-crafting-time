@@ -99,7 +99,8 @@ final class AelisPlanScenario implements AutoCloseable {
         frame = snapshot.frame();
         if (!frames.observe(stage)) return false;
         if (stage == 3) {
-            if (!AelisPlanTtc.ready() || !IntegrationMixinPlugin.snapshot().get("appliedenhancements").variant().equals("aelis-plan-114"))
+            if (!AelisPlanTtc.ready() || !IntegrationMixinPlugin.snapshot().get("appliedenhancements").variant()
+                    .equals(DriverPlatform.TARGET.equals("1.21.1-neoforge") ? "aelis-plan-121" : "aelis-plan-114"))
                 throw new IllegalStateException("AELIS presentation hooks are not ready");
             var totalText = snapshot.text().stream().filter(text -> text.key().equals("text.ae2craftingtime.total_ttc"))
                     .findFirst().orElse(null);
@@ -191,8 +192,14 @@ final class AelisPlanScenario implements AutoCloseable {
     private void set(String name, Object value) throws Exception {
         var field = screen.getClass().getDeclaredField(name); field.setAccessible(true); field.set(screen, value);
     }
-    private void click(Minecraft minecraft, String name) {
-        var button = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+    static boolean openNativePlan(Minecraft minecraft) {
+        if (minecraft.screen == null || !minecraft.screen.getClass().getName().equals(SCREEN)) return false;
+        click(minecraft, "AE2 view");
+        return true;
+    }
+
+    private static void click(Minecraft minecraft, String name) {
+        var button = minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                 .filter(widget -> widget.getMessage().getString().equals(name)).findFirst().orElseThrow();
         DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
     }

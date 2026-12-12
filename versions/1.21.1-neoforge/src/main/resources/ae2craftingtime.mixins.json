@@ -40,6 +40,8 @@
     "ChatTtcSymbolsMixin",
     "CraftingCPUScreenMixin",
     "CraftConfirmScreenMixin",
+    "AelisPlanScreenMixin",
+    "AelisPlanLayoutMixin",
     "LightningPlanScreenMixin",
     "LightningPlanTableMixin",
     "CraftConfirmTableRendererMixin",
