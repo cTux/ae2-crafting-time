@@ -39,6 +39,8 @@ final class AelisPlanScenario implements AutoCloseable {
     private SuiteFixture pristine;
     private Object plannerOption;
     private Boolean originalPlanner;
+    private java.lang.reflect.Method applyServerValue;
+    private Boolean originalServerValue;
     private int stage;
     private boolean sent;
     private List<?> original;
@@ -52,6 +54,17 @@ final class AelisPlanScenario implements AutoCloseable {
         if (stage == 0) {
             if (plannerOption == null) {
                 plannerOption = Class.forName("com.appliedenhancements.Config").getField("ENABLE_AUTOMATIC_AELIS_PLANNER").get(null);
+                // New planners cache the server override separately from the Forge config value.
+                try {
+                    var planner = Class.forName("com.appliedenhancements.config.PlannerIntegration");
+                    var value = planner.getDeclaredField("serverValue");
+                    value.setAccessible(true);
+                    originalServerValue = (Boolean) value.get(null);
+                    applyServerValue = planner.getMethod("applyServerValue", Boolean.class);
+                    applyServerValue.invoke(null, true);
+                } catch (ClassNotFoundException | NoSuchFieldException legacy) {
+                    // Earlier versions consult the option directly.
+                }
                 originalPlanner = IntegrationRead.invoke(plannerOption, "get", Boolean.class);
                 IntegrationRead.invoke(plannerOption, "set", Object.class, true);
                 ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_ROWS, true);
@@ -208,5 +221,13 @@ final class AelisPlanScenario implements AutoCloseable {
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_ROWS, originalRows);
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_TOTAL, originalTotal);
         if (originalPlanner != null) IntegrationRead.invoke(plannerOption, "set", Object.class, originalPlanner);
+        if (applyServerValue != null) {
+            try {
+                applyServerValue.invoke(null, originalServerValue);
+                applyServerValue = null;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("could not restore the AELIS server setting", e);
+            }
+        }
     }
 }
