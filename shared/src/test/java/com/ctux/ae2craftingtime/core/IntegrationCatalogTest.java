@@ -88,6 +88,10 @@ class IntegrationCatalogTest {
                         selection.shouldApply("Ae2LtTimeWheelCraftingCpuLogicMixin"));
                 assertEquals(target.equals("1.20.1-forge") || target.equals("1.21.1-neoforge"),
                         selection.shouldApply("Ae2LtEstimateMixin"));
+                for (var plan : List.of("LightningPlanScreenMixin", "LightningPlanTableMixin")) {
+                    assertEquals(selection.shouldApply("Ae2LtEstimateMixin"), selection.shouldApply(plan));
+                }
+                assertTrue(selection.shouldApply("CraftConfirmTableRendererMixin"));
                 assertEquals(client && !target.equals("26.1.2-neoforge"), selection.shouldApply("MERequesterScreenMixin"));
                 assertFalse(selection.shouldApply("ECOCraftingCpuLogicMixin"));
                 assertFalse(selection.shouldApply("CraftingTreeWidgetMixin"));

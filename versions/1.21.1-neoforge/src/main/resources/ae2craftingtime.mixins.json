@@ -41,6 +41,7 @@
     "CraftingCPUScreenMixin",
     "CraftConfirmScreenMixin",
     "LightningPlanScreenMixin",
+    "LightningPlanTableMixin",
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",
     "CraftingStatusMenuMixin",

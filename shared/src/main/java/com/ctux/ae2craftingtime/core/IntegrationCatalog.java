@@ -35,7 +35,8 @@ public final class IntegrationCatalog {
             advanced("advanced-cpu-1211", "1.21.1-neoforge", "AdvancedCpuEstimate1211Mixin"),
             advanced("advanced-cpu-26", "26.1.2-neoforge", "AdvancedCpuEstimate26Mixin"),
             new IntegrationSelection.Candidate("ae2lt", "time-wheel", Set.of("1.20.1-forge", "1.21.1-neoforge"),
-                    false, Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin"),
+                    false, Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin",
+                            "LightningPlanScreenMixin", "LightningPlanTableMixin"),
                     List.of(new IntegrationContract.Member("com/moakiee/ae2lt/crafting/timewheel/"
                             + "Ae2LtTimeWheelCraftingCpuLogic", "", ""))),
             singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
