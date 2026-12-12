@@ -280,7 +280,8 @@ try {
             $split.mode -eq 'split' -and $focused.Count -eq 1 -and
             $isolated -in $focused[0].projectId -and $isolated -notin $split.graphs[1].projectId -and
             'ArHeh5Fz' -cnotin $split.graphs[1].projectId -and 'u6dRKJwZ' -cin $split.graphs[1].projectId -and
-            !(Compare-Object $original.cases @($split.graphs.cases))) 'Split runs must retain every scenario and keep JEI on the main client'
+            !@($original.cases | Where-Object { $_ -notin $split.cases }).Count -and
+            !(Compare-Object $split.cases @($split.graphs.cases))) 'Split runs must retain every scenario and keep JEI on the main client'
     }
     $neoecoLatest = & $planner -Repository $temp -Target '1.21.1-neoforge' -Scenario neoeco-cpu -Latest -ProjectId udZtKfzP
     Assert ($neoecoLatest.targets[0].cases.Count -eq 1 -and $neoecoLatest.targets[0].graphs.Count -eq 1 -and

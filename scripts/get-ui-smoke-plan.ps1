@@ -243,7 +243,24 @@ foreach ($id in $ids) {
         $primaryProjects = @($ProjectId)
         if ($SplitConflicts) {
             $excluded = @($client.curseforge.replaces_project_id) + @($isolated)
-            if ($id -eq '1.20.1-forge') { $excluded += '1631756' }
+            if ($id -eq '1.20.1-forge') {
+                $excluded += @('1631756','udZtKfzP')
+                $ecoCases = @($catalogue.adapterCases.neoecoae)
+                $cases += $ecoCases
+                $graphs += [pscustomobject]@{ id='udZtKfzP'; profile='latest'; cases=$ecoCases
+                    projectId=@('udZtKfzP'); baseOnly=$false
+                    reason='OmniSequence targets the old NeoEco processing pattern package (#795)'
+                    adapterPolicy='latest isolated NeoEco CPU and fast path' }
+            }
+            if ($id -eq '1.21.1-neoforge') {
+                # The helper fork is required only alongside Data Energistics.
+                $excluded = @($excluded | Where-Object { $_ -ne 'a1RwDz90' }) + '1086241'
+                $primary = @($primary | Where-Object { $_ -ne 'appliede-cpu' })
+                $graphs += [pscustomobject]@{ id='SyKS54UY'; profile='latest'; cases=@('appliede-cpu')
+                    projectId=@('SyKS54UY', '226410'); baseOnly=$false
+                    reason='Isolate the EMC dispatch from other ProjectE integrations'
+                    adapterPolicy='AppliedE and ProjectE' }
+            }
             $primaryProjects = @(@($client.projects) + @($client.curseforge) |
                 ForEach-Object { [string]$_.project_id } | Where-Object { $_ -cnotin $excluded })
         }
