@@ -5,6 +5,7 @@ param(
     [string]$Scenario = 'suite',
     [string[]]$ProjectId,
     [switch]$Latest,
+    [switch]$SplitConflicts,
     [switch]$Interactive,
     [switch]$BaseOnly,
     [string]$Repository = (Split-Path -Parent $PSScriptRoot),
@@ -14,6 +15,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Changed -and ($Target -or $PSBoundParameters.ContainsKey('Scenario') -or $ProjectId -or $Latest -or $Interactive -or $BaseOnly)) {
     throw 'Changed mode cannot override Target, Scenario, ProjectId, Latest, Interactive or BaseOnly'
+}
+if ($SplitConflicts -and (!$Latest -or $Scenario -cne 'suite' -or $BaseOnly -or $ProjectId -or
+        $Target -notin @('1.20.1-forge','1.21.1-neoforge'))) {
+    throw 'SplitConflicts requires a latest suite on Forge 1.20.1 or NeoForge 1.21.1'
 }
 if ($Interactive -and (!$Target -or $Scenario -in @('suite','standard-ae2'))) { throw 'Interactive smoke requires one target and one leaf' }
 if ($ProjectId -and $BaseOnly) { throw 'ProjectId and BaseOnly select different dependency graphs' }
@@ -190,6 +195,24 @@ foreach ($id in $ids) {
     $clients = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'run-client-versions.json') -Raw | ConvertFrom-Json
     $coverage = (Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-coverage.json') -Raw | ConvertFrom-Json).$id
     $client = $clients | Where-Object id -CEQ $id
+    if ($SplitConflicts) {
+        # Preserve the unfiltered latest diagnostic. A split run is additional evidence only.
+        if ($id -eq '1.20.1-forge') {
+            $isolated = '1527395'
+            $separate = @($isolated, '1631756')
+            $leaf = 'lightningtech-cpu'
+            $reason = 'Thunderbolt cannot serialize Lightning Tech jobs through Crafting Tree Refreshed (#789)'
+        } else {
+            $isolated = '1565514'
+            $separate = @($isolated, 'pNabrMMw')
+            $leaf = 'data-energistics-cpu'
+            $reason = 'Data Energistics targets an older JEI transfer API (#790)'
+        }
+        if ($leaf -cnotin $primary) { throw "Missing split fixture $leaf" }
+        $primary = @($primary | Where-Object { $_ -cne $leaf })
+        $graphs += [pscustomobject]@{ id=$isolated; profile='latest'; cases=@($leaf); projectId=$separate
+            baseOnly=$false; reason=$reason; adapterPolicy='latest isolated addon and required dependencies' }
+    }
     if (!$Latest -and !$ProjectId -and !$BaseOnly) {
         foreach ($project in @($client.projects) + @($client.curseforge)) {
             $declaration = $coverage.($project.project_id)
@@ -218,6 +241,12 @@ foreach ($id in $ids) {
     }
     if ($primary.Count) {
         $primaryProjects = @($ProjectId)
+        if ($SplitConflicts) {
+            $excluded = @($client.curseforge.replaces_project_id) + @($isolated)
+            if ($id -eq '1.20.1-forge') { $excluded += '1631756' }
+            $primaryProjects = @(@($client.projects) + @($client.curseforge) |
+                ForEach-Object { [string]$_.project_id } | Where-Object { $_ -cnotin $excluded })
+        }
         $needsAppMekGraph = @($primary | Where-Object { $_ -cin @('appmek-resource-icons', 'chance-output-status') }).Count -gt 0
         if ('chance-output-status' -cin $primary -and $Latest) {
             throw 'Chance output fixture requires the pinned compatible Mekanism recipe graph'
@@ -245,7 +274,10 @@ foreach ($id in $ids) {
                 reason='Status option persistence requires two client processes'; adapterPolicy=$graph.adapterPolicy }
         }
     }
-    $entries += [pscustomobject]@{ target=$id; graphs=$graphs; mode=$(if ($full) { 'full' } else { 'focused' }); cases=$cases
+    if ($SplitConflicts) {
+        $graphs = @($graphs | Where-Object id -eq $isolated) + @($graphs | Where-Object id -ne $isolated)
+    }
+    $entries += [pscustomobject]@{ target=$id; graphs=$graphs; mode=$(if ($SplitConflicts) { 'split' } elseif ($full) { 'full' } else { 'focused' }); cases=$cases
         notSelectedCases=@($allCases | Where-Object { $_ -cnotin $cases });
         groups=@($(if ($full -or 'standard-ae2' -cin $requested) { 'standard-ae2' })); profile=$(if ($Latest) { 'latest' } else { 'compatible' }) }
 }

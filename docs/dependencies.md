@@ -10,6 +10,12 @@ keeps the compatible clients and minimum requirements unchanged. The latest
 clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
 26.1.15-beta on 26.1.2. These are test candidates.
 
+Run the unfiltered latest suite first. On Forge 1.20.1 and NeoForge 1.21.1,
+add `-SplitConflicts` to `scripts/run-ui-smoke-matrix.ps1 -Latest -Target <id>`
+for a separate diagnostic. It checks Lightning Tech apart from Crafting Tree
+Refreshed on Forge, or Data Energistics apart from JEI on NeoForge. Passing
+both clients leaves the combined installation unverified.
+
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
