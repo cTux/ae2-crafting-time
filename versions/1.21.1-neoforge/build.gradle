@@ -85,7 +85,12 @@ repositories {
     }
 }
 
+// The fixture still compiles against 21.1.1. Only the optional adapter needs the grid API.
+configurations { neoEcoGridApi }
+tasks.named('compileJava') { classpath += configurations.neoEcoGridApi }
+
 dependencies {
+    neoEcoGridApi('maven.modrinth:udZtKfzP:9CVma3OJ') { transitive = false }
     jarJar(implementation('io.github.llamalad7:mixinextras-neoforge:0.5.5')) {
         version {
             strictly '[0.5.5,)'

@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingFastPathDispatcher", remap = false)
+@Mixin(targets = {"cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingFastPathDispatcher",
+        "cn.dancingsnow.neoecoae.grid.crafting.execution.dispatch.ECOCraftingFastPathDispatcher"}, remap = false)
 public abstract class NeoEcoExternalFastPathObservationMixin {
     @Shadow @Final private Object dynamicOutputOwner;
 
