@@ -19,6 +19,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 
@@ -28,10 +29,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry;
 
-@Mixin(CraftConfirmTableRenderer.class)
+@Pseudo
+@Mixin(value = CraftConfirmTableRenderer.class, targets =
+        "com.moakiee.ae2lt.client.crafting.AE2LtCraftConfirmTableRenderer", remap = false)
 public abstract class CraftConfirmTableRendererMixin {
     @WrapOperation(method = {"getEntryDescription", "getEntryTooltip"}, at = @At(value = "INVOKE",
-            target = "Lappeng/core/localization/GuiText;text"), remap = false)
+            target = "Lappeng/core/localization/GuiText;text"), require = 0, remap = false)
     private net.minecraft.network.chat.MutableComponent ae2craftingtime$recurrentLabel(
             appeng.core.localization.GuiText text, Object[] arguments,
             Operation<net.minecraft.network.chat.MutableComponent> original, CraftingPlanSummaryEntry entry) {

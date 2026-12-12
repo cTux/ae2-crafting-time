@@ -41,6 +41,7 @@
     "ChatTtcSymbolsMixinSrg",
     "CraftingCPUScreenMixin",
     "CraftConfirmScreenMixin",
+    "LightningPlanScreenMixin",
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",
     "CraftingStatusMenuMixin",

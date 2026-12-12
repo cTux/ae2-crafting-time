@@ -5,6 +5,10 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+On Forge 1.20.1 and NeoForge 1.21.1, Lightning Tech can replace the AE2
+plan table. Its table uses the same row estimates, tooltips and sorting
+as AE2. The total appears in the header to leave the CPU controls clear.
+
 The [December 12 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
 keeps the compatible clients and minimum requirements unchanged. The latest
 clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
