@@ -20,12 +20,13 @@ public abstract class CraftingCpuEstimate1201Mixin implements EstimateRecoveryAc
     @Shadow(remap = false) @Final private CraftingCPUCluster cluster;
     @Unique private final CraftingJobRecovery ae2craftingtime$recovery = ProfilerBridge.newRecovery();
 
-    @Inject(method = "readFromNBT(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("HEAD"), remap = false)
+    // AE2's method names are stable, but Fabric remaps CompoundTag in the callback descriptor.
+    @Inject(method = "readFromNBT", at = @At("HEAD"), remap = false, require = 1)
     private void ae2craftingtime$readEstimate(CompoundTag data, CallbackInfo ci) {
         ProfilerBridge.readEstimate(cluster, ae2craftingtime$recovery, SavedEstimateTag.read(data));
     }
 
-    @Inject(method = "writeToNBT(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("RETURN"), remap = false)
+    @Inject(method = "writeToNBT", at = @At("RETURN"), remap = false, require = 1)
     private void ae2craftingtime$writeEstimate(CompoundTag data, CallbackInfo ci) {
         if (!data.contains("job", 10)) return;
         var logic = (CraftingCpuLogic) (Object) this;
