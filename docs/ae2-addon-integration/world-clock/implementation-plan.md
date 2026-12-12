@@ -42,9 +42,10 @@ verified guest SSH, the Forge 47.4.23 launch manifest and Java 17 installation.
 Recheck exact artifact identities and disposable markers before execution.
 Resolve any missing setup through the existing provisioning path.
 
-Run `neoeco-cpu` first, then `lightningtech-cpu`, on the committed head. Retain
-submission, dispatch, accepted output, capacity and finish evidence and the
-existing timing/status assertions from each graph. Do not force a world-clock
+Run `neoeco-long-batch-cpu` first for the compatible 20.4.2 legacy adapter, then
+`lightningtech-cpu`, on the committed head. Keep `neoeco-cpu` for the newest
+external-CPU graph. Retain submission, dispatch, accepted output, capacity,
+finish, and existing timing/status assertions from each graph. Do not force a world-clock
 offset or manipulate a saved world for these runs. The deterministic tests own
 offset and restart coverage; one addon's native result cannot stand for the other.
 
