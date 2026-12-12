@@ -42,6 +42,7 @@ final class AelisPlanScenario implements AutoCloseable {
     private java.lang.reflect.Method applyServerValue;
     private Boolean originalServerValue;
     private int stage;
+    private int nextTerminalAttempt;
     private boolean sent;
     private List<?> original;
     private CraftConfirmScreen screen;
@@ -82,10 +83,11 @@ final class AelisPlanScenario implements AutoCloseable {
             return false;
         }
         if (stage == 1) {
-            if (minecraft.screen == null && !sent) {
+            if (minecraft.screen == null && minecraft.player.tickCount >= nextTerminalAttempt) {
+                // Wait for the client chunk and retry if the first interaction preceded grid readiness.
+                nextTerminalAttempt = minecraft.player.tickCount + 20;
                 minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH, fixture.terminal, false));
-                sent = true;
             } else if (minecraft.screen instanceof MEStorageScreen<?> storage) {
                 var entry = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$repo().getAllEntries().stream()
                         .filter(row -> row.getWhat().getId().toString().equals("minecraft:smooth_stone") && row.isCraftable())
