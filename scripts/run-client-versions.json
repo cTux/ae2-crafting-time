@@ -3,13 +3,13 @@
     "id": "1.20.1-forge",
     "projects": [
       { "name": "Applied Botanics", "project_id": "545hUrw9", "mod_id": "appbot" },
-      { "name": "AE2 Crafting Tree", "project_id": "a1RwDz90", "mod_id": "ae2ct" },
+      { "name": "AE2 Crafting Tree", "project_id": "a1RwDz90", "mod_id": "ae2ct", "latest_curseforge": {"file_id": 7182165, "filename": "ae2ct-1.20.1-1.1.1.jar", "sha512": "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"} },
       { "name": "Applied Mekanistics", "project_id": "IiATswDj", "mod_id": "appmek" },
       { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
       { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
-      { "name": "ExtendedAE", "project_id": "JiOqfoFM" },
+      { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 9304849, "filename": "ExtendedAE-1.20-1.4.22-forge.jar", "sha512": "7a9c79563fd32f8dc59387e8a485880b07125c518900bc9a905bdb292274d1d70352211abdb5d1bf1395dfd183b235a7eb084db0ef5a045d3baecabe29c8a297"} },
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon" },
       { "name": "Crazy AE2 Addons", "project_id": "anaGQD2Q", "mod_id": "crazyae2addons", "modrinth_dependencies": ["p19vrgc2"] },
@@ -77,7 +77,7 @@
         "mod_id": "appliedenhancements",
         "version": "1.1.4-forge",
         "compatible": { "file_id": 9301183, "filename": "appliedenhancements-1.1.4-forge.jar", "sha512": "06e1979668e72e187ea6df6fab712beed689cc486a75cc9b939ec0fed0fe1c7190079604ac60aedb1d8b0afcc46bc754aa1ef2f6d2962077853162bc60a1208d" },
-        "latest": { "file_id": 9301183, "filename": "appliedenhancements-1.1.4-forge.jar", "sha512": "06e1979668e72e187ea6df6fab712beed689cc486a75cc9b939ec0fed0fe1c7190079604ac60aedb1d8b0afcc46bc754aa1ef2f6d2962077853162bc60a1208d" }
+        "latest": {"file_id": 10137255, "filename": "appliedenhancements-1.2.1-forge.jar", "sha512": "fe5fcc2e80c9f9f13e5f84c324c8de82fc3f79e0a5f2307831bfd01ddf32b6d4eaacea1bc2acb788a0799f09cd27da1e98e59fa58efd33014609b0baf952bebc"}
       },
       {
         "name": "AE2 Lightning Tech",
@@ -87,7 +87,7 @@
         "version": "2.1.0-beta.4-forge.1.20.1",
         "dependencies": [1631756],
         "compatible": { "file_id": 8829989, "filename": "ae2lt-forge-1.20.1-2.1.0-beta.4.jar", "sha512": "d08720dce5b47ffc1df793c8eb0e0784dd23e67035e006e1091b3076f81fd49944bf7e0c0c2295028885d08075382fd1a950b23daa91a8406120b7c1b13e3834" },
-        "latest": { "file_id": 8829989, "filename": "ae2lt-forge-1.20.1-2.1.0-beta.4.jar", "sha512": "d08720dce5b47ffc1df793c8eb0e0784dd23e67035e006e1091b3076f81fd49944bf7e0c0c2295028885d08075382fd1a950b23daa91a8406120b7c1b13e3834" }
+        "latest": {"file_id": 9480274, "filename": "ae2lt-forge-1.20.1-2.1.4.jar", "sha512": "0cb3e9311372059f0c3a8e16a0f41c0d6c64f5474c0b017d911e46c79300ed105983a4bf94bf3ae2977fe1f97ff6facac2e1f770d796dfbc46d68b649a0cdd6c"}
       },
       {
         "name": "Thunderbolt Core",
@@ -95,7 +95,7 @@
         "mod_id": "thunderbolt",
         "version": "2.0.0-beta.4-forge.1.20.1",
         "compatible": { "file_id": 8850927, "filename": "thunderbolt-forge-1.20.1-2.0.0-beta.4.jar", "sha512": "011f9671ea034a5fba6e12c095d026c3e12e105106efb5ba53847404c9306def00b2627045de3a114d14224189457e92e63bf1a3624da5f2b621a6b1fe66eb3a" },
-        "latest": { "file_id": 8850927, "filename": "thunderbolt-forge-1.20.1-2.0.0-beta.4.jar", "sha512": "011f9671ea034a5fba6e12c095d026c3e12e105106efb5ba53847404c9306def00b2627045de3a114d14224189457e92e63bf1a3624da5f2b621a6b1fe66eb3a" }
+        "latest": {"file_id": 9480153, "filename": "thunderbolt-forge-1.20.1-2.0.5.jar", "sha512": "6d527e93c3b6af755c299d65909d9222c0867c8d2dd3c50dce1fbe8c3bdddc3ac13ec3c87e1ec9394acd9fb0ba24a8508df49de971059c8e15a18b4660c71fd8"}
       },
       {
         "name": "AE2 Things (Forge)",
@@ -156,7 +156,7 @@
         "version": "1.3.9-forge",
         "dependencies": [226410],
         "compatible": { "file_id": 8675216, "filename": "omnisequence-transfinite-1.3.9-forge.jar", "sha512": "c647cb43cbba8caa3dcfab4918736087f2cee493407f9c8d80b0facb511c366211eabf6dc0a557d0c5190e21ff44b27a75f72a1056e1a931f22913574cb71972" },
-        "latest": { "file_id": 8675216, "filename": "omnisequence-transfinite-1.3.9-forge.jar", "sha512": "c647cb43cbba8caa3dcfab4918736087f2cee493407f9c8d80b0facb511c366211eabf6dc0a557d0c5190e21ff44b27a75f72a1056e1a931f22913574cb71972" }
+        "latest": {"file_id": 10133127, "filename": "omnisequence-transfinite-2.1.2-forge.jar", "sha512": "f6f389751d149b21c5d9a5fe22d735c82efb336e2c6c73ca23ca787d6d3c9f81467be38bc9d812a506940cf602c7c4c258b0ba07ad38dc8e4260d4eddf30ba25"}
       },
       {
         "name": "AppliedE TPS Fix",
@@ -165,7 +165,7 @@
         "version": "0.14.7-fix2",
         "dependencies": [226410],
         "compatible": { "file_id": 8432892, "filename": "appliede-0.14.7-fix2.jar", "sha512": "904ce5514b0e7d3a69162fb384c315d489f3f74630bebf8ecbcf6ece0fa73f22f4cbc169daee79f65b75110d2d69db97be72cb54d45afa162e1b093ede7c0389" },
-        "latest": { "file_id": 8432892, "filename": "appliede-0.14.7-fix2.jar", "sha512": "904ce5514b0e7d3a69162fb384c315d489f3f74630bebf8ecbcf6ece0fa73f22f4cbc169daee79f65b75110d2d69db97be72cb54d45afa162e1b093ede7c0389" }
+        "latest": {"file_id": 9560900, "filename": "appliede-0.14.3-fix2.jar", "sha512": "ef26c8851a30eb80a6587a27ff5f80a3d562ad895f1d99b2e43e0389c4370b33123f82b707a054cec1b6a51713c543c961f8c6dbcc8d83b82723d9de45bb229f"}
       },
       {
         "name": "ProjectE",
@@ -217,7 +217,7 @@
       { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
       { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "NeoEco 21.1.1's renderer callback reads a mutable section origin during asynchronous rebuilds and can crash the 1.21.1 NeoForge client (cTux/ae2-crafting-time#627).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/627" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
-      { "name": "ExtendedAE", "project_id": "JiOqfoFM" },
+      { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 9884657, "filename": "ExtendedAE-1.21-2.2.44-neoforge.jar", "sha512": "a9f4d95832dd6f02a74632970c27ed5c8f8d9d0aa80bb5ec64e526af0c7354db7158c7de2e3de05c24019a608cb3177609f6b190793f624654cda0ede0715146"} },
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon" },
       { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt" },
@@ -272,6 +272,14 @@
     },
     "curseforge": [
       {
+        "name": "Applied Enhancements",
+        "project_id": 1665696,
+        "mod_id": "appliedenhancements",
+        "compatible": false,
+        "reason": "Required by the latest OmniSequence graph only. The compatible client has no OmniSequence.",
+        "latest": {"file_id": 10137262, "filename": "appliedenhancements-1.2.1.jar", "sha512": "d07bac4b13e4e244074bcf01f14851cab600cec26bde704353d2554eda22e035b0d70839633e973962613612c950fd1f51a450931e96b661d1a0ec7ae7e810ea"}
+      },
+      {
         "name": "AE2 Crafting Tree",
         "project_id": 1086241,
         "replaces_project_id": "a1RwDz90",
@@ -290,7 +298,7 @@
         "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/742",
         "modrinth_dependencies": ["B1CBVXHX"],
         "compatible": { "file_id": 9095664, "filename": "data_energistics-1.21.1-3.3.5.jar", "sha512": "08828754faf99dafb16d448d7fa1d37428bf6b6f5a6492e9a21850b43d7536386f834ccad685f60e365bd03edf27cd85e45bf0eb4951237dedff1a1981d6017f" },
-        "latest": { "file_id": 9095664, "filename": "data_energistics-1.21.1-3.3.5.jar", "sha512": "08828754faf99dafb16d448d7fa1d37428bf6b6f5a6492e9a21850b43d7536386f834ccad685f60e365bd03edf27cd85e45bf0eb4951237dedff1a1981d6017f" }
+        "latest": {"file_id": 9449535, "filename": "data_energistics-1.21.1-3.4.0.jar", "sha512": "87e329004b12d2c5d9d50eba225ee07bad57de4fba02851b0a2aac7b0c9c760db096d5663044ee4fb2564ee3b75bf045069047cc0ed0ff116bde20179ef5936a"}
       },
       {
         "name": "AE2 Lightning Tech",
@@ -300,7 +308,7 @@
         "version": "2.1.0-beta.5",
         "dependencies": [1631756],
         "compatible": { "file_id": 8823559, "filename": "ae2lt-2.1.0-beta.5.jar", "sha512": "e68f4049fae67919362afc55fa394c196c7cf7a1818d6c5d10001672e0724e818cec635d867c51e54c7fcf16b4e59efaa6d5b74accffa2a744716d389b5262cb" },
-        "latest": { "file_id": 8823559, "filename": "ae2lt-2.1.0-beta.5.jar", "sha512": "e68f4049fae67919362afc55fa394c196c7cf7a1818d6c5d10001672e0724e818cec635d867c51e54c7fcf16b4e59efaa6d5b74accffa2a744716d389b5262cb" }
+        "latest": {"file_id": 10133370, "filename": "ae2lt-2.1.5.jar", "sha512": "0d4f5b475c5c14b1cbe4a18243c06b37b07504eb7dbcaf5ec67e35a8550fb00ec60e656f59587701a71f4182943cf628391f888a7c9975d854a173224a0f5755"}
       },
       {
         "name": "Thunderbolt Core",
@@ -308,19 +316,19 @@
         "mod_id": "thunderbolt",
         "version": "2.0.0-beta.4",
         "compatible": { "file_id": 8844639, "filename": "thunderbolt-2.0.0-beta.4.jar", "sha512": "8a650995a498d6dbed6682b80de4fe9525dee22a516cf56ef686939be7a4397a35116e6cda8545e450a37cf3335650838ff5c4fdad765465bebcc2b7779aef74" },
-        "latest": { "file_id": 8844639, "filename": "thunderbolt-2.0.0-beta.4.jar", "sha512": "8a650995a498d6dbed6682b80de4fe9525dee22a516cf56ef686939be7a4397a35116e6cda8545e450a37cf3335650838ff5c4fdad765465bebcc2b7779aef74" }
+        "latest": {"file_id": 10133368, "filename": "thunderbolt-2.0.4.jar", "sha512": "b1497d43714e1efc2649328f1fb1bb3254a7e820745d7b86bbd78176cfe86aa36eebd6d380f395ad7c42824e7e7835c7783518cc6d49789d97d0d52981c4b903"}
       },
       {
         "name": "OmniSequence: Transfinite",
         "project_id": 1624558,
         "mod_id": "molecularmanipulator",
         "version": "1.3.9-hotfix",
-        "dependencies": [226410],
-        "modrinth_dependencies": ["B1CBVXHX"],
+        "dependencies": [226410, 1665696],
+        "modrinth_dependencies": ["B1CBVXHX", "JiOqfoFM"],
         "compatible": false,
         "reason": "OmniSequence 1.3.9-hotfix fails at the CPUSelectionList.formatStorage injection with AE2 19.2.18; a newer OmniSequence requires AppliedEnhancements and is held for separate integration (cTux/ae2-crafting-time#459).",
         "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/459",
-        "latest": { "file_id": 8622739, "filename": "omnisequence-transfinite-1.3.9-hotfix.jar", "sha512": "39bb7084f853b9b4dfd0abf176d3d931a936749dc1c72acd37b793bcc18b87a4fb8806afcb9305782e11e90336a0332f9263de9d2bbb81587b3bb558cc018ebf" }
+        "latest": {"file_id": 10134352, "filename": "omnisequence-transfinite-21.3.1.1.jar", "sha512": "0cf3cf42429d8f47a705765f253c8debb10f97687105da67e9cf8ae379e7f9e79b907edf91d17ecb2d001027d7fb997e8c46d7b1255afd391dac666427753fd1"}
       },
       {
         "name": "ProjectE",
@@ -335,7 +343,7 @@
     "projects": [
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
-      { "name": "ExtendedAE", "project_id": "JiOqfoFM" },
+      { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 10082506, "filename": "ExtendedAE-26.1-1.1.2-neoforge.jar", "sha512": "dc486474fe6aa2fd341991dade56dc0be67a74378d2a7bf2d091f3f931c66a2b60bccfa99be0f77b40fd65aca89b1e4877dfaa79c649448fe2e5894b6a3bcc08"} },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon" },
       { "name": "Neo Vitae", "project_id": "rvaW4C93" },
       { "name": "AE2 Wireless Terminals", "project_id": "pNabrMMw", "mod_id": "ae2wtlib" },

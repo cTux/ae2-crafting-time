@@ -40,6 +40,7 @@ exit /b 0
 "@, [Text.UTF8Encoding]::new($false))
 $testMatrix = Join-Path $temp "run-client-versions.json"
 foreach ($entry in $matrix) {
+    foreach ($project in $entry.projects) { if ($project.latest_curseforge) { $project.latest_curseforge.sha512 = $hash } }
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
@@ -67,6 +68,7 @@ foreach ($entry in $matrix) {
 
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile)
+    if ($Uri -like 'https://mediafilez.forgecdn.net/*' -and $Uri -notmatch '/files/\d+/\d{3}/') { throw "Invalid CDN path $Uri" }
     if ($OutFile) {
         [IO.File]::WriteAllBytes($OutFile, $(if ($global:Ae2CtBadDownload) { [byte[]](0) } else { $bytes }))
         return
@@ -198,10 +200,10 @@ try {
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -notin $latestManifest) {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.3.5.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.4.0.jar' -notin $latestManifest) {
             throw 'Data Energistics disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-1.3.9-hotfix.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.1.jar' -notin $latestManifest) {
             throw 'OmniSequence disappeared from the latest NeoForge diagnostic graph'
         }
     }
@@ -234,7 +236,8 @@ try {
             $leaf = if ($focusedTarget -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' }
             $focusedMods = @((Get-Content (Join-Path $focusedRuntime "$leaf/.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
             $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-1.21.1' })-test-driver.jar"
-            if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq 'JiOqfoFM.jar' }).Count -ne 1 -or
+            $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename } else { 'JiOqfoFM.jar' }
+            if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq $extendedFile }).Count -ne 1 -or
                     'xr109llC.jar' -notin $focusedMods -or $driver -notin $focusedMods) {
                 throw "Focused ExtendedAE-Plus graph included missing, duplicate, or unrelated projects for $focusedTarget (latest=$latestProfile): $($focusedMods -join ', ')"
             }

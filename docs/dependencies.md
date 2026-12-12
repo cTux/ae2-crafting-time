@@ -1,5 +1,17 @@
 # Dependencies
 
+The [December 12 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
+keeps the compatible clients and minimum requirements unchanged. The latest
+clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
+26.1.15-beta on 26.1.2. These are test candidates.
+
+When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
+file in the latest client only. Check both sources when refreshing these
+pins. This applies to Crafting Tree 1.1.1 on Forge and ExtendedAE 1.4.22,
+2.2.44 and 1.1.2 on Forge and the two NeoForge clients respectively.
+OmniSequence 2.1.2 on Forge and 21.3.1.1 on NeoForge 1.21.1 both need
+Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.1.
+
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A
 server-only install still profiles crafts and keeps its saved history, but
