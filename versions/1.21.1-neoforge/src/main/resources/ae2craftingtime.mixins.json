@@ -31,7 +31,7 @@
     "NeoEcoIntBatchDispatchMixin"
   ],
   "client": [
-    "AEBaseScreenClickMixin",
+    "NeoForgeBaseScreenClickMixin",
     "AbstractContainerScreenCpuTtcMixin",
     "CPUSelectionListOrderMixin",
     "CPUSelectionListMixin",
