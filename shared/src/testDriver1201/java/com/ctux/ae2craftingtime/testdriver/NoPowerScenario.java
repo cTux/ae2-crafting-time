@@ -117,7 +117,9 @@ final class NoPowerScenario {
                 var cpu = fixture.cpu(player).getCluster();
                 System.out.println("AE2CT power fixture: idle=" + cpu.getGrid().getEnergyService().getIdlePowerUsage()
                         + ", simulated=" + cpu.getGrid().getEnergyService().extractAEPower(64, Actionable.SIMULATE, PowerMultiplier.CONFIG));
-                if (!cpu.isActive() || cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND)) != 1) {
+                // The warning may arrive while the grid is still waking after the drain.
+                if (!cpu.isActive()) return false;
+                if (cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND)) != 1) {
                     throw new IllegalStateException("expected active CPU with one active and 63 pending outputs");
                 }
                 return true;
