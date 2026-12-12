@@ -1,5 +1,10 @@
 # Dependencies
 
+On Minecraft 1.20.1 and 1.21.1, Crafting Plan and Crafting Status handle
+TTC clicks through AE2's base screen. This lets Expanded AE keep its own
+search controls on both screens. Clicks that Crafting Time doesn't use
+continue through AE2 as usual.
+
 The [December 12 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
 keeps the compatible clients and minimum requirements unchanged. The latest
 clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and

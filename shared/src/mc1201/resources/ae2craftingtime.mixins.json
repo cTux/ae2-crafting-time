@@ -30,6 +30,7 @@
     "NeoEcoIntBatchDispatchMixin"
   ],
   "client": [
+    "AEBaseScreenClickMixin",
     "AelisPlanScreenMixin",
     "AelisPlanLayoutMixin",
     "AbstractContainerScreenCpuTtcMixinSrg",

@@ -63,14 +63,14 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean ae2craftingtime$handleScreenClick(double mouseX, double mouseY, int button) {
         if (TtcDetailsClick.tryHandle(button)
                 || (TtcDetailsKeyMapping.matchesMouse(button) || TtcDetailsKeyMapping.matchesResetMouse(button))
                 && ae2craftingtime$handleClickedStats(mouseX, mouseY, button)) {
             return true;
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return false;
     }
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
