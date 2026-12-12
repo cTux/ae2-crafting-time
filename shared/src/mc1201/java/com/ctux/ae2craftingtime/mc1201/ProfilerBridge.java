@@ -611,6 +611,11 @@ public final class ProfilerBridge {
         }
     }
 
+    /** Ends tracking when the addon has no active world; failure drops the accuracy sample. */
+    public static void discardJobWithoutClock(Object scope) {
+        finishJob(scope, false, 0, 0, null);
+    }
+
     /** Replays only live reconciled warning plates; the next CPU tick refreshes them. */
     public static void resyncPlatesForPlayer(net.minecraft.server.level.ServerPlayer player) {
         if (player != null && isEnabled()) DelayedNotificationServer.resync(player);
