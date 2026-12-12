@@ -190,8 +190,9 @@ try {
 
         $output = (& $script -Target $entry.id -Root $temp -VersionMatrix $testMatrix -Latest -ResolveOnly 6>&1 | Out-String)
         Assert-Line $output "profile latest"
-        foreach ($project in @($entry.projects.project_id | Where-Object { $_ -notin $replacedProjects })) {
-            Assert-Line $output "mod $project.jar"
+        foreach ($project in @($entry.projects | Where-Object { $_.project_id -notin $replacedProjects })) {
+            $expectedFile = if ($project.latest_curseforge) { $project.latest_curseforge.filename } else { "$($project.project_id).jar" }
+            Assert-Line $output "mod $expectedFile"
         }
         $latestMods = Join-Path $temp "versions\$($entry.id)\run-latest\$(if ($entry.id -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' })"
         if (-not (Test-Path -LiteralPath (Join-Path $latestMods ".ae2-crafting-time-run-mods.json"))) { throw "Missing latest manifest for $($entry.id)" }
