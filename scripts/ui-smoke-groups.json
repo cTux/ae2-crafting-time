@@ -5,12 +5,16 @@
     "provider-dispatch-statuses": ["no-channel-status", "no-target-status", "input-blocked-status", "locked-status"]
   },
   "focusedCases": {
-    "1.20.1-forge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "chance-output-status", "crafting-suspension", "neoeco-status-cpu"],
+    "1.20.1-forge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "chance-output-status", "crafting-suspension", "neoeco-status-cpu", "neoeco-long-batch-cpu"],
     "1.20.1-fabric": ["delayed-resource-icons"],
     "1.21.1-neoforge": ["delayed-resource-icons", "appmek-resource-icons", "neoeco-cpu", "omnisequence-cpu"],
     "26.1.2-neoforge": ["delayed-resource-icons"]
   },
   "cases": {
+    "neoeco-long-batch-cpu": {
+      "checks": ["cpu-selected", "job-accepted", "dispatch-amount", "returned-amount", "job-finished", "profile-sample", "ttc-after-sample"],
+      "screenshots": ["neoeco-long-batch-profiled-plan.png"]
+    },
     "neoeco-status-cpu": {
       "checks": ["cpu-selected", "job-accepted", "dispatch-amount", "returned-amount", "job-finished", "profile-sample", "ttc-after-sample"],
       "screenshots": ["neoeco-status-profiled-plan.png", "neoeco-native-status-running.png", "neoeco-native-status-hover.png", "neoeco-native-status-crowded.png", "neoeco-native-status-rows-off.png", "neoeco-native-status-no-row-payload.png", "neoeco-native-status-paused.png", "neoeco-native-status-after-restart.png"]

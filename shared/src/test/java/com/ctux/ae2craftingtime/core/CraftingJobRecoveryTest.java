@@ -16,6 +16,46 @@ class CraftingJobRecoveryTest {
     }
 
     @Test
+    void restartedProcessAttachesSavedJobAndUsesTheRestoredWorldClock() {
+        var firstServer = new Object();
+        var firstClock = new TrackedWorldClock<long[]>();
+        var firstWorld = new long[] { 1_000_000 };
+        firstClock.bind(firstWorld, firstServer);
+        assertEquals(1_000_000, firstClock.now(firstServer, world -> world[0]).orElseThrow());
+        var lifecycle = new CraftingJobRecovery.Lifecycle();
+        lifecycle.begin(firstServer);
+        var staleRecovery = new CraftingJobRecovery(lifecycle);
+        staleRecovery.read(saved(), OptionFeature.NEO_ECO);
+        lifecycle.stop(firstServer);
+
+        var restartedServer = new Object();
+        lifecycle.begin(restartedServer);
+        var restored = new CraftingJobRecovery(lifecycle);
+        restored.read(saved(), OptionFeature.NEO_ECO);
+        assertTrue(firstClock.now(restartedServer, world -> world[0]).isEmpty());
+        assertTrue(staleRecovery.attach(restartedServer, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
+        assertTrue(restored.attach(restartedServer, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
+        lifecycle.ready(restartedServer);
+        var graph = restored.attach(restartedServer, JOB, ROOT.outputId(), ROOT.networkId(), true).orElseThrow();
+        assertEquals(5L, graph.snapshot().orElseThrow().remainingAmounts().get(ROOT));
+
+        long processTickAfterRestart = 0; // Unlike the persisted world's game time, AE2's process counter reset.
+        var newWorld = new long[] { 1_000_500 };
+        var newClock = new TrackedWorldClock<long[]>();
+        newClock.bind(newWorld, restartedServer);
+        var profiler = new CraftProfiler(10);
+        profiler.setJobEstimate(graph, graph);
+        profiler.start(ROOT, graph, 1, ProfileUnit.ITEM,
+                newClock.now(restartedServer, world -> world[0]).orElseThrow());
+        newWorld[0] += 20;
+        profiler.complete(ROOT, graph, 1, newClock.now(restartedServer, world -> world[0]).orElseThrow());
+        profiler.flushCompletedSamples();
+        assertEquals(20, profiler.stats(ROOT).orElseThrow().lastDurationTicks());
+        assertEquals(0, processTickAfterRestart);
+        assertTrue(restored.attach(restartedServer, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
+    }
+
+    @Test
     void attachesExactlyOnceAfterStartupAndPreservesPendingSave() {
         var server = new Object();
         var lifecycle = new CraftingJobRecovery.Lifecycle();

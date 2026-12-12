@@ -7,7 +7,6 @@ import appeng.api.networking.crafting.ICraftingSubmitResult;
 import appeng.api.networking.energy.IEnergyService;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
-import appeng.hooks.ticking.TickHandler;
 import appeng.me.service.CraftingService;
 import com.ctux.ae2craftingtime.mc1201.BlockReasonNotifier;
 import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
@@ -15,6 +14,7 @@ import com.ctux.ae2craftingtime.mc1201.Ae2LtGrid;
 import com.ctux.ae2craftingtime.mc1201.EstimateRecoveryAccess;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.AddonCpuWorldClock;
 import java.lang.reflect.Method;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -34,15 +34,21 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
     @Unique
     private IGrid ae2craftingtime$grid;
 
+    @Unique
+    private final AddonCpuWorldClock ae2craftingtime$clock = new AddonCpuWorldClock();
+
     @Inject(method = "trySubmitJob", at = @At("RETURN"), remap = false)
     private void ae2craftingtime$startJobAccuracy(IGrid grid, ICraftingPlan plan, IActionSource source,
             ICraftingRequester requester, CallbackInfoReturnable<ICraftingSubmitResult> cir) {
         if (cir.getReturnValue().successful()) {
             ((EstimateRecoveryAccess) this).ae2craftingtime$clearRecovery();
             ae2craftingtime$grid = grid;
-            ProfilerBridge.startJob(ProfilerBridge.networkId(grid), this, plan, ae2craftingtime$tick(),
-                    System.nanoTime(), ProfilerBridge.jobOwner(source));
-            IntegrationLog.cpu("ae2lt", "cpu-submit");
+            ae2craftingtime$clock.bind(grid);
+            ae2craftingtime$clock.now().ifPresent(tick -> {
+                ProfilerBridge.startJob(ProfilerBridge.networkId(grid), this, plan, tick,
+                        System.nanoTime(), ProfilerBridge.jobOwner(source));
+                IntegrationLog.cpu("ae2lt", "cpu-submit");
+            });
         }
     }
 
@@ -54,9 +60,10 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
     private void ae2craftingtime$profileExpectedOutput(@Coerce Object activeJob, AEKey what, long amount,
             CallbackInfo ci) {
         if (amount > 0) {
-            ProfilerBridge.start(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, amount,
-                    ae2craftingtime$tick());
-            IntegrationLog.cpu("ae2lt", "cpu-dispatch");
+            ae2craftingtime$clock.now().ifPresent(tick -> {
+                ProfilerBridge.start(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, amount, tick);
+                IntegrationLog.cpu("ae2lt", "cpu-dispatch");
+            });
         }
     }
 
@@ -69,17 +76,22 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
             CallbackInfoReturnable<Long> cir) {
         // Standalone final outputs complete waiting demand but fall through to ME storage: insert returns zero.
         if (cir.getReturnValue() > 0) ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(true);
-        ProfilerBridge.complete(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, cir.getReturnValue(),
-                ae2craftingtime$tick());
-        IntegrationLog.positive("ae2lt", "cpu-output", cir.getReturnValue());
+        ae2craftingtime$clock.now().ifPresent(tick -> {
+            ProfilerBridge.complete(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, cir.getReturnValue(), tick);
+            IntegrationLog.positive("ae2lt", "cpu-output", cir.getReturnValue());
+        });
     }
 
     @Inject(method = "finishJob", at = @At("HEAD"), remap = false)
     private void ae2craftingtime$finishJob(boolean success, CallbackInfo ci) {
         ((EstimateRecoveryAccess) this).ae2craftingtime$clearRecovery();
-        ProfilerBridge.finishJob(this, success, ae2craftingtime$tick(), System.nanoTime(),
-                ae2craftingtime$server());
-        IntegrationLog.cpu("ae2lt", "cpu-finish");
+        var tick = ae2craftingtime$clock.now();
+        if (tick.isPresent()) ProfilerBridge.finishJob(this, success, tick.getAsLong(), System.nanoTime(),
+                ae2craftingtime$clock.server());
+        else ProfilerBridge.discardJobWithoutClock(this);
+        ae2craftingtime$grid = null;
+        ae2craftingtime$clock.clear();
+        if (tick.isPresent()) IntegrationLog.cpu("ae2lt", "cpu-finish");
     }
 
     @Inject(
@@ -91,12 +103,12 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
             remap = false)
     private void ae2craftingtime$trackParallelCapacity(IEnergyService energyService, CraftingService craftingService,
             int maxOps, long maxCopies, @Coerce Object dispatchSchedule, CallbackInfoReturnable<?> cir) {
-        var tick = ae2craftingtime$tick();
-        var server = ae2craftingtime$server();
-        ProfilerBridge.updateCapacity(this, Math.min(maxOps, ae2craftingtime$successfulDispatches(cir.getReturnValue())),
-                maxOps, tick);
-        IntegrationLog.cpu("ae2lt", "cpu-capacity");
-        DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, server);
+        ae2craftingtime$clock.now().ifPresent(tick -> {
+            ProfilerBridge.updateCapacity(this, Math.min(maxOps, ae2craftingtime$successfulDispatches(cir.getReturnValue())),
+                    maxOps, tick);
+            IntegrationLog.cpu("ae2lt", "cpu-capacity");
+            DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
+        });
     }
 
     @Inject(method = "restoreJobFromNBT(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/nbt/CompoundTag;"
@@ -105,6 +117,7 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
             net.minecraft.nbt.CompoundTag overload, net.minecraft.core.HolderLookup.Provider registries,
             CallbackInfo ci) {
         ae2craftingtime$grid = Ae2LtGrid.get(this);
+        ae2craftingtime$clock.bind(ae2craftingtime$grid);
         ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(false);
     }
 
@@ -114,6 +127,13 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
                     + "Ae2LtTimeWheelCraftingCpuLogic$TickUsage;", at = @At("HEAD"), remap = false)
     private void ae2craftingtime$recoverBeforeDispatch(IEnergyService energyService, CraftingService craftingService,
             int maxOps, long maxCopies, @Coerce Object dispatchSchedule, CallbackInfoReturnable<?> cir) {
+        if (ae2craftingtime$clock.now().isEmpty()) {
+            var grid = Ae2LtGrid.get(this);
+            if (grid != null) {
+                ae2craftingtime$grid = grid;
+                ae2craftingtime$clock.bind(grid);
+            }
+        }
         ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(false);
     }
 
@@ -129,21 +149,4 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
         }
     }
 
-    @Unique
-    private long ae2craftingtime$tick() {
-        return TickHandler.instance().getCurrentTick();
-    }
-
-    @Unique
-    private net.minecraft.server.MinecraftServer ae2craftingtime$server() {
-        try {
-            var grid = ae2craftingtime$grid;
-            if (grid == null || grid.getPivot() == null) {
-                return null;
-            }
-            return grid.getPivot().getLevel().getServer();
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
 }

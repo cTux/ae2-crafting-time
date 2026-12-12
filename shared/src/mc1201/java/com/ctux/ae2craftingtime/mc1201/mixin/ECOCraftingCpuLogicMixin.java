@@ -9,13 +9,13 @@ import appeng.api.networking.energy.IEnergyService;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
 import com.ctux.ae2craftingtime.mc1201.NeoEcoDispatchObserver;
-import appeng.hooks.ticking.TickHandler;
 import appeng.me.service.CraftingService;
 import com.ctux.ae2craftingtime.mc1201.BlockReasonNotifier;
 import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
 import com.ctux.ae2craftingtime.mc1201.EstimateRecoveryAccess;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.AddonCpuWorldClock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -30,6 +30,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver {
     @Unique
     private IGrid ae2craftingtime$grid;
+
+    @Unique
+    private final AddonCpuWorldClock ae2craftingtime$clock = new AddonCpuWorldClock();
 
     @Unique
     private long ae2craftingtime$usedSlots;
@@ -52,15 +55,21 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
         if (cir.getReturnValue().successful()) {
             ((EstimateRecoveryAccess) this).ae2craftingtime$clearRecovery();
             ae2craftingtime$grid = grid;
-            ProfilerBridge.startJob(ProfilerBridge.networkId(grid), this, plan, ae2craftingtime$tick(),
-                    System.nanoTime(), ProfilerBridge.jobOwner(source));
-            IntegrationLog.cpu("neoecoae", "cpu-submit");
+            ae2craftingtime$clock.bind(grid);
+            ae2craftingtime$clock.now().ifPresent(tick -> {
+                ProfilerBridge.startJob(ProfilerBridge.networkId(grid), this, plan, tick,
+                        System.nanoTime(), ProfilerBridge.jobOwner(source));
+                IntegrationLog.cpu("neoecoae", "cpu-submit");
+            });
         }
     }
 
     @Inject(method = "onRestoredToGrid(Lappeng/api/networking/IGrid;)Z", at = @At("RETURN"), remap = false)
     private void ae2craftingtime$restoredGrid(IGrid grid, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValue()) ae2craftingtime$grid = grid;
+        if (cir.getReturnValue()) {
+            ae2craftingtime$grid = grid;
+            ae2craftingtime$clock.bind(grid);
+        }
         ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(false);
     }
 
@@ -73,15 +82,17 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
     @Override
     public void ae2craftingtime$dispatched(AEKey what, long amount, Actionable type) {
         if (type == Actionable.MODULATE) {
-            ProfilerBridge.start(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, amount,
-                    ae2craftingtime$tick());
-            IntegrationLog.cpu("neoecoae", "cpu-dispatch");
+            ae2craftingtime$clock.now().ifPresent(tick -> {
+                ProfilerBridge.start(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, amount, tick);
+                IntegrationLog.cpu("neoecoae", "cpu-dispatch");
+            });
         }
     }
 
     @Inject(method = "tryPushVerifiedFastPathBatch", at = @At("RETURN"), remap = false, require = 0)
     private void ae2craftingtime$observeFastPath(CallbackInfoReturnable<Number> cir) {
-        IntegrationLog.positive("neoecoae", "cpu-dispatch-fastpath", cir.getReturnValue().longValue());
+        if (ae2craftingtime$clock.now().isPresent())
+            IntegrationLog.positive("neoecoae", "cpu-dispatch-fastpath", cir.getReturnValue().longValue());
     }
 
     @Inject(method = "executeCrafting", at = @At("RETURN"), remap = false)
@@ -92,6 +103,8 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
     @Inject(method = "tickCraftingLogic", at = @At("HEAD"), remap = false)
     private void ae2craftingtime$beginCapacity(IEnergyService energyService, CraftingService craftingService,
             CallbackInfo ci) {
+        if (ae2craftingtime$clock.now().isEmpty() && ae2craftingtime$grid != null)
+            ae2craftingtime$clock.bind(ae2craftingtime$grid);
         ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(false);
         ae2craftingtime$usedSlots = 0;
         ae2craftingtime$totalSlots = 1;
@@ -100,12 +113,12 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
     @Inject(method = "tickCraftingLogic", at = @At("RETURN"), remap = false)
     private void ae2craftingtime$finishCapacity(IEnergyService energyService, CraftingService craftingService,
             CallbackInfo ci) {
-        var tick = ae2craftingtime$tick();
-        var server = ae2craftingtime$server();
-        ProfilerBridge.updateCapacity(this, (int) Math.min(ae2craftingtime$usedSlots, ae2craftingtime$totalSlots),
-                ae2craftingtime$totalSlots, tick);
-        IntegrationLog.cpu("neoecoae", "cpu-capacity");
-        DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, server);
+        ae2craftingtime$clock.now().ifPresent(tick -> {
+            ProfilerBridge.updateCapacity(this, (int) Math.min(ae2craftingtime$usedSlots, ae2craftingtime$totalSlots),
+                    ae2craftingtime$totalSlots, tick);
+            IntegrationLog.cpu("neoecoae", "cpu-capacity");
+            DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
+        });
     }
 
     @Inject(method = "insert", at = @At("HEAD"), remap = false)
@@ -127,15 +140,15 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
         var accepted = cir.getReturnValue();
         if (accepted > 0) {
             ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(true);
-            ProfilerBridge.complete(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, accepted,
-                    ae2craftingtime$tick());
-            IntegrationLog.cpu("neoecoae", "cpu-output");
+            ae2craftingtime$clock.now().ifPresent(tick -> {
+                ProfilerBridge.complete(ProfilerBridge.networkId(ae2craftingtime$grid), this, what, accepted, tick);
+                IntegrationLog.cpu("neoecoae", "cpu-output");
+            });
         }
         ae2craftingtime$inserting = false;
         if (ae2craftingtime$deferredFinish) {
-            ProfilerBridge.finishJob(this, ae2craftingtime$deferredSuccess, ae2craftingtime$tick(), System.nanoTime(),
-                    ae2craftingtime$server());
-            IntegrationLog.cpu("neoecoae", "cpu-finish");
+            if (ae2craftingtime$finishTrackedJob(ae2craftingtime$deferredSuccess))
+                IntegrationLog.cpu("neoecoae", "cpu-finish");
         }
     }
 
@@ -146,27 +159,19 @@ public abstract class ECOCraftingCpuLogicMixin implements NeoEcoDispatchObserver
             ae2craftingtime$deferredFinish = true;
             ae2craftingtime$deferredSuccess = success;
         } else {
-            ProfilerBridge.finishJob(this, success, ae2craftingtime$tick(), System.nanoTime(),
-                    ae2craftingtime$server());
-            IntegrationLog.cpu("neoecoae", "cpu-finish");
+            if (ae2craftingtime$finishTrackedJob(success)) IntegrationLog.cpu("neoecoae", "cpu-finish");
         }
     }
 
     @Unique
-    private long ae2craftingtime$tick() {
-        return TickHandler.instance().getCurrentTick();
-    }
-
-    @Unique
-    private net.minecraft.server.MinecraftServer ae2craftingtime$server() {
-        try {
-            var grid = ae2craftingtime$grid;
-            if (grid == null || grid.getPivot() == null) {
-                return null;
-            }
-            return grid.getPivot().getLevel().getServer();
-        } catch (Exception ignored) {
-            return null;
-        }
+    private boolean ae2craftingtime$finishTrackedJob(boolean success) {
+        var tick = ae2craftingtime$clock.now();
+        if (tick.isPresent()) ProfilerBridge.finishJob(this, success, tick.getAsLong(), System.nanoTime(),
+                ae2craftingtime$clock.server());
+        else ProfilerBridge.discardJobWithoutClock(this);
+        ae2craftingtime$grid = null;
+        ae2craftingtime$clock.clear();
+        ae2craftingtime$deferredFinish = false;
+        return tick.isPresent();
     }
 }

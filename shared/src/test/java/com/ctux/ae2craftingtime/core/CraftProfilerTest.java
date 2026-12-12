@@ -16,6 +16,43 @@ import org.junit.jupiter.api.Test;
 
 class CraftProfilerTest {
     @Test
+    void largeWorldOffsetKeepsOutputWaitingAndDelayedThresholdsRelative() {
+        var profiler = new CraftProfiler(10);
+        var cpu = new Object();
+        var key = new ProfileKey("network", "test:output");
+        var waitingKey = new ProfileKey("network", "test:waiting");
+        long world = 1_000_000;
+
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, world);
+        profiler.complete(key, cpu, 1, world + 200);
+        profiler.flushCompletedSamples();
+        assertEquals(200.0, profiler.stats(key).orElseThrow().averageDurationTicks());
+        var remaining = new CraftingJobEstimate(key, Map.of(key, 2L), Map.of());
+        profiler.setJobEstimate(cpu, remaining);
+        assertEquals(20_000.0, profiler.remainingJobEstimate(cpu, (row, amount) ->
+                Optional.of(new TtcEstimate(profiler.stats(row).orElseThrow().averageDurationTicks()
+                        * amount * 50.0, true))).orElseThrow().durationMs());
+
+        profiler.startWaiting(cpu, List.of(waitingKey), world + 300);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, world + 300);
+        profiler.updateCapacity(cpu, 1, 4, world + 699);
+        assertEquals(399, profiler.waitingTicks(waitingKey, cpu, world + 699).orElseThrow());
+        assertTrue(profiler.delayedDiagnostics(cpu, world + 699).isEmpty());
+        profiler.updateCapacity(cpu, 1, 4, world + 700);
+        assertEquals(400, profiler.waitingTicks(waitingKey, cpu, world + 700).orElseThrow());
+        assertEquals(400, profiler.delayedDiagnostics(cpu, world + 700).get(key).idleTicks());
+        assertEquals(1, profiler.pollNewlyDelayed(cpu, world + 700).size());
+        assertEquals(401, profiler.waitingTicks(waitingKey, cpu, world + 701).orElseThrow());
+        assertEquals(401, profiler.delayedDiagnostics(cpu, world + 701).get(key).idleTicks());
+        profiler.complete(key, cpu, 1, world + 702);
+        assertTrue(profiler.delayedDiagnostics(cpu, world + 703).isEmpty());
+        profiler.startWaiting(cpu, List.of(waitingKey), world + 704);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, world + 704);
+        assertEquals(1, profiler.waitingTicks(waitingKey, cpu, world + 705).orElseThrow());
+        assertTrue(profiler.delayedDiagnostics(cpu, world + 705).isEmpty());
+    }
+
+    @Test
     void externalReceiptRequiresItsOwnDispatchAndCapsProgressAtTheDispatchedAmount() {
         var profiler = new CraftProfiler(10);
         var cpu = new Object();

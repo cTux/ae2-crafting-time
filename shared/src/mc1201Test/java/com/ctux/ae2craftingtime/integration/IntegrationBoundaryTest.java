@@ -24,6 +24,53 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 class IntegrationBoundaryTest {
     @Test
+    void legacyAddonProfilingUsesWorldClockAtEveryEventAndRestoreSeam() throws Exception {
+        var config = JsonParser.parseReader(new InputStreamReader(
+                getClass().getResourceAsStream("/ae2craftingtime.mixins.json"), StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        var mixins = config.getAsJsonArray("mixins");
+        for (var adapter : List.of("ECOCraftingCpuLogicMixin", "Ae2LtTimeWheelCraftingCpuLogicMixin")) {
+            var node = new ClassNode();
+            try (var input = getClass().getResourceAsStream(
+                    "/com/ctux/ae2craftingtime/mc1201/mixin/" + adapter + ".class")) {
+                if ("JAVA_25".equals(config.get("compatibilityLevel").getAsString())) {
+                    assertFalse(mixins.contains(new com.google.gson.JsonPrimitive(adapter)), adapter);
+                    assertNull(input, adapter);
+                    continue;
+                }
+                assertTrue(mixins.contains(new com.google.gson.JsonPrimitive(adapter)), adapter);
+                assertNotNull(input, adapter);
+                new ClassReader(input).accept(node, 0);
+            }
+            assertFalse(node.methods.stream().flatMap(method -> java.util.stream.StreamSupport.stream(
+                    method.instructions.spliterator(), false))
+                    .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast)
+                    .anyMatch(call -> call.owner.equals("appeng/hooks/ticking/TickHandler")), adapter);
+            var restore = adapter.startsWith("ECO") ? "ae2craftingtime$restoredGrid" : "ae2craftingtime$restoredJob";
+            for (var method : List.of("ae2craftingtime$startJobAccuracy", restore)) {
+                assertTrue(calls(node, method, "bind"), adapter + ":" + method);
+            }
+            for (var method : List.of("ae2craftingtime$startJobAccuracy",
+                    adapter.startsWith("ECO") ? "ae2craftingtime$dispatched" : "ae2craftingtime$profileExpectedOutput",
+                    "ae2craftingtime$profileCompletedOutput",
+                    adapter.startsWith("ECO") ? "ae2craftingtime$finishCapacity" : "ae2craftingtime$trackParallelCapacity")) {
+                assertTrue(calls(node, method, "now"), adapter + ":" + method);
+            }
+            assertTrue(calls(node, adapter.startsWith("ECO") ? "ae2craftingtime$finishTrackedJob"
+                    : "ae2craftingtime$finishJob", "now"), adapter + ":finish");
+            assertTrue(calls(node, adapter.startsWith("ECO") ? "ae2craftingtime$finishTrackedJob"
+                    : "ae2craftingtime$finishJob", "discardJobWithoutClock"), adapter + ":detached finish");
+        }
+    }
+
+    private static boolean calls(ClassNode node, String methodName, String callName) {
+        return node.methods.stream().filter(method -> method.name.equals(methodName))
+                .flatMap(method -> java.util.stream.StreamSupport.stream(method.instructions.spliterator(), false))
+                .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast)
+                .anyMatch(call -> call.name.equals(callName));
+    }
+
+    @Test
     void startupAndAcceptedConfigWireRecoveryLifecycleSynchronously() throws Exception {
         var bridge = new ClassNode();
         try (var input = getClass().getResourceAsStream(
