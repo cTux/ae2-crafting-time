@@ -353,7 +353,7 @@ try {
         -Latest -ProjectId ayN3DZKb -ResolveOnly 6>&1 | Out-Null
     $extraManifest = @((Get-Content (Join-Path $customRuntime "resolved-mods\.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
     if ($extraManifest.Count -ne 3 -or @($extraManifest | Where-Object { $_ -eq "rxYaglEe.jar" }).Count -ne 1 -or
-            "ayN3DZKb.jar" -notin $extraManifest -or "XxWD5pD3.jar" -in $extraManifest) {
+            ($extraForge.projects | Where-Object project_id -eq "ayN3DZKb").latest_curseforge.filename -notin $extraManifest -or "XxWD5pD3.jar" -in $extraManifest) {
         throw "Explicit Modrinth dependencies were omitted, duplicated, or failed to terminate a cycle: $($extraManifest -join ', ')"
     }
 
