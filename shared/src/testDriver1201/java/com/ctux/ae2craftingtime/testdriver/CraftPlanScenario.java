@@ -601,8 +601,10 @@ public final class CraftPlanScenario {
             return;
         }
         if (treeTargets == null) {
-            treeTargets = TreeAmountObservation.pair(snapshot.rows());
-            if (treeTargets.isEmpty()) throw new IllegalStateException("Tree fixture requires two sibling outputs with distinct positive amounts");
+            var pair = TreeAmountObservation.pair(snapshot.rows());
+            // The screen can render its background before the tree arrives.
+            if (pair.isEmpty()) return;
+            treeTargets = pair;
         }
         var selectedOutput = treeTargets.get(treeNode);
         var target = snapshot.rows().stream().filter(row -> row.outputId().equals(selectedOutput)).findFirst();
