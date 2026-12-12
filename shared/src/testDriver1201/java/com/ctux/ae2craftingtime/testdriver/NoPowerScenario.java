@@ -119,8 +119,10 @@ final class NoPowerScenario {
                         + ", simulated=" + cpu.getGrid().getEnergyService().extractAEPower(64, Actionable.SIMULATE, PowerMultiplier.CONFIG));
                 // The warning may arrive while the grid is still waking after the drain.
                 if (!cpu.isActive()) return false;
-                if (cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND)) != 1) {
-                    throw new IllegalStateException("expected active CPU with one active and 63 pending outputs");
+                var waiting = cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND));
+                if (waiting != 1) {
+                    throw new IllegalStateException("expected one active and 63 pending outputs, waiting=" + waiting
+                            + ", idle=" + cpu.getGrid().getEnergyService().getIdlePowerUsage());
                 }
                 return true;
             })) return false;

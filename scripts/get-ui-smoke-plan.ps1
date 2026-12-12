@@ -242,6 +242,13 @@ foreach ($id in $ids) {
     if ($primary.Count) {
         $primaryProjects = @($ProjectId)
         if ($SplitConflicts) {
+            # This fixture needs a controlled energy budget between idle consumption and a 64 AE push.
+            if ('no-power-status' -cin $primary) {
+                $primary = @($primary | Where-Object { $_ -cne 'no-power-status' })
+                $graphs += [pscustomobject]@{ id='no-power-status'; profile='latest'; cases=@('no-power-status')
+                    projectId=@(); baseOnly=$true; reason='Control grid idle demand during the low-power test'
+                    adapterPolicy='base AE2 graph for direct cases' }
+            }
             $excluded = @($client.curseforge.replaces_project_id) + @($isolated)
             if ($id -eq '1.20.1-forge') {
                 $excluded += @('1631756','udZtKfzP')

@@ -275,6 +275,9 @@ try {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
         $split = (& $planner -Repository $temp -Target $id -Latest -SplitConflicts).targets[0]
         $isolated = if ($id -eq '1.20.1-forge') { '1527395' } else { '1565514' }
+        Assert (@($split.graphs | Where-Object {
+            $_.baseOnly -and $_.cases.Count -eq 1 -and $_.cases[0] -eq 'no-power-status'
+        }).Count -eq 1) 'Split profile must exercise the low-power case on the base grid'
         $focused = @($split.graphs | Where-Object id -eq $isolated)
         Assert ($original.mode -eq 'full' -and !$original.graphs[0].projectId.Count -and
             $split.mode -eq 'split' -and $focused.Count -eq 1 -and
