@@ -411,6 +411,11 @@ class TestDriverCoreTest {
                 List.of(new UiSnapshot.CpuCard(2, "Beta", "minecraft:smooth_stone", 8, 0, false,
                         null, null, null, null, null, null)), 2, "minecraft:smooth_stone", 8));
         var missingBounds = cpuSnapshotWithText(new UiSnapshot.ObservedText("ttc", "~1s", List.of(), null), null);
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(cards.get(0)));
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(unboxed));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(new UiSnapshot.CpuCard(2, "Beta",
+                "minecraft:smooth_stone", 8, 0, false, null, null, null, null, null, null)));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(missingBounds.cpuCards().get(0)));
         assertThrows(IllegalStateException.class, () -> CpuListTtcScenario.selectionBounds(
                 missingBounds.cpuCards(), 4, "minecraft:smooth_stone", 8));
     }
