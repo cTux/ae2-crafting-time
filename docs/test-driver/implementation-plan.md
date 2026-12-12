@@ -1,5 +1,24 @@
 # AE2 Crafting Time Test Driver Implementation Plan
 
+## Suite preparation leaf count (#757)
+
+Scope and status: [spec](spec.md#suite-preparation-leaf-count-757).
+Merge these documents before implementation.
+
+1. Change the Fabric standard-alias count assertion and diagnostic in
+   `scripts/test-prepare-ui-smoke-suite.ps1` from nine to eleven (SP757-1).
+2. After the hook creates the implementation PR, run
+   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-prepare-ui-smoke-suite.ps1`
+   to completion (SP757-1/2). Retain the tested SHA and full result. The existing
+   test uses disposable temporary directories and validates its cleanup path.
+3. Record local results separately from current-head GitHub CI and review.
+   Finish only after both acceptance criteria and the PR gates pass.
+
+PowerShell and the required tracked Forge/Fabric/NeoForge fixture files are
+available. This assertion-only repair needs no Minecraft launch, VM profile,
+Java build or new verification infrastructure. The existing self-test covers
+fixture preparation for all four supported targets.
+
 ## ExtendedAE-Plus focused graph (#461)
 
 Scope, status and criteria: [spec](spec.md#extendedae-plus-focused-graph-461).
