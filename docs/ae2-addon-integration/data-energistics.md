@@ -43,6 +43,37 @@ injection with AE2 19.2.18. It is excluded from the NeoForge compatible graph;
 its replacement prerequisite stack remains deferred in
 [#459](https://github.com/cTux/ae2-crafting-time/issues/459). Forge is unchanged.
 
+## Known guide-page limitation
+
+In the archived English Minecraft 1.21.1 / NeoForge 21.1.251 run, GuideME
+21.1.19 reported parse errors for nine pages supplied by Data Energistics 3.3.5:
+
+- `data_energistics:items-blocks-machines/1_data_meteorite.md`
+- `data_energistics:items-blocks-machines/5.7_time_core.md`
+- `data_energistics:items-blocks-machines/5.8_residual_data_ore.md`
+- `data_energistics:items-blocks-machines/6.12_data_integrated_charger.md`
+- `data_energistics:items-blocks-machines/6.13_data_asynchronous_processing_factory.md`
+- `data_energistics:items-blocks-machines/6.15_data_energy_cell.md`
+- `data_energistics:items-blocks-machines/6.3_data_reassembler.md`
+- `data_energistics:items-blocks-machines/6.4_data_charger.md`
+- `data_energistics:items-blocks-machines/8.1_trinity_data_core.md`
+
+These pages contain 27 line-final bare `<br>` tags. A comparison using the pinned
+GuideME parser and `PageCompiler` options reproduced failures for all nine original
+pages. In-memory copies parsed after only those 27 tags were changed to `<br/>`.
+The original addon resources were left untouched. GuideME's error handler builds
+a `PARSING ERROR` fallback page, but neither the archived run nor this parser
+comparison visually checked the GuideME UI. Page content, line breaks and
+navigation still need an in-game check with a corrected upstream addon.
+
+The pages belong to Data Energistics. This documentation does not change its
+resources, GuideME, dependency versions or Crafting Time's guide. The finding
+does not change the qualified ordinary AE2 CPU and Adaptive Pattern Provider
+crafting results above, and the parser errors have not been shown to cause the
+archived restart-fixture failure. Other versions, loaders and locales have not
+been checked for this guide issue. See [#753](https://github.com/cTux/ae2-crafting-time/issues/753)
+for the archived log and pinned artifact identities.
+
 ## Requested support
 
 List Data Energistics as optional for the 1.21.1 NeoForge release, and document
