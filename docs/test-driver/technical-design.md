@@ -1,5 +1,19 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## Suite preparation leaf count (#757)
+
+Scope and status: [spec](spec.md#suite-preparation-leaf-count-757).
+
+`prepare-ui-smoke-suite.ps1` calls `expand-ui-smoke-groups.ps1`, which expands
+`standard-ae2` from `ui-smoke-groups.json` into eleven leaves. The preparation
+result counts the generated plan cases correctly. Only the assertion in
+`test-prepare-ui-smoke-suite.ps1` retains the old count of nine.
+
+Change its expected count and failure text to eleven. Keep an explicit count so
+an unintended catalogue change still fails the test. Preserve later checks of
+`copy-ui-smoke-fixture.ps1` metadata, disposable markers and rejected inputs.
+No runner interface, loader code, source fixture or production artifact changes.
+
 ## AELIS plan TTC (#756)
 
 StandardAe2Scenario delegates only the focused aelis-plan leaf to AelisPlanScenario.

@@ -1,5 +1,26 @@
 # AE2 Crafting Time Test Driver Spec
 
+## Suite preparation leaf count (#757)
+
+Status: ready-to-implement
+
+Scope: Restore the suite preparation self-test's current standard AE2 contract.
+
+Issue: [#757](https://github.com/cTux/ae2-crafting-time/issues/757).
+
+Planning: [Reviewed plan](implementation-plan.md#suite-preparation-leaf-count-757).
+
+The Fabric `standard-ae2` alias contains eleven leaves. The preparation self-test
+still expects nine and stops before its remaining fixture and rejection checks.
+Update that expectation and its diagnostic; keep the catalogue, suite preparation,
+fixtures and Minecraft behavior unchanged. This does not test AELIS compatibility.
+
+Acceptance:
+
+- SP757-1: The self-test requires eleven cases for Fabric `standard-ae2`.
+- SP757-2: The full existing self-test passes, including shared and separate worlds,
+  Fabric metadata, both NeoForge fixtures, chunk exclusion and invalid inputs.
+
 ## AELIS plan TTC (#756)
 
 The focused Forge-only `aelis-plan` case opens a real enabled-AELIS plan with
@@ -648,10 +669,11 @@ cover active and scheduled exclusions; the fixture does not simulate a craft.
 
 ## Standard AE2 acceptance scenario
 
-`standard-ae2` is a host-expanded group of ten independently runnable leaves:
+`standard-ae2` is a host-expanded group of eleven independently runnable leaves:
 `standard-plan-controls`, `badge-background`, `recurrent-plan`,
 `stored-variant-plan`, `standard-status-controls`, `waiting-status`,
-`running-status`, `delayed-status`, `craft-lifecycle`, and `cpu-list-total-ttc`. Each has a fresh
+`running-status`, `delayed-status`, `craft-lifecycle`, `cpu-list-total-ttc`, and
+`compact-hover-numbers`. Each has a fresh
 native grid and its own seeded estimates; no case depends on an earlier reset,
 world, job, or cached observation. Standalone standard leaves copy only world metadata and
 the marker (including separate native world-generation settings when present),
