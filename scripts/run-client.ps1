@@ -170,7 +170,7 @@ function Install-File($file) {
 function Install-CurseForgeFile($file) {
     $fileId = [string]$file.file_id
     $group = $fileId.Substring(0, $fileId.Length - 3)
-    $rest = $fileId.Substring($fileId.Length - 3)
+    $rest = [int]$fileId.Substring($fileId.Length - 3)
     Install-File ([pscustomobject]@{
         filename = $file.filename
         hashes = [pscustomobject]@{ sha512 = $file.sha512 }

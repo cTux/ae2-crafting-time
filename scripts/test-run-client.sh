@@ -42,7 +42,7 @@ cat > "$bin_dir/curl" <<'CURL_EOF'
 set -euo pipefail
 if [ "${2:-}" = "-o" ]; then
   case "$4" in
-    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[0-9][0-9][0-9]/*.jar) ;;
+    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/9982/8[17]/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;
   esac
   if [ -n "${AE2CT_BAD_DOWNLOAD:-}" ]; then printf '\x00' > "$3"; else printf 'test mod' > "$3"; fi

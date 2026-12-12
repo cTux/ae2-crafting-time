@@ -68,7 +68,7 @@ foreach ($entry in $matrix) {
 
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile)
-    if ($Uri -like 'https://mediafilez.forgecdn.net/*' -and $Uri -notmatch '/files/\d+/\d{3}/') { throw "Invalid CDN path $Uri" }
+    if ($Uri -like 'https://mediafilez.forgecdn.net/*' -and $Uri -notmatch '/files/\d+/(0|[1-9]\d{0,2})/') { throw "Invalid CDN path $Uri" }
     if ($OutFile) {
         [IO.File]::WriteAllBytes($OutFile, $(if ($global:Ae2CtBadDownload) { [byte[]](0) } else { $bytes }))
         return

@@ -7,8 +7,9 @@ clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
 
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
-pins. This applies to Crafting Tree 1.1.1 on Forge and ExtendedAE 1.4.22,
-2.2.44 and 1.1.2 on Forge and the two NeoForge clients respectively.
+pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
+Crafting Tree fork on Modrinth uses the newer tree layout API despite its
+lower version number. The original CurseForge build uses the helper API.
 OmniSequence 2.1.2 on Forge and 21.3.1.1 on NeoForge 1.21.1 both need
 Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.1.
 

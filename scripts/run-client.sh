@@ -192,7 +192,7 @@ install_curseforge_file() {
   local file="$1" file_id filename group rest
   file_id="$(echo "$file" | jq -r '.file_id')"
   filename="$(echo "$file" | jq -r '.filename')"
-  group="${file_id%???}"; rest="${file_id: -3}"
+  group="${file_id%???}"; rest="$((10#${file_id: -3}))"
   file="$(echo "$file" | jq -c --arg url "https://mediafilez.forgecdn.net/files/$group/$rest/$filename" '. + {url:$url, hashes:{sha512:.sha512}}')"
   install_file "$file"
 }
