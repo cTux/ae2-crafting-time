@@ -25,10 +25,20 @@ import org.objectweb.asm.tree.VarInsnNode;
 class IntegrationBoundaryTest {
     @Test
     void legacyAddonProfilingUsesWorldClockAtEveryEventAndRestoreSeam() throws Exception {
+        var config = JsonParser.parseReader(new InputStreamReader(
+                getClass().getResourceAsStream("/ae2craftingtime.mixins.json"), StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        var mixins = config.getAsJsonArray("mixins");
         for (var adapter : List.of("ECOCraftingCpuLogicMixin", "Ae2LtTimeWheelCraftingCpuLogicMixin")) {
             var node = new ClassNode();
             try (var input = getClass().getResourceAsStream(
                     "/com/ctux/ae2craftingtime/mc1201/mixin/" + adapter + ".class")) {
+                if ("JAVA_25".equals(config.get("compatibilityLevel").getAsString())) {
+                    assertFalse(mixins.contains(new com.google.gson.JsonPrimitive(adapter)), adapter);
+                    assertNull(input, adapter);
+                    continue;
+                }
+                assertTrue(mixins.contains(new com.google.gson.JsonPrimitive(adapter)), adapter);
                 assertNotNull(input, adapter);
                 new ClassReader(input).accept(node, 0);
             }
