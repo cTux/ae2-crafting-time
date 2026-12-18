@@ -144,7 +144,7 @@ tasks.named('processTestDriverResources', ProcessResources) {
 ['Production', 'Driver'].each { kind ->
     def addon = project(':monitor_1_20_1_fabric')
     def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${project.version}-fabric-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
+    def outputName = "ae2-crafting-issues-monitor-${addon.version}-fabric-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
     def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
     tasks.register("monitor${kind}", net.fabricmc.loom.task.RemapJarTask) {
         def raw = addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar')

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "1.20.1-forge",
+    "module": "monitor_1_20_1_forge",
+    "loader": "forge",
+    "loaderName": "Forge",
+    "minecraftVersion": "1.20.1",
+    "projectDir": "ae2-crafting-issues-monitor/1.20.1-forge",
+    "modName": "ae2-crafting-issues-monitor",
+    "initialVersion": "1.0.0",
+    "releaseType": "release",
+    "modrinthProjectId": null,
+    "curseProjectId": "1884429",
+    "modrinthDependencies": [],
+    "changelog": "### ADDED\n\n- Check the last 100 crafting issues on your ME network and click a + row to highlight related providers just for you ([#801](https://github.com/cTux/ae2-crafting-time/issues/801))"
+  },
+  {
+    "id": "1.20.1-fabric",
+    "module": "monitor_1_20_1_fabric",
+    "loader": "fabric",
+    "loaderName": "Fabric",
+    "minecraftVersion": "1.20.1",
+    "projectDir": "ae2-crafting-issues-monitor/1.20.1-fabric",
+    "modName": "ae2-crafting-issues-monitor",
+    "initialVersion": "1.0.0",
+    "releaseType": "release",
+    "modrinthProjectId": null,
+    "curseProjectId": "1884429",
+    "modrinthDependencies": [],
+    "changelog": "### ADDED\n\n- Check the last 100 crafting issues on your ME network and click a + row to highlight related providers just for you ([#801](https://github.com/cTux/ae2-crafting-time/issues/801))"
+  },
+  {
+    "id": "1.21.1-neoforge",
+    "module": "monitor_1_21_1_neoforge",
+    "loader": "neoforge",
+    "loaderName": "NeoForge",
+    "minecraftVersion": "1.21.1",
+    "projectDir": "ae2-crafting-issues-monitor/1.21.1-neoforge",
+    "modName": "ae2-crafting-issues-monitor",
+    "initialVersion": "1.0.0",
+    "releaseType": "release",
+    "modrinthProjectId": null,
+    "curseProjectId": "1884429",
+    "modrinthDependencies": [],
+    "changelog": "### ADDED\n\n- Check the last 100 crafting issues on your ME network and click a + row to highlight related providers just for you ([#801](https://github.com/cTux/ae2-crafting-time/issues/801))"
+  },
+  {
+    "id": "26.1.2-neoforge",
+    "module": "monitor_26_1_2_neoforge",
+    "loader": "neoforge",
+    "loaderName": "NeoForge",
+    "minecraftVersion": "26.1.2",
+    "projectDir": "ae2-crafting-issues-monitor/26.1.2-neoforge",
+    "modName": "ae2-crafting-issues-monitor",
+    "initialVersion": "1.0.0",
+    "releaseType": "release",
+    "modrinthProjectId": null,
+    "curseProjectId": "1884429",
+    "modrinthDependencies": [],
+    "changelog": "### ADDED\n\n- Check the last 100 crafting issues on your ME network and click a + row to highlight related providers just for you ([#801](https://github.com/cTux/ae2-crafting-time/issues/801))"
+  }
+]

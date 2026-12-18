@@ -28,6 +28,9 @@ if [ -z "${tasks// }" ]; then
 fi
 
 dist="$root/dist"
+if [[ "$(basename "$matrix_path")" == monitor-release-matrix.json ]]; then
+  dist="$dist/monitor"
+fi
 mkdir -p "$dist"
 rm -f "$dist"/*.jar
 

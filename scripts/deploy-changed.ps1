@@ -1,5 +1,6 @@
 param(
     [switch]$Deploy,
+    [switch]$Monitor,
     [switch]$DryRun,
     [switch]$SkipModrinth,
     [string]$ReleaseType,
@@ -17,6 +18,16 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 $gradlew = Join-Path $root "gradlew.bat"
+if ($Monitor) {
+    $SkipModrinth = $true
+    if ($PSBoundParameters.ContainsKey('MatrixPath') -or $PSBoundParameters.ContainsKey('VersionPath') -or
+        $PSBoundParameters.ContainsKey('StatePath')) {
+        throw 'Monitor releases use their own matrix, version and state files.'
+    }
+    $MatrixPath = Join-Path $PSScriptRoot 'monitor-release-matrix.json'
+    $StatePath = Join-Path $root 'ae2-crafting-issues-monitor\.release-state.json'
+    $VersionPath = Join-Path $root 'ae2-crafting-issues-monitor\version.properties'
+}
 
 if (Test-Path $JavaHome) {
     $env:JAVA_HOME = $JavaHome
@@ -37,6 +48,7 @@ function Write-Json($path, $value) {
 function Assert-ReleaseEntry($entry) {
     $required = @("id", "module", "loader", "loaderName", "minecraftVersion", "projectDir", "modName", "initialVersion", "releaseType", "modrinthDependencies")
     foreach ($name in $required) {
+        if ($Monitor -and $name -eq 'modrinthDependencies') { continue }
         if (-not $entry.$name) {
             throw "Release entry is missing '$name'"
         }
@@ -71,11 +83,13 @@ function Resolve-ReleaseEntry($entry) {
 
     $resolved.modrinthProjectId =
         if ($ModrinthProjectId) { $ModrinthProjectId }
+        elseif ($Monitor) { $resolved.modrinthProjectId }
         elseif ($env:MODRINTH_PROJECT_ID) { $env:MODRINTH_PROJECT_ID }
         else { $resolved.modrinthProjectId }
 
     $resolved.curseProjectId =
         if ($CurseProjectId) { $CurseProjectId }
+        elseif ($Monitor) { $resolved.curseProjectId }
         elseif ($env:CURSEFORGE_PROJECT_ID) { $env:CURSEFORGE_PROJECT_ID }
         else { $resolved.curseProjectId }
 
@@ -83,6 +97,15 @@ function Resolve-ReleaseEntry($entry) {
 }
 
 function Get-CurseForgeRelations($entry) {
+    if ($Monitor) {
+        foreach ($slug in @('applied-energistics-2', 'ae2-crafting-time')) {
+            [ordered]@{ slug = $slug; type = 'requiredDependency' }
+        }
+        if ($entry.loader -eq 'fabric') {
+            [ordered]@{ slug = 'fabric-api'; type = 'requiredDependency' }
+        }
+        return
+    }
     if (-not @($entry.modrinthDependencies | Where-Object project_id -eq "Ck4E7v7R")) {
         return @()
     }
@@ -144,6 +167,14 @@ function Get-InputFingerprint($entry) {
         $paths += 'shared/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin'
     }
 
+    if ($Monitor) {
+        $addon = 'ae2-crafting-issues-monitor'
+        $paths = @('build.gradle', 'settings.gradle', "$addon/monitor.gradle", "$addon/common",
+            "$($entry.projectDir)/build.gradle", "$($entry.projectDir)/src/main",
+            "versions/$($entry.id)/build.gradle")
+        if ($entry.minecraftVersion -ne '26.1.2') { $paths += "$addon/legacy" }
+        if ($entry.minecraftVersion -eq '1.20.1') { $paths += "$addon/mc1201" }
+    }
     $hashes = foreach ($path in $paths) {
         $fullPath = Join-Path $root $path
         if (-not (Test-Path $fullPath)) {
@@ -365,7 +396,8 @@ function Publish-CurseForge($entry, [string]$version, [string]$jarPath, [string]
 
 function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
     $title = $releases[0].version
-    $tag = "release-$title"
+    $tag = if ($Monitor) { "monitor-release-$title" } else { "release-$title" }
+    if ($Monitor) { $title = "AE2 Crafting Issues Monitor $title" }
     if ($scopedChangelogs) {
         $sections = @()
         if ($releases[0].commonChangelog) {
@@ -388,7 +420,7 @@ function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
             "## $heading`n`n$($_.Name)"
         }) -join "`n`n"
     }
-    if ($SkipModrinth) {
+    if ($SkipModrinth -and !$Monitor) {
         $notes += "`n`n## Availability`n`nThis release is available on GitHub and CurseForge. Modrinth was skipped."
     }
 
@@ -408,6 +440,7 @@ function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
             "--title", $title,
             "--notes-file", $notesPath
         )
+        if ($Monitor) { $arguments += '--latest=false' }
         if ($releases.entry.releaseType -contains "alpha" -or $releases.entry.releaseType -contains "beta") {
             $arguments += "--prerelease"
         }
@@ -420,6 +453,22 @@ function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
 }
 
 $matrix = Read-Json $MatrixPath @()
+if ($Monitor) {
+    if ($ModrinthProjectId -or $CurseProjectId) {
+        throw 'Set monitor IDs in monitor-release-matrix.json so Discord uses the same projects.'
+    }
+    if ($matrix.Count -ne 4 -or @($matrix.id | Sort-Object -Unique).Count -ne 4) {
+        throw 'Expected four separate monitor targets.'
+    }
+    foreach ($row in $matrix) {
+        if ($row.modName -ne 'ae2-crafting-issues-monitor' -or $row.module -notlike 'monitor_*' -or
+            $row.modrinthProjectId -or $row.curseProjectId -ne '1884429') {
+            throw 'Unsafe monitor release destination.'
+        }
+    }
+} elseif (@($matrix | Where-Object modName -eq 'ae2-crafting-issues-monitor').Count) {
+    throw 'Use -Monitor for monitor releases.'
+}
 $state = Read-Json $StatePath ([pscustomobject]@{})
 $developmentVersion = Get-DevelopmentVersion $VersionPath
 if ($Changelog -and $ChangelogPath) {
@@ -468,11 +517,16 @@ try {
         }
         $version = if ($changed) { $developmentVersion } else { $currentVersion }
         $changelogs = if ($changed) { Get-EntryChangelogs $entry $previous } else { $null }
+        $dist = if ($Monitor) { 'dist\monitor' } else { 'dist' }
+        if ($Monitor -and $changed -and $Deploy) {
+            if ($previous -and !$Changelog -and !$ChangelogPath) { throw 'Supply a new monitor changelog for this release.' }
+            Assert-Changelog $changelogs.platform -RequireLinks | Out-Null
+        }
         $plans += [pscustomobject]@{
             entry = $entry
             version = $version
             fingerprint = $fingerprint
-            jarPath = Join-Path $root "dist\$(Get-ArtifactFileName $entry $version)"
+            jarPath = Join-Path $root "$dist\$(Get-ArtifactFileName $entry $version)"
             changelog = if ($changed) { $changelogs.platform } else { $null }
             commonChangelog = if ($changed) { $changelogs.common } else { $null }
             specificChangelog = if ($changed) { $changelogs.specific } else { $null }
@@ -486,7 +540,8 @@ try {
         $label = if ($build.changed) { "build" } else { "build latest" }
         Write-Host "$label $($build.entry.id): $($build.version)"
         if (-not $DryRun) {
-            & $gradlew ":$($build.entry.module):distMod" "-PmodVersion=$($build.version)" --no-daemon
+            $property = if ($Monitor) { 'monitorVersion' } else { 'modVersion' }
+            & $gradlew ":$($build.entry.module):distMod" "-P$property=$($build.version)" --no-daemon
             if ($LASTEXITCODE -ne 0) {
                 throw "Gradle failed for $($build.entry.id)"
             }
@@ -535,7 +590,7 @@ try {
         }
     }
 
-    if (-not $DryRun) {
+    if (-not $DryRun -and (!$Monitor -or $Deploy)) {
         foreach ($release in $releases) {
             Set-StateEntry $state $release.entry.id ([pscustomobject]@{
                 version = $release.version
@@ -559,6 +614,7 @@ try {
         $versionRelativePath = $VersionPath.Substring($root.Length + 1)
         Invoke-Git @("add", "--", $stateRelativePath, $versionRelativePath) | Out-Null
         $versions = ($releases | ForEach-Object { "$($_.entry.id) $($_.version)" }) -join ", "
+        if ($Monitor) { $versions = "monitor $versions" }
         Invoke-Git @("commit", "-m", "chore(release): $versions") | Out-Null
         Invoke-Git @("push") | Out-Null
     }

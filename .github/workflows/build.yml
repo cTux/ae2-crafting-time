@@ -21,6 +21,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build all version JARs
         run: bash ./scripts/build-all-versions.sh
+      - name: Build monitor JARs
+        run: bash ./scripts/build-all-versions.sh "" scripts/monitor-release-matrix.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: monitor-jars
+          path: dist/monitor/*.jar
+          if-no-files-found: error
+          retention-days: 7
       - name: List built JARs
         run: ls -l dist/*.jar
       - uses: actions/upload-artifact@v7

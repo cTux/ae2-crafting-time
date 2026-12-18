@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   announce:
+    if: startsWith(github.event.release.tag_name, 'release-') || startsWith(github.event.release.tag_name, 'monitor-release-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -17,7 +18,8 @@ jobs:
           persist-credentials: false
       - name: Post release and JAR links
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
+          MONITOR_RELEASE: ${{ startsWith(github.event.release.tag_name, 'monitor-release-') }}
+          DISCORD_WEBHOOK_URL: ${{ secrets[startsWith(github.event.release.tag_name, 'monitor-release-') && 'DISCORD_MONITOR_RELEASE_WEBHOOK_URL' || 'DISCORD_RELEASE_WEBHOOK_URL'] }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}
           REPOSITORY: ${{ github.repository }}

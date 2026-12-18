@@ -8,7 +8,7 @@ displayName="AE2 Crafting Issues Monitor"
 [[dependencies.ae2issuesmonitor]]
 modId="ae2craftingtime"
 mandatory=true
-versionRange="[${version}]"
+versionRange="[1.4.0,1.5.0)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.ae2issuesmonitor]]

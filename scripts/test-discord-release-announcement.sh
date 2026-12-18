@@ -253,4 +253,31 @@ output = (path / "output.log").read_text()
 assert output.count("announcement complete: message 1") == 1
 PY
 
+# Monitor releases use the same formatter with an isolated matrix and channel.
+export MONITOR_RELEASE=true
+jq 'map(.curseProjectId="1234567")' \
+  "$root/scripts/monitor-release-matrix.json" >"$MATRIX_PATH"
+python3 - "$test_dir" <<'PY'
+import json, pathlib, sys
+path = pathlib.Path(sys.argv[1])
+rows = json.loads((path / "matrix.json").read_text())
+base = "https://github.com/cTux/ae2-crafting-time/releases/"
+tag = "monitor-release-1.0.0"
+release = {"name":"AE2 Crafting Issues Monitor 1.0.0", "tag_name":tag,
+           "html_url":base+"tag/"+tag, "body":"## All versions\n\n"+rows[0]["changelog"], "assets":[]}
+for entry in rows:
+    jar = f'ae2-crafting-issues-monitor-1.0.0-{entry["loader"]}-{entry["minecraftVersion"]}.jar'
+    release["assets"].append({"name":jar,"browser_download_url":base+"download/"+tag+"/"+jar})
+(path/"release.json").write_text(json.dumps(release))
+PY
+: >"$test_dir/payloads.jsonl"
+(source "$root/scripts/announce-discord-release.sh")
+jq -s -e 'length == 1 and (.[0].content | startswith("**AE2 Crafting Issues Monitor 1.0.0**") and
+  (contains("[MR]") | not) and (split("[CF]") | length == 5))' "$test_dir/payloads.jsonl"
+: >"$test_dir/payloads.jsonl"
+if (export MONITOR_RELEASE=false; source "$root/scripts/announce-discord-release.sh"); then
+  echo "Monitor announcement crossed into the TTC route" >&2
+  exit 1
+fi
+[[ ! -s "$test_dir/payloads.jsonl" ]]
 echo "Discord release announcement tests passed."
