@@ -1,6 +1,6 @@
 # Split AE2 Crafting Time into five mods
 
-Status: draft
+Status: in-progress
 
 Scope: First coordinated release of five independently versioned mods in the existing `ae2-crafting-time` repository.
 
@@ -8,7 +8,7 @@ Issue: [Migration tracker #817](https://github.com/cTux/ae2-crafting-time/issues
 
 Planning: [Milestones and acceptance checks](implementation-plan.md)
 
-The full milestone sequence is authorized. [M1](https://github.com/cTux/ae2-crafting-time/issues/818) remains active and its audit and baseline capture follow the [M1 plan](m1-baseline.md). AE2 API gaps, existing callers and safe registry migration still need evidence on every target. Review each milestone's evidence before starting its dependent milestone. M2 through M11 remain on `backlog` until their prerequisites pass and their implementation hold is removed.
+The full milestone sequence is authorized. [M1 is complete](https://github.com/cTux/ae2-crafting-time/issues/818#issuecomment-7854769198), with its audit and baseline capture retained separately from later extraction. [M2](https://github.com/cTux/ae2-crafting-time/issues/819) now establishes the [artifact and loader boundaries](m2-artifacts.md). Runtime extraction, migration verification and release remain outstanding. Review each milestone's evidence before starting its dependent milestone; remove its implementation hold only after its prerequisites pass.
 
 ## What players install
 

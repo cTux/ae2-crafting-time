@@ -15,7 +15,7 @@ the world, client configuration, world configuration and original JAR set.
 
 | Boundary | Preserve and compare |
 | --- | --- |
-| Profiles | `<world>/data/ae2-crafting-time.dat`, versioned fields, network and output identity, normalized units, retained samples and same-tick batching |
+| Profiles | `<world>/data/ae2-crafting-time.dat` on the older targets; `<world>/dimensions/minecraft/overworld/data/ae2craftingtime/ae2-crafting-time.dat` on 26.1.2. Preserve versioned fields, network and output identity, normalized units, retained samples and same-tick batching. Do not delete a legacy root file merely because the namespaced file exists |
 | Runtime | Pending crafts remain transient. Rebuild live trackers without creating duplicate samples or restoring expired warnings |
 | Incidents | Per-grid history, active and resolved filters, restart closure and provider lookup. A continuing blockage can open a new incident |
 | Settings | Non-default client values, world `serverconfig/ae2craftingtime-server.toml`, legacy inputs, permissions and disabled options |
