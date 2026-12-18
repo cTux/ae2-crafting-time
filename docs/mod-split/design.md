@@ -37,6 +37,11 @@ Two existing boundaries need explicit review in M1.
 
 ## Server state and networking
 
+The [M3 plan](m3-core.md) separates server lifecycle and native collection from
+notification delivery. Core owns one engine instance and one set of native
+hooks. Split consumers must never package a second copy. Keep the legacy build
+as a separate installation, not as another consumer of the split Core runtime.
+
 Keep profiling, retention, accuracy, resets, suspension and incident resolution
 on the logical server, including singleplayer. Collect only existing or
 explicitly requested measurements. A future dashboard alone does not justify

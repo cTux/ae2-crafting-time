@@ -23,6 +23,9 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M3 uses the [Core extraction and verification plan](m3-core.md), including
+the historical SavedData transplant and separate grid-incident checks.
+
 M1 completion is linked from the [canonical status](spec.md). M2 follows the
 [artifact and loader plan](m2-artifacts.md); bootstrap acceptance does not complete
 the behavior assigned to M3 through M9.
