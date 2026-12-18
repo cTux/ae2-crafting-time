@@ -33,6 +33,12 @@ public final class MonitorMod {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
+                event.registerBlockEntity(appeng.api.AECapabilities.IN_WORLD_GRID_NODE_HOST,
+                        ENTITY.get(), (monitor, context) -> monitor));
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(BLOCK.get());
+        });
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) MonitorClient.register(bus);
     }
 

@@ -5,6 +5,7 @@ license="MIT"
 modId="ae2issuesmonitor"
 version="${version}"
 displayName="AE2 Crafting Issues Monitor"
+description="Connect the ME Crafting Issues Monitor to an ME cable to see active and resolved crafting problems and locate related pattern providers. This unofficial addon requires AE2 and AE2 Crafting Time 1.4.x."
 [[dependencies.ae2issuesmonitor]]
 modId="ae2craftingtime"
 mandatory=true
