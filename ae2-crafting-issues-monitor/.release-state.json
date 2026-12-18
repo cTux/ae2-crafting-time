@@ -1,30 +1,30 @@
 {
-    "1.20.1-forge":  {
-                         "version":  "1.0.0",
-                         "fingerprint":  "621b17e442e1ee65fd5e9614584464ee67568c6dc265de55d001b1842738a175",
-                         "jar":  "dist/monitor/ae2-crafting-issues-monitor-1.0.0-forge-1.20.1.jar",
-                         "commit":  "a245b7272c11a5d989bc4e66a7304ca391aaeccd",
-                         "updatedAt":  "2026-12-18T15:55:18.0116360Z"
-                     },
-    "1.20.1-fabric":  {
-                          "version":  "1.0.0",
-                          "fingerprint":  "d6c85975e3c6d753adeca8a5470fba51ce9409bf7461d2a47501ab97657e6a9b",
-                          "jar":  "dist/monitor/ae2-crafting-issues-monitor-1.0.0-fabric-1.20.1.jar",
-                          "commit":  "a245b7272c11a5d989bc4e66a7304ca391aaeccd",
-                          "updatedAt":  "2026-12-18T15:55:18.0172212Z"
-                      },
-    "1.21.1-neoforge":  {
-                            "version":  "1.0.0",
-                            "fingerprint":  "58ecf4a84e1526dfa07ab2edb6b8d1989679bdc35b7a41d0188af7afcdcc0bf8",
-                            "jar":  "dist/monitor/ae2-crafting-issues-monitor-1.0.0-neoforge-1.21.1.jar",
-                            "commit":  "a245b7272c11a5d989bc4e66a7304ca391aaeccd",
-                            "updatedAt":  "2026-12-18T15:55:18.0177528Z"
-                        },
-    "26.1.2-neoforge":  {
-                            "version":  "1.0.0",
-                            "fingerprint":  "8c231c1511692c06e333add6294c02c04dd3aeab2f374ebb9117a8d47f21246c",
-                            "jar":  "dist/monitor/ae2-crafting-issues-monitor-1.0.0-neoforge-26.1.2.jar",
-                            "commit":  "a245b7272c11a5d989bc4e66a7304ca391aaeccd",
-                            "updatedAt":  "2026-12-18T15:55:18.0177528Z"
-                        }
+  "1.20.1-forge": {
+    "version": "1.0.1",
+    "fingerprint": "035479ae943def77a919d6922641324440e7d8a25e296ce44884cb7595c59bfa",
+    "jar": "dist/monitor/ae2-crafting-issues-monitor-1.0.1-forge-1.20.1.jar",
+    "commit": "87b835c5bfd4cd760c8f2240cf8768e070526765",
+    "updatedAt": "2026-12-18T16:13:36.8819499Z"
+  },
+  "1.20.1-fabric": {
+    "version": "1.0.1",
+    "fingerprint": "14f12d141076e5a78d7c5866268aa06a80847520839cf24355e924448e9b54e1",
+    "jar": "dist/monitor/ae2-crafting-issues-monitor-1.0.1-fabric-1.20.1.jar",
+    "commit": "87b835c5bfd4cd760c8f2240cf8768e070526765",
+    "updatedAt": "2026-12-18T16:13:36.8859073Z"
+  },
+  "1.21.1-neoforge": {
+    "version": "1.0.1",
+    "fingerprint": "f751aa97a1dda87a493d677b0066bf4ac8cc3214103b30acd6d26489a4b8f2cd",
+    "jar": "dist/monitor/ae2-crafting-issues-monitor-1.0.1-neoforge-1.21.1.jar",
+    "commit": "87b835c5bfd4cd760c8f2240cf8768e070526765",
+    "updatedAt": "2026-12-18T16:13:36.8868550Z"
+  },
+  "26.1.2-neoforge": {
+    "version": "1.0.1",
+    "fingerprint": "6a97210439f903094654995972aa3d8b4b60dae960b210700e47ccfbc1343315",
+    "jar": "dist/monitor/ae2-crafting-issues-monitor-1.0.1-neoforge-26.1.2.jar",
+    "commit": "87b835c5bfd4cd760c8f2240cf8768e070526765",
+    "updatedAt": "2026-12-18T16:13:36.8877115Z"
+  }
 }
