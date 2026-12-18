@@ -86,4 +86,22 @@ Review the per-target inventory, API gaps, caller compatibility, registry-owner
 decisions and restore evidence against #818's three acceptance checks. Record
 the PR, tested revision, versions, evidence paths and unresolved gaps in #817.
 An unresolved preservation decision or missing target capture blocks M1
-completion. M2 requires separate authorization even after this review passes.
+completion. The full #817 milestone sequence is authorized. M2 still
+starts only after M1 evidence passes review and the existing `backlog` hold is
+removed for that milestone.
+
+## Development-only M1 driver contract
+
+The separate Monitor test driver can add M1 observations to its existing
+two-launch disposable scenario with `-Dae2issuesmonitor.test.m1=true`. Keep
+`-Dae2craftingtime.test.scenario=monitor`, the `monitor-<12 hex>` world name,
+and the matching `.monitor-disposable` marker. Use
+`-Dae2issuesmonitor.test.reload=true` on the second launch. The M1 mode seeds
+one item sample for `minecraft:diamond` (amount 4, duration 60 ticks), puts a
+Monitor and the target's actual guide stack in inventory slots 0 and 1, and
+checks the placed Monitor, saved sample, exact guide item and data, and the
+original active incident's resolved state after restart. It writes the original
+incident UUID to `.m1-active-id` in the marked world and writes
+`m1-before-stop.txt` and `m1-restored.txt` to the
+scenario output directory. Client and server settings are prepared and archived
+by the runner; the driver does not invent config values.

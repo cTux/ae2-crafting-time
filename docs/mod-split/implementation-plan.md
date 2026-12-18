@@ -3,8 +3,9 @@
 [Specification and status](spec.md) · [Orchestrator #817](https://github.com/cTux/ae2-crafting-time/issues/817)
 
 Use the parent issue to coordinate approvals, dependencies and evidence.
-Each row links to a separate milestone issue. Only M1 is authorized; the remaining milestones stay on backlog. The table shows technical
-prerequisites. Completing them does not authorize the next issue.
+Each row links to a separate milestone issue. The full sequence is authorized.
+The remaining milestones stay on `backlog` until their prerequisites pass and
+their implementation holds are removed. The table shows technical prerequisites.
 
 | Milestone | Depends on | Acceptance evidence |
 | --- | --- | --- |

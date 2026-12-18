@@ -16,6 +16,28 @@ public final class MonitorDriver {
         });
     }
 
+    static com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData savedData(net.minecraft.server.level.ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData::load,
+                com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData::new,
+                com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData.FILE_ID);
+    }
+
+    static ItemStack guide() {
+        var stack = new ItemStack(MonitorMod.item("guideme:guide"));
+        stack.getOrCreateTag().putString("guideId", "ae2craftingtime:guide");
+        return stack;
+    }
+
+    static boolean guideValid(ItemStack stack) {
+        var expected = guide();
+        return stack.is(expected.getItem()) && java.util.Objects.equals(stack.getTag(), expected.getTag());
+    }
+
+    static String guideIdentity(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()) + " "
+                + (stack.getTag() == null ? "" : stack.getTag());
+    }
+
     static void daylight(net.minecraft.server.level.ServerLevel level) {
         level.setDayTime(6000);
     }
