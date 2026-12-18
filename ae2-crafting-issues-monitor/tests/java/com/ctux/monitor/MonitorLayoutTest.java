@@ -8,8 +8,9 @@ class MonitorLayoutTest {
         return MonitorLayout.hit(page, total, rows, x, y, row -> true);
     }
 
-    @Test void informationRowsIgnoreClicksAcrossTheirEntireWidth() {
-        for (int x = 10; x < 282; x++) {
+    @Test void onlyLocatedRowsAcceptClicksAcrossTheirEntireWidth() {
+        for (int x = 6; x < 286; x++) {
+            assertEquals(85, hit(8, 100, 10, x, 35 + 5 * 18));
             assertEquals(-1, MonitorLayout.hit(8, 100, 10, x, 35 + 5 * 18, row -> row != 5));
         }
         assertEquals(86, MonitorLayout.hit(8, 100, 10, 274, 35 + 6 * 18, row -> row != 5));
@@ -34,7 +35,7 @@ class MonitorLayoutTest {
             assertEquals(100 + i, hit(0, 0, 0, 10 + 25 * i, 0));
             assertEquals(-1, hit(0, 0, 0, 33 + 25 * i, 16));
         }
-        for (int[] point : new int[][] {{9, 3}, {85, 4}, {282, 52}, {20, -1}, {20, 230}, {20, 17}})
+        for (int[] point : new int[][] {{9, 3}, {85, 4}, {5, 52}, {286, 52}, {20, -1}, {20, 230}, {20, 17}})
             assertEquals(-1, hit(0, 100, 10, point[0], point[1]));
     }
 }

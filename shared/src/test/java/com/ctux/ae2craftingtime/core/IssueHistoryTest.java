@@ -14,6 +14,19 @@ class IssueHistoryTest {
         history.poll(scope, tick, List.of(faults), f -> new Detail(f.output(), "world", List.of(tick)));
     }
 
+    @Test void lateArrivalsKeepEveryTabNewestFirst() {
+        poll(cpu, 30, fault);
+        poll(new Object(), 10, fault);
+        var other = new Object();
+        poll(other, 20, fault);
+        history.finish(other);
+        history.finish(cpu);
+        poll(new Object(), 25, fault);
+        assertEquals(List.of(30L, 25L, 20L, 10L), history.page(Filter.ALL, 0).rows().stream().map(Entry::tick).toList());
+        assertEquals(List.of(25L, 10L), history.page(Filter.ACTIVE, 0).rows().stream().map(Entry::tick).toList());
+        assertEquals(List.of(30L, 20L), history.page(Filter.RESOLVED, 0).rows().stream().map(Entry::tick).toList());
+    }
+
     @Test void continuousAndConcurrent() {
         poll(cpu, 0);
         poll(cpu, 1, fault);
