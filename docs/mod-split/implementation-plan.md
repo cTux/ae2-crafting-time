@@ -23,6 +23,10 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M1 completion is linked from the [canonical status](spec.md). M2 follows the
+[artifact and loader plan](m2-artifacts.md); bootstrap acceptance does not complete
+the behavior assigned to M3 through M9.
+
 M1 identifies API gaps and protects existing data. Review the findings against
 the [design](design.md) and [migration requirements](migration.md) before M2.
 Use the [M1 audit and capture plan](m1-baseline.md) to produce and review that evidence.

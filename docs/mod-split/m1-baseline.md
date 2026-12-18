@@ -2,6 +2,12 @@
 
 [Scope and status](spec.md) · [M1 issue #818](https://github.com/cTux/ae2-crafting-time/issues/818)
 
+M1 completion and per-target verification are recorded in the
+[completion evidence](https://github.com/cTux/ae2-crafting-time/issues/818#issuecomment-7854769198).
+The retained local evidence is under `build/m1/5d9c58e014709d0b6d2afd49e6fb1c60451326d2/`;
+the merged checkpoint is `ce3461f10ecf528cdb6ae377f2d39b681152774f`.
+The plan below describes that capture scope, not a pending extraction.
+
 M1 records the current monolith and captures restorable worlds before extraction.
 It does not move production code, introduce a new API, change registry ownership
 or test unreleased split combinations. Keep the original requirements in
