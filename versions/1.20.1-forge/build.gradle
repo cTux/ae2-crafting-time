@@ -373,3 +373,5 @@ tasks.named('jacocoTestCoverageVerification', JacocoCoverageVerification).config
         }
     }
 }
+
+apply from: rootProject.file('scripts/split-artifacts.gradle')

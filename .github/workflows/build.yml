@@ -23,6 +23,8 @@ jobs:
         run: bash ./scripts/build-all-versions.sh
       - name: Build monitor JARs
         run: bash ./scripts/build-all-versions.sh "" scripts/monitor-release-matrix.json
+      - name: Check split bootstrap JARs
+        run: bash ./gradlew checkAllSplitArtifacts
       - uses: actions/upload-artifact@v7
         with:
           name: monitor-jars

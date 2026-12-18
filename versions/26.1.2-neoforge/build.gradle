@@ -207,3 +207,5 @@ tasks.register('checkTestDriverArtifacts') {
 }
 
 tasks.named('test') { dependsOn tasks.named('checkTestDriverArtifacts') }
+
+apply from: rootProject.file('scripts/split-artifacts.gradle')
