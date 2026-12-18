@@ -1,30 +1,30 @@
 {
-    "1.20.1-forge":  {
-                         "version":  "1.4.0",
-                         "fingerprint":  "c28b6bd25009057ea8491a541e65a539aadaf00824cc9f4f6bbbd8a4401cfe3c",
-                         "jar":  "dist/ae2-crafting-time-1.4.0-forge-1.20.1.jar",
-                         "commit":  "953c7b792a7ac67c5c3f8c2c2024581e2cd48aa1",
-                         "updatedAt":  "2026-12-18T15:37:39.5817504Z"
-                     },
-    "1.20.1-fabric":  {
-                          "version":  "1.4.0",
-                          "fingerprint":  "72892ded5531efc265601d2dcebcdfb76257e074dbfff3d84c5a72d8de213887",
-                          "jar":  "dist/ae2-crafting-time-1.4.0-fabric-1.20.1.jar",
-                          "commit":  "953c7b792a7ac67c5c3f8c2c2024581e2cd48aa1",
-                          "updatedAt":  "2026-12-18T15:37:39.5860658Z"
-                      },
-    "1.21.1-neoforge":  {
-                            "version":  "1.4.0",
-                            "fingerprint":  "58620ebac926f19674a6cca55cee9bbec59eb7c4bba5586a27567c905fd529bf",
-                            "jar":  "dist/ae2-crafting-time-1.4.0-neoforge-1.21.1.jar",
-                            "commit":  "953c7b792a7ac67c5c3f8c2c2024581e2cd48aa1",
-                            "updatedAt":  "2026-12-18T15:37:39.5871091Z"
-                        },
-    "26.1.2-neoforge":  {
-                            "version":  "1.4.0",
-                            "fingerprint":  "2b4ac01f3a589c4c7f5f307f0eaa3ec62aa2e7649c6de7f13e84d622c46727fd",
-                            "jar":  "dist/ae2-crafting-time-1.4.0-neoforge-26.1.2.jar",
-                            "commit":  "953c7b792a7ac67c5c3f8c2c2024581e2cd48aa1",
-                            "updatedAt":  "2026-12-18T15:37:39.5881425Z"
-                        }
+  "1.20.1-forge": {
+    "version": "1.4.1",
+    "fingerprint": "3b4b772f8e33120f210af60c4afcd592dbaf32c7441b5cf63394f1b6aa15fc96",
+    "jar": "dist/ae2-crafting-time-1.4.1-forge-1.20.1.jar",
+    "commit": "aa4b4c092d70f507907fbe091eb7a9511e8596e0",
+    "updatedAt": "2026-12-18T16:12:17.7574986Z"
+  },
+  "1.20.1-fabric": {
+    "version": "1.4.1",
+    "fingerprint": "558b20680acc93712954c551fe1b060b0e2114471d24ee49c0a7267ef5bccd8c",
+    "jar": "dist/ae2-crafting-time-1.4.1-fabric-1.20.1.jar",
+    "commit": "aa4b4c092d70f507907fbe091eb7a9511e8596e0",
+    "updatedAt": "2026-12-18T16:12:17.7620707Z"
+  },
+  "1.21.1-neoforge": {
+    "version": "1.4.1",
+    "fingerprint": "ddd3b545af3cc8318cdb51fbf0dfe625e20d79aced80099d0c570136ea6701e4",
+    "jar": "dist/ae2-crafting-time-1.4.1-neoforge-1.21.1.jar",
+    "commit": "aa4b4c092d70f507907fbe091eb7a9511e8596e0",
+    "updatedAt": "2026-12-18T16:12:17.7630351Z"
+  },
+  "26.1.2-neoforge": {
+    "version": "1.4.1",
+    "fingerprint": "dca45f1e7cb0ff74160a83bfd082456a1aebc27c88956ba407b5316e37432998",
+    "jar": "dist/ae2-crafting-time-1.4.1-neoforge-26.1.2.jar",
+    "commit": "aa4b4c092d70f507907fbe091eb7a9511e8596e0",
+    "updatedAt": "2026-12-18T16:12:17.7638944Z"
+  }
 }
