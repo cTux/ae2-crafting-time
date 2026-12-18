@@ -9,6 +9,17 @@ Dimmed **i** rows have no known location and ignore clicks. Select a tab
 again to refresh its list. A server restart closes open incidents. If the
 same job is still blocked, TTC records the new warning as another incident.
 
+## Crafting
+
+Use AE2's Energy Cell recipe with the AE2 Crafting Time guide in place of
+the Quartz Glass. Put Certus Quartz in the corners, Fluix Dust along the
+edges and the guide in the center. This consumes the guide and makes one
+ME Crafting Issues Monitor.
+
+Craft the guide with a book, a Certus Quartz Crystal and a clock. On Forge
+and NeoForge, install GuideME to enable both recipes. Fabric uses AE2's
+built-in guide support.
+
 ## Build
 
 Use the repository's Java 21 Gradle launcher. The following tasks build the

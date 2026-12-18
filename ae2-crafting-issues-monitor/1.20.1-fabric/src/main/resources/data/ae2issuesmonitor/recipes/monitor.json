@@ -1,22 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IGI",
-    "CRC",
-    "IGI"
+    "QFQ",
+    "FBF",
+    "QFQ"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "Q": {
+      "tag": "ae2:all_certus_quartz"
     },
-    "G": {
-      "item": "minecraft:glass"
+    "F": {
+      "tag": "c:fluix_dusts"
     },
-    "C": {
-      "item": "ae2:calculation_processor"
-    },
-    "R": {
-      "item": "minecraft:redstone"
+    "B": {
+      "fabric:type": "fabric:nbt",
+      "base": {
+        "item": "minecraft:book"
+      },
+      "nbt": "{\"ae2craftingtime:guide\":1b}"
     }
   },
   "result": {
