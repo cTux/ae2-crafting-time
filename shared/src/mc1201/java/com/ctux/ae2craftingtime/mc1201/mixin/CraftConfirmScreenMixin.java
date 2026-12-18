@@ -18,6 +18,7 @@ import com.ctux.ae2craftingtime.mc1201.AeKeyAmounts;
 import com.ctux.ae2craftingtime.mc1201.ClientStats;
 import com.ctux.ae2craftingtime.mc1201.ClientStatsRequests;
 import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
+import com.ctux.ae2craftingtime.mc1201.PlanPresentation;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.StatsClickHandler;
 import com.ctux.ae2craftingtime.mc1201.StatsChatMessages;
@@ -46,7 +47,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Mixin(CraftConfirmScreen.class)
-public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmMenu> implements StatsClickHandler {
+public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmMenu> implements StatsClickHandler, PlanPresentation {
     @Unique
     private static final int AE2CRAFTINGTIME_TABLE_X = 9;
     @Unique
@@ -63,14 +64,14 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean ae2craftingtime$handleScreenClick(double mouseX, double mouseY, int button) {
         if (TtcDetailsClick.tryHandle(button)
                 || (TtcDetailsKeyMapping.matchesMouse(button) || TtcDetailsKeyMapping.matchesResetMouse(button))
                 && ae2craftingtime$handleClickedStats(mouseX, mouseY, button)) {
             return true;
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return false;
     }
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
@@ -94,6 +95,11 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
             index = 3,
             remap = false)
     private List<CraftingPlanSummaryEntry> ae2craftingtime$sortPlanByTtc(List<CraftingPlanSummaryEntry> entries) {
+        return ae2craftingtime$sortedEntries(entries);
+    }
+
+    @Override
+    public List<CraftingPlanSummaryEntry> ae2craftingtime$sortedEntries(List<CraftingPlanSummaryEntry> entries) {
         var sorted = TtcSort.copyPrioritizedSorted(entries, entry -> entry.getMissingAmount() > 0,
                 CraftConfirmScreenMixin::ae2craftingtime$estimate, Comparator.naturalOrder(),
                 ClientOptionsRuntime.enabled(OptionFeature.PLAN_SORT_CONTROL) && ae2craftingtime$ttcSortMode != 0,
@@ -105,6 +111,14 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
     @Inject(method = "drawFG", at = @At("RETURN"), remap = false)
     private void ae2craftingtime$drawTotalTtc(GuiGraphics guiGraphics, int offsetX, int offsetY, int mouseX, int mouseY,
             CallbackInfo ci) {
+        ae2craftingtime$renderTotal(guiGraphics);
+    }
+
+    @Override
+    public void ae2craftingtime$renderTotal(GuiGraphics guiGraphics) {
+        // Lightning Tech fills the footer with its CPU and storage labels.
+        boolean lightning = ae2craftingtime$lightningPlan();
+        int y = lightning ? 9 : 178;
         if (!ClientOptionsRuntime.enabled(OptionFeature.PLAN_TOTAL)) return;
         var plan = getMenu().getPlan();
         if (plan == null) {
@@ -123,11 +137,11 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
             var text = TtcComponents.rowSymbolsInTextColor(
                     TtcText.totalTtc(eta).withStyle(style -> style.withColor(color)), color);
             var font = getMinecraft().font;
-            var textX = 109 - font.width(text) / 2;
+            var textX = lightning ? 222 - font.width(text) : 109 - font.width(text) / 2;
             var totalWidth = font.width(text);
-            TtcBadge.fillRoundedRect(guiGraphics, textX - 2, 176, textX + totalWidth + 2,
-                    178 + font.lineHeight + 2, TtcBadge.BACKGROUND);
-            guiGraphics.drawString(font, text, textX, 178,
+            TtcBadge.fillRoundedRect(guiGraphics, textX - 2, y - 2, textX + totalWidth + 2,
+                    y + font.lineHeight + 2, TtcBadge.BACKGROUND);
+            guiGraphics.drawString(font, text, textX, y,
                     color, ClientOptionsRuntime.textShadow());
             IntegrationLog.observe("ae2craftingtime", "plan-total");
         });
@@ -145,7 +159,7 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
             return false;
         }
 
-        var entries = ae2craftingtime$sortPlanByTtc(plan.getEntries());
+        var entries = ae2craftingtime$sortedEntries(plan.getEntries());
         var entry = ae2craftingtime$clickedEntry(mouseX, mouseY, entries);
         if (entry == null) {
             return false;
@@ -191,12 +205,19 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
     }
 
     @Unique
+    private boolean ae2craftingtime$lightningPlan() {
+        return getClass().getName().equals("com.moakiee.ae2lt.client.crafting.AE2LtCraftConfirmScreen");
+    }
+
+    @Unique
     private int ae2craftingtime$clickedTableIndex(double mouseX, double mouseY) {
         var x = (int) mouseX - getGuiLeft() - AE2CRAFTINGTIME_TABLE_X;
-        var y = (int) mouseY - getGuiTop() - AE2CRAFTINGTIME_TABLE_Y;
+        boolean lightning = ae2craftingtime$lightningPlan();
+        var y = (int) mouseY - getGuiTop() - (lightning ? 27 : AE2CRAFTINGTIME_TABLE_Y);
+        int rows = lightning ? Math.max(1, (imageHeight - 27 - 68) / 23) : 5;
         boolean enabled = ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS);
         var layout = NativeTableLayout.of((int) getMinecraft().getWindow().getGuiScale(),
-                3, 67, 22, 5, enabled && PresentationHooks.table(false));
+                3, 67, 22, rows, enabled && PresentationHooks.table(false));
         return layout.entryAt(x, y, scrollbar.getCurrentScroll());
     }
 

@@ -60,7 +60,7 @@ public abstract class AbstractTableRendererMixin {
         boolean status = screen instanceof CraftingCPUScreen<?>
                 && (Object) this instanceof CraftingStatusTableRenderer;
         boolean plan = screen instanceof CraftConfirmScreen
-                && (Object) this instanceof CraftConfirmTableRenderer;
+                && ae2craftingtime$isPlanTable(this);
         boolean enabled = (status || plan)
                 && ClientOptionsRuntime.enabled(status ? OptionFeature.STATUS_ROWS : OptionFeature.PLAN_ROWS);
         return NativeTableLayout.of((int) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(),
@@ -223,7 +223,13 @@ public abstract class AbstractTableRendererMixin {
     }
 
     private static boolean ae2craftingtime$hasTtc(Object renderer) {
-        return renderer instanceof CraftConfirmTableRenderer || renderer instanceof CraftingStatusTableRenderer;
+        return ae2craftingtime$isPlanTable(renderer) || renderer instanceof CraftingStatusTableRenderer;
+    }
+
+    @Unique
+    private static boolean ae2craftingtime$isPlanTable(Object renderer) {
+        return renderer instanceof CraftConfirmTableRenderer || renderer.getClass().getName().equals(
+                "com.moakiee.ae2lt.client.crafting.AE2LtCraftConfirmTableRenderer");
     }
 
     private static Map<ProfileKey, Integer> colors(List<?> entries) {

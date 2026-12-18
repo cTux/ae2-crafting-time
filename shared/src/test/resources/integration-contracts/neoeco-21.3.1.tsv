@@ -1,0 +1,34 @@
+# 1.21.1-neoforge	neoecoae	grid-lifecycle
+# NeoEco AE 21.3.1 (9CVma3OJ)
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	class
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	field:cpu	Lcn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU;
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:trySubmitJob	(Lappeng/api/networking/IGrid;Lappeng/api/networking/crafting/ICraftingPlan;Lappeng/api/networking/security/IActionSource;Lappeng/api/networking/crafting/ICraftingRequester;)Lappeng/api/networking/crafting/ICraftingSubmitResult;
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:tickCraftingLogic	(Lappeng/api/networking/energy/IEnergyService;Lappeng/me/service/CraftingService;)V
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:executeCrafting	(ILappeng/me/service/CraftingService;Lappeng/api/networking/energy/IEnergyService;Lnet/minecraft/world/level/Level;)I
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:readFromNBT	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:writeToNBT	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:getProcessingJobId	()Ljava/util/UUID;
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:hasJob	()Z
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:getFinalJobOutput	()Lappeng/api/stacks/GenericStack;
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic	method:recordCompletedCraftingWork	(JLappeng/api/stacks/AEKeyType;)V
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU	class
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU	method:getLogic	()Lcn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic;
+cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU	method:getGrid	()Lappeng/api/networking/IGrid;
+cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery	class
+cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery	field:host	Lcn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic;
+cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery	method:insert	(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Ljava/lang/Long;Ljava/lang/Boolean;)J
+cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery	method:insertExactForJob	(Ljava/util/UUID;Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;Lappeng/api/config/Actionable;)Ljava/math/BigInteger;
+cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery	method:claimCraftingOutput	(Lcn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest;)Lcn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimResult;
+cn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest	class
+cn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest	method:actualKey	()Lappeng/api/stacks/AEKey;
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle	class
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle	method:firePatternDispatched	(Lcn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent;)V
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle	method:fireJobFinished	(Lcn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext;Lcn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult;)V
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent	class
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent	method:job	()Lcn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext;
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent	method:pattern	()Lappeng/api/crafting/IPatternDetails;
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent	method:dispatchedCrafts	()J
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext	class
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext	method:cpu	()Lappeng/api/networking/crafting/ICraftingCPU;
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult	class
+cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult	method:successful	()Z

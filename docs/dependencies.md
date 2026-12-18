@@ -1,5 +1,34 @@
 # Dependencies
 
+On Minecraft 1.20.1 and 1.21.1, Crafting Plan and Crafting Status handle
+TTC clicks through AE2's base screen. This lets Expanded AE keep its own
+search controls on both screens. Clicks that Crafting Time doesn't use
+continue through AE2 as usual.
+
+On Forge 1.20.1 and NeoForge 1.21.1, Lightning Tech can replace the AE2
+plan table. Its table uses the same row estimates, tooltips and sorting
+as AE2. The total appears in the header to leave the CPU controls clear.
+
+The [December 12 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
+keeps the compatible clients and minimum requirements unchanged. The latest
+clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
+26.1.15-beta on 26.1.2. These are test candidates.
+
+Run the unfiltered latest suite first. On Forge 1.20.1 and NeoForge 1.21.1,
+add `-SplitConflicts` to `scripts/run-ui-smoke-matrix.ps1 -Latest -Target <id>`
+for a separate diagnostic. It checks Lightning Tech apart from Crafting Tree
+Refreshed on both loaders and NeoEco AE apart from OmniSequence on Forge. On NeoForge, it
+checks Data Energistics apart from JEI. A split run leaves the combined
+installation unverified.
+
+When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
+file in the latest client only. Check both sources when refreshing these
+pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
+Crafting Tree fork on Modrinth uses the newer tree layout API despite its
+lower version number. The original CurseForge build uses the helper API.
+OmniSequence 2.1.2 on Forge and 21.3.1.1 on NeoForge 1.21.1 both need
+Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.1.
+
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A
 server-only install still profiles crafts and keeps its saved history, but
@@ -126,7 +155,7 @@ is available through `IntegrationMixinPlugin.snapshot()`.
 | --- | --- |
 | Applied Enhancements | `aelis-plan-114`; Forge 1.20.1 client only. The custom material table has one TTC column and a plan total; existing plan switches control both. Exact quantities are normalized before long-range checks. Unknown APIs skip the adapter. Focused enabled-table and addon-absent native controls passed; see the [verification](applied-enhancements-ttc/implementation-verification.md). |
 | Crafting Tree | `tree-layout`, then `tree-helper`; client only, pre-26 targets. Fabric retains its declaration but has no verified published Tree artifact. |
-| NeoEco | Forge uses `external-cpu` for the 20.5 stable caller. NeoEco 20.5.9 and 20.5.10 also support per-item TTC in the native Status grid and hover card. The older Forge contracts are `batched-long` on 20.4.2 and `pending-accounting` on 20.3.0. NeoForge 1.21.1 retains `batched-int` with catalog and packaging coverage. [Forge 20.5 scope and verification](ae2-addon-integration/neoeco-forge-20-5/spec.md) · [Per-item Status TTC](ae2-addon-integration/neoeco-forge-20-5/status-item-ttc/spec.md). |
+| NeoEco | Forge uses `external-cpu` for the 20.5 stable caller. NeoEco 20.5.9 and 20.5.10 also support per-item TTC in the native Status grid and hover card. The older Forge contracts are `batched-long` on 20.4.2 and `pending-accounting` on 20.3.0. When NeoEco pages the CPU list, it controls CPU order and selection. Crafting Time requests estimates for the visible page. NeoForge 1.21.1 selects `grid-lifecycle` for 21.3.1 and keeps `batched-int` for 21.1.1. [Forge 20.5 scope and verification](ae2-addon-integration/neoeco-forge-20-5/spec.md) · [Per-item Status TTC](ae2-addon-integration/neoeco-forge-20-5/status-item-ttc/spec.md). |
 | AdvancedAE | `advanced-cpu-1201`, `advanced-cpu-1211`, or `advanced-cpu-26` by target; each bundles execution and saved-job hooks on both physical sides. |
 | Lightning Tech | `time-wheel`; Forge and NeoForge 1.21.1, both physical sides. Its 26.1.2 native coverage does not imply a custom adapter. |
 | ME Requester | `requester-screen`; pre-26 clients only. |
@@ -275,7 +304,7 @@ optional-mod graph run.
 | Applied Mekanistics (`appmek`; optional) | `1.4.3` | Yes (`appmek-cpu`) | — | — | `1.6.3` | Yes (`appmek-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.4.3`; NeoForge: `>=1.6.2` | TTC profiling and Crafting Plan display for chemicals stored in the ME network through Applied Mekanistics' native AE2 key. | [CF][appmek-cf] / [MR][appmek-mr] / [#68](https://github.com/cTux/ae2-crafting-time/issues/68) |
 | AdvancedAE (`advanced_ae`; optional) | `1.3.6-1.20.1` | Yes (scenario) | — | — | `1.6.12-1.21.1` | Yes (`advancedae-cpu`) | `26.1.7` | Yes (`advancedae-cpu`) | `1.21.1 NeoForge`, `26.1.2 NeoForge` | 1.21.1: `>=1.6.11`; 26.1.2: `>=26.1.7` | TTC profiling for AdvancedAE crafting CPUs, including the Quantum Computer. | [CF][advancedae-cf] / [MR][advancedae-mr] / [#67](https://github.com/cTux/ae2-crafting-time/issues/67) |
 | ME Requester (`merequester`; optional) | `1.20.1-1.2.1+forge` | Yes (`merequester-screen`) | `1.20.1-1.1.4+fabric` | Yes (`merequester-screen`) | `1.21.1-1.5.0+neoforge` | Yes (`merequester-screen`) | — | — | `1.20.1 Forge`, `1.20.1 Fabric`, `1.21.1 NeoForge` | Forge/Fabric: `>=1.20.1`; NeoForge: `>=1.21.1` | TTC row labels below the amount fields, beside a shortened status bar, plus header total hints. The Forge layout check includes item-slot bounds. A focused Forge smoke and the refreshed diamond-request screenshot confirm the icon overlap is fixed. | [CF][merequester-cf] / [MR][merequester-mr] / [#70](https://github.com/cTux/ae2-crafting-time/issues/70) / [#197](https://github.com/cTux/ae2-crafting-time/issues/197) |
-| NeoEco AE (`neoecoae`; optional) | `20.4.2` | Yes (scenario) | — | — | `21.1.1` | No compatible scenario; explicit latest `neoeco-cpu` diagnostic | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=20.3.0`; NeoForge: `>=21.1.1` | TTC profiling for C-series ECO crafting CPUs, including normal and FastPath dispatch. Legacy custom CPU timing uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Version 20.4.2 passed the Project Infinity update graph's CPU smoke with LightningTech and Thunderbolt installed; results for other dependency graphs can differ. NeoForge 1.21.1's compatible client excludes the renderer-crashing 21.1.1 pin; newer APIs remain unqualified under [#457](https://github.com/cTux/ae2-crafting-time/issues/457). | [CF][neoecoae-cf] / [MR][neoecoae-mr] / [#66](https://github.com/cTux/ae2-crafting-time/issues/66) / [#627](https://github.com/cTux/ae2-crafting-time/issues/627) |
+| NeoEco AE (`neoecoae`; optional) | `20.4.2` | Yes (scenario) | — | — | `21.1.1` | No compatible scenario; explicit latest `neoeco-cpu` diagnostic | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=20.3.0`; NeoForge: `>=21.1.1` | TTC profiling for C-series ECO crafting CPUs, including normal and FastPath dispatch. Legacy custom CPU timing uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Version 20.4.2 passed the Project Infinity update graph's CPU smoke with LightningTech and Thunderbolt installed; results for other dependency graphs can differ. NeoForge 1.21.1's compatible client excludes the renderer-crashing 21.1.1 pin; the focused latest run checks the grid execution API under [#457](https://github.com/cTux/ae2-crafting-time/issues/457). | [CF][neoecoae-cf] / [MR][neoecoae-mr] / [#66](https://github.com/cTux/ae2-crafting-time/issues/66) / [#627](https://github.com/cTux/ae2-crafting-time/issues/627) |
 | AE2 Lightning Tech (`ae2lt`; optional) | `2.1.0-beta.4-forge.1.20.1` | Yes (scenario) | — | — | `2.1.0-beta.5` | Yes (`lightningtech-cpu`) | `1.0.1alpha-26.1.2neoforge` | Yes (`lightningtech-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge` | `>=2.1.0-beta.2` | TTC profiling for Tianshu time-wheel crafting CPUs on 1.20.1/1.21.1 uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Runtime smoke pins use CurseForge because the former Modrinth project is no longer available. The 26.1.2 alpha has no Tianshu CPU; its smoke case verifies real crafting through its overloaded pattern provider and a native AE2 CPU. | [CF][ae2lt-cf] / [#72](https://github.com/cTux/ae2-crafting-time/issues/72) |
 | OmniSequence: Transfinite (`molecularmanipulator`; optional) | `1.3.9-forge` | Yes (scenario) | — | — | `1.3.9-hotfix` | Excluded; latest diagnostic only (`omnisequence-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.3.8-hotfix-forge`; NeoForge: `>=1.3.9-hotfix` | TTC profiling for Omni-Computation Core crafting CPUs through AE2's native execution path. NeoForge 1.3.9-hotfix fails its UI injection with AE2 19.2.18; replacement qualification remains deferred ([#459](https://github.com/cTux/ae2-crafting-time/issues/459)). Forge is unchanged. | [CF][omnisequence-cf] / [#71](https://github.com/cTux/ae2-crafting-time/issues/71) |
 | ExtendedAE (optional) | `1.20-1.4.18-forge` | Yes (scenario) | `1.20-1.0.2-fabric` | Yes (`extendedae-cpu`) | `1.21-2.2.35-neoforge` | Yes (`extendedae-cpu`) | `26.1-1.0.3-neoforge` | Yes (`extendedae-cpu`) | — | — | Assembler/provider integration through AE2 UI and execution paths; Forge and Fabric drivers available. | [CF][extendedae-cf] / [#73](https://github.com/cTux/ae2-crafting-time/issues/73) |
@@ -383,7 +412,7 @@ APIs or an optional string-target mixin cannot reach the screen or key type.
 | Path | What it covers | Boundary |
 | --- | --- | --- |
 | Native CPU execution | `CraftingCpuLogicMixin`, including OmniSequence and other addons inheriting its methods | An override bypasses only the method it replaces. Provider observation uses the selected iterator, so it doesn't compete with OmniSequence's provider lookup wrapper. AdvancedAE uses the same observation point. Forge suspension runs at priority 2100, before NeoEco's priority-2000 native CPU FastPath dispatch. |
-| Custom CPU adapter | AdvancedAE, NeoEco, and LightningTech call `ProfilerBridge` at dispatch, insertion, finish, and capacity points | Use a small optional `@Pseudo` mixin for custom execution. NeoEco uses `cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic`; LightningTech uses `com.moakiee.ae2lt.crafting.timewheel.Ae2LtTimeWheelCraftingCpuLogic`. |
+| Custom CPU adapter | AdvancedAE, NeoEco, and LightningTech call `ProfilerBridge` at dispatch, insertion, finish, and capacity points | Use a small optional `@Pseudo` mixin for custom execution. NeoEco uses `cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic` on older versions and the grid CPU, lifecycle events and output delivery hooks on 21.3.1. LightningTech uses `com.moakiee.ae2lt.crafting.timewheel.Ae2LtTimeWheelCraftingCpuLogic`. |
 | Native resource key | `AeKeyAmounts` normalizes `AEKey` through `getAmountPerUnit()` | Verify each key type; use `AEKeyType`, not addon class checks. Preserve raw-mana precision. |
 | Existing AE2 UI hooks | Craft-confirm and crafting-status renderers and screens inheriting their hooked methods | `AbstractTableRendererMixin` only decorates TTC lines; inheritance alone does not prove every screen path is covered. |
 | Bespoke UI hook | Crafting Tree, ME Requester, WCWT, Wireless Terminals, and Import Export Card | Add an optional screen-specific mixin only where the shared UI path does not reach. Advanced Peripherals uses native submission and needs no extra TTC API. |

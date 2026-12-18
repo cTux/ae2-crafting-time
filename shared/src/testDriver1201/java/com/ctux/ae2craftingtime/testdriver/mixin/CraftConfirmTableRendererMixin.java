@@ -7,10 +7,13 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 
 import java.util.List;
 
-@Mixin(value = CraftConfirmTableRenderer.class, priority = 1100)
+@Pseudo
+@Mixin(value = CraftConfirmTableRenderer.class, targets =
+        "com.moakiee.ae2lt.client.crafting.AE2LtCraftConfirmTableRenderer", remap = false, priority = 1100)
 public abstract class CraftConfirmTableRendererMixin {
     @WrapMethod(method = "getEntryDescription", require = 0, remap = false)
     private List<Component> ae2craftingtime_test_driver$description(CraftingPlanSummaryEntry entry,

@@ -10,6 +10,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,11 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AelisPlanScreenMixin {
     @Unique private int ae2craftingtime$mouseX;
     @Unique private int ae2craftingtime$mouseY;
-    @ModifyArg(method = "drawBG", at = @At(value = "INVOKE",
-            target = "Lcom/appliedenhancements/client/plan/AelisCraftConfirmScreen;bevel(Lnet/minecraft/client/gui/GuiGraphics;IIIIIZ)V",
-            ordinal = 1), index = 4, require = 0)
+    // 1.2.1 added another bevel before the summary. Both layouts use one 27px panel.
+    @ModifyConstant(method = "drawBG", constant = @Constant(intValue = 27), require = 0)
     private int ae2craftingtime$summaryHeight(int height) {
-        return AelisTtc.enabled() && ClientOptionsRuntime.enabled(OptionFeature.PLAN_TOTAL) ? 32 : height;
+        return AelisTtc.enabled() && ClientOptionsRuntime.enabled(OptionFeature.PLAN_TOTAL) ? 34 : height;
     }
     @Inject(method = "drawFG", at = @At("RETURN"), require = 0)
     private void ae2craftingtime$drawTtc(GuiGraphics graphics, int ox, int oy, int mx, int my, CallbackInfo ci) {

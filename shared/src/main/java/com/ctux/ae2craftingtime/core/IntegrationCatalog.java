@@ -16,7 +16,9 @@ public final class IntegrationCatalog {
 
     public static final List<IntegrationSelection.Candidate> CANDIDATES = List.of(
             new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-114", Set.of("1.20.1-forge"), true,
-                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis()),
+                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("m_88315_")),
+            new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-121", Set.of("1.21.1-neoforge"), true,
+                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("render")),
             new IntegrationSelection.Candidate("ae2ct", "tree-layout", PRE_26, true,
                     Set.of("CraftingTreeNewWidgetMixin"), treeLayout()),
             new IntegrationSelection.Candidate("ae2ct", "tree-helper", PRE_26, true,
@@ -24,18 +26,23 @@ public final class IntegrationCatalog {
             new IntegrationSelection.Candidate("neoecoae", "external-cpu", Set.of("1.20.1-forge"), false,
                     Set.of("NeoEcoStatusCpuMixin", "NeoEcoStatusEntryMixin", "NeoEcoStatusPageMixin",
                             "NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin"),
-                    List.of(method("cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat",
-                            "remainingMillis", "(Lcn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU;)"
+                    List.of(new IntegrationContract.Member(
+                            "cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat",
+                            "method:remainingMillis", "\\(Lcn/dancingsnow/neoecoae/"
+                                    + "(?:crafting/execution|grid/crafting/execution/cpu)/ECOCraftingCPU;\\)"
                                     + "Ljava/util/OptionalDouble;"))),
             eco("batched-long", "1.20.1-forge", "NeoEcoLongBatchDispatchMixin", BATCH + "JZ)V"),
             eco("pending-accounting", "1.20.1-forge", "NeoEcoPendingDispatchMixin",
                     "(L" + ECO + "$PendingPatternAccounting;)V"),
+            new IntegrationSelection.Candidate("neoecoae", "grid-lifecycle", Set.of("1.21.1-neoforge"), false,
+                    Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin"), ecoGrid()),
             eco("batched-int", "1.21.1-neoforge", "NeoEcoIntBatchDispatchMixin", BATCH + "I)V"),
             advanced("advanced-cpu-1201", "1.20.1-forge", "AdvancedCpuEstimate1201Mixin"),
             advanced("advanced-cpu-1211", "1.21.1-neoforge", "AdvancedCpuEstimate1211Mixin"),
             advanced("advanced-cpu-26", "26.1.2-neoforge", "AdvancedCpuEstimate26Mixin"),
             new IntegrationSelection.Candidate("ae2lt", "time-wheel", Set.of("1.20.1-forge", "1.21.1-neoforge"),
-                    false, Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin"),
+                    false, Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin",
+                            "LightningPlanScreenMixin", "LightningPlanTableMixin"),
                     List.of(new IntegrationContract.Member("com/moakiee/ae2lt/crafting/timewheel/"
                             + "Ae2LtTimeWheelCraftingCpuLogic", "", ""))),
             singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
@@ -47,14 +54,14 @@ public final class IntegrationCatalog {
                 List.of(new IntegrationContract.Member(owner, "", "")));
     }
 
-    private static List<IntegrationContract.Member> aelis() {
+    private static List<IntegrationContract.Member> aelis(String render) {
         var screen = "com/appliedenhancements/client/plan/AelisCraftConfirmScreen";
         var layout = "com/appliedenhancements/client/plan/AelisPlanLayout";
         var row = "com/appliedenhancements/client/plan/AelisPlanRows$Row";
         var members = new ArrayList<IntegrationContract.Member>();
         members.add(method(screen, "drawFG", "(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"));
         members.add(method(screen, "drawBG", "(Lnet/minecraft/client/gui/GuiGraphics;IIIIF)V"));
-        members.add(method(screen, "m_88315_", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"));
+        members.add(method(screen, render, "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"));
         members.add(method(screen, "rowUnderMouse", "(DD)L" + row + ";"));
         for (var name : List.of("rows", "visible"))
             members.add(new IntegrationContract.Member(screen, "field:" + name, "Ljava/util/List;"));
@@ -77,6 +84,56 @@ public final class IntegrationCatalog {
                 Set.of("AdvancedCraftingCpuLogicMixin", estimateMixin),
                 List.of(new IntegrationContract.Member("net/pedroksl/advanced_ae/common/logic/AdvCraftingCPULogic",
                         "", "")));
+    }
+
+    private static List<IntegrationContract.Member> ecoGrid() {
+        var logic = "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic";
+        var cpu = "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU";
+        var delivery = "cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery";
+        var claim = "cn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest";
+        var events = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle";
+        var dispatch = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent";
+        var context = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext";
+        var result = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult";
+        return List.of(
+                new IntegrationContract.Member(logic, "field:cpu", "L" + cpu + ";"),
+                method(logic, "trySubmitJob",
+                        "(Lappeng/api/networking/IGrid;Lappeng/api/networking/crafting/ICraftingPlan;"
+                        + "Lappeng/api/networking/security/IActionSource;Lappeng/api/networking/crafting/ICraftingRequester;)"
+                        + "Lappeng/api/networking/crafting/ICraftingSubmitResult;"),
+                method(logic, "tickCraftingLogic",
+                        "(Lappeng/api/networking/energy/IEnergyService;Lappeng/me/service/CraftingService;)V"),
+                method(logic, "executeCrafting",
+                        "(ILappeng/me/service/CraftingService;Lappeng/api/networking/energy/IEnergyService;"
+                        + "Lnet/minecraft/world/level/Level;)I"),
+                method(logic, "readFromNBT",
+                        "(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V"),
+                method(logic, "writeToNBT",
+                        "(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V"),
+                method(logic, "getProcessingJobId", "()Ljava/util/UUID;"),
+                method(logic, "hasJob", "()Z"),
+                method(logic, "getFinalJobOutput", "()Lappeng/api/stacks/GenericStack;"),
+                method(logic, "recordCompletedCraftingWork", "(JLappeng/api/stacks/AEKeyType;)V"),
+                method(cpu, "getLogic", "()L" + logic + ";"),
+                method(cpu, "getGrid", "()Lappeng/api/networking/IGrid;"),
+                new IntegrationContract.Member(delivery, "field:host", "L" + logic + ";"),
+                method(delivery, "insert",
+                        "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Ljava/lang/Long;"
+                        + "Ljava/lang/Boolean;)J"),
+                method(delivery, "insertExactForJob",
+                        "(Ljava/util/UUID;Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;"
+                        + "Lappeng/api/config/Actionable;)Ljava/math/BigInteger;"),
+                method(delivery, "claimCraftingOutput",
+                        "(L" + claim + ";)Lcn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimResult;"),
+                method(claim, "actualKey", "()Lappeng/api/stacks/AEKey;"),
+                method(events, "firePatternDispatched", "(L" + dispatch + ";)V"),
+                method(events, "fireJobFinished",
+                        "(L" + context + ";L" + result + ";)V"),
+                method(dispatch, "job", "()L" + context + ";"),
+                method(dispatch, "pattern", "()Lappeng/api/crafting/IPatternDetails;"),
+                method(dispatch, "dispatchedCrafts", "()J"),
+                method(context, "cpu", "()Lappeng/api/networking/crafting/ICraftingCPU;"),
+                method(result, "successful", "()Z"));
     }
 
     private static IntegrationSelection.Candidate eco(String variant, String target, String mixin, String descriptor) {

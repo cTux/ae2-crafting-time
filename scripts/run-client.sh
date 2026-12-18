@@ -188,6 +188,15 @@ install_file() {
   echo "mod $filename"
 }
 
+install_curseforge_file() {
+  local file="$1" file_id filename group rest
+  file_id="$(echo "$file" | jq -r '.file_id')"
+  filename="$(echo "$file" | jq -r '.filename')"
+  group="${file_id%???}"; rest="$((10#${file_id: -3}))"
+  file="$(echo "$file" | jq -c --arg url "https://mediafilez.forgecdn.net/files/$group/$rest/$filename" '. + {url:$url, hashes:{sha512:.sha512}}')"
+  install_file "$file"
+}
+
 install_project() {
   local projectId="$1"
   local is_provided=0
@@ -215,6 +224,11 @@ install_project() {
   while IFS= read -r extra; do install_project "$extra"; done < <(
     jq -r --arg target "$Target" --arg project "$projectId" '.[] | select(.id==$target) | .projects[] | select(.project_id==$project) | .modrinth_dependencies[]?' "$matrix")
 
+  if [ "$Latest" -eq 1 ]; then
+    local override
+    override="$(jq -c --arg target "$Target" --arg project "$projectId" '.[] | select(.id==$target) | .projects[] | select(.project_id==$project) | .latest_curseforge // empty' "$matrix")"
+    if [ -n "$override" ]; then install_curseforge_file "$override"; return; fi
+  fi
   local file_json; file_json="$(echo "$version_json" | jq -c '(.files[] | select(.primary==true)) // .files[0]')"
   if [ -z "$file_json" ] || [ "$file_json" = "null" ]; then
     echo "Modrinth version has no files" >&2
@@ -228,11 +242,7 @@ while IFS= read -r dependency; do
   [ -z "$dependency" ] && continue
   while IFS= read -r projectId; do install_project "$projectId"; done < <(echo "$dependency" | jq -r '.modrinth_dependencies[]?')
   if [ "$Latest" -eq 1 ]; then file="$(echo "$dependency" | jq -c '.latest')"; else file="$(echo "$dependency" | jq -c '.compatible')"; fi
-  file_id="$(echo "$file" | jq -r '.file_id')"
-  filename="$(echo "$file" | jq -r '.filename')"
-  group="${file_id:0:4}"; rest="${file_id:4}"
-  file="$(echo "$file" | jq -c --arg url "https://mediafilez.forgecdn.net/files/$group/$rest/$filename" '. + {url:$url, hashes:{sha512:.sha512}}')"
-  install_file "$file"
+  install_curseforge_file "$file"
 done < <(jq -c --arg target "$Target" --argjson latest "$Latest" '.[] | select(.id==$target) | .curseforge[]? | select($latest == 1 or (.compatible != false and .compatible_full_profile != false))' "$matrix")
 
 if [ "$Latest" -eq 1 ]; then

@@ -116,9 +116,11 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
     }
 
     static boolean aelisScreenReady(ClassNode node) {
-        return calls(method(node, "drawFG"), "drawTtc") == 3
-                && calls(method(node, "drawBG"), "summaryHeight") == 1
-                && node.methods.stream().anyMatch(m -> calls(m, "ttcTooltip") == 3 && calls(m, "tooltipMouse") == 1);
+        // 1.2.1 adds a fourth foreground return and consolidates three tooltip sites into two.
+        int rows = calls(method(node, "drawFG"), "drawTtc");
+        int tooltips = rows == 3 ? 3 : rows == 4 ? 2 : 0;
+        return tooltips > 0 && calls(method(node, "drawBG"), "summaryHeight") == 1
+                && node.methods.stream().anyMatch(m -> calls(m, "ttcTooltip") == tooltips && calls(m, "tooltipMouse") == 1);
     }
 
     static boolean aelisLayoutReady(ClassNode node) {
