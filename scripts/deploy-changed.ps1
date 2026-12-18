@@ -19,6 +19,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $gradlew = Join-Path $root "gradlew.bat"
 if ($Monitor) {
+    $SkipModrinth = $true
     if ($PSBoundParameters.ContainsKey('MatrixPath') -or $PSBoundParameters.ContainsKey('VersionPath') -or
         $PSBoundParameters.ContainsKey('StatePath')) {
         throw 'Monitor releases use their own matrix, version and state files.'
@@ -47,6 +48,7 @@ function Write-Json($path, $value) {
 function Assert-ReleaseEntry($entry) {
     $required = @("id", "module", "loader", "loaderName", "minecraftVersion", "projectDir", "modName", "initialVersion", "releaseType", "modrinthDependencies")
     foreach ($name in $required) {
+        if ($Monitor -and $name -eq 'modrinthDependencies') { continue }
         if (-not $entry.$name) {
             throw "Release entry is missing '$name'"
         }
@@ -418,7 +420,7 @@ function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
             "## $heading`n`n$($_.Name)"
         }) -join "`n`n"
     }
-    if ($SkipModrinth) {
+    if ($SkipModrinth -and !$Monitor) {
         $notes += "`n`n## Availability`n`nThis release is available on GitHub and CurseForge. Modrinth was skipped."
     }
 
@@ -460,7 +462,7 @@ if ($Monitor) {
     }
     foreach ($row in $matrix) {
         if ($row.modName -ne 'ae2-crafting-issues-monitor' -or $row.module -notlike 'monitor_*' -or
-            $row.modrinthProjectId -in @('LyDZjvxd', 'ae2-crafting-time') -or $row.curseProjectId -eq '1591476') {
+            $row.modrinthProjectId -or $row.curseProjectId -ne '1884429') {
             throw 'Unsafe monitor release destination.'
         }
     }
@@ -495,9 +497,6 @@ try {
     foreach ($entry in $matrix) {
         $entry = Resolve-ReleaseEntry $entry
         Assert-ReleaseEntry $entry
-        if ($Monitor -and $Deploy -and (!$entry.curseProjectId -or (!$SkipModrinth -and !$entry.modrinthProjectId))) {
-            throw 'Configure monitor project IDs in scripts/monitor-release-matrix.json before deploying.'
-        }
         $fingerprint = Get-InputFingerprint $entry
         $previous = Get-StateEntry $state $entry.id
         $currentVersion = if ($previous -and $previous.version) { $previous.version } else { $entry.initialVersion }

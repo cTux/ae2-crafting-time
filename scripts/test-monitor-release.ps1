@@ -16,8 +16,7 @@ try {
         Set-Content "$root/$file" 'test'
     }
     foreach ($row in $matrix) {
-        $row.curseProjectId = '1234567'
-        $row.modrinthProjectId = 'abcdefgh'
+        if ($row.curseProjectId -ne '1884429' -or $row.modrinthProjectId) { throw 'Wrong monitor platform' }
         New-Item -ItemType Directory -Path "$root/$($row.projectDir)/src/main","$root/versions/$($row.id)" -Force | Out-Null
         Set-Content "$root/versions/$($row.id)/build.gradle" 'test'
         Set-Content "$root/$($row.projectDir)/build.gradle" 'test'
@@ -29,7 +28,7 @@ try {
     $env:CURSEFORGE_PROJECT_ID = '1591476'
     $plan = & "$root/scripts/deploy-changed.ps1" -Monitor -Deploy -DryRun 6>&1 | Out-String
     foreach ($expected in 'monitor-release-1.0.0','AE2 Crafting Issues Monitor 1.0.0','ae2-crafting-time:requiredDependency',
-            'LyDZjvxd:required','fabric-api:requiredDependency','next development version: 1.0.1') {
+            'dry-run Modrinth: skipped','fabric-api:requiredDependency','next development version: 1.0.1') {
         if (!$plan.Contains($expected)) { throw "Missing $expected in $plan" }
     }
     foreach ($row in $matrix) {

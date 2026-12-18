@@ -255,7 +255,7 @@ PY
 
 # Monitor releases use the same formatter with an isolated matrix and channel.
 export MONITOR_RELEASE=true
-jq 'map(.modrinthProjectId="ABCDEFGH" | .curseProjectId="1234567")' \
+jq 'map(.curseProjectId="1234567")' \
   "$root/scripts/monitor-release-matrix.json" >"$MATRIX_PATH"
 python3 - "$test_dir" <<'PY'
 import json, pathlib, sys
@@ -273,7 +273,7 @@ PY
 : >"$test_dir/payloads.jsonl"
 (source "$root/scripts/announce-discord-release.sh")
 jq -s -e 'length == 1 and (.[0].content | startswith("**AE2 Crafting Issues Monitor 1.0.0**") and
-  (split("[MR]") | length == 5) and (split("[CF]") | length == 5))' "$test_dir/payloads.jsonl"
+  (contains("[MR]") | not) and (split("[CF]") | length == 5))' "$test_dir/payloads.jsonl"
 : >"$test_dir/payloads.jsonl"
 if (export MONITOR_RELEASE=false; source "$root/scripts/announce-discord-release.sh"); then
   echo "Monitor announcement crossed into the TTC route" >&2

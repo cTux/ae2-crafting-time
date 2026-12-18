@@ -125,6 +125,8 @@ for asset in release["assets"]:
             pid = entry.get("curseProjectId")
             if pid is not None:
                 cf_url = cf_projects.get(str(pid))
+    if monitor and not cf_url:
+        cf_url = "https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-issues-monitor/files/all"
     links = []
     if cf_url:
         links.append("[CF](" + cf_url + ")")
