@@ -32,7 +32,9 @@ public final class IssueHistory {
             var id = previous.remove(fault);
             if (id == null) {
                 id = UUID.randomUUID();
-                entries.add(0, new Entry(id, tick, fault, lookup.apply(fault), true));
+                int index = 0;
+                while (index < entries.size() && entries.get(index).tick() > tick) index++;
+                entries.add(index, new Entry(id, tick, fault, lookup.apply(fault), true));
                 trim();
             }
             next.put(fault, id);

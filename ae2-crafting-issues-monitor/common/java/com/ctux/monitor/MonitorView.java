@@ -46,8 +46,8 @@ public final class MonitorView {
             int muted = located ? MUTED : 0xff747f8d;
             c.box(10, top, WIDTH - 20, 17, selected ? 0xff164255 : located ? 0xff181d24 : 0xff10151c);
             if (selected) {
-                c.box(6, top, 2, 17, BLUE);
-                c.box(WIDTH - 8, top, 2, 17, BLUE);
+                c.box(MonitorLayout.ROW_INSET, top, 2, 17, BLUE);
+                c.box(WIDTH - MonitorLayout.ROW_INSET - 2, top, 2, 17, BLUE);
             }
             var item = BuiltInRegistries.ITEM.byId((data.get(off) & 65535) | data.get(off + 1) << 16);
             var stack = new ItemStack(item == null ? Items.AIR : item);
