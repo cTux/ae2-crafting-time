@@ -8,7 +8,7 @@ Issue: [Migration tracker #817](https://github.com/cTux/ae2-crafting-time/issues
 
 Planning: [Milestones and acceptance checks](implementation-plan.md)
 
-The full milestone sequence is authorized. [M1 is complete](https://github.com/cTux/ae2-crafting-time/issues/818#issuecomment-7854769198), with its audit and baseline capture retained separately from later extraction. [M2](https://github.com/cTux/ae2-crafting-time/issues/819) now establishes the [artifact and loader boundaries](m2-artifacts.md). Runtime extraction, migration verification and release remain outstanding. Review each milestone's evidence before starting its dependent milestone; remove its implementation hold only after its prerequisites pass.
+The full milestone sequence is authorized. [M1 is complete](https://github.com/cTux/ae2-crafting-time/issues/818#issuecomment-7854769198), with its audit and baseline capture retained separately from later extraction. M2's artifact boundaries are merged at `101395cce3c8e328a483b732fa5c2133013e7097`; they establish bootstrap modules, not extracted gameplay. [M3](https://github.com/cTux/ae2-crafting-time/issues/820) follows the [Core extraction plan](m3-core.md). Runtime extraction, migration verification and release remain outstanding. Review each milestone's evidence before starting its dependent milestone; remove its implementation hold only after its prerequisites pass.
 
 ## What players install
 
