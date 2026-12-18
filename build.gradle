@@ -7,8 +7,8 @@ plugins {
 tasks.register('checkAllSplitArtifacts') {
     group = 'verification'
     description = 'Builds and inspects all production and development split bootstrap JARs.'
-    dependsOn [':fabric_1_20_1', ':mc_1_20_1_forge', ':mc_1_21_1_neoforge', ':mc_26_1_2_neoforge']
-            .collectMany { path -> ["${path}:checkSplitArtifacts", "${path}:checkSplitDrivers"] }
+    dependsOn([':fabric_1_20_1', ':mc_1_20_1_forge', ':mc_1_21_1_neoforge', ':mc_26_1_2_neoforge']
+            .collectMany { path -> ["${path}:checkSplitArtifacts", "${path}:checkSplitDrivers"] })
 }
 
 tasks.register('checkGuideResources') {

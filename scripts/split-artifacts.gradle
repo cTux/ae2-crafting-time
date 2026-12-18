@@ -122,7 +122,7 @@ modules.each { key, info ->
         }
         def finalTask
         if (loader == 'forge') {
-            finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets[setName]) {
+            finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets.main) {
                 archiveFileName = outputName
                 destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
             }
@@ -163,7 +163,7 @@ tasks.register('checkSplitDrivers') {
                         !names.contains("com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
                         names.any { it == "com/ctux/split/${key}/Bootstrap.class" || it.startsWith('com/ctux/ae2craftingtime/') } ||
                         names.count { it.endsWith('.class') } != 1 ||
-                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'pack.mcmeta']) }) {
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
                 }
             }
@@ -189,7 +189,7 @@ tasks.register('checkSplitArtifacts') {
                 if (!names.contains(metadata) || !names.contains(bootstrap) ||
                         names.any { it.contains('DriverBootstrap') || it.startsWith('com/ctux/ae2craftingtime/') } ||
                         names.count { it.endsWith('.class') } != 1 ||
-                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'pack.mcmeta']) }) {
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
                     throw new GradleException("Invalid split artifact: ${artifact}")
                 }
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
@@ -235,4 +235,3 @@ tasks.register('checkSplitArtifacts') {
         output.text = manifest.join('\n') + '\n'
     }
 }
-
