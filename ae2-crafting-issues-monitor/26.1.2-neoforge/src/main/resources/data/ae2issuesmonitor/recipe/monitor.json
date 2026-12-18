@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IGI",
+    "CRC",
+    "IGI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass",
+    "C": "ae2:calculation_processor",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "ae2issuesmonitor:monitor",
+    "count": 1
+  }
+}

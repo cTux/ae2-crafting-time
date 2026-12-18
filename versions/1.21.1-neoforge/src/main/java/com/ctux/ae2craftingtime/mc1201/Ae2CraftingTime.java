@@ -20,6 +20,7 @@ public final class Ae2CraftingTime {
     public static final String COMMON_CONFIG_FILE = "ae2craftingtime-common.toml";
 
     public Ae2CraftingTime(IEventBus modBus, ModContainer modContainer) {
+        IssueService.register();
         IntegrationLog.start("1.21.1-neoforge", net.neoforged.fml.loading.FMLEnvironment.dist.isClient(), "neoforge",
                 id -> net.neoforged.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null));
         IntegrationLog.required("config-registration", () -> modContainer.registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, COMMON_CONFIG_FILE));

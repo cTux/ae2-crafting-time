@@ -189,6 +189,7 @@
   "gui.ae2craftingtime.resume": "Resume",
   "gui.ae2craftingtime.suspended": "Suspended",
   "config.ae2craftingtime.saveHistory": "Save learned history",
+  "config.ae2craftingtime.issueHistory": "Record network crafting issues",
   "config.ae2craftingtime.accuracyRecording": "Record prediction accuracy",
   "config.ae2craftingtime.waitingTracking": "Track waiting to start",
   "config.ae2craftingtime.delayedDetection": "Detect delayed outputs",

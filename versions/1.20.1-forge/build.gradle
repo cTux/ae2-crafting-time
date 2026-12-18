@@ -230,6 +230,24 @@ testDriverUnmappedJar.configure {
     from layout.buildDirectory.file('mixin/ae2craftingtime_test_driver.refmap.json')
 }
 
+['Production', 'Driver'].each { kind ->
+    def addon = project(':monitor_1_20_1_forge')
+    def source = kind == 'Driver' ? 'testDriver' : 'main'
+    def outputName = "ae2-crafting-issues-monitor-${project.version}-forge-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
+    def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
+    def raw = tasks.register("monitor${kind}Unmapped", Jar) {
+        from { addon.sourceSets[source].output }
+        archiveFileName = outputName
+        destinationDirectory = layout.buildDirectory.dir('monitor-unmapped')
+    }
+    def mapped = obfuscation.reobfuscate(raw, sourceSets.main) {
+        dependsOn tasks.named('compileTestDriverJava')
+        archiveFileName = outputName
+        destinationDirectory = outputDir
+    }
+    tasks.register("monitor${kind}") { dependsOn mapped }
+}
+
 def reobfTestDriverJar = obfuscation.reobfuscate(testDriverUnmappedJar, sourceSets.testDriver) {
     archiveFileName = testDriverFileName
     destinationDirectory = rootProject.layout.buildDirectory.dir('test-driver')

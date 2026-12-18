@@ -1,0 +1,3 @@
+plugins { id 'java' }
+ext.ttcPath = ':mc_1_21_1_neoforge'
+apply from: '../monitor.gradle'

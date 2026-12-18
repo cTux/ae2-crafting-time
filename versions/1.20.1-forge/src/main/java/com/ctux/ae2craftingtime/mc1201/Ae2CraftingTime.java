@@ -20,6 +20,7 @@ public final class Ae2CraftingTime {
     public static final String COMMON_CONFIG_FILE = "ae2craftingtime-common.toml";
 
     public Ae2CraftingTime() {
+        IssueService.register();
         if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism"))
             ChanceOutputHooks.install(MekanismSawmillChanceDetector::detect);
         IntegrationLog.start("1.20.1-forge", net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient(), "forge",

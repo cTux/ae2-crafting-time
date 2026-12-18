@@ -8,6 +8,11 @@ Observe the delayed, blocked and no-space sets in DelayedNotificationServer befo
 
 Use a grid-local history. GridNetworkIds returns an empty key without a controller. Never use that as a shared bucket. Persist with AE2 grid storage on 1.20.1 and node data on newer AE2. Retain history on the owning component after a split, avoid copying to both sides, and deduplicate by incident ID on restore. Keep the newest 100. Treat absent data as empty. Skip malformed entries. Leave legacy timing saves unchanged. A server option controls collection and access.
 
+AE2 15.4.10 on Forge still exposes the legacy grid callbacks but calls
+`saveNodeData` and `addNode(node, tag)` instead. Implement both signatures on
+1.20.1. Only the pivot writes the bounded history. Reload closes old episodes
+and normal warning detection records any ongoing fault again.
+
 ## Public API and packets
 
 TTC exposes server queries for a filtered page and highlight by incident ID. Resolve a live monitor session on the server, including player, range, block, permission and original grid. Never trust client grid IDs or positions. Validate again on click. Require a loaded related provider on the same grid in the player's dimension. Reuse the highlight sender and keep ProviderLocateServer's owner checks. Fail closed on invalid requests.

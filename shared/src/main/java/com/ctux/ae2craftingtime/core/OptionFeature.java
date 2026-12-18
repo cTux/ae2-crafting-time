@@ -39,6 +39,7 @@ public enum OptionFeature {
     PROVIDER_LOCATE_CLICK(Owner.CLIENT, Group.CONTROLS, "providerLocateClick"),
     PROFILING(Owner.SERVER, Group.GENERAL, "enabled"),
     SAVE_HISTORY(Owner.SERVER, Group.GENERAL, "saveHistory"),
+
     ACCURACY_RECORDING(Owner.SERVER, Group.DIAGNOSTICS, "accuracyRecording"),
     WAITING_TRACKING(Owner.SERVER, Group.DIAGNOSTICS, "waitingTracking"),
     DELAYED_DETECTION(Owner.SERVER, Group.DIAGNOSTICS, "delayedDetection"),
@@ -56,7 +57,8 @@ public enum OptionFeature {
     AE2_LIGHTNING_TECH(Owner.SERVER, Group.INTEGRATIONS, "ae2LightningTech"),
     APPLIED_MEKANISTICS(Owner.SERVER, Group.INTEGRATIONS, "appliedMekanistics"),
     CHANCE_OUTPUT_DETECTION(Owner.SERVER, Group.DIAGNOSTICS, "chanceOutputDetection"),
-    CRAFTING_SUSPENSION(Owner.SERVER, Group.GENERAL, "craftingSuspension");
+    CRAFTING_SUSPENSION(Owner.SERVER, Group.GENERAL, "craftingSuspension"),
+    ISSUE_HISTORY(Owner.SERVER, Group.DIAGNOSTICS, "issueHistory");
 
     public enum Owner { CLIENT, SERVER }
     public enum Group { DISPLAYS, WARNINGS, APPEARANCE, CONTROLS, GENERAL, DIAGNOSTICS, NOTIFICATIONS, INTEGRATIONS, ADVANCED }

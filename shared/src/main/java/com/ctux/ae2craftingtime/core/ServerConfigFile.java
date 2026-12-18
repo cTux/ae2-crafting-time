@@ -14,6 +14,7 @@ public final class ServerConfigFile {
             Map.entry(OptionFeature.PROFILING, "Collect server craft timing and derived TTC/diagnostics. False suppresses new profiling and those derived results."),
             Map.entry(OptionFeature.CRAFTING_SUSPENSION, "Allow standard AE2 crafting CPUs to suspend and resume jobs on Minecraft 1.20.1 Forge. Disabling resumes suspended jobs on their next logic tick."),
             Map.entry(OptionFeature.SAVE_HISTORY, "Persist learned timing history across world loads. False stops new history writes; existing saved history is not deleted."),
+            Map.entry(OptionFeature.ISSUE_HISTORY, "Collect the last 100 crafting issues per ME grid and allow monitor access."),
             Map.entry(OptionFeature.ACCURACY_RECORDING, "Record prediction accuracy for server diagnostics. False stops accuracy recording."),
             Map.entry(OptionFeature.WAITING_TRACKING, "Track crafts waiting for progress. False removes this server diagnostic from client status displays."),
             Map.entry(OptionFeature.DELAYED_DETECTION, "Classify crafts taking longer than the delay thresholds. False disables delayed status and related warnings."),
