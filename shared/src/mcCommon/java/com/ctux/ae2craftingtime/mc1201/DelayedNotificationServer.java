@@ -36,6 +36,7 @@ public final class DelayedNotificationServer {
         var delayed = ProfilerBridge.delayedDiagnostics(scope, tick);
         var reasons = ProfilerBridge.liveBlockReasons(scope, grid, tick);
         var noSpace = BlockReasonNotifier.spaceKeys(grid, logic);
+        IssueService.observe(scope, grid, delayed.keySet(), reasons, noSpace);
         var sender = defaultHighlightSender();
         maybeNotify(scope, grid, tick, server, sender, delayed);
         if (ServerOptionsRuntime.enabled(OptionFeature.NO_POWER_DETECTION)) {
@@ -104,6 +105,7 @@ public final class DelayedNotificationServer {
     }
 
     public static void clearScope(Object scope, MinecraftServer server) {
+        IssueService.finish(scope);
         PLATES.update(scope, Map.of());
     }
 
@@ -117,6 +119,7 @@ public final class DelayedNotificationServer {
     }
 
     public static void clearAll() {
+        IssueService.clear();
         PLATES.clearAll();
     }
     public static void maybeNotify(Object scope, IGrid grid, long tick, MinecraftServer server) {

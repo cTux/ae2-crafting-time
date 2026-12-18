@@ -1,0 +1,3 @@
+plugins { id 'java' }
+ext.ttcPath = ':fabric_1_20_1'
+apply from: '../monitor.gradle'

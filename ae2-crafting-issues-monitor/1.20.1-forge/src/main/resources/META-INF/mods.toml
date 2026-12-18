@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="ae2issuesmonitor"
+version="${version}"
+displayName="AE2 Crafting Issues Monitor"
+[[dependencies.ae2issuesmonitor]]
+modId="ae2craftingtime"
+mandatory=true
+versionRange="[${version}]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.ae2issuesmonitor]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.ae2issuesmonitor]]
+modId="ae2"
+mandatory=true
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"

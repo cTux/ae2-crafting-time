@@ -1,0 +1,49 @@
+# AE2 Crafting Issues Monitor
+
+Install the matching monitor, AE2 and AE2 Crafting Time on both sides. Connect
+the block to an ME cable. The hourglass shows the latest 100 issues, the
+warning triangle shows active issues and the check mark shows resolved ones.
+Click a **+** row to highlight related providers. Only you see the highlight.
+Dimmed **i** rows have no known location and ignore clicks. Select a tab
+again to refresh its list. A server restart closes open incidents. If the
+same job is still blocked, TTC records the new warning as another incident.
+
+## Build
+
+Use the repository's Java 21 Gradle launcher. The following tasks build the
+addon and its separate driver against the corresponding TTC module.
+
+```powershell
+.\gradlew.bat :monitor_1_20_1_forge:monitorArtifacts :monitor_1_20_1_fabric:monitorArtifacts :monitor_1_21_1_neoforge:monitorArtifacts :monitor_26_1_2_neoforge:monitorArtifacts
+```
+
+Install only the matching remapped addon from `build/monitor`. Development
+driver JARs go to `build/test-driver`. The TTC module's `distMod` task
+builds the required TTC JAR independently.
+
+## Driver
+
+Use the repository's prepared CodexVM client and base dependency profile.
+Build a fresh bundle with the monitor and its matching driver alongside TTC.
+The TTC test driver isn't needed. Copy the standard disposable fixture with
+`scripts/copy-ui-smoke-fixture.ps1` and the no-target-status layout. Use a new
+world folder named `monitor-` followed by 12 lowercase hex digits. Write that
+exact folder name to `.monitor-disposable` in the copied world.
+
+Pass `monitor` as the scenario to `scripts/prepare-ui-smoke-launch.ps1` with
+the copied world name and an empty evidence directory. The driver checks the
+integrated server's world path and marker before changing blocks. Never mark
+the source fixture. Use English, automatic GUI scale and the prepared 8 GiB heap.
+
+The driver places a cabled network and a separate controllerless monitor,
+opens the empty screen, fills the history with resolved test records, and
+submits a real processing job without a target. It checks all ten pages,
+checks access without an open menu, filters active and resolved incidents,
+checks an unavailable target and requests a location through the screen's button
+mapping. Inspect the PNGs, result.json and latest.log. A missing result,
+wrong target or failure.txt means the run didn't pass.
+
+After the first client exits, launch the same disposable world with
+`-Dae2issuesmonitor.test.reload=true`. This skips setup and seeding and
+requires the saved network to restore 100 entries, including an older
+printed silicon incident. Inspect reload.json and reloaded.png.

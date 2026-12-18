@@ -189,6 +189,7 @@
   "gui.ae2craftingtime.resume": "Відновити",
   "gui.ae2craftingtime.suspended": "Призупинено",
   "config.ae2craftingtime.saveHistory": "Зберігати вивчену історію",
+  "config.ae2craftingtime.issueHistory": "Зберігати проблеми крафту в мережі",
   "config.ae2craftingtime.accuracyRecording": "Записувати точність прогнозу",
   "config.ae2craftingtime.waitingTracking": "Відстежувати очікування запуску",
   "config.ae2craftingtime.delayedDetection": "Виявляти затримку виходів",

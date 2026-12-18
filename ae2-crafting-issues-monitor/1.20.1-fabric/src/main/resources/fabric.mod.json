@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2issuesmonitor",
+  "version": "${version}",
+  "name": "AE2 Crafting Issues Monitor",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.ctux.monitor.MonitorMod"
+    ],
+    "client": [
+      "com.ctux.monitor.MonitorClient"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.20.1",
+    "fabric-api": "*",
+    "ae2": "*",
+    "ae2craftingtime": "${version}"
+  }
+}

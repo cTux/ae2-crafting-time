@@ -15,6 +15,7 @@ public final class Ae2CraftingTime implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        IssueService.register();
         var loader = FabricLoader.getInstance();
         IntegrationLog.start("1.20.1-fabric", loader.getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT, "fabricloader",
                 id -> loader.getModContainer(id).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null));
