@@ -193,9 +193,16 @@ tasks.register('checkTestDriverArtifacts') {
     def source = kind == 'Driver' ? 'testDriver' : 'main'
     def outputName = "ae2-crafting-issues-monitor-${addon.version}-neoforge-26.1.2${kind == 'Driver' ? '-test-driver' : ''}.jar"
     def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
-    tasks.register("monitor${kind}", Copy) {
-        from { addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar') }
-        into outputDir
+    // Each target owns one file in the shared output directory.
+    tasks.register("monitor${kind}") {
+        def archive = addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar', Jar).flatMap { it.archiveFile }
+        def destination = outputDir.map { it.file(outputName) }
+        inputs.file(archive)
+        outputs.file(destination)
+        doLast {
+            java.nio.file.Files.copy(archive.get().asFile.toPath(), destination.get().asFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
     }
 }
 
