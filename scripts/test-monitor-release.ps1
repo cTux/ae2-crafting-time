@@ -51,8 +51,7 @@ try {
     $env:GIT_DIR = $savedGit
     $env:MODRINTH_PROJECT_ID = $savedMr
     $env:CURSEFORGE_PROJECT_ID = $savedCf
-    if ((Split-Path $root -Leaf) -match '^monitor-test-[0-9a-f-]{36}
-} -and (Test-Path $root)) {
+    if ((Split-Path $root -Leaf) -match '^monitor-test-[0-9a-f-]{36}$' -and (Test-Path $root)) {
         Remove-Item -LiteralPath $root -Recurse -Force
     }
 }
