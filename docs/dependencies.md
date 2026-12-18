@@ -4,7 +4,9 @@ The separate `ae2-crafting-issues-monitor` addon requires matching AE2 Crafting
 Time and AE2 installations on the server and client. It has its own test driver
 on Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2. Only install that
 driver for disposable development worlds. See [monitor coverage](crafting-issues-monitor/implementation-plan.md).
-TTC has no dependency on the monitor or Flux Networks.
+On Forge and NeoForge, the [monitor recipe](../ae2-crafting-issues-monitor/README.md#crafting)
+requires GuideME for the TTC guide. The monitor still loads without GuideME.
+Fabric uses AE2's bundled guide. TTC has no dependency on the monitor or Flux Networks.
 
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A
