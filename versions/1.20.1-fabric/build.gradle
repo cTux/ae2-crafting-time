@@ -222,3 +222,7 @@ tasks.register('checkTestDriverArtifacts') {
     }
 }
 tasks.named('test') { dependsOn tasks.named('checkTestDriverArtifacts') }
+
+// Applied scripts do not inherit the plugin implementation classpath.
+ext.splitRemapJarTaskType = net.fabricmc.loom.task.RemapJarTask
+apply from: rootProject.file('scripts/split-artifacts.gradle')

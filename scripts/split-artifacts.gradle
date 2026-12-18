@@ -1,0 +1,237 @@
+import groovy.json.JsonOutput
+
+def target = project.projectDir.name
+def loader = target.split('-').last()
+def game = target.substring(0, target.lastIndexOf('-'))
+def versions = new Properties()
+rootProject.file('split/version.properties').withInputStream { versions.load(it) }
+def modules = [
+        core: [id: 'ae2craftingcore', stem: 'ae2-crafting-core'],
+        time: [id: 'ae2craftingtime', stem: 'ae2-crafting-time'],
+        guide: [id: 'ae2craftingguide', stem: 'ae2-crafting-guide'],
+        monitor: [id: 'ae2issuesmonitor', stem: 'ae2-crafting-issues-monitor'],
+        debug: [id: 'ae2craftingdebug', stem: 'ae2-crafting-debug']
+]
+def ae2Range = game == '26.1.2' ? '[26.1.10-beta,27)' : game == '1.21.1' ? '[19.0.24,20)' : '[15.0.10,16)'
+def mcRange = "[${game}]"
+def loaderRange = loader == 'forge' ? '[47,)' : '[1,)'
+def platformRange = game == '26.1.2' ? '[26.1.2.71,)' : '[21.1.1,)'
+
+tasks.register('splitArtifacts') { group = 'build' }
+tasks.register('splitDrivers') { group = 'build' }
+def productionJars = [:]
+def driverJars = [:]
+
+modules.each { key, info ->
+    def cap = key.capitalize()
+    def modVersion = versions.getProperty("${key}Version")
+    def productionSet = "split${cap}"
+    def driverSet = "split${cap}Driver"
+    def sourceTask = tasks.register("generateSplit${cap}Sources") {
+        inputs.property 'moduleVersion', modVersion
+        def dir = layout.buildDirectory.dir("generated/split-sources/${key}")
+        outputs.dir(dir)
+        doLast {
+            [false, true].each { driver ->
+                def modId = driver ? "${info.id}driver" : info.id
+                def pkg = "com.ctux.split.${key}${driver ? '.driver' : ''}"
+                def cls = driver ? 'DriverBootstrap' : 'Bootstrap'
+                def annotation = loader == 'fabric' ? '' : "@Mod(\"${modId}\")\n"
+                def imports = loader == 'fabric' ? 'import net.fabricmc.api.ModInitializer;\n' :
+                        "import ${loader == 'forge' ? 'net.minecraftforge' : 'net.neoforged'}.fml.common.Mod;\n"
+                def declaration = loader == 'fabric' ? 'implements ModInitializer ' : ''
+                def method = loader == 'fabric' ? '@Override public void onInitialize()' : "public ${cls}()"
+                def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n    }\n}\n"
+                def file = new File(dir.get().asFile, "${driver ? 'driver/' : 'production/'}${pkg.replace('.', '/')}/${cls}.java")
+                file.parentFile.mkdirs()
+                file.text = body
+            }
+        }
+    }
+    sourceSets.create(productionSet) {
+        java.srcDir sourceTask.map { new File(it.outputs.files.singleFile, 'production') }
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+    sourceSets.create(driverSet) {
+        java.srcDir sourceTask.map { new File(it.outputs.files.singleFile, 'driver') }
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask }
+    tasks.named("compileSplit${cap}DriverJava") { dependsOn sourceTask }
+    if (loader == 'fabric') {
+        loom.createRemapConfigurations(sourceSets[productionSet])
+        loom.createRemapConfigurations(sourceSets[driverSet])
+    }
+    ['Production': productionSet, 'Driver': driverSet].each { kind, setName ->
+        def driver = kind == 'Driver'
+        def modId = driver ? "${info.id}driver" : info.id
+        def outputName = "${info.stem}-${modVersion}-${loader}-${game}${driver ? '-test-driver' : ''}.jar"
+        def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
+            def dir = layout.buildDirectory.dir("generated/split/${setName}")
+            inputs.property 'moduleVersion', modVersion
+            outputs.dir(dir)
+            doLast {
+                def dest = dir.get().asFile
+                dest.mkdirs()
+                def dependencies = [[id: 'ae2', range: ae2Range]]
+                if (key != 'core' && !driver) dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
+                if (key == 'guide' && loader != 'fabric' && !driver) {
+                    dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
+                }
+                if (driver) dependencies << [id: info.id, range: "[${modVersion},${modVersion}]"]
+                if (loader == 'fabric') {
+                    def entrypoint = "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
+                    def depends = [fabricloader: '>=0.14.21', minecraft: game, java: '>=17']
+                    dependencies.each { dep ->
+                        def bounds = dep.range.substring(1, dep.range.length() - 1).split(',', -1)
+                        depends[dep.id] = bounds[0] == bounds[1] ? bounds[0] :
+                                ">=${bounds[0]}${bounds[1] ? " <${bounds[1]}" : ''}"
+                    }
+                    def body = [schemaVersion: 1, id: modId, version: modVersion,
+                            name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
+                            license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
+                    new File(dest, 'fabric.mod.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(body)) + '\n'
+                } else {
+                    def forge = loader == 'forge'
+                    def type = forge ? 'mandatory' : 'type'
+                    def required = forge ? 'true' : '"REQUIRED"'
+                    def lines = ["modLoader=\"javafml\"", "loaderVersion=\"${loaderRange}\"", 'license="MIT"',
+                            '[[mods]]', "modId=\"${modId}\"", "version=\"${modVersion}\"",
+                            "displayName=\"AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}\"",
+                            "description=\"Split module ${kind.toLowerCase()} bootstrap.\""]
+                    def allDeps = [[id: forge ? 'forge' : 'neoforge', range: forge ? '[47.1.3,)' : platformRange], [id: 'minecraft', range: mcRange]] + dependencies
+                    allDeps.each { dep ->
+                        lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"", "${type}=${required}",
+                                "versionRange=\"${dep.range}\"", 'ordering="AFTER"', 'side="BOTH"']
+                    }
+                    def meta = new File(dest, forge ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
+                    meta.parentFile.mkdirs()
+                    meta.text = lines.join('\n') + '\n'
+                    if (forge) new File(dest, 'pack.mcmeta').text = '{"pack":{"pack_format":15,"description":"AE2 split bootstrap"}}\n'
+                }
+            }
+        }
+        def raw = tasks.register("split${cap}${kind}UnmappedJar", Jar) {
+            dependsOn metadataTask
+            from sourceSets[setName].output
+            from metadataTask
+            archiveFileName = outputName
+            destinationDirectory = layout.buildDirectory.dir('split-unmapped')
+        }
+        def finalTask
+        if (loader == 'forge') {
+            finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets.main) {
+                archiveFileName = outputName
+                destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
+            }
+        } else if (loader == 'fabric') {
+            finalTask = tasks.register("split${cap}${kind}Jar", project.ext.splitRemapJarTaskType) {
+                dependsOn raw
+                inputFile = raw.flatMap { it.archiveFile }
+                archiveFileName = outputName
+                destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
+                addNestedDependencies = false
+            }
+        } else {
+            finalTask = tasks.register("split${cap}${kind}Jar", Jar) {
+                dependsOn metadataTask
+                from sourceSets[setName].output
+                from metadataTask
+                archiveFileName = outputName
+                destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
+            }
+        }
+        tasks.named(driver ? 'splitDrivers' : 'splitArtifacts') { dependsOn finalTask }
+        if (driver) driverJars[key] = finalTask
+        else productionJars[key] = finalTask
+    }
+}
+
+tasks.register('checkSplitDrivers') {
+    group = 'verification'
+    dependsOn tasks.named('splitDrivers')
+    doLast {
+        driverJars.each { key, archiveTask ->
+            def artifact = archiveTask.get().archiveFile.get().asFile
+            def metadata = loader == 'fabric' ? 'fabric.mod.json' :
+                    loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
+            new java.util.jar.JarFile(artifact).withCloseable { jar ->
+                def names = jar.entries()*.name
+                if (!names.contains(metadata) ||
+                        !names.contains("com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
+                        names.any { it == "com/ctux/split/${key}/Bootstrap.class" || it.startsWith('com/ctux/ae2craftingtime/') } ||
+                        names.count { it.endsWith('.class') } != 1 ||
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
+                    throw new GradleException("Invalid split driver: ${artifact}")
+                }
+            }
+        }
+    }
+}
+
+tasks.register('checkSplitArtifacts') {
+    group = 'verification'
+    dependsOn tasks.named('splitArtifacts')
+    doLast {
+        def seen = [:]
+        def manifest = []
+        productionJars.each { key, archiveTask ->
+            def artifact = archiveTask.get().archiveFile.get().asFile
+            def info = modules[key]
+            def version = versions.getProperty("${key}Version")
+            def metadata = loader == 'fabric' ? 'fabric.mod.json' :
+                    loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
+            new java.util.jar.JarFile(artifact).withCloseable { jar ->
+                def names = jar.entries()*.name
+                def bootstrap = "com/ctux/split/${key}/Bootstrap.class".toString()
+                if (!names.contains(metadata) || !names.contains(bootstrap) ||
+                        names.any { it.contains('DriverBootstrap') || it.startsWith('com/ctux/ae2craftingtime/') } ||
+                        names.count { it.endsWith('.class') } != 1 ||
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
+                    throw new GradleException("Invalid split artifact: ${artifact}")
+                }
+                def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (loader == 'fabric') {
+                    def parsed = new groovy.json.JsonSlurper().parseText(meta)
+                    def expectedAe2 = game == '1.20.1' ? '>=15.0.10 <16' : null
+                    if (parsed.id != info.id || parsed.version != version ||
+                            parsed.depends.ae2 != expectedAe2 || parsed.depends.fabricloader != '>=0.14.21' ||
+                            parsed.depends.minecraft != game || parsed.depends.java != '>=17' ||
+                            (key != 'core' && parsed.depends.ae2craftingcore != '>=1.0.0 <2') ||
+                            parsed.entrypoints.main != ["com.ctux.split.${key}.Bootstrap".toString()] ||
+                            parsed.depends.size() != (key == 'core' ? 4 : 5) || parsed.mixins || parsed.jars) {
+                        throw new GradleException("Wrong split metadata: ${artifact}")
+                    }
+                } else {
+                    def expectedDeps = [(loader == 'forge' ? 'forge' : 'neoforge'): loader == 'forge' ? '[47.1.3,)' : platformRange,
+                            minecraft: mcRange, ae2: ae2Range]
+                    if (key != 'core') expectedDeps.ae2craftingcore = '[1.0.0,2)'
+                    if (key == 'guide') expectedDeps.guideme = game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)'
+                    def sections = meta.split(/\[\[dependencies\./)
+                    if (!sections[0].contains("modId=\"${info.id}\"") || !sections[0].contains("version=\"${version}\"") || sections.length != expectedDeps.size() + 1) {
+                        throw new GradleException("Wrong split metadata: ${artifact}")
+                    }
+                    expectedDeps.each { id, range ->
+                        def matches = sections.drop(1).findAll { it.startsWith("${info.id}]]\n") && it.contains("modId=\"${id}\"\n") }
+                        if (matches.size() != 1 || !matches[0].contains("versionRange=\"${range}\"\n") ||
+                                !matches[0].contains(loader == 'forge' ? 'mandatory=true\n' : 'type="REQUIRED"\n')) {
+                            throw new GradleException("Wrong dependency ${id}: ${artifact}")
+                        }
+                    }
+                }
+                names.findAll { it.endsWith('.class') }.each { name ->
+                    if (seen.containsKey(name)) throw new GradleException("Duplicate class ${name}: ${seen[name]} and ${artifact}")
+                    seen[name] = artifact.name
+                }
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(artifact.bytes)
+                    .collect { String.format('%02x', it & 0xff) }.join('')
+            manifest << "${rootProject.relativePath(artifact)}\t${digest}"
+        }
+        def output = rootProject.layout.buildDirectory.file("split-artifacts/${target}/manifest.tsv").get().asFile
+        output.parentFile.mkdirs()
+        output.text = manifest.join('\n') + '\n'
+    }
+}

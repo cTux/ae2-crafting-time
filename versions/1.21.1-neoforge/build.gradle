@@ -251,3 +251,5 @@ tasks.register('checkTestDriverArtifacts') {
 tasks.named('test') { dependsOn tasks.named('checkTestDriverArtifacts') }
 
 sourceSets.testDriver.java.srcDir '../../shared/src/testDriverAddons/java'
+
+apply from: rootProject.file('scripts/split-artifacts.gradle')
