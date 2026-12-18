@@ -3,7 +3,7 @@
 [Specification and status](spec.md) · [Orchestrator #817](https://github.com/cTux/ae2-crafting-time/issues/817)
 
 Use the parent issue to coordinate approvals, dependencies and evidence.
-Each row links to a separate backlog issue. The table shows technical
+Each row links to a separate milestone issue. Only M1 is authorized; the remaining milestones stay on backlog. The table shows technical
 prerequisites. Completing them does not authorize the next issue.
 
 | Milestone | Depends on | Acceptance evidence |
@@ -24,6 +24,7 @@ prerequisites. Completing them does not authorize the next issue.
 
 M1 identifies API gaps and protects existing data. Review the findings against
 the [design](design.md) and [migration requirements](migration.md) before M2.
+Use the [M1 audit and capture plan](m1-baseline.md) to produce and review that evidence.
 If a loader cannot preserve an identifier or existing caller, record the
 conflict and resolve it before extraction.
 
