@@ -1,5 +1,8 @@
 # Architecture
 
+For the planned five-mod split, see the [migration specification](mod-split/spec.md).
+This page describes the current build.
+
 AE2 Crafting Time watches real autocrafting throughput on the logical server so
 it can explain slow or stalled jobs. The client only displays what the server
 sends: TTC estimates, delay warnings, prediction accuracy, and bottleneck clues
