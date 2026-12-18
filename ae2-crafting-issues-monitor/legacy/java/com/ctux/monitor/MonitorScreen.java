@@ -33,6 +33,14 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         graphics.renderItem(item, leftPos + x, topPos + y);
     }
 
+    @Override public void dimIcon(int x, int y) {
+        // Legacy item rendering writes depth above ordinary GUI fills.
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 250);
+        MonitorView.Canvas.super.dimIcon(x, y);
+        graphics.pose().popPose();
+    }
+
     @Override public boolean mouseClicked(double x, double y, int button) {
 
         return button == 0 && press((int) x - leftPos, (int) y - topPos);

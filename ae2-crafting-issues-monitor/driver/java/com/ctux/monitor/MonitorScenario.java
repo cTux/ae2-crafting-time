@@ -129,7 +129,11 @@ final class MonitorScenario {
                     if (!resolved) {
                         if (menu.data.get(2) != 2 || menu.data.get(1) != 99) return;
                         MonitorDriver.capture(mc, output.resolve("resolved.png"));
-                        click(mc, menu, 80, 42 + 4 * 18);
+                        var screen = (MonitorScreen) mc.screen;
+                        if (screen.press(80, 42 + 4 * 18) || screen.press(274, 42 + 4 * 18))
+                            throw new IllegalStateException("Information row accepted a click");
+                        // A saved hint whose provider is now missing still needs click-time validation.
+                        click(mc, menu, 80, 42 + 2 * 18);
                         resolved = true;
                         after = now + 950;
                         return;
@@ -260,9 +264,10 @@ final class MonitorScenario {
                 "minecraft:redstone", "ae2:certus_quartz_crystal");
         for (int i = 100; i >= 0; i--) {
             var fault = new IssueHistory.Fault(items.get(i % 10), MonitorMenu.REASONS[i % 8]);
+            var hint = i == 2 ? pos.above(3) : pos.east(2);
             history.poll(this, now - (i + 1) * 750L, List.of(fault),
                     key -> new IssueHistory.Detail(key.output(), "minecraft:overworld",
-                            key.reason().equals("NO_PROVIDER") ? List.of() : List.of(pos.east(2).asLong())));
+                            key.reason().equals("NO_PROVIDER") ? List.of() : List.of(hint.asLong())));
             history.finish(this);
         }
     }

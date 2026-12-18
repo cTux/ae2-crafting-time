@@ -1,9 +1,10 @@
 # AE2 Crafting Issues Monitor
 
 Install the matching monitor, AE2 and AE2 Crafting Time on both sides. Connect
-the block to an ME cable. Use the list, warning and check tabs to browse the
-newest 100 incidents, active issues or resolved issues. Click a row to locate
-related providers. The resulting highlight is private to you. Select a tab
+the block to an ME cable. The hourglass shows the latest 100 issues, the
+warning triangle shows active issues and the check mark shows resolved ones.
+Click a **+** row to highlight related providers. Only you see the highlight.
+Dimmed **i** rows have no known location and ignore clicks. Select a tab
 again to refresh its list. A server restart closes open incidents. If the
 same job is still blocked, TTC records the new warning as another incident.
 

@@ -1,10 +1,20 @@
 package com.ctux.monitor;
 
 import org.junit.jupiter.api.Test;
-import static com.ctux.monitor.MonitorLayout.hit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MonitorLayoutTest {
+    private static int hit(int page, int total, int rows, int x, int y) {
+        return MonitorLayout.hit(page, total, rows, x, y, row -> true);
+    }
+
+    @Test void informationRowsIgnoreClicksAcrossTheirEntireWidth() {
+        for (int x = 10; x < 282; x++) {
+            assertEquals(-1, MonitorLayout.hit(8, 100, 10, x, 35 + 5 * 18, row -> row != 5));
+        }
+        assertEquals(86, MonitorLayout.hit(8, 100, 10, 274, 35 + 6 * 18, row -> row != 5));
+    }
+
     @Test void everyRowMapsToItsDisplayedIndex() {
         for (int page = 0; page < 10; page++) {
             for (int row = 0; row < 10; row++) {

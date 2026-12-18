@@ -56,6 +56,10 @@ public final class MonitorMenu extends AbstractContainerMenu implements NetworkD
         super.broadcastChanges();
     }
 
+    boolean located(int row) {
+        return (data.get(4 + row * STRIDE + 3) & 2) != 0;
+    }
+
     private void show(ServerPlayer viewer, int index) {
         shown = NetworkDiagnostics.page(viewer, filter, index);
         data.set(UNAVAILABLE, 0);
@@ -86,7 +90,7 @@ public final class MonitorMenu extends AbstractContainerMenu implements NetworkD
             show(viewer, shown.index() + (button == 103 ? -1 : 1));
         } else {
             int index = button - shown.index() * 10;
-            if (index < 0 || index >= shown.rows().size()) return false;
+            if (index < 0 || index >= shown.rows().size() || !shown.rows().get(index).located()) return false;
             if (NetworkDiagnostics.highlight(viewer, shown.rows().get(index).id())) viewer.closeContainer();
             else data.set(UNAVAILABLE, 1);
         }
