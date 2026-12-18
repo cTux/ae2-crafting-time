@@ -11,6 +11,9 @@ same job is still blocked, TTC records the new warning as another incident.
 
 ## Crafting
 
+Search for **ME Crafting Issues Monitor** or look under **Functional Blocks**
+in the creative inventory.
+
 Use AE2's Energy Cell recipe with the AE2 Crafting Time guide in place of
 the Quartz Glass. Put Certus Quartz in the corners, Fluix Dust along the
 edges and the guide in the center. This consumes the guide and makes one
@@ -56,6 +59,9 @@ Pass `monitor` as the scenario to `scripts/prepare-ui-smoke-launch.ps1` with
 the copied world name and an empty evidence directory. The driver checks the
 integrated server's world path and marker before changing blocks. Never mark
 the source fixture. Use English, automatic GUI scale and the prepared 8 GiB heap.
+
+For a Forge 1.20.1 JEI search check, add the pinned JEI build to the profile
+and pass `-Dae2issuesmonitor.test.jei=true`. Check `search.txt` for both results.
 
 The driver places a cabled network and a separate controllerless monitor,
 opens the empty screen, fills the history with resolved test records, and

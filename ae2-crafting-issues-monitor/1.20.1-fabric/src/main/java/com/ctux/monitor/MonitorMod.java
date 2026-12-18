@@ -18,6 +18,8 @@ public final class MonitorMod implements ModInitializer {
         var id = new ResourceLocation(ID, "monitor");
         var block = Registry.register(BuiltInRegistries.BLOCK, id, new MonitorBlock(BlockBehaviour.Properties.of()));
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
+                .register(entries -> entries.accept(block));
         entity = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id, net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MonitorEntity::new, block).build());
         type = Registry.register(BuiltInRegistries.MENU, id, new MenuType<>(MonitorMenu::new, FeatureFlags.VANILLA_SET));
     }

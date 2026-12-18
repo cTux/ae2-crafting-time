@@ -20,6 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -67,7 +68,7 @@ final class MonitorScenario {
             if (stage == 15) {
                 if (!(mc.screen instanceof MonitorScreen) || !(mc.player.containerMenu instanceof MonitorMenu menu)
                         || menu.data.get(1) != 100 || menu.data.get(3) != 10) return;
-                MonitorDriver.capture(mc, output.resolve("reloaded.png"));
+                capture(mc, "reloaded.png");
                 Files.writeString(output.resolve("reload.json"), "{\"restored\":100}");
                 stopped = true;
                 mc.stop();
@@ -91,15 +92,16 @@ final class MonitorScenario {
                     after = now + 900;
                     return;
                 }
-                MonitorDriver.capture(mc, output.resolve("block.png"));
+                capture(mc, "block.png");
+                checkSearch(mc);
             } else if (stage == 3) {
                 if (!(mc.screen instanceof MonitorScreen) || !(mc.player.containerMenu instanceof MonitorMenu empty) || empty.data.get(1) != 0) return;
-                MonitorDriver.capture(mc, output.resolve("empty.png"));
+                capture(mc, "empty.png");
                 mc.player.closeContainer();
             } else if (stage == 12) {
                 if (mc.screen != null || ProviderHighlightClient.renderBeams().stream()
                         .noneMatch(beam -> beam.position().equals(pos.east(2)))) return;
-                MonitorDriver.capture(mc, output.resolve("highlight.png"));
+                capture(mc, "highlight.png");
             } else if (stage == 13) {
                 Files.writeString(output.resolve("result.json"), "{\"pass\":true,\"realJob\":true,\"seededHistory\":true,\"pages\":10}");
                 stopped = true;
@@ -109,7 +111,7 @@ final class MonitorScenario {
                 if (!(mc.screen instanceof MonitorScreen) || !(mc.player.containerMenu instanceof MonitorMenu menu)) return;
                 if (stage == 8) {
                     if (menu.data.get(1) != 100 || menu.data.get(3) != 10) return;
-                    MonitorDriver.capture(mc, output.resolve("latest.png"));
+                    capture(mc, "latest.png");
                     click(mc, menu, 275, 220);
                 } else if (stage == 9) {
                     if (menu.data.get(0) != nextPage || menu.data.get(3) != 10) return;
@@ -119,16 +121,16 @@ final class MonitorScenario {
                         after = now + 300;
                         return;
                     }
-                    MonitorDriver.capture(mc, output.resolve("oldest.png"));
+                    capture(mc, "oldest.png");
                     click(mc, menu, 45, 8);
                 } else if (stage == 10) {
                     if (menu.data.get(2) != 1 || menu.data.get(3) < 1) return;
-                    MonitorDriver.capture(mc, output.resolve("active.png"));
+                    capture(mc, "active.png");
                     click(mc, menu, 70, 8);
                 } else if (stage == 11) {
                     if (!resolved) {
                         if (menu.data.get(2) != 2 || menu.data.get(1) != 99) return;
-                        MonitorDriver.capture(mc, output.resolve("resolved.png"));
+                        capture(mc, "resolved.png");
                         var screen = (MonitorScreen) mc.screen;
                         if (screen.press(80, 42 + 4 * 18) || screen.press(274, 42 + 4 * 18))
                             throw new IllegalStateException("Information row accepted a click");
@@ -140,7 +142,7 @@ final class MonitorScenario {
                     }
                     if (!missing) {
                         if (menu.data.get(MonitorMenu.UNAVAILABLE) == 0) return;
-                        MonitorDriver.capture(mc, output.resolve("unavailable.png"));
+                        capture(mc, "unavailable.png");
                         click(mc, menu, 20, 8);
                         missing = true;
                         after = now + 950;
@@ -157,6 +159,44 @@ final class MonitorScenario {
             try { Files.writeString(output.resolve("failure.txt"), "Stage " + stage + ": " + e); }
             catch (Exception ignored) { e.printStackTrace(); }
             mc.stop();
+        }
+    }
+
+    private void capture(Minecraft mc, String name) throws java.io.IOException {
+        var window = mc.getWindow();
+        Files.writeString(output.resolve(name.replace(".png", ".json")),
+                "{\"scale\":" + window.getGuiScale() + ",\"width\":" + window.getGuiScaledWidth()
+                        + ",\"height\":" + window.getGuiScaledHeight() + "}");
+        MonitorDriver.capture(mc, output.resolve(name));
+    }
+
+    private void checkSearch(Minecraft mc) throws Exception {
+        CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(), false, mc.level.registryAccess());
+        boolean creative = containsMonitor(CreativeModeTabs.searchTab().getDisplayItems());
+        boolean jei = Boolean.getBoolean("ae2issuesmonitor.test.jei");
+        boolean found = jei && searchJei();
+        Files.writeString(output.resolve("search.txt"), "creative=" + creative + " jei=" + (jei ? found : "skipped"));
+        if (!creative || (jei && !found)) throw new IllegalStateException("Missing ME Crafting Issues Monitor in search");
+    }
+
+    private static boolean containsMonitor(java.util.Collection<?> stacks) {
+        var item = MonitorMod.item("ae2issuesmonitor:monitor");
+        return stacks.stream().anyMatch(value -> value instanceof ItemStack stack && stack.is(item)
+                && stack.getHoverName().getString().equals("ME Crafting Issues Monitor"));
+    }
+
+    // Only the focused Forge profile supplies JEI. Keep its runtime out of the base driver classpath.
+    private static boolean searchJei() throws ReflectiveOperationException {
+        var runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+        var filter = Class.forName("mezz.jei.api.runtime.IJeiRuntime").getMethod("getIngredientFilter").invoke(runtime);
+        var api = Class.forName("mezz.jei.api.runtime.IIngredientFilter");
+        var set = api.getMethod("setFilterText", String.class);
+        var previous = api.getMethod("getFilterText").invoke(filter);
+        try {
+            set.invoke(filter, "crafting issues monitor");
+            return containsMonitor((java.util.Collection<?>) api.getMethod("getFilteredItemStacks").invoke(filter));
+        } finally {
+            set.invoke(filter, previous);
         }
     }
 

@@ -33,6 +33,9 @@ public final class MonitorMod {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        bus.addListener((net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(BLOCK.get());
+        });
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) MonitorClient.register(bus);
     }
 

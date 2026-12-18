@@ -1,5 +1,13 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## Monitor item discovery (#814)
+
+Before opening the monitor, rebuild creative tabs with the current world’s
+features and registry access. Match the registered item and English hover name
+in Search. With `-Dae2issuesmonitor.test.jei=true`, query the pinned JEI filter
+and restore its previous text. Keep JEI optional and record both results in
+`search.txt` before asserting them.
+
 ## Suite preparation leaf count (#757)
 
 Scope and status: [spec](spec.md#suite-preparation-leaf-count-757).

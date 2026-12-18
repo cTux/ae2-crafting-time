@@ -1,5 +1,11 @@
 # AE2 Crafting Time Test Driver Spec
 
+## Monitor item discovery (#814)
+
+Search for `crafting issues monitor` in English. Require the ME Crafting Issues
+Monitor in creative search on all four targets and in the focused Forge 1.20.1
+JEI run. Direct placement alone cannot prove that players can find the item.
+
 ## Suite preparation leaf count (#757)
 
 Status: ready-to-implement

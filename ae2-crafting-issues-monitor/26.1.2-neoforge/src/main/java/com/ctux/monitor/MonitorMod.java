@@ -33,6 +33,9 @@ public final class MonitorMod {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(BLOCK.get());
+        });
         if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()) MonitorClient.register(bus);
     }
 
