@@ -77,7 +77,7 @@
         "mod_id": "appliedenhancements",
         "version": "1.1.4-forge",
         "compatible": { "file_id": 9301183, "filename": "appliedenhancements-1.1.4-forge.jar", "sha512": "06e1979668e72e187ea6df6fab712beed689cc486a75cc9b939ec0fed0fe1c7190079604ac60aedb1d8b0afcc46bc754aa1ef2f6d2962077853162bc60a1208d" },
-        "latest": {"file_id": 10137255, "filename": "appliedenhancements-1.2.1-forge.jar", "sha512": "fe5fcc2e80c9f9f13e5f84c324c8de82fc3f79e0a5f2307831bfd01ddf32b6d4eaacea1bc2acb788a0799f09cd27da1e98e59fa58efd33014609b0baf952bebc"}
+        "latest": {"file_id": 10353837, "filename": "appliedenhancements-1.2.3-forge.jar", "sha512": "4d1a85b7acedac82e5ec37705549ad0e0ff57af3a448a921dd1ef3b30f562cbe1645835ff2ad0be4978f0c1aa7060bcd8c23ebeddb76da5a6a3097221dae2270"}
       },
       {
         "name": "AE2 Lightning Tech",
@@ -87,7 +87,7 @@
         "version": "2.1.0-beta.4-forge.1.20.1",
         "dependencies": [1631756],
         "compatible": { "file_id": 8829989, "filename": "ae2lt-forge-1.20.1-2.1.0-beta.4.jar", "sha512": "d08720dce5b47ffc1df793c8eb0e0784dd23e67035e006e1091b3076f81fd49944bf7e0c0c2295028885d08075382fd1a950b23daa91a8406120b7c1b13e3834" },
-        "latest": {"file_id": 9480274, "filename": "ae2lt-forge-1.20.1-2.1.4.jar", "sha512": "0cb3e9311372059f0c3a8e16a0f41c0d6c64f5474c0b017d911e46c79300ed105983a4bf94bf3ae2977fe1f97ff6facac2e1f770d796dfbc46d68b649a0cdd6c"}
+        "latest": {"file_id": 10361874, "filename": "ae2lt-forge-1.20.1-2.2.0-alpha.jar", "sha512": "81623bd1f84ee62c90ad4908f877dd823a56f88bbe546de4e7242c27820cfae12055080049929203d62a3ce7424671def4997b65ed9c07c8c97889cfc585486a"}
       },
       {
         "name": "Thunderbolt Core",
@@ -95,7 +95,7 @@
         "mod_id": "thunderbolt",
         "version": "2.0.0-beta.4-forge.1.20.1",
         "compatible": { "file_id": 8850927, "filename": "thunderbolt-forge-1.20.1-2.0.0-beta.4.jar", "sha512": "011f9671ea034a5fba6e12c095d026c3e12e105106efb5ba53847404c9306def00b2627045de3a114d14224189457e92e63bf1a3624da5f2b621a6b1fe66eb3a" },
-        "latest": {"file_id": 9480153, "filename": "thunderbolt-forge-1.20.1-2.0.5.jar", "sha512": "6d527e93c3b6af755c299d65909d9222c0867c8d2dd3c50dce1fbe8c3bdddc3ac13ec3c87e1ec9394acd9fb0ba24a8508df49de971059c8e15a18b4660c71fd8"}
+        "latest": {"file_id": 10361802, "filename": "thunderbolt-forge-1.20.1-2.1.0-alpha.jar", "sha512": "56714397782f8ab0bda99c2b7cf000bc227322ad9b49f634e987e86882d0c6f953a92feded3729839797e78970b477e21ef52b3eba442a97162a1771672deb5e"}
       },
       {
         "name": "AE2 Things (Forge)",
@@ -156,7 +156,7 @@
         "version": "1.3.9-forge",
         "dependencies": [226410],
         "compatible": { "file_id": 8675216, "filename": "omnisequence-transfinite-1.3.9-forge.jar", "sha512": "c647cb43cbba8caa3dcfab4918736087f2cee493407f9c8d80b0facb511c366211eabf6dc0a557d0c5190e21ff44b27a75f72a1056e1a931f22913574cb71972" },
-        "latest": {"file_id": 10133127, "filename": "omnisequence-transfinite-2.1.2-forge.jar", "sha512": "f6f389751d149b21c5d9a5fe22d735c82efb336e2c6c73ca23ca787d6d3c9f81467be38bc9d812a506940cf602c7c4c258b0ba07ad38dc8e4260d4eddf30ba25"}
+        "latest": {"file_id": 10251769, "filename": "omnisequence-transfinite-2.1.3-forge.jar", "sha512": "a02bf4e454233a93ec206f9f337bf754202b53e9295f2f2a2ae3111efbe753d19e8f0cf6e9e7b73ade15e05d0f4e6f03f1dbd7bc27e3a8db90abca946150e6cf"}
       },
       {
         "name": "AppliedE TPS Fix",
@@ -226,7 +226,7 @@
       { "name": "OMNI Cells", "project_id": "RYE1pYyr", "mod_id": "ae2omnicells" },
       { "name": "ProjectCell", "project_id": "IZPmgTLT", "mod_id": "projectcell" },
       { "name": "AppliedE", "project_id": "SyKS54UY", "mod_id": "appliede" },
-      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "latest_curseforge": {"file_id": 10079596, "filename": "AppliedFlux-1.21-2.2.0-neoforge.jar", "sha512": "660ce245f38c5aa9e7437bf4a9434fae956415d849b1b4e2579ceec7e347e8cfeb5f81011c6f13d1d91279f17e4e9074ff251d5d94f478ea549b02475d98b319"} },
+      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "latest_curseforge": {"file_id": 10326147, "filename": "AppliedFlux-1.21-2.2.1-neoforge.jar", "sha512": "b510e4bcd649e491d1909658a394a575315e8fac87e854213898aa41a38c0da158f8ebf9c063a9cd48cc4f3d6db60ff2b3e6824b036fcc74e3f4f3e89474ecab"} },
       { "name": "AE2 Import Export Card", "project_id": "qelfSMnn" },
       { "name": "AEInfinityBooster", "project_id": "VQhDBNs8" },
       { "name": "Advanced Peripherals", "project_id": "SOw6jD6x" },
@@ -277,7 +277,7 @@
         "mod_id": "appliedenhancements",
         "compatible": false,
         "reason": "Required by the latest OmniSequence graph only. The compatible client has no OmniSequence.",
-        "latest": {"file_id": 10137262, "filename": "appliedenhancements-1.2.1.jar", "sha512": "d07bac4b13e4e244074bcf01f14851cab600cec26bde704353d2554eda22e035b0d70839633e973962613612c950fd1f51a450931e96b661d1a0ec7ae7e810ea"}
+        "latest": {"file_id": 10353846, "filename": "appliedenhancements-1.2.3.jar", "sha512": "4a8fad25aae664c3a84691ae66fc815464c491890755bbea137a60a48a0f08f61649de0495b57708a2b6adbf1afc9c7f58af399170a9bcc31e85f9f71d6570f9"}
       },
       {
         "name": "AE2 Crafting Tree",
@@ -308,7 +308,7 @@
         "version": "2.1.0-beta.5",
         "dependencies": [1631756],
         "compatible": { "file_id": 8823559, "filename": "ae2lt-2.1.0-beta.5.jar", "sha512": "e68f4049fae67919362afc55fa394c196c7cf7a1818d6c5d10001672e0724e818cec635d867c51e54c7fcf16b4e59efaa6d5b74accffa2a744716d389b5262cb" },
-        "latest": {"file_id": 10133370, "filename": "ae2lt-2.1.5.jar", "sha512": "0d4f5b475c5c14b1cbe4a18243c06b37b07504eb7dbcaf5ec67e35a8550fb00ec60e656f59587701a71f4182943cf628391f888a7c9975d854a173224a0f5755"}
+        "latest": {"file_id": 10358663, "filename": "ae2lt-2.2.0-alpha.jar", "sha512": "0c81daf7743ad5443bc60c3111d2c228e59026958cb011bcf09a11a176fca567953682d22ff8a905a4ef2bafcb50349eba61ecbd1af350e0e4321d2109e21854"}
       },
       {
         "name": "Thunderbolt Core",
@@ -316,7 +316,7 @@
         "mod_id": "thunderbolt",
         "version": "2.0.0-beta.4",
         "compatible": { "file_id": 8844639, "filename": "thunderbolt-2.0.0-beta.4.jar", "sha512": "8a650995a498d6dbed6682b80de4fe9525dee22a516cf56ef686939be7a4397a35116e6cda8545e450a37cf3335650838ff5c4fdad765465bebcc2b7779aef74" },
-        "latest": {"file_id": 10133368, "filename": "thunderbolt-2.0.4.jar", "sha512": "b1497d43714e1efc2649328f1fb1bb3254a7e820745d7b86bbd78176cfe86aa36eebd6d380f395ad7c42824e7e7835c7783518cc6d49789d97d0d52981c4b903"}
+        "latest": {"file_id": 10358614, "filename": "thunderbolt-2.1.0-alpha.jar", "sha512": "6c1bf39a10f5f9f0efd1e866727458fc28a298e20786b09d9630e73cbc8f391da541c83b69219bf9690626e20042a590ec37760fba282e8bd00517a25c8d7dd5"}
       },
       {
         "name": "OmniSequence: Transfinite",
@@ -328,7 +328,7 @@
         "compatible": false,
         "reason": "OmniSequence 1.3.9-hotfix fails at the CPUSelectionList.formatStorage injection with AE2 19.2.18; a newer OmniSequence requires AppliedEnhancements and is held for separate integration (cTux/ae2-crafting-time#459).",
         "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/459",
-        "latest": {"file_id": 10134352, "filename": "omnisequence-transfinite-21.3.1.1.jar", "sha512": "0cf3cf42429d8f47a705765f253c8debb10f97687105da67e9cf8ae379e7f9e79b907edf91d17ecb2d001027d7fb997e8c46d7b1255afd391dac666427753fd1"}
+        "latest": {"file_id": 10251722, "filename": "omnisequence-transfinite-21.3.1.2.jar", "sha512": "f28161143f8f718c2fe1307725d18debc8688d188c3cbabee444ca016a84f441c770fd542f10f6533752c6bd8651331ca418ba65311cef5c508eda378af48438"}
       },
       {
         "name": "ProjectE",
@@ -343,12 +343,12 @@
     "projects": [
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
-      { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 10082506, "filename": "ExtendedAE-26.1-1.1.2-neoforge.jar", "sha512": "dc486474fe6aa2fd341991dade56dc0be67a74378d2a7bf2d091f3f931c66a2b60bccfa99be0f77b40fd65aca89b1e4877dfaa79c649448fe2e5894b6a3bcc08"} },
+      { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 10325403, "filename": "ExtendedAE-26.1-1.1.3-neoforge.jar", "sha512": "7ddce7ce56b06707474ead716737abbb18546e4c37b1ab0de0d6e89fd1511bfc9c8ede30149a1a8a012b7d89cd670459e4920212d2f6480bc31836766e59f44f"} },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon", "latest_curseforge": {"file_id": 9982087, "filename": "RBMAddon26.1.2-beta4.jar", "sha512": "6ffa3db24f9f076158dcd2bcd80776dce1682d9d30ba7ecf3a65571e4dc983c093785e9936f92aecb1a568a2e076e88558324f02bf00312cc57c487f756b3de7"} },
       { "name": "Neo Vitae", "project_id": "rvaW4C93" },
       { "name": "AE2 Wireless Terminals", "project_id": "pNabrMMw", "mod_id": "ae2wtlib" },
       { "name": "OMNI Cells", "project_id": "RYE1pYyr", "mod_id": "ae2omnicells" },
-      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "latest_curseforge": {"file_id": 10135965, "filename": "AppliedFlux-26.1-1.1.0-neoforge.jar", "sha512": "1582d31f3333b39ac59605330bda93b09d0f1fe9af699d7fdf58ee8decf6eb7d30d30843edaeb1a84db8f3fe8d60065218795ec0b3aaabb6e2489375983f874b"} },
+      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "latest_curseforge": {"file_id": 10325816, "filename": "AppliedFlux-26.1-1.1.1-neoforge.jar", "sha512": "83dc1255d37d0b3282d60c689fa1da1eb58600da802250c52f6626879f29a96a7bb8353cc0da30cc2f879a362a28775bd4c15c5b202e0ea8503366c933b78bb4"} },
       { "name": "AE2 Import Export Card", "project_id": "qelfSMnn" },
       { "name": "AEInfinityBooster", "project_id": "VQhDBNs8" },
       { "name": "GuideME", "project_id": "Ck4E7v7R", "mod_id": "guideme" },
