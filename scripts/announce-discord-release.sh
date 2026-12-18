@@ -6,7 +6,11 @@ set -euo pipefail
 : "${RELEASE_ID:?RELEASE_ID is required}"
 : "${REPOSITORY:?REPOSITORY is required}"
 
-matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}"
+if [[ "${MONITOR_RELEASE:-false}" == true ]]; then
+  matrix_path="${MATRIX_PATH:-scripts/monitor-release-matrix.json}"
+else
+  matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}"
+fi
 expected_jars="$(jq length "$matrix_path")"
 release_json=
 jar_count=0
@@ -22,6 +26,13 @@ done
 
 if ((jar_count != expected_jars)); then
   echo "Expected $expected_jars JARs, found $jar_count; announcement not sent." >&2
+  exit 1
+fi
+
+if [[ "${MONITOR_RELEASE:-false}" == true ]]; then
+  jq -e '.tag_name | startswith("monitor-release-")' <<<"$release_json" >/dev/null || exit 1
+elif jq -e '(.tag_name // "") | startswith("monitor-release-")' <<<"$release_json" >/dev/null; then
+  echo "Monitor release on the TTC route; announcement not sent." >&2
   exit 1
 fi
 
@@ -88,6 +99,8 @@ def match_entry(asset_name):
                 return entry, version, loader, mc
     return None, None, None, None
 
+monitor = os.environ.get("MONITOR_RELEASE") == "true"
+targets = set()
 rows = []
 modrinth_skipped = "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in (release.get("body") or "")
 for asset in release["assets"]:
@@ -96,6 +109,10 @@ for asset in release["assets"]:
         continue
     row = "[" + asset_name + "](" + asset.get("browser_download_url", "") + ")"
     entry, version, loader, mc = match_entry(asset_name)
+    if monitor:
+        if not entry or entry.get("modName") != "ae2-crafting-issues-monitor" or entry["id"] in targets:
+            raise SystemExit("Unexpected or duplicate monitor JAR; announcement not sent.")
+        targets.add(entry["id"])
     cf_url, mr_url = None, None
     if entry is None:
         print("warning: no release-matrix entry matches JAR " + asset_name + "; posting GitHub link only", file=sys.stderr)
@@ -118,7 +135,8 @@ for asset in release["assets"]:
     rows.append(row)
 
 name = release.get("name") or release["tag_name"]
-content = "**AE2 Crafting Time " + name + "**\n" + release["html_url"] + "\n\n"
+heading = "AE2 Crafting Issues Monitor " + release["tag_name"][len("monitor-release-"):] if monitor else "AE2 Crafting Time " + name
+content = "**" + heading + "**\n" + release["html_url"] + "\n\n"
 body = release.get("body") or ""
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
 images = image_line.findall(body)

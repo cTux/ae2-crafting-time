@@ -1,6 +1,6 @@
 # AE2 Crafting Issues Monitor
 
-Install the matching monitor, AE2 and AE2 Crafting Time on both sides. Connect
+Install the monitor, AE2 and AE2 Crafting Time 1.4.x on both sides. Connect
 the block to an ME cable. The hourglass shows the latest 100 issues, the
 warning triangle shows active issues and the check mark shows resolved ones.
 Click a **+** row to highlight related providers. Only you see the highlight.
@@ -20,6 +20,16 @@ addon and its separate driver against the corresponding TTC module.
 Install only the matching remapped addon from `build/monitor`. Development
 driver JARs go to `build/test-driver`. The TTC module's `distMod` task
 builds the required TTC JAR independently.
+
+## Releases
+
+The monitor starts at 1.0.0. Its version lives in `version.properties` here.
+TTC and the monitor have independent release histories. The monitor needs TTC
+1.4.x. Install the corresponding Minecraft and loader builds on both sides.
+
+Run `scripts/build-all-versions.ps1 -Monitor` to build the four production
+JARs in `dist/monitor`. CI uploads them as the separate `monitor-jars` artifact.
+The [release guide](../docs/release.md#monitor-releases) covers publishing.
 
 ## Driver
 

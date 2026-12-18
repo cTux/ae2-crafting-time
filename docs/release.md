@@ -34,6 +34,33 @@ Build only changed jars at the current development version:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy-changed.ps1
 ```
 
+## Monitor releases
+
+Use `-Monitor` on both the dry run and the deploy. The monitor has its own
+`scripts/monitor-release-matrix.json`, `dist/monitor` directory, and
+`ae2-crafting-issues-monitor/version.properties` and `.release-state.json`.
+A monitor build alone never advances its release state.
+
+1. Put the monitor's public CurseForge and Modrinth project IDs into each
+   monitor matrix row. Keep the TTC IDs out of those fields. TTC is a required
+   dependency. The monitor ignores TTC's project ID environment overrides.
+2. Set up the [monitor webhook](discord-release-announcements.md#monitor-channel)
+   and merge the workflow and project IDs into master before publishing.
+3. Load the same user-scoped platform credentials described below. Use the
+   same release approval and image rules. Supply a fresh changelog for updates.
+4. Run the commands below from a clean release branch using Java 21.
+   Stop after the first command to check the preview and get approval.
+   Add `-SkipModrinth` to both commands for CurseForge and GitHub only.
+
+```powershell
+.\scripts\deploy-changed.ps1 -Monitor -Deploy -DryRun -JavaHome $env:JAVA_HOME_21 -ChangelogPath $notes
+.\scripts\deploy-changed.ps1 -Monitor -Deploy -JavaHome $env:JAVA_HOME_21 -ChangelogPath $notes
+```
+
+Set `$notes` to the external JSON changelog path described below. Monitor
+tags use `monitor-release-X.Y.Z` and leave the latest TTC release in place.
+Verify the four JARs, platform versions, announcement and patch bump as for TTC.
+
 ## Release And Deploy
 
 Start from a clean branch based on `origin/master`. The real deploy builds every

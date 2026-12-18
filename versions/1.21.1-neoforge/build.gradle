@@ -233,7 +233,7 @@ tasks.register('checkTestDriverArtifacts') {
 ['Production', 'Driver'].each { kind ->
     def addon = project(':monitor_1_21_1_neoforge')
     def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${project.version}-neoforge-1.21.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
+    def outputName = "ae2-crafting-issues-monitor-${addon.version}-neoforge-1.21.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
     def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
     tasks.register("monitor${kind}", Copy) {
         from { addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar') }

@@ -233,7 +233,7 @@ testDriverUnmappedJar.configure {
 ['Production', 'Driver'].each { kind ->
     def addon = project(':monitor_1_20_1_forge')
     def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${project.version}-forge-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
+    def outputName = "ae2-crafting-issues-monitor-${addon.version}-forge-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
     def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
     def raw = tasks.register("monitor${kind}Unmapped", Jar) {
         from { addon.sourceSets[source].output }

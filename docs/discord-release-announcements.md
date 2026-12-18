@@ -13,6 +13,15 @@ It uploads the approved release image in that same webhook request so Discord
 shows the file inline instead of relying on its remote Markdown URL. An
 over-limit announcement fails before posting anything.
 
+## Monitor channel
+
+Create an incoming webhook in **#ae2-crafting-issues-monitor**. Save its URL
+as the repository Actions secret `DISCORD_MONITOR_RELEASE_WEBHOOK_URL`.
+Keep the URL out of logs and source files. The existing TTC secret stays
+on the `release-` route. Only `monitor-release-` tags use the monitor secret
+and `scripts/monitor-release-matrix.json`. A missing secret stops the post.
+The workflow checks out the default branch, so merge this configuration first.
+
 ## Full release description requirement
 
 Requirements updated 2026-09-11:
