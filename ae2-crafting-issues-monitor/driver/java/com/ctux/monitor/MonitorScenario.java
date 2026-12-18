@@ -14,6 +14,10 @@ import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEParts;
 import com.ctux.ae2craftingtime.core.IssueHistory;
+import com.ctux.ae2craftingtime.core.PersistedCraftSample;
+import com.ctux.ae2craftingtime.core.PersistedOutputSamples;
+import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.ProfileUnit;
 import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProviderHighlightClient;
 import net.minecraft.client.Minecraft;
@@ -38,6 +42,8 @@ final class MonitorScenario {
     private int stage, nextPage = 1;
     private long deadline, after;
     private boolean stopped, framed, resolved, missing;
+    private final boolean m1 = Boolean.getBoolean("ae2issuesmonitor.test.m1");
+    private static final String SAMPLE_ID = "minecraft:diamond";
 
     void tick(Minecraft mc) {
         if (stopped || mc.player == null || mc.getSingleplayerServer() == null) return;
@@ -239,6 +245,7 @@ final class MonitorScenario {
             Files.writeString(output.resolve("restore-count.txt"), Integer.toString(history.snapshot().size()));
             if (history.snapshot().size() != 100 || history.snapshot().stream()
                     .noneMatch(e -> e.fault().output().equals("ae2:printed_silicon"))) return false;
+            if (m1) recordM1(player, "restored");
             MonitorHost.open(player, pos);
         } else if (step == 2 || step == 7) {
             if (step == 2) {
@@ -250,6 +257,7 @@ final class MonitorScenario {
                 }
             }
             if (step == 7 && history.page(IssueHistory.Filter.ACTIVE, 0).total() == 0) return false;
+            if (step == 7 && m1) recordM1(player, "before-stop");
             var other = (MonitorEntity) level.getBlockEntity(pos.offset(6, 0, 6));
             if (!IssueService.history(other.node.getGrid()).snapshot().isEmpty()) throw new IllegalStateException("Grid leak");
             if (step == 7) {
@@ -261,6 +269,12 @@ final class MonitorScenario {
             MonitorHost.open(player, pos);
         } else if (step == 4) {
             seed(history, level.getGameTime());
+            if (m1) {
+                MonitorDriver.savedData(level).updateSamples(List.of(new PersistedOutputSamples(
+                        new ProfileKey(SAMPLE_ID), ProfileUnit.ITEM, List.of(new PersistedCraftSample(4, 60)))));
+                player.getInventory().setItem(0, new ItemStack(MonitorMod.item("ae2issuesmonitor:monitor")));
+                player.getInventory().setItem(1, MonitorDriver.guide());
+            }
             var drive = (DriveBlockEntity) level.getBlockEntity(pos.south());
             drive.getInternalInventory().setItemDirect(0, new ItemStack(MonitorMod.item("ae2:item_storage_cell_4k")));
             if (!cpu.isFormed()) {
@@ -296,6 +310,41 @@ final class MonitorScenario {
 
     private static void place(ServerLevel level, BlockPos pos, String id) {
         level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Block.byItem(MonitorMod.item(id)).defaultBlockState());
+    }
+
+    private void recordM1(ServerPlayer player, String phase) throws Exception {
+        var level = (ServerLevel) player.level();
+        var monitor = level.getBlockEntity(pos) instanceof MonitorEntity;
+        var inventoryMonitor = player.getInventory().getItem(0).is(MonitorMod.item("ae2issuesmonitor:monitor"));
+        var guideStack = player.getInventory().getItem(1);
+        var guideIdentity = MonitorDriver.guideIdentity(guideStack);
+        var guideValid = MonitorDriver.guideValid(guideStack);
+        var sample = MonitorDriver.savedData(level).samples().stream().anyMatch(s ->
+                s.key().outputId().equals(SAMPLE_ID) && s.unit() == ProfileUnit.ITEM
+                        && s.samples().contains(new PersistedCraftSample(4, 60)));
+        var grid = ((MonitorEntity) level.getBlockEntity(pos)).node.getGrid();
+        var incidents = IssueService.history(grid).snapshot();
+        var active = incidents.stream().filter(IssueHistory.Entry::active).count();
+        var activeIdFile = level.getServer().getWorldPath(LevelResource.ROOT).resolve(".m1-active-id");
+        boolean originalResolved;
+        if (phase.equals("before-stop")) {
+            var original = incidents.stream().filter(IssueHistory.Entry::active).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("M1 active incident missing"));
+            Files.writeString(activeIdFile, original.id().toString());
+            originalResolved = false;
+        } else {
+            var originalId = java.util.UUID.fromString(Files.readString(activeIdFile).trim());
+            originalResolved = incidents.stream().anyMatch(e -> e.id().equals(originalId) && !e.active());
+        }
+        if (!monitor || !inventoryMonitor || !sample || !guideValid
+                || incidents.size() != 100 || (phase.equals("before-stop") && active == 0)
+                || (phase.equals("restored") && !originalResolved))
+            throw new IllegalStateException("M1 state mismatch at " + phase);
+        Files.writeString(output.resolve("m1-" + phase + ".txt"),
+                "monitorBlock=" + monitor + "\nmonitorInventory=" + inventoryMonitor + "\n"
+                        + "sample=" + SAMPLE_ID + ",ITEM,4,60=" + sample + "\n"
+                        + "guide=" + guideIdentity + "\nincidents=" + incidents.size() + "\nactive=" + active
+                        + "\noriginalActiveResolved=" + originalResolved + "\n");
     }
 
     private void seed(IssueHistory history, long now) {

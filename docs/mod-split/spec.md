@@ -8,7 +8,7 @@ Issue: [Migration tracker #817](https://github.com/cTux/ae2-crafting-time/issues
 
 Planning: [Milestones and acceptance checks](implementation-plan.md)
 
-Hold: Only [M1](https://github.com/cTux/ae2-crafting-time/issues/818) is authorized. Its audit and baseline capture follow the [M1 plan](m1-baseline.md). The architecture is agreed, but AE2 API gaps, existing callers and safe registry migration still need evidence on every target. Review that evidence before approving extraction. M2 through M11 remain on `backlog`; completing M1 does not authorize them.
+The full milestone sequence is authorized. [M1](https://github.com/cTux/ae2-crafting-time/issues/818) remains active and its audit and baseline capture follow the [M1 plan](m1-baseline.md). AE2 API gaps, existing callers and safe registry migration still need evidence on every target. Review each milestone's evidence before starting its dependent milestone. M2 through M11 remain on `backlog` until their prerequisites pass and their implementation hold is removed.
 
 ## What players install
 

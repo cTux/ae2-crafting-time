@@ -15,6 +15,25 @@ public final class MonitorDriver {
                 (net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> scenario.tick(Minecraft.getInstance()));
     }
 
+    static com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData savedData(net.minecraft.server.level.ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData.FACTORY,
+                com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData.FILE_ID);
+    }
+
+    static ItemStack guide() {
+        return guideme.Guides.createGuideItem(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2craftingtime", "guide"));
+    }
+
+    static boolean guideValid(ItemStack stack) {
+        var expected = guide();
+        return stack.is(expected.getItem()) && stack.getComponentsPatch().equals(expected.getComponentsPatch());
+    }
+
+    static String guideIdentity(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()) + " "
+                + stack.getComponentsPatch();
+    }
+
     static void daylight(net.minecraft.server.level.ServerLevel level) {
         level.setDayTime(6000);
     }
