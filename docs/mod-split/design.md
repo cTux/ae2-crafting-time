@@ -61,6 +61,11 @@ combinations are valid per loader before promising support for asymmetric instal
 
 ## Integration ownership
 
+Use the [M4 ownership and qualification map](m4-integrations.md) to separate
+custom data adapters, shared native behavior, presentation and coexistence rows.
+Split startup selection must not pull `PresentationHooks` or `AelisPlanTtc`
+into Core. Keep the Forge legacy external bridge isolated from public reads.
+
 Core ships and maintains optional data adapters behind its internal integration
 API. Time owns hooks into AE2 and third-party screens. For a mod with both a
 custom CPU and a screen, test data collection with Time absent, then install
