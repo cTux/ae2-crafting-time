@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ctux.ae2craftingtime.mc1201.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CraftingCpuLogicMixin",
+    "CraftingCPUMenuAccessor",
+    "CraftingCpuEstimate1211Mixin",
+    "PatternProviderLogicMixin",
+    "PatternProviderExternalPushMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

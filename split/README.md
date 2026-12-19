@@ -22,5 +22,7 @@ publishing matrix. Versions are independent in [version.properties](version.prop
 | `ae2-crafting-debug` | `ae2craftingdebug` | 1.0.0 |
 
 The loader entrypoints log `AE2 split bootstrap: <loader ID> <version>` when
-executed. These modules only prove artifact and dependency boundaries. They do
-not register the legacy gameplay systems.
+executed. Core now owns native server profiling, persistence, and incident services; see
+[the Core boundary](core/README.md). Time, Guide, Monitor, and Debug remain
+bootstrap-only consumers until their later milestones. None registers the legacy
+gameplay screens or content.

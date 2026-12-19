@@ -16,11 +16,21 @@ def ae2Range = game == '26.1.2' ? '[26.1.10-beta,27)' : game == '1.21.1' ? '[19.
 def mcRange = "[${game}]"
 def loaderRange = loader == 'forge' ? '[47,)' : '[1,)'
 def platformRange = game == '26.1.2' ? '[26.1.2.71,)' : '[21.1.1,)'
+def coreNestedArtifact = loader in ['fabric', 'forge'] ?
+        configurations.detachedConfiguration(dependencies.create(
+                "io.github.llamalad7:mixinextras-${loader}:0.5.5")) : null
+if (coreNestedArtifact) coreNestedArtifact.transitive = false
 
 tasks.register('splitArtifacts') { group = 'build' }
 tasks.register('splitDrivers') { group = 'build' }
 def productionJars = [:]
 def driverJars = [:]
+if (loader == 'forge') {
+    // Forge reobfuscators inspect the shared mixin mapping directory, including Core's output.
+    tasks.matching { it.name.startsWith('reobf') }.configureEach {
+        dependsOn tasks.named('compileSplitCoreJava')
+    }
+}
 
 modules.each { key, info ->
     def cap = key.capitalize()
@@ -32,7 +42,16 @@ modules.each { key, info ->
         def dir = layout.buildDirectory.dir("generated/split-sources/${key}")
         outputs.dir(dir)
         doLast {
+            // Replacing the M2 generated bootstrap must also work without clean.
+            project.delete(dir.get().asFile)
+            if (key == 'core') {
+                def versionSource = new File(dir.get().asFile,
+                        'production/com/ctux/split/core/CoreVersion.java')
+                versionSource.parentFile.mkdirs()
+                versionSource.text = "package com.ctux.split.core;\nfinal class CoreVersion { static final String VALUE = \"${modVersion}\"; }\n"
+            }
             [false, true].each { driver ->
+                if (key == 'core' && !driver) return
                 def modId = driver ? "${info.id}driver" : info.id
                 def pkg = "com.ctux.split.${key}${driver ? '.driver' : ''}"
                 def cls = driver ? 'DriverBootstrap' : 'Bootstrap'
@@ -41,7 +60,15 @@ modules.each { key, info ->
                         "import ${loader == 'forge' ? 'net.minecraftforge' : 'net.neoforged'}.fml.common.Mod;\n"
                 def declaration = loader == 'fabric' ? 'implements ModInitializer ' : ''
                 def method = loader == 'fabric' ? '@Override public void onInitialize()' : "public ${cls}()"
-                def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n    }\n}\n"
+                def driverRegistration = ''
+                if (key == 'core' && driver) {
+                    driverRegistration = loader == 'fabric' ?
+                            'net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(CoreDriverScenario::tick);' :
+                            loader == 'forge' ?
+                            'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) CoreDriverScenario.tick(event.getServer()); });' :
+                            'net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> CoreDriverScenario.tick(event.getServer()));'
+                }
+                def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n        ${driverRegistration}\n    }\n}\n"
                 def file = new File(dir.get().asFile, "${driver ? 'driver/' : 'production/'}${pkg.replace('.', '/')}/${cls}.java")
                 file.parentFile.mkdirs()
                 file.text = body
@@ -58,8 +85,48 @@ modules.each { key, info ->
         compileClasspath += sourceSets.main.compileClasspath
         runtimeClasspath += output + compileClasspath
     }
+    if (key == 'core') {
+        sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${game}/java")
+        sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${target}/java")
+        sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
+    }
     tasks.named("compileSplit${cap}Java") { dependsOn sourceTask }
     tasks.named("compileSplit${cap}DriverJava") { dependsOn sourceTask }
+    if (key == 'core') {
+        sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
+        def coreNames = [
+                'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
+                'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery',
+                'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi',
+                'CoreMenuAccess', 'CoreLocateOperation', 'CoreSuspensionOperation',
+                'CraftingSuspensionAccess', 'CraftingCPUMenuAccessor', 'CraftingSuspensionLogicMixin',
+                'IssueService', 'IssueStorage', 'NoSpaceProbe', 'GridNetworkIds',
+                'ProviderStartTracker', 'ProviderLocateRecords', 'AeKeyAmounts',
+                'PersistedProviderTag', 'PersistedSamplesTag', 'PersistedStatusTag',
+                'ProviderDisplayKeyTag', 'SavedEstimateTag', 'SavedEstimateValue',
+                'ProviderDispatchObserver', 'ProviderDispatchContext', 'EstimateRecoveryAccess',
+                'CoreEventSink', 'ChanceOutputHooks',
+                'ProviderBlockTargets', 'CraftingCpuLogicMixin', 'PatternProviderLogicMixin',
+                'PatternProviderExternalPushMixin',
+                'CraftingCpuEstimate1201Mixin', 'CraftingCpuEstimate1211Mixin',
+                'CraftingCpuEstimate26Mixin'
+        ]
+        sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
+        pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
+        if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
+        coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
+        sourceSets[productionSet].java.include('com/ctux/split/core/Bootstrap.java')
+        sourceSets[productionSet].java.include('com/ctux/split/core/CoreVersion.java')
+        sourceSets[productionSet].resources.srcDir rootProject.file("split/core/${target}/resources")
+        if (loader == 'fabric') {
+            loom.mixin.add sourceSets[productionSet], 'ae2craftingcore.refmap.json'
+        } else if (loader == 'forge') {
+            configurations.splitCoreAnnotationProcessor.extendsFrom configurations.annotationProcessor
+            mixin.add sourceSets[productionSet], 'ae2craftingcore.refmap.json'
+        }
+    }
     if (loader == 'fabric') {
         loom.createRemapConfigurations(sourceSets[productionSet])
         loom.createRemapConfigurations(sourceSets[driverSet])
@@ -71,6 +138,7 @@ modules.each { key, info ->
         def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
             def dir = layout.buildDirectory.dir("generated/split/${setName}")
             inputs.property 'moduleVersion', modVersion
+            if (key == 'core' && !driver && coreNestedArtifact) inputs.files(coreNestedArtifact)
             outputs.dir(dir)
             doLast {
                 def dest = dir.get().asFile
@@ -80,18 +148,31 @@ modules.each { key, info ->
                 if (key == 'guide' && loader != 'fabric' && !driver) {
                     dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
                 }
-                if (driver) dependencies << [id: info.id, range: "[${modVersion},${modVersion}]"]
+                if (driver) dependencies << [id: info.id, range: "[${modVersion}]"]
                 if (loader == 'fabric') {
                     def entrypoint = "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
                     def depends = [fabricloader: '>=0.14.21', minecraft: game, java: '>=17']
                     dependencies.each { dep ->
                         def bounds = dep.range.substring(1, dep.range.length() - 1).split(',', -1)
-                        depends[dep.id] = bounds[0] == bounds[1] ? bounds[0] :
+                        depends[dep.id] = bounds.length == 1 ? bounds[0] :
                                 ">=${bounds[0]}${bounds[1] ? " <${bounds[1]}" : ''}"
                     }
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
+                    if (key == 'core' && !driver) body.mixins = ['ae2craftingcore.mixins.json']
+                    if (key == 'core' && !driver) {
+                        def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
+                            it.moduleVersion.id.group == 'io.github.llamalad7' &&
+                                    it.name == 'mixinextras-fabric' && it.moduleVersion.id.version == '0.5.5'
+                        }
+                        if (candidates.size() != 1) throw new GradleException('Core requires exact Fabric MixinExtras 0.5.5')
+                        def nested = new File(dest, 'META-INF/jars/mixinextras-fabric-0.5.5.jar')
+                        nested.parentFile.mkdirs()
+                        java.nio.file.Files.copy(candidates[0].file.toPath(), nested.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        body.jars = [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']]
+                    }
                     new File(dest, 'fabric.mod.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(body)) + '\n'
                 } else {
                     def forge = loader == 'forge'
@@ -106,10 +187,27 @@ modules.each { key, info ->
                         lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"", "${type}=${required}",
                                 "versionRange=\"${dep.range}\"", 'ordering="AFTER"', 'side="BOTH"']
                     }
+                    if (key == 'core' && !driver && !forge) lines += ['[[mixins]]', 'config="ae2craftingcore.mixins.json"']
                     def meta = new File(dest, forge ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
                     meta.parentFile.mkdirs()
                     meta.text = lines.join('\n') + '\n'
                     if (forge) new File(dest, 'pack.mcmeta').text = '{"pack":{"pack_format":15,"description":"AE2 split bootstrap"}}\n'
+                    if (key == 'core' && !driver && forge) {
+                        def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
+                            it.moduleVersion.id.group == 'io.github.llamalad7' &&
+                                    it.name == 'mixinextras-forge' && it.moduleVersion.id.version == '0.5.5'
+                        }
+                        if (candidates.size() != 1) throw new GradleException('Core requires exact Forge MixinExtras 0.5.5')
+                        def nested = new File(dest, 'META-INF/jarjar/mixinextras-forge-0.5.5.jar')
+                        nested.parentFile.mkdirs()
+                        java.nio.file.Files.copy(candidates[0].file.toPath(), nested.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        def nestedMeta = [jars: [[identifier: [group: 'io.github.llamalad7', artifact: 'mixinextras-forge'],
+                                version: [range: '[0.5.5,)', artifactVersion: '0.5.5'],
+                                path: 'META-INF/jarjar/mixinextras-forge-0.5.5.jar', isObfuscated: false]]]
+                        new File(dest, 'META-INF/jarjar/metadata.json').text =
+                                JsonOutput.prettyPrint(JsonOutput.toJson(nestedMeta)) + '\n'
+                    }
                 }
             }
         }
@@ -119,10 +217,16 @@ modules.each { key, info ->
             from metadataTask
             archiveFileName = outputName
             destinationDirectory = layout.buildDirectory.dir('split-unmapped')
+            if (key == 'core' && !driver && loader == 'forge') {
+                manifest.attributes('MixinConfigs': 'ae2craftingcore.mixins.json')
+                from layout.buildDirectory.file('mixin/ae2craftingcore.refmap.json')
+            }
         }
         def finalTask
         if (loader == 'forge') {
             finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets.main) {
+                dependsOn tasks.named('compileJava'), tasks.named('compileSplitCoreJava')
+                dependsOn tasks.named('compileTestDriverJava')
                 archiveFileName = outputName
                 destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
             }
@@ -159,12 +263,30 @@ tasks.register('checkSplitDrivers') {
                     loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
             new java.util.jar.JarFile(artifact).withCloseable { jar ->
                 def names = jar.entries()*.name
+                def info = modules[key]
+                def version = versions.getProperty("${key}Version")
                 if (!names.contains(metadata) ||
                         !names.contains("com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
                         names.any { it == "com/ctux/split/${key}/Bootstrap.class" || it.startsWith('com/ctux/ae2craftingtime/') } ||
-                        names.count { it.endsWith('.class') } != 1 ||
+                        names.count { it.endsWith('.class') } < (key == 'core' ? 2 : 1) ||
+                        (key != 'core' && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
+                }
+                def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (loader == 'fabric') {
+                    def parsed = new groovy.json.JsonSlurper().parseText(meta)
+                    if (parsed.id != "${info.id}driver" || parsed.version != version ||
+                            parsed.depends[info.id] != version)
+                        throw new GradleException("Wrong exact split driver dependency: ${artifact}")
+                } else {
+                    def ranges = (meta =~ /versionRange="([^"]+)"/).collect { it[1] }
+                    if (ranges.any { range ->
+                        def bounds = range.substring(1, range.length() - 1).split(',', -1)
+                        bounds.length == 2 && bounds[0] && bounds[0] == bounds[1]
+                    } || !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
+                            !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString()))
+                        throw new GradleException("Wrong exact split driver dependency: ${artifact}")
                 }
             }
         }
@@ -186,11 +308,41 @@ tasks.register('checkSplitArtifacts') {
             new java.util.jar.JarFile(artifact).withCloseable { jar ->
                 def names = jar.entries()*.name
                 def bootstrap = "com/ctux/split/${key}/Bootstrap.class".toString()
+                def core = key == 'core'
+                def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
+                        'pack.mcmeta']
+                if (core) allowedResources += ['ae2craftingcore.mixins.json', 'ae2craftingcore.refmap.json']
+                if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
+                if (core && loader == 'forge') allowedResources += [
+                        'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (!names.contains(metadata) || !names.contains(bootstrap) ||
-                        names.any { it.contains('DriverBootstrap') || it.startsWith('com/ctux/ae2craftingtime/') } ||
-                        names.count { it.endsWith('.class') } != 1 ||
-                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
+                        names.any { it.contains('DriverBootstrap') || (!core && it.startsWith('com/ctux/ae2craftingtime/')) ||
+                                (core && (it.contains('/client/') || it.contains('Screen.class'))) } ||
+                        names.count { it.endsWith('.class') } < (core ? 2 : 1) ||
+                        (!core && names.count { it.endsWith('.class') } != 1) ||
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedResources) }) {
                     throw new GradleException("Invalid split artifact: ${artifact}")
+                }
+                if (core) {
+                    def configEntry = jar.getJarEntry('ae2craftingcore.mixins.json')
+                    if (configEntry == null) throw new GradleException("Core lacks required mixins: ${artifact}")
+                    def mixins = new groovy.json.JsonSlurper().parse(jar.getInputStream(configEntry))
+                    if (mixins.required != true || mixins.injectors.defaultRequire != 1 || mixins.client)
+                        throw new GradleException("Core gameplay mixins must remain required and server-safe: ${artifact}")
+                    mixins.mixins.each { name ->
+                        def path = "${mixins.package.replace('.', '/')}/${name}.class".toString()
+                        if (!names.contains(path)) throw new GradleException("Missing Core mixin ${path}: ${artifact}")
+                    }
+                    if (loader in ['forge', 'fabric']) {
+                        if (mixins.refmap != 'ae2craftingcore.refmap.json' || !names.contains(mixins.refmap))
+                            throw new GradleException("Missing Core production refmap: ${artifact}")
+                    }
+                    names.findAll { it.endsWith('.class') }.each { name ->
+                        def bytecode = new String(jar.getInputStream(jar.getJarEntry(name)).bytes,
+                                java.nio.charset.StandardCharsets.ISO_8859_1)
+                        if (bytecode.contains('net/minecraft/client/') || bytecode.contains('appeng/client/'))
+                            throw new GradleException("Client reference in Core class ${name}: ${artifact}")
+                    }
                 }
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
                 if (loader == 'fabric') {
@@ -201,9 +353,13 @@ tasks.register('checkSplitArtifacts') {
                             parsed.depends.minecraft != game || parsed.depends.java != '>=17' ||
                             (key != 'core' && parsed.depends.ae2craftingcore != '>=1.0.0 <2') ||
                             parsed.entrypoints.main != ["com.ctux.split.${key}.Bootstrap".toString()] ||
-                            parsed.depends.size() != (key == 'core' ? 4 : 5) || parsed.mixins || parsed.jars) {
+                            parsed.depends.size() != (key == 'core' ? 4 : 5) ||
+                            parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] : null) ||
+                            parsed.jars != (core ? [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']] : null)) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
+                    if (core && !names.contains('META-INF/jars/mixinextras-fabric-0.5.5.jar'))
+                        throw new GradleException("Core lacks nested Fabric MixinExtras: ${artifact}")
                 } else {
                     def expectedDeps = [(loader == 'forge' ? 'forge' : 'neoforge'): loader == 'forge' ? '[47.1.3,)' : platformRange,
                             minecraft: mcRange, ae2: ae2Range]
@@ -218,6 +374,16 @@ tasks.register('checkSplitArtifacts') {
                         if (matches.size() != 1 || !matches[0].contains("versionRange=\"${range}\"\n") ||
                                 !matches[0].contains(loader == 'forge' ? 'mandatory=true\n' : 'type="REQUIRED"\n')) {
                             throw new GradleException("Wrong dependency ${id}: ${artifact}")
+                        }
+                    }
+                    if (core && loader == 'forge') {
+                        def nestedMeta = names.contains('META-INF/jarjar/metadata.json') ?
+                                new groovy.json.JsonSlurper().parse(jar.getInputStream(jar.getEntry('META-INF/jarjar/metadata.json'))) : null
+                        if (!names.contains('META-INF/jarjar/mixinextras-forge-0.5.5.jar') ||
+                                nestedMeta?.jars != [[identifier: [group: 'io.github.llamalad7', artifact: 'mixinextras-forge'],
+                                        version: [range: '[0.5.5,)', artifactVersion: '0.5.5'],
+                                        path: 'META-INF/jarjar/mixinextras-forge-0.5.5.jar', isObfuscated: false]]) {
+                            throw new GradleException("Core lacks exact Forge MixinExtras metadata: ${artifact}")
                         }
                     }
                 }

@@ -10,14 +10,15 @@ import net.minecraft.nbt.CompoundTag;
 
 public final class IssueService extends IssueStorage implements IGridService, IGridServiceProvider {
     private static final Gson JSON = new Gson();
-    private static final Map<Object, IssueHistory> SCOPES = new IdentityHashMap<>();
+    private record ScopeHistory(IssueHistory history, String networkId) { }
+    private static final Map<Object, ScopeHistory> SCOPES = new IdentityHashMap<>();
     private final IssueHistory history = new IssueHistory();
 
     public IssueService(IGrid grid) {
         super(grid);
     }
 
-    static void register() {
+    public static void register() {
         GridServices.register(IssueService.class, IssueService.class);
     }
 
@@ -33,8 +34,7 @@ public final class IssueService extends IssueStorage implements IGridService, IG
             return;
         }
         var history = history(grid);
-        var previous = SCOPES.put(scope, history);
-        if (previous != null && previous != history) previous.finish(scope);
+        bindScope(scope, history, ProfilerBridge.networkId(grid));
         var keys = new LinkedHashMap<IssueHistory.Fault, ProfileKey>();
         delayed.forEach(k -> keys.put(new IssueHistory.Fault(k.outputId(), "DELAYED"), k));
         blocked.forEach((k, r) -> keys.put(new IssueHistory.Fault(k.outputId(), r.name()), k));
@@ -50,9 +50,15 @@ public final class IssueService extends IssueStorage implements IGridService, IG
         });
     }
 
+    static void bindScope(Object scope, IssueHistory history, String networkId) {
+        var previous = SCOPES.put(scope, new ScopeHistory(history, networkId));
+        if (previous != null && (previous.history() != history || !previous.networkId().equals(networkId)))
+            previous.history().finish(scope);
+    }
+
     static void finish(Object scope) {
         var previous = SCOPES.remove(scope);
-        if (previous != null) previous.finish(scope);
+        if (previous != null) previous.history().finish(scope);
     }
 
     static void clear() {

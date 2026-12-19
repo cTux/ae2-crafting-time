@@ -9,7 +9,7 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
 import appeng.me.service.CraftingService;
 import com.ctux.ae2craftingtime.mc1201.BlockReasonNotifier;
-import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
+import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
 import com.ctux.ae2craftingtime.mc1201.Ae2LtGrid;
 import com.ctux.ae2craftingtime.mc1201.EstimateRecoveryAccess;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
@@ -107,7 +107,7 @@ public abstract class Ae2LtTimeWheelCraftingCpuLogicMixin {
             ProfilerBridge.updateCapacity(this, Math.min(maxOps, ae2craftingtime$successfulDispatches(cir.getReturnValue())),
                     maxOps, tick);
             IntegrationLog.cpu("ae2lt", "cpu-capacity");
-            DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
+            CoreIssueObservation.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
         });
     }
 

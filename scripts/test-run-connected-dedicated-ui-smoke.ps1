@@ -10,6 +10,35 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+if ($runnerText -notmatch '(?s)New-Item -ItemType Directory -Path \(Join-Path \$coreClientRoot ''evidence''\) -Force.+?\$coreLaunch = & \(Join-Path \$PSScriptRoot ''prepare-ui-smoke-launch.ps1''\)') {
+    throw 'Core observation must create its evidence directory before NeoForge FML staging'
+}
+$coreOptions = [regex]::Match($runnerText, '(?s)\[IO\.File\]::WriteAllText\(\(Join-Path \(Join-Path \$coreClientRoot ''runtime''\) ''options\.txt''\), @"\r?\n(.*?)\r?\n"@, \[Text\.UTF8Encoding\]::new\(\$false\)\)')
+$standardOptions = [regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-ui-smoke.ps1') -Raw),
+    '(?s)\[IO\.File\]::WriteAllText\(\(Join-Path \$runtime "options\.txt"\), @"\r?\n(.*?)\r?\n"@, \[Text\.UTF8Encoding\]::new\(\$false\)\)')
+if (!$coreOptions.Success -or !$standardOptions.Success -or
+        $coreOptions.Groups[1].Value -cne $standardOptions.Groups[1].Value -or
+        $coreOptions.Groups[1].Value -notmatch '(?m)^onboardAccessibility:false\r?$' -or
+        $coreOptions.Index -gt $runnerText.IndexOf('Start-UiSmokeScheduledJava -Executable $coreLaunch.executable', [StringComparison]::Ordinal)) {
+    throw 'Core client must receive the standard onboarding-free options before launch'
+}
+if ($runnerText.Contains('Get-FileHash -LiteralPath $coreLog') -or
+        $runnerText.IndexOf("'core-driver-evidence.json'", [StringComparison]::Ordinal) -lt
+            $runnerText.IndexOf('Remove-Item -LiteralPath $workspace -Recurse -Force', [StringComparison]::Ordinal) -or
+        $runnerText -notmatch 'serverLogSha256=\(Get-FileHash -LiteralPath \$archivedLog -Algorithm SHA256\)\.Hash' -or
+        $runnerText -notmatch '\$coreClientIdentity = \[ordered\]@\{pid=\$coreClient\.Id;startedAt=') {
+    throw 'Core PASS receipt must hash the archived log after clean stop and retain the client identity'
+}
+$seedCompare = $runnerAst.Find({ param($node)
+    $node -is [Management.Automation.Language.CommandAst] -and
+        $node.GetCommandName() -eq 'Compare-Object' -and $node.Extent.Text.Contains('$seedMods')
+}, $true)
+if (!$seedCompare -or @($seedCompare.CommandElements | Where-Object {
+            $_ -is [Management.Automation.Language.CommandParameterAst] -and
+                $_.ParameterName -in @('ReferenceObject','DifferenceObject')
+        }).Count -ne 2) {
+    throw 'Core seed dependency inventory comparison must bind both explicit operands'
+}
 $clientInvocation = $runnerAst.Find({ param($node)
     $node -is [Management.Automation.Language.CommandAst] -and
         $node.Extent.Text -match '^& .+run-ui-smoke\.ps1'
@@ -27,7 +56,7 @@ if ($clientRunner -notmatch "else \{ 'ae2-crafting-time-smoke-client.lock' \}" -
         $clientRunner -notmatch '"OpenOrCreate", "ReadWrite", "None"') {
     throw 'Only the two-client suspension scenario may use per-role smoke-client locks'
 }
-if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension'\)" -or
+if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine'\)" -or
         $runnerText -notmatch "Ae2ctAlpha" -or $runnerText -notmatch "Ae2ctBeta" -or
         $runnerText -notmatch 'Start-Job' -or $runnerText -match 'recurrent-role-processes.json' -or
         $runnerText -match '22 \* 1024 \* 1024') {
@@ -185,7 +214,10 @@ try {
     $oldCopyError = $null
     try { Copy-Item -LiteralPath $source -Destination (Join-Path $oldRuntime 'server-1.20.1-forge') -Recurse }
     catch { $oldCopyError = $_ }
-    if (!$oldCopyError) { throw 'Original report-owned staging unexpectedly passed the legacy path-limit control' }
+    # PowerShell 7 can copy long paths here; Windows PowerShell 5.1 cannot.
+    if (!$oldCopyError -and $PSVersionTable.PSVersion.Major -le 5) {
+        throw 'Original report-owned staging unexpectedly passed the legacy path-limit control'
+    }
     & (Join-Path $PSScriptRoot 'run-connected-dedicated-ui-smoke.ps1') -Target 1.20.1-forge `
         -ServerDirectory $source -PreparedLaunch $prepared -BundleDirectory $bundle -ReportDirectory $longReport `
         -JavaHome $javaHome -PlanOnly
@@ -410,7 +442,7 @@ try {
     $finalizer = [scriptblock]::Create($finalizerText.Substring(1, $finalizerText.Length - 2))
     $shutdownAst = $runnerAst.Find({ param($node)
         $node -is [Management.Automation.Language.TryStatementAst] -and $node.Finally -and
-            $node.Finally.Extent.Text -match '^\{\s*try\s*\{\s*if \(\$Scenario'
+            $node.Finally.Extent.Text -match '^\{\s*try\s*\{\s*if \(\$coreClient\)'
     }, $true)
     if (!$shutdownAst) { throw 'Connected process cleanup finalizer was not found' }
     $shutdownText = $shutdownAst.Finally.Extent.Text

@@ -272,7 +272,7 @@ public final class ProfilerBridge {
         // The last completed output must still clear its persistent plate.
         var owner = PROFILER.jobOwner(scope).orElse(null);
         if (server != null && !PROFILER.hasActiveOutput(profileKey, owner)) {
-            DelayedNotificationServer.clearKey(scope, profileKey, server);
+            CorePresentationSink.clearKey(scope, profileKey, server);
             if (owner == null) ProviderLocateRecords.removeStarts(Set.of(profileKey));
             else ProviderLocateRecords.removeStarts(Set.of(profileKey), owner);
             if (owner == null) ProviderLocateRecords.removeRecordsForKeys(Set.of(profileKey));
@@ -431,8 +431,9 @@ public final class ProfilerBridge {
             net.minecraft.server.MinecraftServer server) {
         if (scope == null || !PROFILER.setSuspended(scope, suspended, tick)) return;
         if (suspended) ACCURACY.finish(scope, false, tick, System.nanoTime());
-        BlockReasonNotifier.clear(scope);
-        DelayedNotificationServer.clearScope(scope, server);
+        CorePresentationSink.clearWarnings(scope);
+        IssueService.finish(scope);
+        CorePresentationSink.clearScope(scope, server);
     }
 
     public static void rebindJobEstimate(Object previousScope, Object currentScope) {
@@ -594,11 +595,12 @@ public final class ProfilerBridge {
         PROFILER.clearPending(scope);
         ProviderStartTracker.clear(scope);
         CHANCE.clear(scope);
-        BlockReasonNotifier.clear(scope);
+        CorePresentationSink.clearWarnings(scope);
         // Identical outputs on another CPU/network still need red: only clear
         // and forget keys with no remaining live tracking.
         var releasable = highlightKeys.stream().filter(key -> key != null && !PROFILER.hasActiveOutput(key, owner)).toList();
-        DelayedNotificationServer.clearScope(scope, server);
+        IssueService.finish(scope);
+        CorePresentationSink.clearScope(scope, server);
         // Finished and cancelled targets must never return after a reload:
         // forget their provider fallback and their click records as well as
         // their statuses, so stale chat links expire instead of highlighting
@@ -618,7 +620,7 @@ public final class ProfilerBridge {
 
     /** Replays only live reconciled warning plates; the next CPU tick refreshes them. */
     public static void resyncPlatesForPlayer(net.minecraft.server.level.ServerPlayer player) {
-        if (player != null && isEnabled()) DelayedNotificationServer.resync(player);
+        if (player != null && isEnabled()) CorePresentationSink.resync(player);
     }
 
     static String dimensionFromNetworkId(String networkId) {
@@ -731,8 +733,9 @@ public final class ProfilerBridge {
         ProviderStartTracker.clearAll();
         CHANCE.clearAll();
         ProviderLocateRecords.clearAll();
-        BlockReasonNotifier.clearAll();
-        DelayedNotificationServer.clearAll();
+        CorePresentationSink.clearAllWarnings();
+        IssueService.clear();
+        CorePresentationSink.clearAll();
         ProviderLocateRecords.restoreStarts(data.providerStarts());
         ProviderLocateRecords.restoreRecords(data.providerRecords());
         PROFILER.restoreStatuses(data.statuses());

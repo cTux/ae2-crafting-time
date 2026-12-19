@@ -16,6 +16,12 @@ public final class Ae2CraftingTime implements ModInitializer {
     @Override
     public void onInitialize() {
         IssueService.register();
+        DelayedNotificationServer.installAsLegacySink();
+        CoreEventSink.install(IntegrationLog::cpu);
+        CoreEventSink.installNormalized(IntegrationLog::normalized);
+        CoreOptionsDelivery.install((player, snapshot) -> StatsNetwork.sendTo(player,
+                new com.ctux.ae2craftingtime.mc1201.net.ServerOptionsSnapshotS2C(
+                        com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot))));
         var loader = FabricLoader.getInstance();
         IntegrationLog.start("1.20.1-fabric", loader.getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT, "fabricloader",
                 id -> loader.getModContainer(id).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null));

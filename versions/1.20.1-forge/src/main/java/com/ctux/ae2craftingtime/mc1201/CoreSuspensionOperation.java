@@ -1,0 +1,29 @@
+package com.ctux.ae2craftingtime.mc1201;
+
+import appeng.crafting.execution.CraftingCpuLogic;
+import appeng.me.cluster.implementations.CraftingCPUCluster;
+import appeng.menu.me.crafting.CraftingCPUMenu;
+import com.ctux.ae2craftingtime.core.CraftingSuspension;
+import com.ctux.ae2craftingtime.core.OptionFeature;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Forge-only standard CPU operation after native menu, job and thread checks. */
+public final class CoreSuspensionOperation {
+    public static boolean request(ServerPlayer player, CraftingSuspension.Request request) {
+        if (player == null || player.getServer() == null || !player.getServer().isSameThread()
+                || request == null || !ServerOptionsRuntime.enabled(OptionFeature.CRAFTING_SUSPENSION)
+                || !(player.containerMenu instanceof CraftingCPUMenu menu)) return false;
+        var context = CoreMenuAccess.current(player);
+        long cpuContext = CoreMenuAccess.cpuContext(menu);
+        if (context == null || context.menuId() != request.containerId()
+                || cpuContext != request.cpuContext()
+                || context.cpu() == null || context.cpu().getClass() != CraftingCPUCluster.class) return false;
+        var cpu = (CraftingCPUCluster) context.cpu();
+        if (cpu.craftingLogic.getClass() != CraftingCpuLogic.class) return false;
+        var logic = (CraftingSuspensionAccess) cpu.craftingLogic;
+        return request.jobId().equals(logic.ae2craftingtime$jobId())
+                && logic.ae2craftingtime$setSuspended(request.desired());
+    }
+
+    private CoreSuspensionOperation() { }
+}

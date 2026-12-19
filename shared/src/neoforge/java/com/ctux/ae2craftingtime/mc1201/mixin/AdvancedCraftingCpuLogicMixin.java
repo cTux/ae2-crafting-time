@@ -14,7 +14,7 @@ import appeng.api.stacks.AEKey;
 import appeng.crafting.inv.ListCraftingInventory;
 import appeng.me.service.CraftingService;
 import com.ctux.ae2craftingtime.mc1201.BlockReasonNotifier;
-import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
+import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
 import com.ctux.ae2craftingtime.mc1201.EstimateRecoveryAccess;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
@@ -190,7 +190,7 @@ public abstract class AdvancedCraftingCpuLogicMixin {
         var server = cpu.getLevel().getServer();
         ProfilerBridge.updateCapacity(cpu, usedSlots, totalSlots, tick);
         IntegrationLog.cpu("advanced_ae", "cpu-capacity");
-        DelayedNotificationServer.tick(cpu, cpu.getGrid(), this, tick, server);
+        CoreIssueObservation.tick(cpu, cpu.getGrid(), this, tick, server);
     }
 
     @Inject(method = "tickCraftingLogic", at = @At("HEAD"), remap = false)

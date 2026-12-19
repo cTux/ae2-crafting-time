@@ -9,6 +9,18 @@ On Forge and NeoForge, the [monitor recipe](../ae2-crafting-issues-monitor/READM
 requires GuideME for the TTC guide. The monitor still loads without GuideME.
 Fabric uses AE2's bundled guide. TTC has no dependency on the monitor or Flux Networks.
 
+The split Core bootstrap has a separate development driver on all four targets.
+It builds a native AE2 CPU, drive, provider and furnace in a marked disposable
+world, then checks a real smooth-stone craft and cancellation without the
+legacy Time JAR. The split driver has no optional addon dependency. This is M3
+engine coverage; the legacy addon UI driver and compatibility matrix below
+still describe the monolithic installation.
+Core's required native mixins carry MixinExtras 0.5.5 in the production JAR on
+Forge 1.20.1 (Forge JarJar metadata) and Fabric 1.20.1 (Fabric nested JAR
+metadata). These are the exact libraries already used by the legacy builds;
+the Forge 47.1.3 and Fabric Loader 0.14.21 floors remain supported. The split
+artifact check rejects unexpected nested files.
+
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A
 server-only install still profiles crafts and keeps its saved history, but

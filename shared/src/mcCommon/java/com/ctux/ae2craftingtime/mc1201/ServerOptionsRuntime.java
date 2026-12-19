@@ -1,10 +1,10 @@
 package com.ctux.ae2craftingtime.mc1201;
 
 import com.ctux.ae2craftingtime.core.OptionFeature;
+import com.ctux.ae2craftingtime.core.CoreFilterPolicy;
 import com.ctux.ae2craftingtime.core.ServerConfig;
 import com.ctux.ae2craftingtime.core.ServerConfigFile;
 import com.ctux.ae2craftingtime.core.ServerOptionsWire;
-import com.ctux.ae2craftingtime.mc1201.net.ServerOptionsSnapshotS2C;
 import java.io.IOException;
 import java.nio.file.Path;
 import net.minecraft.server.MinecraftServer;
@@ -38,21 +38,16 @@ public final class ServerOptionsRuntime {
 
     public static boolean scopeEnabled(Object scope) {
         if (scope == null) return true;
-        String type = scope.getClass().getName();
-        if (type.startsWith("net.pedroksl.advanced_ae.")) return enabled(OptionFeature.ADVANCED_AE);
-        if (type.startsWith("cn.dancingsnow.neoecoae.")) return enabled(OptionFeature.NEO_ECO);
-        if (type.startsWith("com.moakiee.ae2lt.")) return enabled(OptionFeature.AE2_LIGHTNING_TECH);
-        return true;
+        return CoreFilterPolicy.scopeEnabled(scope.getClass().getName(), current.features());
     }
 
     public static boolean keyEnabled(appeng.api.stacks.AEKey key) {
-        return key == null || !key.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("mekanism")
-                || enabled(OptionFeature.APPLIED_MEKANISTICS);
+        return key == null || CoreFilterPolicy.keyEnabled(key.getClass().getName(), current.features());
     }
 
     public static void sendTo(ServerPlayer player) {
-        StatsNetwork.sendTo(player, new ServerOptionsSnapshotS2C(ServerOptionsWire.encode(
-                new ServerOptionsWire.Snapshot(revision, ServerOptionsPermission.canEdit(activeServer, player), current))));
+        CoreOptionsDelivery.send(player,
+                new ServerOptionsWire.Snapshot(revision, ServerOptionsPermission.canEdit(activeServer, player), current));
     }
 
     public static void accept(ServerPlayer sender, byte[] bytes) {
@@ -89,6 +84,7 @@ public final class ServerOptionsRuntime {
         file = null;
         activeServer = null;
         revision = 0;
+        CoreOptionsDelivery.reset();
     }
 
     private ServerOptionsRuntime() { }

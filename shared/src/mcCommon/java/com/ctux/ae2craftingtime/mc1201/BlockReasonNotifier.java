@@ -65,15 +65,7 @@ public final class BlockReasonNotifier {
     }
 
     static Set<ProfileKey> spaceKeys(IGrid grid, Object logic) {
-        var keys = new HashSet<ProfileKey>();
-        if (grid == null || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.NO_SPACE_DETECTION)) return keys;
-        var outputs = NoSpaceProbe.stuckKeys(logic);
-        if (outputs.isEmpty()) return keys;
-        var networkId = ProfilerBridge.networkId(grid);
-        for (var aeKey : outputs) {
-            if (aeKey != null) keys.add(ProfilerBridge.key(networkId, aeKey));
-        }
-        return keys;
+        return CoreSpaceProbe.spaceKeys(grid, logic);
     }
 
     static void notifySpace(Object scope, IGrid grid, Set<ProfileKey> keys, MinecraftServer server,
