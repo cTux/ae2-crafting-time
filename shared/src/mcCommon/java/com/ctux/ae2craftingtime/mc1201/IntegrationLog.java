@@ -65,7 +65,9 @@ public final class IntegrationLog {
     public static void cpu(String id, String capability) {
         var report = diagnostics;
         if (report != null) {
-            var enabled = Ae2CraftingTimeConfig.ENABLED.get();
+            var enabled = (ServerOptionsRuntime.coreOwnership()
+                ? ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING)
+                : Ae2CraftingTimeConfig.ENABLED.get());
             report.configured(id, capability, enabled);
             if (enabled) report.observe(id, capability);
         }
@@ -73,7 +75,9 @@ public final class IntegrationLog {
 
     public static void positive(String id, String capability, long amount) {
         var report = diagnostics;
-        if (report != null) report.positive(id, capability, amount, Ae2CraftingTimeConfig.ENABLED.get());
+        if (report != null) report.positive(id, capability, amount, (ServerOptionsRuntime.coreOwnership()
+                ? ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING)
+                : Ae2CraftingTimeConfig.ENABLED.get()));
     }
 
     public static void growth(String capability, int before, int after) {
@@ -100,7 +104,9 @@ public final class IntegrationLog {
     public static void summary() { diagnostics.summary(); }
 
     public static void configuration() {
-        diagnostics.configureProfiling(Ae2CraftingTimeConfig.ENABLED.get());
+        diagnostics.configureProfiling((ServerOptionsRuntime.coreOwnership()
+                ? ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING)
+                : Ae2CraftingTimeConfig.ENABLED.get()));
         diagnostics.configureGroup("ae2ct", true);
     }
     private IntegrationLog() {}

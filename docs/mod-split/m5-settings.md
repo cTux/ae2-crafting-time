@@ -65,11 +65,20 @@ Client/Server navigation to one working session. Cancel discards edits; reset
 group changes only that group. No production dummy settings are allowed: test
 new-tab/empty-group behavior with development-only contributors.
 
-Reuse `OptionsScreen`, `ServerOptionsScreen` and target `OptionsBaseScreen`
-adapters. Decouple `ClientOptionsRuntime` from `StatsNetwork`, warning packets and
-Time rendering side effects. Existing `OptionsSession` saves client changes
+Reuse the target `OptionsBaseScreen` adapters and the established presentation
+of `OptionsScreen` and `ServerOptionsScreen`. Keep the split client settings
+runtime independent of `StatsNetwork`, warning packets and Time rendering side effects. Existing `OptionsSession` saves client changes
 before the server response; preserve explicit per-scope outcomes so rejection
 or timeout never misleadingly reports that all changes were discarded or saved.
+
+The split Core adapter keeps the established 430 GUI-unit Client/Server layout
+and the same working-session navigation. The legacy `OptionsScreen` classes
+remain in the Time source set because their direct `StatsNetwork`, TTC, warning
+and rendering references cannot enter Core's dedicated-safe JAR. Core's
+`CoreConfigureScreen` extends the target `OptionsBaseScreen` and applies the same widgets to registered owner rows; the
+shared `UiPrimitives` geometry and canvas operations are used by Core and the
+existing Monitor adapters. This leaves the legacy screen available to legacy
+builds while the split Configure entry has no Time class dependency.
 
 ## Core transport and trust
 

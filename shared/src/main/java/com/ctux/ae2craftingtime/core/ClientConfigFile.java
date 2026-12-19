@@ -155,7 +155,7 @@ public final class ClientConfigFile {
         }
     }
 
-    private static String colorKey(ClientConfig.Color color) {
+    public static String colorKey(ClientConfig.Color color) {
         return color.name().toLowerCase(Locale.ROOT) + "Color";
     }
 

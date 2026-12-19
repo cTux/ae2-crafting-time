@@ -1,5 +1,7 @@
 package com.ctux.monitor;
 
+import com.ctux.ae2craftingtime.core.UiPrimitives;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -8,8 +10,7 @@ import net.minecraft.world.item.Items;
 public final class MonitorView {
     static final int WIDTH = MonitorLayout.WIDTH, HEIGHT = MonitorLayout.HEIGHT;
     private static final int BLUE = 0xff63ddff, WHITE = 0xfff4faff, MUTED = 0xffafbbca;
-    interface Canvas {
-        void box(int x, int y, int w, int h, int color);
+    interface Canvas extends UiPrimitives.Canvas {
         void text(String value, int x, int y, int color, int max);
         void icon(ItemStack item, int x, int y);
         default void dimIcon(int x, int y) {
@@ -30,12 +31,11 @@ public final class MonitorView {
         for (int i = 0; i < 3; i++) {
             int left = 10 + i * 25;
             boolean current = filter == i;
-            c.box(left, 0, 23, 17, current ? BLUE : action == 100 + i ? MUTED : 0xff475668);
-            c.box(left + 1, 1, 21, 16, current ? 0xff123345 : 0xff0b121a);
+            UiPrimitives.tab(c, left, 0, 23, 17, current ? BLUE : action == 100 + i ? MUTED : 0xff475668,
+                    current ? 0xff123345 : 0xff0b121a);
             MonitorIcons.tab(c, i, left + 5, 2);
         }
-        c.box(0, 17, WIDTH, HEIGHT - 17, BLUE);
-        c.box(1, 18, WIDTH - 2, HEIGHT - 19, 0xff080b10);
+        UiPrimitives.panel(c, 0, 17, WIDTH, HEIGHT - 17, BLUE, 0xff080b10);
         c.text(tr("tab" + filter), 11, 23, WHITE, 147);
         c.text("ME  /  " + total, WIDTH - 60, 23, BLUE, 57);
         if (total == 0) c.text(tr("empty"), 22, 118, MUTED, 210);
@@ -44,11 +44,9 @@ public final class MonitorView {
             boolean selected = action == page * 10 + i;
             boolean located = menu.located(i);
             int muted = located ? MUTED : 0xff747f8d;
-            c.box(10, top, WIDTH - 20, 17, selected ? 0xff164255 : located ? 0xff181d24 : 0xff10151c);
-            if (selected) {
-                c.box(MonitorLayout.ROW_INSET, top, 2, 17, BLUE);
-                c.box(WIDTH - MonitorLayout.ROW_INSET - 2, top, 2, 17, BLUE);
-            }
+            UiPrimitives.row(c, 10, top, WIDTH - 20, 17,
+                    selected ? 0xff164255 : located ? 0xff181d24 : 0xff10151c,
+                    selected, BLUE, MonitorLayout.ROW_INSET - 10);
             var item = BuiltInRegistries.ITEM.byId((data.get(off) & 65535) | data.get(off + 1) << 16);
             var stack = new ItemStack(item == null ? Items.AIR : item);
             c.icon(stack.isEmpty() ? new ItemStack(Items.PAPER) : stack, 12, top);

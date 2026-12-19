@@ -1,0 +1,34 @@
+package com.ctux.split.core.driver;
+
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
+
+final class CoreSettingsDriverClientPlatform {
+    static void register() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
+                client -> CoreSettingsDriverClient.tick());
+    }
+    static net.minecraft.client.gui.screens.Screen openConfigure(Minecraft client, boolean modMenu) {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu") != modMenu)
+            throw new IllegalStateException("Fabric Mod Menu case disagrees with installed mods");
+        if (modMenu) return CoreSettingsDriverModMenu.open(client);
+        return com.ctux.split.core.client.CoreClientSettings.configure(client.screen);
+    }
+    static void sendRaw(byte[] bytes) {
+        var buffer = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+        buffer.writeByteArray(bytes);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                com.ctux.split.core.net.CoreSettingsFabricNetwork.TO_SERVER, buffer);
+    }
+    static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
+        return screen.mouseClicked(x, y, 0);
+    }
+    static CompletableFuture<Void> capture(Minecraft client, Path path) {
+        try (var image = net.minecraft.client.Screenshot.takeScreenshot(client.getMainRenderTarget())) {
+            image.writeToFile(path);
+            return CompletableFuture.completedFuture(null);
+        } catch (Exception error) { return CompletableFuture.failedFuture(error); }
+    }
+    private CoreSettingsDriverClientPlatform() { }
+}

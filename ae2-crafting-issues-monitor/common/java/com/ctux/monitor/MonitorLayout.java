@@ -1,19 +1,18 @@
 package com.ctux.monitor;
 
+import com.ctux.ae2craftingtime.core.UiPrimitives;
+
 final class MonitorLayout {
     static final int WIDTH = 292, HEIGHT = 230;
     static final int ROW_INSET = 6;
 
     static int hit(int page, int total, int rows, int x, int y, java.util.function.IntPredicate located) {
-        if (y >= 0 && y < 17 && x >= 10 && x < 85 && (x - 10) % 25 < 23) return 100 + (x - 10) / 25;
-        if (y >= 215 && y < HEIGHT && x >= 10 && x < WIDTH - 10) {
-            if (x < 38 && page > 0) return 103;
-            if (x > WIDTH - 38 && total > (page + 1) * 10) return 104;
-        }
-        if (x >= ROW_INSET && x < WIDTH - ROW_INSET && y >= 35 && y < 35 + rows * 18) {
-            int row = (y - 35) / 18;
-            return located.test(row) ? page * 10 + row : -1;
-        }
+        int tab = UiPrimitives.tabAt(x, y, 10, 0, 25, 23, 3, 17);
+        if (tab >= 0) return 100 + tab;
+        int move = UiPrimitives.pageAt(x, y, WIDTH, HEIGHT, page, total, 10);
+        if (move != 0) return move < 0 ? 103 : 104;
+        int row = UiPrimitives.rowAt(x, y, ROW_INSET, 35, WIDTH - ROW_INSET * 2, 18, rows, located);
+        if (row >= 0) return page * 10 + row;
         return -1;
     }
 

@@ -1,6 +1,5 @@
 package com.ctux.split.core;
 
-import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeConfig;
 import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData;
 import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
@@ -9,15 +8,14 @@ import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
 import com.ctux.ae2craftingtime.integration.CoreIntegrationRuntime;
 import com.ctux.ae2craftingtime.mc1201.ChanceOutputHooks;
 import com.ctux.ae2craftingtime.mc1201.MekanismSawmillChanceDetector;
+import com.ctux.split.core.net.CoreSettingsForgeNetwork;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.LoggerFactory;
 
 @Mod("ae2craftingcore")
@@ -27,11 +25,14 @@ public final class Bootstrap {
 
     public Bootstrap() {
         LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        ServerOptionsRuntime.enableCoreOwnership();
         CoreIntegrationRuntime.initialize("forge");
         if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism"))
             ChanceOutputHooks.install(MekanismSawmillChanceDetector::detect);
         IssueService.register();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, CONFIG_FILE);
+        CoreSettingsForgeNetwork.register();
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
+            com.ctux.split.core.client.ForgeClientEntrypoint.initialize();
         MinecraftForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ProfilerBridge.beginServer(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener(this::started);
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
@@ -52,7 +53,7 @@ public final class Bootstrap {
     }
 
     private void started(ServerStartedEvent event) {
-        ServerOptionsRuntime.initialize(event.getServer(),
+        ServerOptionsRuntime.initializeCore(event.getServer(),
                 net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE));
         com.ctux.ae2craftingtime.mc1201.IntegrationLog.configuration();
         var data = event.getServer().overworld().getDataStorage()

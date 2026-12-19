@@ -10,6 +10,21 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+foreach ($contract in @('CoreSettingsCase','CoreSettingsClientConfig','CoreSettingsModMenuJar',
+        'CoreSettingsLanguage','settingsCase -cne $CoreSettingsCase','settingsStage -cne $expectedSettingsStage',
+        'Core settings marker case or stage does not match', 'CORE_SETTINGS SERVER_PASS case=',
+        'CORE_SETTINGS CLIENT_PASS case=', 'serverConfigSha256=', 'ae2craftingcore-server.toml',
+        'OfflinePlayer:', 'ops.json', 'A041B0F0305FFA5EB90120AA23768E1CFBB27583904B1751E3783C0F69382F1A')) {
+    if (!$runnerText.Contains($contract)) { throw "Core settings runner lost $contract" }
+}
+$invalidCase = $false
+try {
+    & (Join-Path $PSScriptRoot 'run-connected-dedicated-ui-smoke.ps1') -Target 1.20.1-forge `
+        -Scenario core-settings -CoreSettingsCase configure-base -AcceptMinecraftEula `
+        -ServerDirectory 'C:\absent-source' -PreparedLaunch 'C:\absent-launch' `
+        -BundleDirectory 'C:\absent-bundle' -ReportDirectory 'C:\absent-report'
+} catch { $invalidCase = $_.Exception.Message -like '*marked native-world observation path*' }
+if (!$invalidCase) { throw 'Core settings must require the marked observation path' }
 if ($runnerText -notmatch '-CoreDeferredConnect:\(\$Target -ceq ''1\.20\.1-forge''\)') {
     throw 'Forge Core observation must opt into the deferred loopback connect'
 }
@@ -20,7 +35,7 @@ $coreOptions = [regex]::Match($runnerText, '(?s)\[IO\.File\]::WriteAllText\(\(Jo
 $standardOptions = [regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-ui-smoke.ps1') -Raw),
     '(?s)\[IO\.File\]::WriteAllText\(\(Join-Path \$runtime "options\.txt"\), @"\r?\n(.*?)\r?\n"@, \[Text\.UTF8Encoding\]::new\(\$false\)\)')
 if (!$coreOptions.Success -or !$standardOptions.Success -or
-        $coreOptions.Groups[1].Value -cne $standardOptions.Groups[1].Value -or
+        $coreOptions.Groups[1].Value.Replace('lang:$CoreSettingsLanguage','lang:en_us') -cne $standardOptions.Groups[1].Value -or
         $coreOptions.Groups[1].Value -notmatch '(?m)^onboardAccessibility:false\r?$' -or
         $coreOptions.Index -gt $runnerText.IndexOf('Start-UiSmokeScheduledJava -Executable $coreLaunch.executable', [StringComparison]::Ordinal)) {
     throw 'Core client must receive the standard onboarding-free options before launch'
@@ -59,7 +74,7 @@ if ($clientRunner -notmatch "else \{ 'ae2-crafting-time-smoke-client.lock' \}" -
         $clientRunner -notmatch '"OpenOrCreate", "ReadWrite", "None"') {
     throw 'Only the two-client suspension scenario may use per-role smoke-client locks'
 }
-if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine'\)" -or
+if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings'\)" -or
         $runnerText -notmatch "Ae2ctAlpha" -or $runnerText -notmatch "Ae2ctBeta" -or
         $runnerText -notmatch 'Start-Job' -or $runnerText -match 'recurrent-role-processes.json' -or
         $runnerText -match '22 \* 1024 \* 1024') {
