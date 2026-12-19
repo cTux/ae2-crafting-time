@@ -10,12 +10,14 @@ import com.edgemq.bmaddon.item.BloodAltarPatternItem;
 import com.edgemq.bmaddon.registry.BMAddonItems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import wayoftime.bloodmagic.common.recipe.BloodMagicRecipeType;
 
 final class CoreBmPattern {
     static AEKey install(IGrid grid, ServerLevel level, BloodAltarAssemblerBlockEntity assembler) {
         var recipe = level.getRecipeManager().getAllRecipesFor(BloodMagicRecipeType.ALTAR.get()).stream()
-                .filter(candidate -> candidate.getId().toString().equals("bloodmagic:altar/bucket_life"))
+                .filter(candidate -> ((Recipe<?>) candidate).getId().toString()
+                        .equals("bloodmagic:altar/bucket_life"))
                 .filter(candidate -> candidate.getMinimumTier() <= assembler.getBloodMagicRecipeTierLimit())
                 .filter(candidate -> candidate.getInput().getItems().length > 0 && !candidate.getOutput().isEmpty())
                 .findFirst()

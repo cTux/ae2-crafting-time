@@ -151,6 +151,7 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (!ProviderOverwriteSelection.applies(mixin)) return false;
         if (mixin.endsWith(".AdvancedCpuRestore26Mixin"))
             return SELECTION.shouldApply("AdvancedCraftingCpuLogicMixin") && selectAdvancedRestore26();
         if (mixin.endsWith(".NeoEcoCoreBindingMixin"))

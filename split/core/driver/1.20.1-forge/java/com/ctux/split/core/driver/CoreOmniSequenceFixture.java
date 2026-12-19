@@ -4,6 +4,7 @@ import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
+import appeng.me.cluster.implementations.CraftingCPUCluster;
 import com.atir.molecularmanipulator.blockentity.OmniComputationCoreBlockEntity;
 import com.atir.molecularmanipulator.blockentity.OmniComputationStructure;
 import java.util.Arrays;
@@ -22,6 +23,7 @@ final class CoreOmniSequenceFixture implements CoreAddonFixture {
     private static final List<Integer> DISTANCES = List.of(40, 56, 72);
     private BlockPos controller;
     private Direction facing;
+    private OmniComputationCoreBlockEntity selectedCore;
 
     @Override public boolean prepare(ServerPlayer player, IGrid grid, BlockPos terminal) {
         var level = player.serverLevel();
@@ -49,13 +51,15 @@ final class CoreOmniSequenceFixture implements CoreAddonFixture {
         if (!(player.serverLevel().getBlockEntity(controller) instanceof OmniComputationCoreBlockEntity core))
             return null;
         core.serverTick();
+        selectedCore = core;
         return core.allCpus().stream().filter(candidate -> candidate.isActive() &&
                 candidate.getGrid() == grid && !candidate.isBusy()).findFirst().orElse(null);
     }
 
     @Override public void verify(ICraftingCPU cpu) {
-        if (!cpu.getClass().getName().startsWith("com.atir.molecularmanipulator."))
-            throw new IllegalStateException("OmniSequence CPU was not selected: " + cpu.getClass().getName());
+        if (!(cpu instanceof CraftingCPUCluster cluster) || selectedCore == null ||
+                selectedCore.allCpus().stream().noneMatch(candidate -> candidate == cluster))
+            throw new IllegalStateException("OmniSequence-owned CPU was not selected: " + cpu.getClass().getName());
     }
     @Override public String owner() { return "molecularmanipulator/omni-computation"; }
 

@@ -63,7 +63,7 @@ final class CoreResourceFixture implements CoreAddonFixture {
             if (!inventory.getStackInSlot(1).isEmpty())
                 throw new IllegalStateException("Addon resource cell slot is occupied");
             inventory.setItemDirect(1, new ItemStack(CoreDriverPlatform.item(cellId)));
-            CoreDriverPlatform.resourcePattern(provider, key, key.getAmountPerUnit());
+            CoreDriverPlatform.resourcePattern(provider, key, amount());
             var inserted = grid.getStorageService().getInventory().insert(AEItemKey.of(Items.COBBLESTONE), 64,
                     Actionable.MODULATE, IActionSource.ofPlayer(player));
             if (inserted != 64) throw new IllegalStateException("Could not stock addon resource input");
@@ -71,8 +71,8 @@ final class CoreResourceFixture implements CoreAddonFixture {
             return false;
         }
         var cell = CoreDriverPlatform.cell(drive, 1);
-        if (cell == null || cell.insert(key, key.getAmountPerUnit(), Actionable.SIMULATE,
-                IActionSource.ofPlayer(player)) != key.getAmountPerUnit()) return false;
+        if (cell == null || cell.insert(key, amount(), Actionable.SIMULATE,
+                IActionSource.ofPlayer(player)) != amount()) return false;
         return grid.getCraftingService().isCraftable(key);
     }
 
@@ -82,7 +82,7 @@ final class CoreResourceFixture implements CoreAddonFixture {
     }
 
     @Override public AEKey output() { return key; }
-    @Override public long amount() { return key.getAmountPerUnit(); }
+    @Override public long amount() { return owner.equals("appbot") ? 999 : key.getAmountPerUnit(); }
     @Override public String owner() { return owner; }
 
     @Override public void pump(ServerPlayer player, IGrid grid, BlockPos terminal) {
@@ -99,7 +99,7 @@ final class CoreResourceFixture implements CoreAddonFixture {
     }
 
     @Override public void verify(ICraftingCPU cpu) {
-        if (key == null || AeKeyAmounts.unit(key) == ProfileUnit.ITEM && owner.equals("appbot"))
+        if (key == null || owner.equals("appbot") && AeKeyAmounts.unit(key) != ProfileUnit.MANA)
             throw new IllegalStateException("Addon resource key lost its native unit");
     }
 }
