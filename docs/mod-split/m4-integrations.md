@@ -79,8 +79,15 @@ Forge `MekanismSawmillChanceDetector` only when its dependency is available.
 Preserve Forge `ExternalCpuProfiling` signatures and server-thread/tracking
 checks. Qualify NeoEco 20.5's real external caller separately from old 20.3/20.4
 mixins; use the retained focused fixture graphs, not the main 20.4.2 pin as proof
-of 20.5. Keep registration internal. Do not add a public producer-registration
-API. Inspect JARs for optional-class safety, duplicate producers and UI payload.
+of 20.5. The NeoEco AE 20.5.9 and 20.5.10 bytecode resolves
+`ExternalCpuProfiling` only after checking `ModList.isLoaded("ae2craftingtime")`.
+In the Core-only graph, select a narrowly contract-matched binding for this
+specific external caller so that its bridge works without split Time. When Time
+is installed, preserve the normal unmodified path. Never fake a loaded mod ID or
+change global `ModList` behavior. Test both Core-only and Core with split Time,
+and prove each output is recorded once. Do not add a public
+producer-registration API. Inspect JARs for optional-class safety, duplicate
+producers and UI payload.
 
 ## Graphs and feasibility
 
@@ -98,10 +105,14 @@ separate. Unpinned targets need artifact/fixture provisioning before any runtime
 claim; do not silently substitute a newer version or change existing exclusions.
 
 Reuse source-marker validation and `prepare-dedicated-ui-smoke-server.ps1` for
-each exact sealed graph. Requalify or provision a new source when dependencies
-differ; launch only disposable copies. Preserve M1 archives and M3 baseline
-evidence. Use the current VM client guard, bounded phase timeouts, exact process
-ownership and clean shutdown. Do not launch the VM during planning.
+each exact sealed graph. Extend `Get-DedicatedGraph` in
+`scripts/dedicated-source-contract.ps1` with a reviewed per-target dependency
+inventory and artifact hashes plus focused graph checks before provisioning.
+Retain fail-closed rejection of unknown, extra, missing and client-only inputs.
+Requalify or provision a new source when dependencies differ; launch only
+disposable copies. Preserve M1 archives and M3 baseline evidence. Use the current
+VM client guard, bounded phase timeouts, exact process ownership and clean
+shutdown. Do not launch the VM during planning.
 
 ## Driver adaptation and acceptance
 
