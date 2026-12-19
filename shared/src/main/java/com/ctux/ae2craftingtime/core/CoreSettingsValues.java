@@ -79,8 +79,7 @@ public final class CoreSettingsValues {
                 value = String.format("#%06X", config.color(ClientConfig.Color.BADGE));
             else {
                 var feature = java.util.Arrays.stream(OptionFeature.values())
-                        .filter(candidate -> candidate.owner() == OptionFeature.Owner.CLIENT
-                                && candidate.key().equals(entry.key())).findFirst().orElseThrow();
+                        .filter(candidate -> candidate.key().equals(entry.key())).findFirst().orElseThrow();
                 value = Boolean.toString(config.features().enabled(feature));
             }
             values.put(entry.id(), value);

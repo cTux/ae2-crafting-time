@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -17,9 +19,13 @@ public final class CoreSettingsWire {
             Map<String, String> values) { }
 
     public static byte[] encode(Message message) {
+        return encode(message, raw -> raw);
+    }
+
+    static byte[] encode(Message message, java.util.function.Function<ByteArrayOutputStream, OutputStream> output) {
         try {
             var raw = new ByteArrayOutputStream();
-            var out = new DataOutputStream(raw);
+            var out = new DataOutputStream(output.apply(raw));
             out.writeInt(0x41453243);
             out.writeByte(SCHEMA);
             out.writeByte(message.action().ordinal());
@@ -94,14 +100,12 @@ public final class CoreSettingsWire {
     /** Only a response correlation hint; it carries no authority or accepted values. */
     public static int requestIdHint(byte[] bytes) {
         if (bytes == null || bytes.length < 15 || bytes.length > MAX_BYTES) return 0;
-        try {
-            var in = new DataInputStream(new ByteArrayInputStream(bytes));
-            if (in.readInt() != 0x41453243 || in.readUnsignedByte() != SCHEMA
-                    || in.readUnsignedByte() != Action.UPDATE.ordinal()) return 0;
-            in.readInt();
-            if (in.readBoolean()) return 0;
-            return Math.max(0, in.readInt());
-        } catch (IOException error) { return 0; }
+        var in = ByteBuffer.wrap(bytes);
+        if (in.getInt() != 0x41453243 || Byte.toUnsignedInt(in.get()) != SCHEMA
+                || Byte.toUnsignedInt(in.get()) != Action.UPDATE.ordinal()) return 0;
+        in.getInt();
+        if (in.get() != 0) return 0;
+        return Math.max(0, in.getInt());
     }
 
     private CoreSettingsWire() { }

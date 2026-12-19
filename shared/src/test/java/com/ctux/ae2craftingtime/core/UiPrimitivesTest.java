@@ -41,4 +41,29 @@ class UiPrimitivesTest {
         assertEquals(new Box(7, 6, 2, 1, 8), boxes.get(8));
         assertEquals(new Box(9, 6, 1, 1, 9), boxes.get(9));
     }
+
+    @Test void everyEdgeOfTabsRowsAndPagesIsHitTested() {
+        for (int x : new int[] {9, 10, 11, 12})
+            for (int y : new int[] {9, 10, 11, 12})
+                assertEquals(x >= 10 && x < 12 && y >= 10 && y < 12,
+                        UiPrimitives.contains(x, y, 10, 10, 2, 2));
+        for (int[] point : new int[][] {{10, -1}, {10, 17}, {9, 0}, {85, 0}})
+            assertEquals(-1, UiPrimitives.tabAt(point[0], point[1], 10, 0, 25, 23, 3, 17));
+        assertEquals(0, UiPrimitives.tabAt(32, 0, 10, 0, 25, 23, 3, 17));
+        assertEquals(-1, UiPrimitives.tabAt(34, 0, 10, 0, 25, 23, 3, 17));
+        assertEquals(-1, UiPrimitives.rowAt(5, 53, 6, 35, 280, 18, 3, row -> true));
+        assertEquals(2, UiPrimitives.rowAt(6, 71, 6, 35, 280, 18, 3, row -> true));
+        assertEquals(-1, UiPrimitives.rowAt(6, 71, 6, 35, 280, 18, 3, row -> row != 2));
+        assertEquals(0, UiPrimitives.pageAt(9, 218, 292, 230, 1, 30, 10));
+        assertEquals(0, UiPrimitives.pageAt(13, 218, 292, 230, 0, 30, 10));
+        assertEquals(0, UiPrimitives.pageAt(280, 218, 292, 230, 0, 10, 10));
+        assertEquals(0, UiPrimitives.pageAt(150, 210, 292, 230, 1, 30, 10));
+        assertEquals(2, UiPrimitives.rowsPerPage(145, 145, 28));
+
+        var boxes = new ArrayList<Box>();
+        UiPrimitives.Canvas canvas = (x, y, width, height, color) ->
+                boxes.add(new Box(x, y, width, height, color));
+        UiPrimitives.row(canvas, 4, 5, 100, 20, 7, false, 8, 2);
+        assertEquals(java.util.List.of(new Box(4, 5, 100, 20, 7)), boxes);
+    }
 }

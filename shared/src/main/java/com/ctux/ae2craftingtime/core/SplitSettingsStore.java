@@ -62,6 +62,13 @@ public final class SplitSettingsStore {
     /** Prepare every owner before replacing any file; roll back completed replacements on failure. */
     public static void saveAll(Map<String, Path> destinations, Map<String, String> changed,
             SplitSettingsRegistry.Scope scope, SplitSettingsRegistry registry) throws IOException {
+        saveAll(destinations, changed, scope, registry, SplitSettingsStore::atomicWrite);
+    }
+
+    @FunctionalInterface interface Writer { void write(Path path, byte[] bytes) throws IOException; }
+
+    static void saveAll(Map<String, Path> destinations, Map<String, String> changed,
+            SplitSettingsRegistry.Scope scope, SplitSettingsRegistry registry, Writer writer) throws IOException {
         var prepared = new LinkedHashMap<Path, byte[]>();
         var originals = new LinkedHashMap<Path, byte[]>();
         for (var destination : destinations.entrySet()) {
@@ -78,7 +85,7 @@ public final class SplitSettingsStore {
         var committed = new ArrayList<Path>();
         try {
             for (var next : prepared.entrySet()) {
-                atomicWrite(next.getKey(), next.getValue());
+                writer.write(next.getKey(), next.getValue());
                 committed.add(next.getKey());
             }
         } catch (IOException failure) {
@@ -86,7 +93,7 @@ public final class SplitSettingsStore {
                 var path = committed.get(index);
                 try {
                     if (originals.get(path) == null) Files.deleteIfExists(path);
-                    else atomicWrite(path, originals.get(path));
+                    else writer.write(path, originals.get(path));
                 } catch (IOException rollback) { failure.addSuppressed(rollback); }
             }
             throw failure;
@@ -160,8 +167,12 @@ public final class SplitSettingsStore {
     }
 
     private static String sha256(byte[] bytes) {
+        return sha256(bytes, "SHA-256");
+    }
+
+    static String sha256(byte[] bytes, String algorithm) {
         try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+            var digest = MessageDigest.getInstance(algorithm).digest(bytes);
             return java.util.HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }

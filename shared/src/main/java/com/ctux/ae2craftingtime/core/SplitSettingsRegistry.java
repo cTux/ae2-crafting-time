@@ -58,7 +58,7 @@ public final class SplitSettingsRegistry {
                     feature.owner() == OptionFeature.Owner.CLIENT ? Scope.CLIENT : Scope.SERVER,
                     Kind.BOOLEAN, Boolean.toString(new FeatureOptions(feature.owner()).enabled(feature)),
                     order++, 0, 0);
-            if (result.putIfAbsent(entry.id(), entry) != null) throw new IllegalStateException(entry.id());
+            result.put(entry.id(), entry);
         }
         order = add(result, CORE, Scope.CLIENT, "appearance", "badgeOpacity", Kind.INTEGER, "176", order, 0, 255);
         order = add(result, CORE, Scope.SERVER, "advanced", "maxSamples", Kind.INTEGER, "10", order, 1, 100);
@@ -79,7 +79,7 @@ public final class SplitSettingsRegistry {
             String key, Kind kind, String initial, int order, double min, double max) {
         var entry = new Entry(owner + ":" + key, owner + ":" + category, scope, kind, initial,
                 order, min, max);
-        if (entries.putIfAbsent(entry.id(), entry) != null) throw new IllegalStateException(entry.id());
+        entries.put(entry.id(), entry);
         return order + 1;
     }
 
@@ -138,6 +138,5 @@ public final class SplitSettingsRegistry {
 
     public static List<Entry> builtInEntries() { return List.copyOf(BUILTINS.values()); }
 
-    private SplitSettingsRegistry(boolean ignored) { }
     public SplitSettingsRegistry() { }
 }

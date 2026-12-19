@@ -8,6 +8,11 @@ final class CoreSettingsDriverClientPlatform {
     static void register() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 client -> CoreSettingsDriverClient.tick());
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(
+                (client, screen, width, height) ->
+                        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
+                                (rendered, graphics, mouseX, mouseY, delta) ->
+                                        CoreSettingsDriverClient.rendered(rendered)));
     }
     static net.minecraft.client.gui.screens.Screen openConfigure(Minecraft client, boolean modMenu) {
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu") != modMenu)
@@ -20,6 +25,14 @@ final class CoreSettingsDriverClientPlatform {
         buffer.writeByteArray(bytes);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
                 com.ctux.split.core.net.CoreSettingsFabricNetwork.TO_SERVER, buffer);
+    }
+    static void clearOverlays(Minecraft client) {
+        client.getToasts().clear();
+        client.gui.getChat().clearMessages(true);
+    }
+    static void parkPointer(Minecraft client) {
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getWindow(),
+                client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
     }
     static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         return screen.mouseClicked(x, y, 0);

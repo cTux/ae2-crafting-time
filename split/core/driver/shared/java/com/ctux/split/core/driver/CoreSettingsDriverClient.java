@@ -36,6 +36,31 @@ public final class CoreSettingsDriverClient {
     private static Consumer<byte[]> realSender;
     private static long refreshSequence;
     private static Screen refreshScreen;
+    private static Screen renderedScreen;
+    private static int renderedFrames;
+    private static Screen overlaysClearedScreen;
+    private static int overlaysClearedAtFrames;
+
+    static void rendered(Screen screen) {
+        if (screen != Minecraft.getInstance().screen) return;
+        if (renderedScreen != screen) {
+            renderedScreen = screen;
+            renderedFrames = 0;
+        }
+        renderedFrames++;
+    }
+
+    private static boolean screenReady(Minecraft client) {
+        if (renderedScreen != client.screen || renderedFrames < 3) return false;
+        if (overlaysClearedScreen != client.screen) {
+            CoreSettingsDriverClientPlatform.clearOverlays(client);
+            CoreSettingsDriverClientPlatform.parkPointer(client);
+            overlaysClearedScreen = client.screen;
+            overlaysClearedAtFrames = renderedFrames;
+            return false;
+        }
+        return renderedFrames >= overlaysClearedAtFrames + 3;
+    }
 
     public static void initialize() {
         scenario = System.getProperty("ae2ct.coreSettingsCase");
@@ -83,7 +108,7 @@ public final class CoreSettingsDriverClient {
                 return;
             }
             if (phase == 1) {
-                if (++phaseAt < 5) return;
+                if (++phaseAt < 5 || !screenReady(client)) return;
                 assertScreen(client);
                 if (scenario.equals("configure-contributor") && categoryButtonCount(client.screen) != 2)
                     throw new IllegalStateException("contributor did not add a category tab");
@@ -102,7 +127,7 @@ public final class CoreSettingsDriverClient {
                 return;
             }
             if (phase == 3) {
-                if (++phaseAt < 5) return;
+                if (++phaseAt < 5 || !screenReady(client)) return;
                 assertScreen(client);
                 var buttons = buttons(client.screen);
                 if (buttons.size() < 5) throw new IllegalStateException("Server groups missing");
@@ -156,7 +181,7 @@ public final class CoreSettingsDriverClient {
                 return;
             }
             if (phase == 9) {
-                if (++phaseAt < 210) return;
+                if (++phaseAt < 210 || !screenReady(client)) return;
                 var screen = client.screen;
                 if (!(screen instanceof CoreConfigureScreen)) throw new IllegalStateException("timeout screen closed");
                 screenshot = capture(client, "timeout");
@@ -200,7 +225,7 @@ public final class CoreSettingsDriverClient {
                 phase = 14;
             }
             if (phase == 14) {
-                if (++phaseAt < 5) return;
+                if (++phaseAt < 5 || !screenReady(client)) return;
                 screenshot = capture(client, "no-server");
                 phase = 13;
             }
@@ -241,7 +266,7 @@ public final class CoreSettingsDriverClient {
                 pass("paging-input-group-reset-cancel");
             }
             if (phase == 18) {
-                if (++phaseAt < 5) return;
+                if (++phaseAt < 5 || !screenReady(client)) return;
                 assertScreen(client);
                 screenshot = capture(client, "client-page2");
                 phase = 17;
@@ -367,11 +392,11 @@ public final class CoreSettingsDriverClient {
     private static void assertScreen(Minecraft client) {
         if (!(client.screen instanceof CoreConfigureScreen screen))
             throw new IllegalStateException("Configure screen disappeared");
-        if (screen.getTitle().getString().startsWith("config."))
+        if (((Screen) screen).getTitle().getString().startsWith("config."))
             throw new IllegalStateException("Configure title lacks translation");
         int width = client.getWindow().getGuiScaledWidth();
         int height = client.getWindow().getGuiScaledHeight();
-        for (var widget : screen.children()) if (widget instanceof AbstractWidget item &&
+        for (var widget : ((Screen) screen).children()) if (widget instanceof AbstractWidget item &&
                 (item.getX() < 0 || item.getY() < 0 || item.getX() + item.getWidth() > width
                         || item.getY() + item.getHeight() > height))
             throw new IllegalStateException("Configure widget clips the viewport: " + item.getMessage());

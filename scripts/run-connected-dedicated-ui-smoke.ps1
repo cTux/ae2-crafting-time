@@ -499,7 +499,10 @@ if ($settingsScenario) {
     $uuidHex = [BitConverter]::ToString($uuidBytes).Replace('-', '').ToLowerInvariant()
     $coreSettingsUuid = "$($uuidHex.Substring(0,8))-$($uuidHex.Substring(8,4))-$($uuidHex.Substring(12,4))-$($uuidHex.Substring(16,4))-$($uuidHex.Substring(20,12))"
     $operatorCase = $CoreSettingsCase -in @('operator','stale','timeout','rejected')
-    $operators = if ($operatorCase) { @([ordered]@{uuid=$coreSettingsUuid;name=$coreSettingsUsername;level=4;bypassesPlayerLimit=$false}) } else { @() }
+    [object[]]$operators = @()
+    if ($operatorCase) {
+        $operators = @([ordered]@{uuid=$coreSettingsUuid;name=$coreSettingsUsername;level=4;bypassesPlayerLimit=$false})
+    }
     [IO.File]::WriteAllText((Join-Path $resolvedServer 'ops.json'),
         (ConvertTo-Json -InputObject $operators -Depth 4), [Text.UTF8Encoding]::new($false))
 }
@@ -819,6 +822,7 @@ try {
 version:3465
 fullscreen:false
 onboardAccessibility:false
+tutorialStep:none
 overrideWidth:854
 overrideHeight:480
 guiScale:0
@@ -827,12 +831,14 @@ maxFps:60
 pauseOnLostFocus:false
 soundCategory_master:0.0
 "@, [Text.UTF8Encoding]::new($false))
-            $coreArguments = if ($settingsScenario) {
-                @("-Dae2ct.coreSettingsCase=$CoreSettingsCase",
+            if ($settingsScenario) {
+                Add-UiSmokeJavaProperties -ArgumentFile (Join-Path $coreClientRoot 'runtime/ui-smoke-java.args') `
+                    -Properties @("-Dae2ct.coreSettingsCase=$CoreSettingsCase",
                     "-Dae2ct.coreSettingsEvidence=$([IO.Path]::GetFullPath((Join-Path $coreClientRoot 'evidence')))",
                     "-Dae2ct.coreSettingsLanguage=$CoreSettingsLanguage",
-                    "-Dae2ct.coreSettingsModMenu=$([bool]$CoreSettingsModMenuJar)") + @($coreLaunch.arguments)
-            } else { @($coreLaunch.arguments) }
+                    "-Dae2ct.coreSettingsModMenu=$([bool]$CoreSettingsModMenuJar)")
+            }
+            $coreArguments = [string]$coreLaunch.arguments
             if ($ScheduledJava) {
                 $coreTaskName = "AE2 Crafting Core Java $campaignId"
                 $coreScheduled = Start-UiSmokeScheduledJava -Executable $coreLaunch.executable `

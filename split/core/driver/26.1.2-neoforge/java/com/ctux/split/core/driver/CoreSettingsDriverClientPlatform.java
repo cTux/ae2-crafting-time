@@ -9,6 +9,9 @@ final class CoreSettingsDriverClientPlatform {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientTickEvent.Post event) ->
                         CoreSettingsDriverClient.tick());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) ->
+                        CoreSettingsDriverClient.rendered(event.getScreen()));
     }
     static net.minecraft.client.gui.screens.Screen openConfigure(Minecraft client, boolean modMenu) {
         var container = net.neoforged.fml.ModList.get().getModContainerById("ae2craftingcore").orElseThrow();
@@ -17,6 +20,14 @@ final class CoreSettingsDriverClientPlatform {
         return factory.createScreen(container, client.screen);
     }
     static void sendRaw(byte[] bytes) { com.ctux.split.core.net.CoreSettingsNeoNetwork.send(bytes); }
+    static void clearOverlays(Minecraft client) {
+        client.getToastManager().clear();
+        client.gui.getChat().clearMessages(true);
+    }
+    static void parkPointer(Minecraft client) {
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(),
+                client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
+    }
     static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         return screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
                 new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);

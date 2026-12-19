@@ -75,6 +75,7 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
     }
 
     @Override protected void init() {
+        if (!inputs.isEmpty()) commitInputs();
         inputs.clear();
         statusLine = null;
         int left = UiPrimitives.centeredLeft(width, 430);
@@ -317,10 +318,6 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
     }
     @Override public void onClose() {
         if (!working.waiting) Minecraft.getInstance().setScreen(parent);
-    }
-    @Override public void resize(Minecraft minecraft, int width, int height) {
-        commitInputs();
-        super.resize(minecraft, width, height);
     }
     private void showStatus() {
         if (statusLine == null) {

@@ -11,6 +11,9 @@ final class CoreSettingsDriverClientPlatform {
                     if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
                         CoreSettingsDriverClient.tick();
                 });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ScreenEvent.Render.Post event) ->
+                        CoreSettingsDriverClient.rendered(event.getScreen()));
     }
     static net.minecraft.client.gui.screens.Screen openConfigure(Minecraft client, boolean modMenu) {
         var container = net.minecraftforge.fml.ModList.get().getModContainerById("ae2craftingcore").orElseThrow();
@@ -19,6 +22,14 @@ final class CoreSettingsDriverClientPlatform {
         return factory.screenFunction().apply(client, client.screen);
     }
     static void sendRaw(byte[] bytes) { com.ctux.split.core.net.CoreSettingsForgeNetwork.send(bytes); }
+    static void clearOverlays(Minecraft client) {
+        client.getToasts().clear();
+        client.gui.getChat().clearMessages(true);
+    }
+    static void parkPointer(Minecraft client) {
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getWindow(),
+                client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
+    }
     static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         return screen.mouseClicked(x, y, 0);
     }
