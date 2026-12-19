@@ -83,12 +83,19 @@ modules.each { key, info ->
     sourceSets.create(driverSet) {
         java.srcDir sourceTask.map { new File(it.outputs.files.singleFile, 'driver') }
         compileClasspath += sourceSets.main.compileClasspath
+        if (key == 'core') compileClasspath += configurations.testDriverCompileClasspath
         runtimeClasspath += output + compileClasspath
     }
     if (key == 'core') {
         sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/shared/java')
         sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${game}/java")
         sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${target}/java")
+        if (key == 'core' && loader != 'fabric')
+            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/advanced/java')
+        if (key == 'core' && game != '26.1.2' && loader != 'fabric')
+            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/emc/java')
+        if (key == 'core' && game != '26.1.2' && loader != 'fabric')
+            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/lightning/java')
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
     }
     tasks.named("compileSplit${cap}Java") { dependsOn sourceTask }
@@ -108,12 +115,30 @@ modules.each { key, info ->
                 'ProviderDispatchObserver', 'ProviderDispatchContext', 'EstimateRecoveryAccess',
                 'CoreEventSink', 'ChanceOutputHooks',
                 'ProviderBlockTargets', 'CraftingCpuLogicMixin', 'PatternProviderLogicMixin',
+                'ExpandedPatternProviderLogic1201Mixin', 'ExpandedPatternProviderLogic1211Mixin',
                 'PatternProviderExternalPushMixin',
+                'CoreIntegrationMixinPlugin', 'ProviderOverwriteSelection', 'CoreIntegrationRuntime', 'IntegrationPlatform', 'IntegrationLog',
+                'AddonCpuWorldClock', 'Ae2LtGrid', 'NeoEcoDispatchObserver',
+                'AdvancedCraftingCpuLogicMixin', 'AdvancedCpuEstimate1201Mixin',
+                'AdvancedCpuEstimate1211Mixin', 'AdvancedCpuEstimate26Mixin', 'AdvancedCpuRestore26Mixin',
+                'Ae2LtTimeWheelCraftingCpuLogicMixin', 'Ae2LtEstimateMixin',
+                'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
+                'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
+                'NeoEcoIntBatchDispatchMixin', 'PatternProviderLogicHostAccessor',
+                'NeoEcoCoreBindingMixin',
+                'MekanismSawmillChanceDetector',
                 'CraftingCpuEstimate1201Mixin', 'CraftingCpuEstimate1211Mixin',
                 'CraftingCpuEstimate26Mixin'
         ]
+        if (loader == 'fabric') coreNames.removeAll([
+                'Ae2LtTimeWheelCraftingCpuLogicMixin', 'Ae2LtEstimateMixin',
+                'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
+                'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
+                'NeoEcoIntBatchDispatchMixin', 'PatternProviderLogicHostAccessor',
+                'NeoEcoCoreBindingMixin'
+        ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
@@ -160,7 +185,9 @@ modules.each { key, info ->
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
-                    if (key == 'core' && !driver) body.mixins = ['ae2craftingcore.mixins.json']
+                    if (key == 'core' && !driver) body.mixins = loader == 'fabric' ?
+                            ['ae2craftingcore.mixins.json'] :
+                            ['ae2craftingcore.mixins.json', 'ae2craftingcore-integrations.mixins.json']
                     if (key == 'core' && !driver) {
                         def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
@@ -187,7 +214,9 @@ modules.each { key, info ->
                         lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"", "${type}=${required}",
                                 "versionRange=\"${dep.range}\"", 'ordering="AFTER"', 'side="BOTH"']
                     }
-                    if (key == 'core' && !driver && !forge) lines += ['[[mixins]]', 'config="ae2craftingcore.mixins.json"']
+                    if (key == 'core' && !driver && !forge) lines += [
+                            '[[mixins]]', 'config="ae2craftingcore.mixins.json"',
+                            '[[mixins]]', 'config="ae2craftingcore-integrations.mixins.json"']
                     def meta = new File(dest, forge ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
                     meta.parentFile.mkdirs()
                     meta.text = lines.join('\n') + '\n'
@@ -218,7 +247,7 @@ modules.each { key, info ->
             archiveFileName = outputName
             destinationDirectory = layout.buildDirectory.dir('split-unmapped')
             if (key == 'core' && !driver && loader == 'forge') {
-                manifest.attributes('MixinConfigs': 'ae2craftingcore.mixins.json')
+                manifest.attributes('MixinConfigs': 'ae2craftingcore.mixins.json,ae2craftingcore-integrations.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingcore.refmap.json')
             }
         }
@@ -312,6 +341,7 @@ tasks.register('checkSplitArtifacts') {
                 def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
                         'pack.mcmeta']
                 if (core) allowedResources += ['ae2craftingcore.mixins.json', 'ae2craftingcore.refmap.json']
+                if (core && loader != 'fabric') allowedResources += ['ae2craftingcore-integrations.mixins.json']
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
@@ -332,6 +362,21 @@ tasks.register('checkSplitArtifacts') {
                     mixins.mixins.each { name ->
                         def path = "${mixins.package.replace('.', '/')}/${name}.class".toString()
                         if (!names.contains(path)) throw new GradleException("Missing Core mixin ${path}: ${artifact}")
+                    }
+                    if (loader != 'fabric') {
+                        def optionalEntry = jar.getJarEntry('ae2craftingcore-integrations.mixins.json')
+                        if (optionalEntry == null) throw new GradleException("Core lacks optional data config: ${artifact}")
+                        def optional = new groovy.json.JsonSlurper().parse(jar.getInputStream(optionalEntry))
+                        if (optional.required != false || optional.client ||
+                                optional.plugin != 'com.ctux.ae2craftingtime.integration.CoreIntegrationMixinPlugin' ||
+                                optional.injectors.defaultRequire != 1)
+                            throw new GradleException("Unsafe Core integration config: ${artifact}")
+                        optional.mixins.each { name ->
+                            def path = "${optional.package.replace('.', '/')}/${name}.class".toString()
+                            if (!names.contains(path)) throw new GradleException("Missing Core data mixin ${path}: ${artifact}")
+                        }
+                        if (loader == 'forge' && optional.refmap != 'ae2craftingcore.refmap.json')
+                            throw new GradleException("Core optional refmap mismatch: ${artifact}")
                     }
                     if (loader in ['forge', 'fabric']) {
                         if (mixins.refmap != 'ae2craftingcore.refmap.json' || !names.contains(mixins.refmap))

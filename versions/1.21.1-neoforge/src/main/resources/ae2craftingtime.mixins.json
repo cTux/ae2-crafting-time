@@ -21,6 +21,7 @@
     "CraftingPlanSummaryEntryMixin",
     "CraftingTreeNodeMixin",
     "PatternProviderLogicMixin",
+    "ExpandedPatternProviderLogic1211Mixin",
     "PatternProviderExternalPushMixin",
     "Ae2LtTimeWheelCraftingCpuLogicMixin",
     "Ae2LtEstimateMixin",

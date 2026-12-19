@@ -59,6 +59,17 @@ public final class CraftingJobRecovery {
         return CraftingJobEstimateCodec.encode(pending);
     }
 
+    public boolean hasPending() { return pending != null; }
+
+    /** A detached CPU can save without its grid; the graph keeps the original network identity. */
+    public static Optional<byte[]> saveLive(UUID jobId, CraftingJobEstimate estimate,
+            String outputId, String networkId) {
+        if (jobId == null || estimate == null || outputId == null) return Optional.empty();
+        return estimate.snapshot().filter(snapshot -> snapshot.root().outputId().equals(outputId)
+                        && (networkId == null || snapshot.root().networkId().equals(networkId)))
+                .flatMap(snapshot -> CraftingJobEstimateCodec.encode(jobId, estimate));
+    }
+
     public boolean preservePendingTag(Object activeServer, boolean enabled) {
         if (pending == null) return false;
         if (valid(activeServer, enabled)) return true;

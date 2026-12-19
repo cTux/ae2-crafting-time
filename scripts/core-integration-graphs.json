@@ -1,0 +1,2249 @@
+{
+  "schema": 1,
+  "graphs": {
+    "1.20.1-forge": {
+      "cpu": {
+        "graphId": "m4-cpu",
+        "focusedOnly": false,
+        "projectIds": [
+          "rxYaglEe",
+          "8BmcQJ2H",
+          "1527395",
+          "1631756",
+          "udZtKfzP",
+          "B1CBVXHX",
+          "jjuIRIVr",
+          "9s6osm5g",
+          "RYE1pYyr",
+          "5G4fpXXj"
+        ],
+        "artifacts": [
+          {
+            "projectId": "rxYaglEe",
+            "name": "AdvancedAE",
+            "fileName": "AdvancedAE-1.3.6-1.20.1.jar",
+            "sha256": "e216f95ac73eb4c1e8f3db22cc3d30f37f2612a7cb1762b9ebce148d0d5657b2",
+            "versionId": "d83Wdhdn",
+            "modIds": [
+              "advanced_ae"
+            ],
+            "requiredProjectIds": [
+              "8BmcQJ2H",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-forge-1.20.1-4.8.4.jar",
+            "fileName": "geckolib-forge-1.20.1-4.8.4.jar",
+            "sha256": "4518779a31b6c2abb92c98b5ad17ef3d60177df68626bfc86c44de2764913c2b",
+            "versionId": "aC5KMoNg",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1527395",
+            "name": "AE2 Lightning Tech",
+            "fileName": "ae2lt-forge-1.20.1-2.1.0-beta.4.jar",
+            "sha256": "018ea81401926343eb4bf01c6af04a06c51e3ff706b6df6b5c458fa5492c295a",
+            "versionId": "8829989",
+            "modIds": [
+              "ae2lt"
+            ],
+            "requiredProjectIds": [
+              "1631756"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "guideme",
+              "thunderbolt"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1631756",
+            "name": "Thunderbolt Core",
+            "fileName": "thunderbolt-forge-1.20.1-2.0.0-beta.4.jar",
+            "sha256": "42910967bb80ae9932954d09614b5d4aefb4aecc5772ab240475c6fd0f6ad544",
+            "versionId": "8850927",
+            "modIds": [
+              "thunderbolt"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "udZtKfzP",
+            "name": "NeoEco AE",
+            "fileName": "neoecoae-20.4.2.jar",
+            "sha256": "e6ba909b2bf4ccce2ab055a7293d487b8df1ae8239220181e0f9d4bf0cf95571",
+            "versionId": "Qm3GW128",
+            "modIds": [
+              "neoecoae"
+            ],
+            "requiredProjectIds": [
+              "B1CBVXHX",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "jjuIRIVr",
+            "name": "MEGA Cells",
+            "fileName": "megacells-forge-2.4.6-1.20.1.jar",
+            "sha256": "19f59cc793950a3fa80dc1b29ef3bdad587344cd5efe25c5e010f4db1ea4a79c",
+            "versionId": "SH2D1n3s",
+            "modIds": [
+              "megacells"
+            ],
+            "requiredProjectIds": [
+              "9s6osm5g",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "ae2",
+              "cloth_config",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "9s6osm5g",
+            "name": "cloth-config-11.1.136-forge.jar",
+            "fileName": "cloth-config-11.1.136-forge.jar",
+            "sha256": "1e895e85cf5b1e1905ef3178ec155c8badfe22a1577b92c09143a5aa1f4ce0f2",
+            "versionId": "t8TXrZvZ",
+            "modIds": [
+              "cloth_config"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "RYE1pYyr",
+            "name": "OMNI Cells",
+            "fileName": "ae2omnicells-1.20.1-forge-1.1.6.jar",
+            "sha256": "c3222ad905ddb0a0517bbd76b48722bfe5a2e5770375f1e393b427d4a26fd5e7",
+            "versionId": "c2s3iMw8",
+            "modIds": [
+              "ae2omnicells"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "5G4fpXXj",
+            "name": "Modern AE2 Additions",
+            "fileName": "mae2-2.0.1.jar",
+            "sha256": "8d46debbe05648f49be49f1f6af4dc874c9ebb0f43baa8c31585186f62290820",
+            "versionId": "5vXTRu3V",
+            "modIds": [
+              "mae2"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "provider": {
+        "graphId": "m4-provider",
+        "focusedOnly": false,
+        "projectIds": [
+          "JiOqfoFM",
+          "UhW5uCKw",
+          "xr109llC",
+          "qPydPwtX",
+          "PbNc6qBY",
+          "nU0bVIaL",
+          "anaGQD2Q",
+          "p19vrgc2",
+          "pNabrMMw",
+          "9s6osm5g",
+          "lhGA9TYQ",
+          "vvuO3ImH",
+          "B1CBVXHX",
+          "1624558",
+          "226410"
+        ],
+        "artifacts": [
+          {
+            "projectId": "JiOqfoFM",
+            "name": "ExtendedAE",
+            "fileName": "ExtendedAE-1.20-1.4.18-forge.jar",
+            "sha256": "82924170d6227ed07f08250ff57de718c1b087a391f028db7c337378d424f547",
+            "versionId": "uq3lO4ER",
+            "modIds": [
+              "expatternprovider"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "guideme",
+              "glodium"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.20-1.5-forge.jar",
+            "fileName": "Glodium-1.20-1.5-forge.jar",
+            "sha256": "fc419cb5bf511750c0a2da498b925f5122ac4f78617aca6630fe80abf0b6f460",
+            "versionId": "eoUaDkZf",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "xr109llC",
+            "name": "ExtendedAE-Plus",
+            "fileName": "extendedae_plus-1.5.5.jar",
+            "sha256": "1d008e2fcd36c381e765ab2a09f8008dfec370604b2f72a15ace93c41b70ee02",
+            "versionId": "pN9pMjiW",
+            "modIds": [
+              "extendedae_plus"
+            ],
+            "requiredProjectIds": [
+              "JiOqfoFM"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "expatternprovider"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "qPydPwtX",
+            "name": "BM Addon",
+            "fileName": "bmaddon-1.0.4.jar",
+            "sha256": "d84ad182155ed4da81056ffd1e8ae81b7de66641d1cc9a9c641c0f9bac0d7ab0",
+            "versionId": "oTrjvD49",
+            "modIds": [
+              "bmaddon"
+            ],
+            "requiredProjectIds": [
+              "PbNc6qBY",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "forge",
+              "minecraft",
+              "bloodmagic",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "PbNc6qBY",
+            "name": "BloodMagic-1.18-1.20.1-3.3.8-50.jar",
+            "fileName": "BloodMagic-1.18-1.20.1-3.3.8-50.jar",
+            "sha256": "8bf5750c4ff10b13f1cfc57efeadb321e11d52a882c3905006dfe3287c3bedf0",
+            "versionId": "1YxwR16I",
+            "modIds": [
+              "bloodmagic"
+            ],
+            "requiredProjectIds": [
+              "nU0bVIaL"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "patchouli"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "nU0bVIaL",
+            "name": "Patchouli-1.20.1-85-FORGE.jar",
+            "fileName": "Patchouli-1.20.1-85-FORGE.jar",
+            "sha256": "05f7b5d52f6b8f0fd7f8b4822fa07a192d1394d83a264309c9d221d6d4fd21c5",
+            "versionId": "94dtOLgZ",
+            "modIds": [
+              "patchouli"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "anaGQD2Q",
+            "name": "Crazy AE2 Addons",
+            "fileName": "crazyae2addons-2.6.2-all.jar",
+            "sha256": "6a0e023beefd183fc5995b3e65b1a3392b846d8a7ff3f56c17c9092201025e22",
+            "versionId": "JK2VlwKh",
+            "modIds": [
+              "crazyae2addons"
+            ],
+            "requiredProjectIds": [
+              "p19vrgc2"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "ae2wtlib",
+              "fusion",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "p19vrgc2",
+            "name": "fusion-1.3.12-forge-mc1.20.1.jar",
+            "fileName": "fusion-1.3.12-forge-mc1.20.1.jar",
+            "sha256": "fab5f0460cb4b6f9ebc0f7f0fbd3b0aa62dc8408c3f14a5b69eb11211d79f0cb",
+            "versionId": "WXAxqZ1M",
+            "modIds": [
+              "fusion"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "pNabrMMw",
+            "name": "AE2 Wireless Terminals",
+            "fileName": "ae2wtlib-15.3.3-forge.jar",
+            "sha256": "39e5cede37d5c6a07592d6c1e83398791e037f3d434bc44f7460cd085a4de5f4",
+            "versionId": "z8QXeyI0",
+            "modIds": [
+              "ae2wtlib"
+            ],
+            "requiredProjectIds": [
+              "9s6osm5g",
+              "XxWD5pD3",
+              "lhGA9TYQ",
+              "vvuO3ImH"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "cloth_config",
+              "architectury",
+              "curios"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "9s6osm5g",
+            "name": "cloth-config-11.1.136-forge.jar",
+            "fileName": "cloth-config-11.1.136-forge.jar",
+            "sha256": "1e895e85cf5b1e1905ef3178ec155c8badfe22a1577b92c09143a5aa1f4ce0f2",
+            "versionId": "t8TXrZvZ",
+            "modIds": [
+              "cloth_config"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "lhGA9TYQ",
+            "name": "architectury-9.2.14-forge.jar",
+            "fileName": "architectury-9.2.14-forge.jar",
+            "sha256": "218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af",
+            "versionId": "1MKTLiiG",
+            "modIds": [
+              "architectury"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "vvuO3ImH",
+            "name": "curios-forge-5.14.1+1.20.1.jar",
+            "fileName": "curios-forge-5.14.1+1.20.1.jar",
+            "sha256": "1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f",
+            "versionId": "IPQlZkz1",
+            "modIds": [
+              "curios"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1624558",
+            "name": "OmniSequence: Transfinite",
+            "fileName": "omnisequence-transfinite-1.3.9-forge.jar",
+            "sha256": "d530e6780cadce4aaf422930a195f4b083b2567a0dd0cbf4ad555468a2b9ac38",
+            "versionId": "8675216",
+            "modIds": [
+              "molecularmanipulator"
+            ],
+            "requiredProjectIds": [
+              "226410"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "expatternprovider"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "226410",
+            "name": "ProjectE",
+            "fileName": "ProjectE-1.20.1-PE1.0.1.jar",
+            "sha256": "f51f387e56307e7cda26915ca0c789760d85e97a8b40b8bfa0988be66371d018",
+            "versionId": "4901949",
+            "modIds": [
+              "projecte"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "resource": {
+        "graphId": "m4-resource",
+        "focusedOnly": false,
+        "projectIds": [
+          "545hUrw9",
+          "pfjLUfGv",
+          "nU0bVIaL",
+          "vvuO3ImH",
+          "IiATswDj",
+          "Ce6I4WUE",
+          "oMgZ004U",
+          "UhW5uCKw",
+          "609977",
+          "SOw6jD6x",
+          "gu7yAYhd"
+        ],
+        "artifacts": [
+          {
+            "projectId": "545hUrw9",
+            "name": "Applied Botanics",
+            "fileName": "applied-botanics-forge-1.5.2.jar",
+            "sha256": "b6003288ca4e41e4def0390665167ece13aaf548bf6da8941084221d0cf8d5c2",
+            "versionId": "ByiqRpj3",
+            "modIds": [
+              "appbot"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3",
+              "pfjLUfGv"
+            ],
+            "needs": [
+              "forge",
+              "ae2",
+              "botania"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "pfjLUfGv",
+            "name": "Botania-1.20.1-455-FORGE.jar",
+            "fileName": "Botania-1.20.1-455-FORGE.jar",
+            "sha256": "b33a7cf5ac2cf859d78f13daf9bc45678ffd32a85e91661304cdec5dfd296700",
+            "versionId": "BpFDhV66",
+            "modIds": [
+              "botania"
+            ],
+            "requiredProjectIds": [
+              "nU0bVIaL",
+              "vvuO3ImH"
+            ],
+            "needs": [
+              "forge",
+              "patchouli",
+              "curios"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "nU0bVIaL",
+            "name": "Patchouli-1.20.1-85-FORGE.jar",
+            "fileName": "Patchouli-1.20.1-85-FORGE.jar",
+            "sha256": "05f7b5d52f6b8f0fd7f8b4822fa07a192d1394d83a264309c9d221d6d4fd21c5",
+            "versionId": "94dtOLgZ",
+            "modIds": [
+              "patchouli"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "vvuO3ImH",
+            "name": "curios-forge-5.14.1+1.20.1.jar",
+            "fileName": "curios-forge-5.14.1+1.20.1.jar",
+            "sha256": "1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f",
+            "versionId": "IPQlZkz1",
+            "modIds": [
+              "curios"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "IiATswDj",
+            "name": "Applied Mekanistics",
+            "fileName": "Applied-Mekanistics-1.4.3.jar",
+            "sha256": "e1aafd9c2ae1cab7bb6905ec61718aed41b9f07c05148c9a033e4bb886173d2c",
+            "versionId": "9n9p68Qq",
+            "modIds": [
+              "appmek"
+            ],
+            "requiredProjectIds": [
+              "Ce6I4WUE",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "mekanism"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "Ce6I4WUE",
+            "name": "Mekanism-1.20.1-10.4.16.80.jar",
+            "fileName": "Mekanism-1.20.1-10.4.16.80.jar",
+            "sha256": "3b0d191fa4a45e662f9725991d76a30192f30186abb2ba694b873b5f7b9358d2",
+            "versionId": "uxe1WQp4",
+            "modIds": [
+              "mekanism"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "oMgZ004U",
+            "name": "Applied Flux",
+            "fileName": "AppliedFlux-1.20-1.3.7-forge.jar",
+            "sha256": "7673b0e44ee5f247fe224c09b8178f500a01a96e7d07baa77a4a5a110462eaea",
+            "versionId": "cAcdjzEn",
+            "modIds": [
+              "appflux"
+            ],
+            "requiredProjectIds": [
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "glodium"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.20-1.5-forge.jar",
+            "fileName": "Glodium-1.20-1.5-forge.jar",
+            "sha256": "fc419cb5bf511750c0a2da498b925f5122ac4f78617aca6630fe80abf0b6f460",
+            "versionId": "eoUaDkZf",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "609977",
+            "name": "AE2 Things (Forge)",
+            "fileName": "AE2-Things-1.2.1.jar",
+            "sha256": "6a900a8e4411f9c2653a38cdabbf503cf89766b289120a5f3599282120d2abc3",
+            "versionId": "4616683",
+            "modIds": [
+              "ae2things"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "SOw6jD6x",
+            "name": "Advanced Peripherals",
+            "fileName": "AdvancedPeripherals-1.20.1-0.7.48r.jar",
+            "sha256": "a2c0f4e79bb95fba67ab90174324de60a9f4c24c465b308834845aa8a1dc8273",
+            "versionId": "mIP0ApJY",
+            "modIds": [
+              "advancedperipherals"
+            ],
+            "requiredProjectIds": [
+              "gu7yAYhd"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "computercraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "gu7yAYhd",
+            "name": "cc-tweaked-1.20.1-forge-1.120.2.jar",
+            "fileName": "cc-tweaked-1.20.1-forge-1.120.2.jar",
+            "sha256": "3eff8465261958c834b386152b6a76f4910be6bfa9e7dee9a7adc42120127a56",
+            "versionId": "gRtcHJd8",
+            "modIds": [
+              "computercraft"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "emc": {
+        "graphId": "m4-emc",
+        "focusedOnly": false,
+        "projectIds": [
+          "IZPmgTLT",
+          "226410",
+          "1571176"
+        ],
+        "artifacts": [
+          {
+            "projectId": "IZPmgTLT",
+            "name": "ProjectCell",
+            "fileName": "ProjectCell-1.20.1-1.0.1.jar",
+            "sha256": "bfa63d548b22eaee17b680d9ea34d966efbef6c5ed088c6332b9cf4c9285c1c4",
+            "versionId": "wCGFfeun",
+            "modIds": [
+              "projectcell"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft",
+              "projecte",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "226410",
+            "name": "ProjectE",
+            "fileName": "ProjectE-1.20.1-PE1.0.1.jar",
+            "sha256": "f51f387e56307e7cda26915ca0c789760d85e97a8b40b8bfa0988be66371d018",
+            "versionId": "4901949",
+            "modIds": [
+              "projecte"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1571176",
+            "name": "AppliedE TPS Fix",
+            "fileName": "appliede-0.14.7-fix2.jar",
+            "sha256": "832e8b3872ca90c3d1a917bdcbb3c09d7c809b2edeeec6295227f4f287f5d29e",
+            "versionId": "8432892",
+            "modIds": [
+              "appliede"
+            ],
+            "requiredProjectIds": [
+              "226410"
+            ],
+            "needs": [
+              "ae2",
+              "projecte"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "fork": {
+        "graphId": "m4-fork",
+        "focusedOnly": false,
+        "projectIds": [
+          "1605404",
+          "pfjLUfGv",
+          "nU0bVIaL",
+          "vvuO3ImH"
+        ],
+        "artifacts": [
+          {
+            "projectId": "1605404",
+            "name": "Applied Botanics (Fork)",
+            "fileName": "applied-botanics-forge-1.5.2.jar",
+            "sha256": "bf8f418565aa6aed4a533e3090939782ba72760c7b444cc1635df719d2552502",
+            "versionId": "8408688",
+            "modIds": [
+              "appbot"
+            ],
+            "requiredProjectIds": [
+              "pfjLUfGv"
+            ],
+            "needs": [
+              "forge",
+              "ae2",
+              "botania"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "pfjLUfGv",
+            "name": "Botania-1.20.1-455-FORGE.jar",
+            "fileName": "Botania-1.20.1-455-FORGE.jar",
+            "sha256": "b33a7cf5ac2cf859d78f13daf9bc45678ffd32a85e91661304cdec5dfd296700",
+            "versionId": "BpFDhV66",
+            "modIds": [
+              "botania"
+            ],
+            "requiredProjectIds": [
+              "nU0bVIaL",
+              "vvuO3ImH"
+            ],
+            "needs": [
+              "forge",
+              "patchouli",
+              "curios"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "nU0bVIaL",
+            "name": "Patchouli-1.20.1-85-FORGE.jar",
+            "fileName": "Patchouli-1.20.1-85-FORGE.jar",
+            "sha256": "05f7b5d52f6b8f0fd7f8b4822fa07a192d1394d83a264309c9d221d6d4fd21c5",
+            "versionId": "94dtOLgZ",
+            "modIds": [
+              "patchouli"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "vvuO3ImH",
+            "name": "curios-forge-5.14.1+1.20.1.jar",
+            "fileName": "curios-forge-5.14.1+1.20.1.jar",
+            "sha256": "1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f",
+            "versionId": "IPQlZkz1",
+            "modIds": [
+              "curios"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "expanded": {
+        "graphId": "m4-expanded",
+        "focusedOnly": true,
+        "projectIds": [
+          "ayN3DZKb",
+          "JiOqfoFM",
+          "UhW5uCKw",
+          "pNabrMMw",
+          "9s6osm5g",
+          "lhGA9TYQ",
+          "vvuO3ImH",
+          "rxYaglEe",
+          "8BmcQJ2H"
+        ],
+        "artifacts": [
+          {
+            "projectId": "ayN3DZKb",
+            "name": "Expanded AE",
+            "fileName": "expandedae-1.2.2.jar",
+            "sha256": "536d5d48feec7ddce1a89f6de6e35eb822b3e19bbe374e63235574aabdf63a0c",
+            "versionId": "KXyq9wjS",
+            "modIds": [
+              "expandedae"
+            ],
+            "requiredProjectIds": [
+              "JiOqfoFM",
+              "XxWD5pD3",
+              "pNabrMMw",
+              "rxYaglEe"
+            ],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": true
+          },
+          {
+            "projectId": "JiOqfoFM",
+            "name": "ExtendedAE",
+            "fileName": "ExtendedAE-1.20-1.4.18-forge.jar",
+            "sha256": "82924170d6227ed07f08250ff57de718c1b087a391f028db7c337378d424f547",
+            "versionId": "uq3lO4ER",
+            "modIds": [
+              "expatternprovider"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "guideme",
+              "glodium"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.20-1.5-forge.jar",
+            "fileName": "Glodium-1.20-1.5-forge.jar",
+            "sha256": "fc419cb5bf511750c0a2da498b925f5122ac4f78617aca6630fe80abf0b6f460",
+            "versionId": "eoUaDkZf",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "pNabrMMw",
+            "name": "AE2 Wireless Terminals",
+            "fileName": "ae2wtlib-15.3.3-forge.jar",
+            "sha256": "39e5cede37d5c6a07592d6c1e83398791e037f3d434bc44f7460cd085a4de5f4",
+            "versionId": "z8QXeyI0",
+            "modIds": [
+              "ae2wtlib"
+            ],
+            "requiredProjectIds": [
+              "9s6osm5g",
+              "XxWD5pD3",
+              "lhGA9TYQ",
+              "vvuO3ImH"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "cloth_config",
+              "architectury",
+              "curios"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "9s6osm5g",
+            "name": "cloth-config-11.1.136-forge.jar",
+            "fileName": "cloth-config-11.1.136-forge.jar",
+            "sha256": "1e895e85cf5b1e1905ef3178ec155c8badfe22a1577b92c09143a5aa1f4ce0f2",
+            "versionId": "t8TXrZvZ",
+            "modIds": [
+              "cloth_config"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "lhGA9TYQ",
+            "name": "architectury-9.2.14-forge.jar",
+            "fileName": "architectury-9.2.14-forge.jar",
+            "sha256": "218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af",
+            "versionId": "1MKTLiiG",
+            "modIds": [
+              "architectury"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "forge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "vvuO3ImH",
+            "name": "curios-forge-5.14.1+1.20.1.jar",
+            "fileName": "curios-forge-5.14.1+1.20.1.jar",
+            "sha256": "1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f",
+            "versionId": "IPQlZkz1",
+            "modIds": [
+              "curios"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "rxYaglEe",
+            "name": "AdvancedAE",
+            "fileName": "AdvancedAE-1.3.6-1.20.1.jar",
+            "sha256": "e216f95ac73eb4c1e8f3db22cc3d30f37f2612a7cb1762b9ebce148d0d5657b2",
+            "versionId": "d83Wdhdn",
+            "modIds": [
+              "advanced_ae"
+            ],
+            "requiredProjectIds": [
+              "8BmcQJ2H",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-forge-1.20.1-4.8.4.jar",
+            "fileName": "geckolib-forge-1.20.1-4.8.4.jar",
+            "sha256": "4518779a31b6c2abb92c98b5ad17ef3d60177df68626bfc86c44de2764913c2b",
+            "versionId": "aC5KMoNg",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "pending": {
+        "graphId": "m4-pending",
+        "focusedOnly": false,
+        "projectIds": [
+          "TYrXvWwv",
+          "B1CBVXHX"
+        ],
+        "artifacts": [
+          {
+            "projectId": "TYrXvWwv",
+            "name": "NeoEco AE 20.3.0",
+            "fileName": "neoecoae-20.3.0.jar",
+            "sha256": "b832af4000f33af4bf62fadf26df7a09b9c2a839d5fc5664ee9b6c140e61367f",
+            "versionId": "TYrXvWwv",
+            "modIds": [
+              "neoecoae"
+            ],
+            "requiredProjectIds": [
+              "B1CBVXHX",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "batch": {
+        "graphId": "m4-batch",
+        "focusedOnly": false,
+        "projectIds": [
+          "ueacEcfO",
+          "B1CBVXHX"
+        ],
+        "artifacts": [
+          {
+            "projectId": "ueacEcfO",
+            "name": "NeoEco AE 20.4.0",
+            "fileName": "neoecoae-20.4.0.jar",
+            "sha256": "0f13b6a6014c0b42219849bbc75b414d946527f890ccab7a7668598cf03dd98d",
+            "versionId": "ueacEcfO",
+            "modIds": [
+              "neoecoae"
+            ],
+            "requiredProjectIds": [
+              "B1CBVXHX",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "external9": {
+        "graphId": "m4-external9",
+        "focusedOnly": false,
+        "projectIds": [
+          "8Hm2te4S",
+          "B1CBVXHX"
+        ],
+        "artifacts": [
+          {
+            "projectId": "8Hm2te4S",
+            "name": "NeoEco AE 20.5.9",
+            "fileName": "neoecoae-20.5.9.jar",
+            "sha256": "08b73347685056b24c7f0bbfda27cd47bcd2c614ef4cd2362ab22609118f3b40",
+            "versionId": "8Hm2te4S",
+            "modIds": [
+              "neoecoae"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3",
+              "B1CBVXHX",
+              "Ck4E7v7R"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "guideme",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "external10": {
+        "graphId": "m4-external10",
+        "focusedOnly": false,
+        "projectIds": [
+          "HhvCyNDd",
+          "B1CBVXHX"
+        ],
+        "artifacts": [
+          {
+            "projectId": "HhvCyNDd",
+            "name": "NeoEco AE 20.5.10",
+            "fileName": "neoecoae-20.5.10.jar",
+            "sha256": "5b74b06b22f503e0bfab04e3280ea18be60741272744f583f8557848cf289bdb",
+            "versionId": "HhvCyNDd",
+            "modIds": [
+              "neoecoae"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "B1CBVXHX",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "forge",
+              "minecraft",
+              "ae2",
+              "guideme",
+              "ldlib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib-forge-1.20.1-1.0.52.jar",
+            "fileName": "ldlib-forge-1.20.1-1.0.52.jar",
+            "sha256": "c586bcf244fee438da24314b214f59fd6497bb662efebd8d2e6c9a6ae1dd85a7",
+            "versionId": "NzNZILgs",
+            "modIds": [
+              "ldlib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "forge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      }
+    },
+    "1.20.1-fabric": {
+      "native": {
+        "graphId": "m4-native",
+        "focusedOnly": false,
+        "projectIds": [
+          "545hUrw9",
+          "pfjLUfGv",
+          "5aaWibi9",
+          "nU0bVIaL",
+          "JiOqfoFM",
+          "UhW5uCKw",
+          "jjuIRIVr",
+          "veunMwU3"
+        ],
+        "artifacts": [
+          {
+            "projectId": "545hUrw9",
+            "name": "Applied Botanics",
+            "fileName": "applied-botanics-fabric-1.5.2.jar",
+            "sha256": "32a52f58123892b95e13e3bdc75eda6e92f6bb8a3115b1bcec5723e408a54be3",
+            "versionId": "xyBemygB",
+            "modIds": [
+              "appbot"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3",
+              "pfjLUfGv"
+            ],
+            "needs": [
+              "ae2",
+              "botania",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "pfjLUfGv",
+            "name": "Botania-1.20.1-455-FABRIC.jar",
+            "fileName": "Botania-1.20.1-455-FABRIC.jar",
+            "sha256": "20a6f541afeff7d2b83a012ae4b6e9ad4472994796c9c187f9a3c8285ecbadae",
+            "versionId": "C0okV3Gs",
+            "modIds": [
+              "botania"
+            ],
+            "requiredProjectIds": [
+              "5aaWibi9",
+              "P7dR8mSH",
+              "nU0bVIaL"
+            ],
+            "needs": [
+              "fabricloader",
+              "fabric-api",
+              "minecraft",
+              "trinkets",
+              "patchouli"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "5aaWibi9",
+            "name": "trinkets-3.7.2.jar",
+            "fileName": "trinkets-3.7.2.jar",
+            "sha256": "a6f11a4206c1285cd260a60d9bfe9cefa9914d2190d08b3c52050f42044b53b3",
+            "versionId": "AHxQGtuC",
+            "modIds": [
+              "trinkets"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "fabricloader",
+              "cardinal-components-base",
+              "cardinal-components-entity",
+              "fabric"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "nU0bVIaL",
+            "name": "Patchouli-1.20.1-85-FABRIC.jar",
+            "fileName": "Patchouli-1.20.1-85-FABRIC.jar",
+            "sha256": "485e23ab9727c7e9f585f435020d733706a80c7f0a1dc20e85c7398e1d76b919",
+            "versionId": "nm6fiGRx",
+            "modIds": [
+              "patchouli"
+            ],
+            "requiredProjectIds": [
+              "P7dR8mSH"
+            ],
+            "needs": [
+              "fabricloader",
+              "fabric",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "JiOqfoFM",
+            "name": "ExtendedAE",
+            "fileName": "ExtendedAE-1.20-1.0.2-fabric.jar",
+            "sha256": "bd3d11a5144b68e10062bc1c60e416131437f0df643e813239f22fb3292cbe10",
+            "versionId": "Wmmw6SrO",
+            "modIds": [
+              "extendedae"
+            ],
+            "requiredProjectIds": [
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "fabricloader",
+              "ae2",
+              "minecraft",
+              "java",
+              "fabric-api"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.20-1.1-fabric.jar",
+            "fileName": "Glodium-1.20-1.1-fabric.jar",
+            "sha256": "ccfafe645dccaccd26c80e001df8722d2048202fabcaf4e8727bf33074d6c039",
+            "versionId": "sIc0jtl4",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "fabricloader",
+              "minecraft",
+              "java",
+              "fabric-api"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "jjuIRIVr",
+            "name": "MEGA Cells",
+            "fileName": "megacells-fabric-2.4.6-1.20.1.jar",
+            "sha256": "6aeac047063ebfac64a338565ab0bf83cdb96630be49fcbe9da5106345a0810a",
+            "versionId": "NINqmdmJ",
+            "modIds": [
+              "megacells"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "veunMwU3",
+            "name": "AE2 Things",
+            "fileName": "AE2Things-1.3.2.jar",
+            "sha256": "6d82e95bf03c07223de191d01c3a1419944c32f5778a15ec92c96a8de0c98686",
+            "versionId": "SKanB27c",
+            "modIds": [
+              "ae2things"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "fabricloader",
+              "fabric",
+              "ae2",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      }
+    },
+    "1.21.1-neoforge": {
+      "cpu": {
+        "graphId": "m4-cpu",
+        "focusedOnly": false,
+        "projectIds": [
+          "rxYaglEe",
+          "8BmcQJ2H",
+          "1527395",
+          "1631756",
+          "jjuIRIVr",
+          "RYE1pYyr"
+        ],
+        "artifacts": [
+          {
+            "projectId": "rxYaglEe",
+            "name": "AdvancedAE",
+            "fileName": "AdvancedAE-1.6.12-1.21.1.jar",
+            "sha256": "a01d9718667ac13899013e91c5b0b7708b9b9db1da9b8e380772dde54bbe8f41",
+            "versionId": "ablTMAjP",
+            "modIds": [
+              "advanced_ae"
+            ],
+            "requiredProjectIds": [
+              "8BmcQJ2H",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2",
+              "ae2addonlib",
+              "geckolib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-neoforge-1.21.1-4.9.2.jar",
+            "fileName": "geckolib-neoforge-1.21.1-4.9.2.jar",
+            "sha256": "5e548466af9ab6aca7a91a7c7d4dc0dc8bc385e22958aed5da0e7bebd0fa3fba",
+            "versionId": "tPkJmim6",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft"
+            ],
+            "conflicts": [
+              "geckoanimfix"
+            ],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1527395",
+            "name": "AE2 Lightning Tech",
+            "fileName": "ae2lt-2.1.0-beta.5.jar",
+            "sha256": "14ca41a1ab0e5e7ac1e9668041990f324981064770e4b3d41225dca143557ed8",
+            "versionId": "8823559",
+            "modIds": [
+              "ae2lt"
+            ],
+            "requiredProjectIds": [
+              "1631756"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2",
+              "ae2wtlib_api",
+              "thunderbolt"
+            ],
+            "conflicts": [
+              "data_energistics"
+            ],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1631756",
+            "name": "Thunderbolt Core",
+            "fileName": "thunderbolt-2.0.0-beta.4.jar",
+            "sha256": "6721db73e7551c25e334a236d917167244f0f3dca63e08c64559f953402e6ce3",
+            "versionId": "8844639",
+            "modIds": [
+              "thunderbolt"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [
+              "data_energistics"
+            ],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "jjuIRIVr",
+            "name": "MEGA Cells",
+            "fileName": "megacells-4.11.0.jar",
+            "sha256": "4a89663cc913f5bc8fd00f1a7146a2ad4b45bb4dd8bca245a445a636044d4762",
+            "versionId": "RPG4EriK",
+            "modIds": [
+              "megacells"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "RYE1pYyr",
+            "name": "OMNI Cells",
+            "fileName": "ae2omnicells-1.21.1-neoforge-1.1.6.jar",
+            "sha256": "9ced732d2140d103df8d675a1986940395c15c82dc1bfd14bf1f45e2c68a2fc1",
+            "versionId": "k444ySGT",
+            "modIds": [
+              "ae2omnicells"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "provider": {
+        "graphId": "m4-provider",
+        "focusedOnly": false,
+        "projectIds": [
+          "JiOqfoFM",
+          "UhW5uCKw",
+          "xr109llC",
+          "qPydPwtX",
+          "rvaW4C93",
+          "692GClaE",
+          "8BmcQJ2H"
+        ],
+        "artifacts": [
+          {
+            "projectId": "JiOqfoFM",
+            "name": "ExtendedAE",
+            "fileName": "ExtendedAE-1.21-2.2.35-neoforge.jar",
+            "sha256": "14a2860fa2c747e9dda2279b8933fac6311fecfee166c765171022b902591c65",
+            "versionId": "bC302UUP",
+            "modIds": [
+              "extendedae"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.21-2.2-neoforge.jar",
+            "fileName": "Glodium-1.21-2.2-neoforge.jar",
+            "sha256": "369e99753df0bdc90a38a8c52df4abb37baf6b18c6ca130af4c7bc75fb160a85",
+            "versionId": "pfbmdJ3b",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "xr109llC",
+            "name": "ExtendedAE-Plus",
+            "fileName": "extendedae_plus-1.6.3.jar",
+            "sha256": "1d89b055a7de508ec8dd5595ead646f4734c8fc5f7d843d7606454088118b41a",
+            "versionId": "AtuOmKkV",
+            "modIds": [
+              "extendedae_plus"
+            ],
+            "requiredProjectIds": [
+              "JiOqfoFM"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "extendedae"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "qPydPwtX",
+            "name": "BM Addon",
+            "fileName": "bmaddon1.21.1-beta1.jar",
+            "sha256": "b1d32cb1778b583a132ed79064250da95567c62727548b0c21fb7e8d980641ba",
+            "versionId": "kKLZdIPS",
+            "modIds": [
+              "bmaddon"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3",
+              "rvaW4C93"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "neovitae",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "rvaW4C93",
+            "name": "neovitae-1.21.1-1.1.16.jar",
+            "fileName": "neovitae-1.21.1-1.1.16.jar",
+            "sha256": "dab396e009ad8308c228402629e57220cf05400f10c8dad10c02d844ef4c30e8",
+            "versionId": "7JwMBNfy",
+            "modIds": [
+              "neovitae"
+            ],
+            "requiredProjectIds": [
+              "692GClaE",
+              "8BmcQJ2H"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "geckolib",
+              "modonomicon"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "692GClaE",
+            "name": "modonomicon-1.21.1-neoforge-1.120.4.jar",
+            "fileName": "modonomicon-1.21.1-neoforge-1.120.4.jar",
+            "sha256": "35d055e524c3491126ebe874984e8d77cb18460de4479d03a36d9f00404cc726",
+            "versionId": "jH6bsw4F",
+            "modIds": [
+              "modonomicon"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-neoforge-1.21.1-4.9.2.jar",
+            "fileName": "geckolib-neoforge-1.21.1-4.9.2.jar",
+            "sha256": "5e548466af9ab6aca7a91a7c7d4dc0dc8bc385e22958aed5da0e7bebd0fa3fba",
+            "versionId": "tPkJmim6",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft"
+            ],
+            "conflicts": [
+              "geckoanimfix"
+            ],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "resource": {
+        "graphId": "m4-resource",
+        "focusedOnly": false,
+        "projectIds": [
+          "IiATswDj",
+          "Ce6I4WUE",
+          "oMgZ004U",
+          "UhW5uCKw",
+          "SOw6jD6x",
+          "gu7yAYhd"
+        ],
+        "artifacts": [
+          {
+            "projectId": "IiATswDj",
+            "name": "Applied Mekanistics",
+            "fileName": "Applied-Mekanistics-1.6.3.jar",
+            "sha256": "8946fea39451dbce8e709dedbef40a52ba337bdf7a25ac0c4b503800b1bf0773",
+            "versionId": "TpUCzFaW",
+            "modIds": [
+              "appmek"
+            ],
+            "requiredProjectIds": [
+              "Ce6I4WUE",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "neoforge",
+              "ae2",
+              "mekanism"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "Ce6I4WUE",
+            "name": "Mekanism-1.21.1-10.7.19.85.jar",
+            "fileName": "Mekanism-1.21.1-10.7.19.85.jar",
+            "sha256": "004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43",
+            "versionId": "5KzzycBT",
+            "modIds": [
+              "mekanism"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "neoforge"
+            ],
+            "conflicts": [
+              "appmek",
+              "enderio_conduits_modded",
+              "laserio",
+              "jaopca",
+              "fissionrecipe"
+            ],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "oMgZ004U",
+            "name": "Applied Flux",
+            "fileName": "AppliedFlux-1.21-2.1.5-neoforge.jar",
+            "sha256": "57e6a2c0f38e660c9e8416f9081d8c515f5ad096d6793d7b7f039e8e210d245b",
+            "versionId": "4x40hq9D",
+            "modIds": [
+              "appflux"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-1.21-2.2-neoforge.jar",
+            "fileName": "Glodium-1.21-2.2-neoforge.jar",
+            "sha256": "369e99753df0bdc90a38a8c52df4abb37baf6b18c6ca130af4c7bc75fb160a85",
+            "versionId": "pfbmdJ3b",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "SOw6jD6x",
+            "name": "Advanced Peripherals",
+            "fileName": "AdvancedPeripherals-1.21.1-0.8.1a.jar",
+            "sha256": "327a9abbbda8a8d2261cb7858739e784e31101089664f229ffebf77897fef1e1",
+            "versionId": "1rbqTjbS",
+            "modIds": [
+              "advancedperipherals"
+            ],
+            "requiredProjectIds": [
+              "gu7yAYhd"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "computercraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "gu7yAYhd",
+            "name": "cc-tweaked-1.21.1-forge-1.120.2.jar",
+            "fileName": "cc-tweaked-1.21.1-forge-1.120.2.jar",
+            "sha256": "e8651fe24b384e925e563c9ad077644744474e2e7c0adb8e6d5b4757598dce9f",
+            "versionId": "1ewzHZYg",
+            "modIds": [
+              "computercraft"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "emc": {
+        "graphId": "m4-emc",
+        "focusedOnly": false,
+        "projectIds": [
+          "SyKS54UY",
+          "226410",
+          "IZPmgTLT"
+        ],
+        "artifacts": [
+          {
+            "projectId": "SyKS54UY",
+            "name": "AppliedE",
+            "fileName": "appliede-1.0.1-beta.jar",
+            "sha256": "9083d5d34fffc0166a5aa962e2ce44226afa39fc31b7338fcb439505e08fbf9c",
+            "versionId": "me5XWMw9",
+            "modIds": [
+              "appliede"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "ae2",
+              "projecte"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "226410",
+            "name": "ProjectE",
+            "fileName": "ProjectE-1.21.1-PE1.1.0.jar",
+            "sha256": "fec9389d8b70fcf87331a0bcc41b78ada79c1e6326ef02a7bb6db9a1d5a4c48b",
+            "versionId": "6611984",
+            "modIds": [
+              "projecte"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "minecraft",
+              "neoforge"
+            ],
+            "conflicts": [
+              "mekanism"
+            ],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "IZPmgTLT",
+            "name": "ProjectCell",
+            "fileName": "projectcell-1.21.1-1.0.3.jar",
+            "sha256": "d3e9d9a882a56b2a9879beb39fd1edc49e8df95fbd8f308c15b930e106f774b6",
+            "versionId": "nd0U5eJF",
+            "modIds": [
+              "projectcell"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "projecte",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "data": {
+        "graphId": "m4-data",
+        "focusedOnly": false,
+        "projectIds": [
+          "1565514",
+          "B1CBVXHX"
+        ],
+        "artifacts": [
+          {
+            "projectId": "1565514",
+            "name": "Data Energistics",
+            "fileName": "data_energistics-1.21.1-3.3.5.jar",
+            "sha256": "f17f15068a638c59c1d3600c83a259ab24757e4a271d82112e1f421618bd58d0",
+            "versionId": "9095664",
+            "modIds": [
+              "data_energistics"
+            ],
+            "requiredProjectIds": [
+              "B1CBVXHX"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2",
+              "configuration",
+              "ldlib2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "B1CBVXHX",
+            "name": "ldlib2-neoforge-1.21.1-2.2.40-all.jar",
+            "fileName": "ldlib2-neoforge-1.21.1-2.2.40-all.jar",
+            "sha256": "946756156d0b52b1abb261cd17e191aa65a4a072b4d975fc54a98f6094a3115f",
+            "versionId": "A8dTTrXo",
+            "modIds": [
+              "ldlib2"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      }
+    },
+    "26.1.2-neoforge": {
+      "cpu": {
+        "graphId": "m4-cpu",
+        "focusedOnly": false,
+        "projectIds": [
+          "rxYaglEe",
+          "8BmcQJ2H",
+          "1527395",
+          "RYE1pYyr"
+        ],
+        "artifacts": [
+          {
+            "projectId": "rxYaglEe",
+            "name": "AdvancedAE",
+            "fileName": "AdvancedAE-26.1.7.jar",
+            "sha256": "fae810b62ecd1746ab9b74ba6e0b5242ab7c0e92d291704e4ea755c83230b233",
+            "versionId": "hPJMJOBd",
+            "modIds": [
+              "advanced_ae"
+            ],
+            "requiredProjectIds": [
+              "8BmcQJ2H",
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2",
+              "ae2addonlib",
+              "geckolib"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-neoforge-26.1.2-5.5.2.jar",
+            "fileName": "geckolib-neoforge-26.1.2-5.5.2.jar",
+            "sha256": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+            "versionId": "xfVfPcoC",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "1527395",
+            "name": "AE2 Lightning Tech",
+            "fileName": "ae2lt-1.0.1alpha-26.1.2neoforge.jar",
+            "sha256": "4c7f6656ed8e1123142c7930bd764fe54abab5eb5b3aaf9aa63019d251d16997",
+            "versionId": "8121639",
+            "modIds": [
+              "ae2lt"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "RYE1pYyr",
+            "name": "OMNI Cells",
+            "fileName": "ae2omnicells-26.1.2-neoforge-1.1.7.jar",
+            "sha256": "502e3d60c9010c7402277d8d101838ba5edbec0e169eb601e8e6ce4d5ee123f1",
+            "versionId": "wv0rLPsF",
+            "modIds": [
+              "ae2omnicells"
+            ],
+            "requiredProjectIds": [
+              "XxWD5pD3"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      },
+      "provider": {
+        "graphId": "m4-provider",
+        "focusedOnly": false,
+        "projectIds": [
+          "JiOqfoFM",
+          "UhW5uCKw",
+          "qPydPwtX",
+          "rvaW4C93",
+          "692GClaE",
+          "8BmcQJ2H",
+          "oMgZ004U"
+        ],
+        "artifacts": [
+          {
+            "projectId": "JiOqfoFM",
+            "name": "ExtendedAE",
+            "fileName": "ExtendedAE-26.1-1.0.3-neoforge.jar",
+            "sha256": "736213242eaacecc481e3dc7d972317a6d1cd3c4e82a715dff3ec41537b22c1f",
+            "versionId": "KpNzac5y",
+            "modIds": [
+              "extendedae"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "UhW5uCKw",
+            "name": "Glodium-26.1-1.2-neoforge.jar",
+            "fileName": "Glodium-26.1-1.2-neoforge.jar",
+            "sha256": "522b6898cf76f3636cdd1b71ac55ce1eb7d0b47b793c5cb146374759b1d4a107",
+            "versionId": "t0p0CUPy",
+            "modIds": [
+              "glodium"
+            ],
+            "requiredProjectIds": [],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "qPydPwtX",
+            "name": "BM Addon",
+            "fileName": "RBMAddon26.1.2-beta3.jar",
+            "sha256": "ef13d58fb1b3e57cd39f5bce76ebff923ef9426f378d218c9d9b1f5f3ab873e7",
+            "versionId": "lNUOSgAt",
+            "modIds": [
+              "bmaddon"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "neovitae",
+              "ae2"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "rvaW4C93",
+            "name": "Neo Vitae",
+            "fileName": "neovitae-26.1.2-1.1.26.jar",
+            "sha256": "7a481d71356ed6a321ee6c62d0666460f717382b8deb2805e1d2256c7421ceed",
+            "versionId": "oDNiS7Ki",
+            "modIds": [
+              "neovitae"
+            ],
+            "requiredProjectIds": [
+              "692GClaE",
+              "8BmcQJ2H"
+            ],
+            "needs": [
+              "neoforge",
+              "minecraft",
+              "geckolib",
+              "modonomicon"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "692GClaE",
+            "name": "modonomicon-26.1.2-neoforge-2.0.0.jar",
+            "fileName": "modonomicon-26.1.2-neoforge-2.0.0.jar",
+            "sha256": "147e07940f17a91c79b6be9e74c0316c84cfe2c552f86bde0e733ab99c188d38",
+            "versionId": "EkohPYvX",
+            "modIds": [
+              "modonomicon"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "8BmcQJ2H",
+            "name": "geckolib-neoforge-26.1.2-5.5.2.jar",
+            "fileName": "geckolib-neoforge-26.1.2-5.5.2.jar",
+            "sha256": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+            "versionId": "xfVfPcoC",
+            "modIds": [
+              "geckolib"
+            ],
+            "requiredProjectIds": [],
+            "needs": [
+              "neoforge",
+              "minecraft"
+            ],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          },
+          {
+            "projectId": "oMgZ004U",
+            "name": "Applied Flux",
+            "fileName": "AppliedFlux-26.1-1.0.1-neoforge.jar",
+            "sha256": "e0bccc01c61ad7177a94202d8c402fe5ff1d502b6f935b7d88a41e6155a674ba",
+            "versionId": "yrw1WDVE",
+            "modIds": [
+              "appflux"
+            ],
+            "requiredProjectIds": [
+              "Ck4E7v7R",
+              "UhW5uCKw",
+              "XxWD5pD3"
+            ],
+            "needs": [],
+            "conflicts": [],
+            "excludedFromFullGraph": false
+          }
+        ]
+      }
+    }
+  }
+}

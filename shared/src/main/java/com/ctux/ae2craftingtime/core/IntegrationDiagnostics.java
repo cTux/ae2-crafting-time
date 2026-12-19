@@ -80,14 +80,23 @@ public final class IntegrationDiagnostics {
 
     private final Map<String, Integration> integrations = new LinkedHashMap<>();
     private final Consumer<Event> log;
+    private final String coreId;
     private boolean summarized;
 
     public IntegrationDiagnostics(String target, boolean client, Function<String, String> versions,
             Map<String, IntegrationSelection.Decision> selections, Consumer<Event> log) {
+        this(target, client, versions, selections, log, "ae2craftingtime");
+    }
+
+    public IntegrationDiagnostics(String target, boolean client, Function<String, String> versions,
+            Map<String, IntegrationSelection.Decision> selections, Consumer<Event> log, String coreId) {
         this.log = log;
-        var core = entry("ae2craftingtime", ALL, false, "core", plus(plus(CPU, UI),
-                List.of("config-registration", "network-registration", "client-network-registration", "key-registration",
-                        "key-normalization", "mana-normalization")));
+        this.coreId = coreId;
+        var coreCapabilities = coreId.equals("ae2craftingcore") ?
+                plus(CPU, List.of("key-normalization", "mana-normalization")) :
+                plus(plus(CPU, UI), List.of("config-registration", "network-registration",
+                        "client-network-registration", "key-registration", "key-normalization", "mana-normalization"));
+        var core = entry(coreId, ALL, false, "core", coreCapabilities);
         var entries = new ArrayList<>(List.of(core));
         entries.addAll(CATALOG);
         for (var entry : entries) {
@@ -121,7 +130,7 @@ public final class IntegrationDiagnostics {
         var current = integrations.get(id).capabilities.get(capability).state;
         if (current != State.PENDING) return;
         transition(id, capability, State.CONFIRMED, "hook_observed", false, null);
-        if (id.equals("ae2craftingtime")) {
+        if (id.equals(coreId)) {
             for (var integration : integrations.values()) {
                 if (integration.entry.mode().equals("shared-hooks") && integration.capabilities.containsKey(capability)) {
                     transition(integration.entry.id(), capability, State.CONFIRMED,
@@ -139,7 +148,7 @@ public final class IntegrationDiagnostics {
         else if (previous == State.SKIPPED && value.emitted.contains(State.SKIPPED)) {
             transition(id, capability, State.PENDING, "config_enabled;awaiting_hook", false, null);
         }
-        if (id.equals("ae2craftingtime") && value.state != previous) {
+        if (id.equals(coreId) && value.state != previous) {
             for (var integration : integrations.values()) {
                 if (integration.entry.mode().equals("shared-hooks") && integration.capabilities.containsKey(capability)) {
                     configured(integration.entry.id(), capability, enabled);
@@ -192,14 +201,14 @@ public final class IntegrationDiagnostics {
         try {
             registration.run();
         } catch (RuntimeException | Error failure) {
-            fail("ae2craftingtime", capability, "required_registration_failed", true, failure);
+            fail(coreId, capability, "required_registration_failed", true, failure);
             throw failure;
         }
-        observe("ae2craftingtime", capability);
+        observe(coreId, capability);
     }
 
     public synchronized void growth(String capability, int before, int after) {
-        if (after > before) observe("ae2craftingtime", capability);
+        if (after > before) observe(coreId, capability);
     }
 
     public synchronized void wireless(String screen, boolean importExportCard) {
@@ -209,8 +218,8 @@ public final class IntegrationDiagnostics {
     }
 
     public synchronized void normalized(String outputId) {
-        observe("ae2craftingtime", "key-normalization");
-        if (outputId.equals("botania:mana")) observe("ae2craftingtime", "mana-normalization");
+        observe(coreId, "key-normalization");
+        if (outputId.equals("botania:mana")) observe(coreId, "mana-normalization");
     }
 
     public synchronized boolean available(String id) {

@@ -9,6 +9,19 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class IntegrationDiagnosticsTest {
+    @Test void splitCoreOwnsNativeAndSharedHookDiagnostics() {
+        var events = new ArrayList<IntegrationDiagnostics.Event>();
+        var report = new IntegrationDiagnostics("1.20.1-forge", false,
+                id -> "1", Map.of(), events::add, "ae2craftingcore");
+        report.configured("ae2craftingcore", "cpu-output", true);
+        report.observe("ae2craftingcore", "cpu-output");
+        assertTrue(events.stream().anyMatch(event -> event.message().contains("integration=ae2craftingcore ")
+                && event.message().contains("capability=cpu-output state=confirmed")));
+        assertTrue(events.stream().anyMatch(event -> event.message().contains("integration=appmek ")
+                && event.message().contains("shared_hooks_observed")));
+        assertTrue(events.stream().noneMatch(event -> event.message().contains("integration=ae2craftingtime ")));
+    }
+
     @Test void loadedConfigSkipsCaptureHooksUntilReenabled() {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", true,

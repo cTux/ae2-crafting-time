@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
 final class CoreDriverPlatform {
+    static String game() { return "1.20.1"; }
     static void cancel(appeng.api.networking.crafting.ICraftingCPU cpu) {
         try {
             // The compile baseline (AE2 15.0.10) names this cancel(); staged 15.1/15.4 name it cancelJob().
@@ -26,9 +27,23 @@ final class CoreDriverPlatform {
         }
     }
     static net.minecraft.server.level.ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
+    static boolean externalJobTracked(appeng.api.networking.crafting.ICraftingCPU cpu) {
+        return com.ctux.ae2craftingtime.mc1201.ProfilerBridge.tracksExternalJob(cpu);
+    }
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
                 BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+    }
+    static void placeQualified(ServerPlayer player, BlockPos pos, String id) {
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(id));
+        if (block == net.minecraft.world.level.block.Blocks.AIR)
+            throw new IllegalStateException("Missing addon block " + id);
+        player.serverLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+    }
+    static net.minecraft.world.item.Item item(String id) {
+        var item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(id));
+        if (item == Items.AIR) throw new IllegalStateException("Missing addon item " + id);
+        return item;
     }
 
     static boolean stock(DriveBlockEntity drive, appeng.api.networking.IGrid grid) {
@@ -49,6 +64,26 @@ final class CoreDriverPlatform {
         var output = new GenericStack(AEItemKey.of(Items.SMOOTH_STONE), 1);
         provider.getLogic().getPatternInv().setItemDirect(0,
                 PatternDetailsHelper.encodeProcessingPattern(new GenericStack[] {input}, new GenericStack[] {output}));
+        provider.getLogic().updatePatterns();
+    }
+    static appeng.api.storage.MEStorage cell(DriveBlockEntity drive, int slot) {
+        return drive.getOriginalCellInventory(slot);
+    }
+    static void resourcePattern(PatternProviderBlockEntity provider, appeng.api.stacks.AEKey output, long amount) {
+        provider.getLogic().getPatternInv().setItemDirect(0,
+                PatternDetailsHelper.encodeProcessingPattern(
+                        new GenericStack[] {new GenericStack(AEItemKey.of(Items.COBBLESTONE), 1)},
+                        new GenericStack[] {new GenericStack(output, amount)}));
+        provider.getLogic().updatePatterns();
+    }
+    static void furnaceCraftingPattern(ServerPlayer player, PatternProviderBlockEntity provider) {
+        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) player.serverLevel().getRecipeManager()
+                .byKey(ResourceLocation.tryParse("minecraft:furnace")).orElseThrow();
+        var inputs = new net.minecraft.world.item.ItemStack[9];
+        java.util.Arrays.setAll(inputs, index -> index == 4 ? net.minecraft.world.item.ItemStack.EMPTY :
+                new net.minecraft.world.item.ItemStack(Items.COBBLESTONE));
+        provider.getLogic().getPatternInv().setItemDirect(0, PatternDetailsHelper.encodeCraftingPattern(
+                recipe, inputs, new net.minecraft.world.item.ItemStack(Items.FURNACE), false, false));
         provider.getLogic().updatePatterns();
     }
 

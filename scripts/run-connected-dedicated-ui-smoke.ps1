@@ -20,6 +20,8 @@ param(
     [string]$NativeWorldDirectory,
     [switch]$CoreSeedOnly,
     [string]$CoreSeedWorldDirectory,
+    [string]$CoreGraph,
+    [switch]$CoreWithTime,
     [ValidateRange(60,3600)][int]$ManualTimeoutSeconds = 1200,
     [string]$ClientSessionDirectory,
     [string]$PauseFile,
@@ -65,6 +67,13 @@ if ($CoreSeedOnly -and (!$coreScenario -or !$ObservationMode -or $InstallationMo
 }
 if ($coreScenario -and !$CoreSeedOnly -and $InstallationMode -ne 'both') {
     throw 'Core native driver requires Core on both server and client'
+}
+if ($CoreGraph -and (!$coreScenario -or $CoreSeedOnly -or $CoreGraph -cnotmatch '^[a-z0-9]+$')) {
+    throw 'CoreGraph requires a non-seed Core engine observation and a selected graph name'
+}
+if ($CoreWithTime -and (!$CoreGraph -or $Target -cne '1.20.1-forge' -or
+        $CoreGraph -notin @('external9','external10'))) {
+    throw 'CoreWithTime is limited to the reviewed Forge NeoEco external caller graphs'
 }
 if ($Scenario -eq 'crafting-suspension' -and ($Target -ne '1.20.1-forge' -or $HeadSha -cnotmatch '^[a-f0-9]{40}$' -or
         $ObservationMode -or $ResourceFixtureOnly -or $Prewarm)) {
@@ -167,8 +176,12 @@ if ($coreScenario) {
             $coreConsumers += [ordered]@{name=$consumerJars[0].Name;sha256=(Get-FileHash -LiteralPath $consumerJars[0].FullName -Algorithm SHA256).Hash}
         } finally { $jar.Dispose() }
     }
-    if ($coreConsumers.Count -notin @(0,4) -or $allSplit.Count -ne $coreConsumers.Count) {
-        throw 'Core comparison requires zero or all four exact split bootstrap consumers'
+    $expectedConsumerCount = if ($CoreGraph) { $(if($CoreWithTime){1}else{0}) } else { $null }
+    if (($CoreGraph -and ($coreConsumers.Count -ne $expectedConsumerCount -or
+            ($CoreWithTime -and $coreConsumers[0].name -notlike 'ae2-crafting-time-*.jar'))) -or
+            (!$CoreGraph -and $coreConsumers.Count -notin @(0,4)) -or
+            $allSplit.Count -ne $coreConsumers.Count) {
+        throw 'Core bundle has an unexpected split consumer set'
     }
     if ($CoreSeedOnly -and $coreConsumers.Count) { throw 'Core seed must not load split consumers' }
 }
@@ -184,6 +197,10 @@ if (@($artifacts | Where-Object { !$_.sha256 -or $_.sha256.Length -ne 64 }).Coun
     throw 'Connected dedicated artifact validation did not produce SHA-256 identities'
 }
 $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+$coreGraphIdentity = if ($CoreGraph) { Get-DedicatedGraph $Target $bundle $prepared } else { $null }
+if ($CoreGraph -and $coreGraphIdentity.graph -cne "m4-$CoreGraph") {
+    throw 'Selected Core graph disagrees with the sealed bundle inventory'
+}
 $expectedJava = if ($Target -like '1.20.1-*') { 17 } elseif ($Target -eq '1.21.1-neoforge') { 21 } else { 25 }
 $targetParts = $Target.Split('-')
 if ($profile.target -ne $Target -or $profile.java -ne $expectedJava -or !$profile.loader) {
@@ -338,9 +355,54 @@ if ($ObservationMode -and !$CoreSeedOnly) {
         $coreMarker = Get-Content -LiteralPath $coreMarkerPath -Raw | ConvertFrom-Json
         if ($coreMarker.sourceFixtureId -cne 'ae2-crafting-core' -or !$coreMarker.disposableWorldId -or
             $coreMarker.outputId -cne 'minecraft:smooth_stone') { throw 'Core fixture marker is invalid' }
+        if ($CoreGraph -and ($coreMarker.mode -cne 'integration' -or
+                $coreMarker.integrationGraph -cne "m4-$CoreGraph" -or
+                $coreMarker.integrationCase -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$')) {
+            throw 'Core fixture marker case does not match the selected M4 graph'
+        }
+        if ($CoreGraph) {
+            $cases = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'core-integration-cases.json') -Raw | ConvertFrom-Json
+            $targetCases = $cases.targets.PSObject.Properties[$Target]
+            $groupCases = if ($targetCases) { $targetCases.Value.PSObject.Properties[$CoreGraph] } else { $null }
+            if ($cases.schema -ne 1 -or !$groupCases -or $coreMarker.integrationCase -cnotin @($groupCases.Value)) {
+                throw 'Core integration case is not reviewed for this target and graph'
+            }
+            $stage = [string]$coreMarker.integrationStage
+            if ($stage -and $stage -cnotin @('hold','resume')) {
+                throw 'Core integration recovery stage is not reviewed'
+            }
+            $targetRecovery = $cases.recoveryCases.PSObject.Properties[$Target]
+            $groupRecovery = if ($targetRecovery) { $targetRecovery.Value.PSObject.Properties[$CoreGraph] } else { $null }
+            if ($stage -and (!$groupRecovery -or $coreMarker.integrationCase -cnotin @($groupRecovery.Value))) {
+                throw 'Core integration recovery case is not reviewed for this target and graph'
+            }
+            if (($stage -cne 'resume' -and ($coreMarker.expectedJobId -or $null -ne $coreMarker.expectedAddonSamples)) -or
+                    ($stage -ceq 'resume' -and ($coreMarker.expectedJobId -cnotmatch
+                        '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' -or
+                        $null -eq $coreMarker.expectedAddonSamples -or $coreMarker.expectedAddonSamples -lt 0))) {
+                throw 'Core recovery marker has invalid native job or sample expectation'
+            }
+        }
+        if (!$CoreGraph -and $coreMarker.mode -eq 'integration') {
+            throw 'Core integration fixture requires an explicit CoreGraph'
+        }
     }
     Assert-ConnectedCopyLengths $nativeWorld $copiedWorld
     Copy-Item -LiteralPath $nativeWorld -Destination $copiedWorld -Recurse
+    if ($coreScenario -and $CoreGraph -ceq 'resource' -and
+            $coreMarker.integrationCase -ceq 'mekanism-sawmill-chance') {
+        # The chance detector is opt-in. Enable it only in this disposable world,
+        # before the dedicated server loads its world-owned configuration.
+        $serverOptions = Join-Path $copiedWorld 'serverconfig/ae2craftingtime-server.toml'
+        $serverOptionsDirectory = Split-Path -Parent $serverOptions
+        New-Item -ItemType Directory -Path $serverOptionsDirectory -Force | Out-Null
+        $optionLines = if (Test-Path -LiteralPath $serverOptions -PathType Leaf) {
+            @(Get-Content -LiteralPath $serverOptions)
+        } else { @() }
+        $optionLines = @($optionLines | Where-Object { $_ -cnotmatch '^\s*chanceOutputDetection\s*=' })
+        $optionLines += 'chanceOutputDetection = true'
+        [IO.File]::WriteAllLines($serverOptions, [string[]]$optionLines, [Text.UTF8Encoding]::new($false))
+    }
 }
 
 $control = Join-Path $report 'control'
@@ -654,6 +716,7 @@ try {
                 -Target $Target -Profile $profile.profile -Scenario 'craft-plan' `
                 -World 'ae2ct-cpu-list-connected' -Evidence (Join-Path $coreClientRoot 'evidence') `
                 -DedicatedAddress $Address -ObservationMode -ClientInstalled `
+                -CoreDeferredConnect:($Target -ceq '1.20.1-forge') `
                 -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
                 -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
                 -ConnectionEpoch $connectionEpoch
@@ -695,10 +758,15 @@ soundCategory_master:0.0
                 $corePassMarker = switch ($coreMarker.mode) {
                     'profiling-disabled' { 'CORE_DRIVER PASS collection_disabled' }
                     'history-disabled' { 'CORE_DRIVER PASS history_disabled' }
+                    'integration' { switch ([string]$coreMarker.integrationStage) {
+                            'hold' { "CORE_DRIVER INTEGRATION_HELD graph=m4-$CoreGraph case=$($coreMarker.integrationCase) " }
+                            'resume' { "CORE_DRIVER INTEGRATION_RECOVERED graph=m4-$CoreGraph case=$($coreMarker.integrationCase) " }
+                            default { "CORE_DRIVER INTEGRATION_PASS graph=m4-$CoreGraph case=$($coreMarker.integrationCase) " }
+                        } }
                     default { 'CORE_DRIVER PASS cancellation' }
                 }
                 $corePassed = $coreText -match 'joined the game' -and $coreText -match [regex]::Escape($corePassMarker)
-                if ($coreMarker.mode -notin @('profiling-disabled','history-disabled')) {
+                if ($coreMarker.mode -notin @('profiling-disabled','history-disabled','integration')) {
                     $corePassed = $corePassed -and $coreText -match 'CORE_DRIVER native_sample'
                 }
                 if (!$corePassed) { Start-Sleep -Milliseconds 250 }
@@ -1064,13 +1132,22 @@ soundCategory_master:0.0
                     }
                     $stoppedLog = Get-Content -LiteralPath (Join-Path $archiveServer 'logs/latest.log') -Raw
                     $coreAttestation = Get-Content -LiteralPath $stoppedCoreMarker -Raw | ConvertFrom-Json
-                    $samplePattern = if ($coreAttestation.mode -eq 'history-disabled') {
+                    $samplePattern = if ($coreAttestation.mode -eq 'integration' -and
+                            $coreAttestation.integrationStage -eq 'hold') {
+                        "CORE_DRIVER INTEGRATION_HELD graph=m4-$CoreGraph case=$([regex]::Escape($coreAttestation.integrationCase)) job=([0-9a-f-]{36}) sample_count=(\d+)"
+                    } elseif ($coreAttestation.mode -eq 'integration' -and
+                            $coreAttestation.integrationStage -eq 'resume') {
+                        "CORE_DRIVER INTEGRATION_RECOVERED graph=m4-$CoreGraph case=$([regex]::Escape($coreAttestation.integrationCase)) .*sample_count=(\d+)"
+                    } elseif ($coreAttestation.mode -eq 'integration') {
+                        "CORE_DRIVER INTEGRATION_PASS graph=m4-$CoreGraph case=$([regex]::Escape($coreAttestation.integrationCase)) .*sample_count=(\d+)"
+                    } elseif ($coreAttestation.mode -eq 'history-disabled') {
                         'CORE_DRIVER restored samples=(\d+)'
                     } else { 'CORE_DRIVER PASS .*sample_count=(\d+)' }
                     if ($stoppedLog -notmatch $samplePattern) {
                         throw 'Core restart source has no expected sample-count receipt'
                     }
-                    $sampleCount = [int]$Matches[1]
+                    $heldJob = if ($coreAttestation.integrationStage -eq 'hold') { [string]$Matches[1] } else { $null }
+                    $sampleCount = [int]$Matches[$(if ($heldJob) { 2 } else { 1 })]
                     # Disabled profiling hides reads; it does not delete persisted history.
                     if ($coreAttestation.mode -eq 'profiling-disabled' -and
                             $null -ne $coreAttestation.expectedSamples) {
@@ -1081,8 +1158,14 @@ soundCategory_master:0.0
                     $nativeAttestation.stopped = $true
                     $nativeAttestation | ConvertTo-Json -Depth 12 |
                         Set-Content -LiteralPath $stoppedNativeMarker -Encoding UTF8
-                    $coreAttestation | Add-Member -NotePropertyName expectedSamples -NotePropertyValue $sampleCount -Force
-                    if ($coreAttestation.mode -notin @('profiling-disabled','history-disabled')) {
+                    if ($heldJob) {
+                        $coreAttestation | Add-Member -NotePropertyName integrationStage -NotePropertyValue 'resume' -Force
+                        $coreAttestation | Add-Member -NotePropertyName expectedJobId -NotePropertyValue $heldJob -Force
+                        $coreAttestation | Add-Member -NotePropertyName expectedAddonSamples -NotePropertyValue $sampleCount -Force
+                    } elseif ($coreAttestation.mode -ne 'integration') {
+                        $coreAttestation | Add-Member -NotePropertyName expectedSamples -NotePropertyValue $sampleCount -Force
+                    }
+                    if ($coreAttestation.mode -notin @('profiling-disabled','history-disabled','integration')) {
                         $coreAttestation | Add-Member -NotePropertyName expectedResolvedIncidents -NotePropertyValue 1 -Force
                     }
                     [IO.File]::WriteAllText($stoppedCoreMarker,
@@ -1091,7 +1174,10 @@ soundCategory_master:0.0
                         cleanStop=$true;levelDatSha256=$nativeAttestation.levelDatSha256
                         nativeMarkerSha256=(Get-FileHash -LiteralPath $stoppedNativeMarker -Algorithm SHA256).Hash
                         coreMarkerSha256=(Get-FileHash -LiteralPath $stoppedCoreMarker -Algorithm SHA256).Hash
-                        expectedSamples=$sampleCount;mode=$coreAttestation.mode} |
+                        expectedSamples=$sampleCount;mode=$coreAttestation.mode
+                        integrationGraph=$coreAttestation.integrationGraph;integrationCase=$coreAttestation.integrationCase
+                        integrationStage=$coreAttestation.integrationStage;expectedJobId=$coreAttestation.expectedJobId
+                        expectedAddonSamples=$coreAttestation.expectedAddonSamples} |
                         ConvertTo-Json -Depth 5 |
                         Set-Content -LiteralPath (Join-Path $report 'core-restart-source.json') -Encoding UTF8
                 }
@@ -1112,6 +1198,7 @@ soundCategory_master:0.0
                     }
                     [ordered]@{target=$Target;headSha=$HeadSha;scenario='core-engine';result='PASS'
                         artifacts=$artifacts;sourceMarker=$coreMarker.disposableWorldId
+                        integrationGraph=$coreMarker.integrationGraph;integrationCase=$coreMarker.integrationCase
                         clientPid=$coreClientIdentity.pid;clientStartedAt=$coreClientIdentity.startedAt
                         serverLogSha256=(Get-FileHash -LiteralPath $archivedLog -Algorithm SHA256).Hash} |
                         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-driver-evidence.json') -Encoding UTF8

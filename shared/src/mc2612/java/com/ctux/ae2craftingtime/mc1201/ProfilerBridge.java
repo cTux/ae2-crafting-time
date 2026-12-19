@@ -393,6 +393,12 @@ public final class ProfilerBridge {
                 : PROFILER.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds);
     }
 
+    /** A read-only graph snapshot for native saved-job verification. */
+    public static Optional<CraftingJobEstimate.Snapshot> activeJobGraph(Object scope) {
+        return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
+                ? Optional.empty() : PROFILER.jobEstimate(scope).flatMap(CraftingJobEstimate::snapshot);
+    }
+
     /** The Forge 1.20.1-only suspension hook is absent on this native version. */
     public static boolean isSuspended(Object scope) { return false; }
 

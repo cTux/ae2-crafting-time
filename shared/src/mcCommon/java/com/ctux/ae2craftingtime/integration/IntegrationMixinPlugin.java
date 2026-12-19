@@ -74,6 +74,7 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (!ProviderOverwriteSelection.applies(mixinClassName)) return false;
         return select(Startup.SELECTION, mixinClassName);
     }
 

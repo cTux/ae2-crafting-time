@@ -190,16 +190,54 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
         "ae2-crafting-issues-monitor-1.1.0-$splitSuffix", "ae2-crafting-debug-1.0.0-$splitSuffix")
     $dependencies = @($files | Where-Object { $_.Name -notlike 'ae2-crafting-time-*.jar' -and
         $_.Name -notlike 'ae2-crafting-core-*.jar' -and $_.Name -notin $splitConsumers } | Sort-Object Name)
+    $m4Group = if ($identity.graphId -cmatch '^m4-([a-z0-9]+)$') { $Matches[1] } else { $null }
+    $m4Graph = $null
+    if ($m4Group) {
+        $inventory = Read-DedicatedJson (Join-Path $PSScriptRoot 'core-integration-graphs.json') 1MB
+        $targetGraphs = $inventory.graphs.PSObject.Properties[$Target]
+        $selected = if ($targetGraphs) { $targetGraphs.Value.PSObject.Properties[$m4Group] } else { $null }
+        if ($inventory.schema -ne 1 -or !$selected -or $selected.Value.graphId -cne $identity.graphId -or
+                $identity.baseOnly -ne $false -or $profile.dependencyMode -cne 'catalogue' -or
+                (@($identity.projectId | Sort-Object -CaseSensitive) -join ',') -cne
+                    (@($selected.Value.projectIds | Sort-Object -CaseSensitive) -join ',') -or
+                @($selected.Value.projectIds | Select-Object -Unique).Count -ne @($selected.Value.projectIds).Count) {
+            throw 'M4 graph seal, profile mode or selected project IDs disagree with the reviewed inventory'
+        }
+        $m4Graph = $selected.Value
+        $baseProjects = @('XxWD5pD3') + $(if ($Target -eq '1.20.1-fabric') { @('P7dR8mSH') } else { @('Ck4E7v7R') })
+        $selectedIds = @($m4Graph.projectIds) + $baseProjects
+        $modIds = @($m4Graph.artifacts | ForEach-Object modIds)
+        $compatibleAppMek = $Target -eq '1.21.1-neoforge' -and $m4Group -eq 'resource' -and
+            @($m4Graph.artifacts | Where-Object { $_.fileName -ceq 'Applied-Mekanistics-1.6.3.jar' -and
+                $_.modIds -contains 'appmek' }).Count -eq 1
+        foreach ($artifact in @($m4Graph.artifacts)) {
+            # Mekanism's raw conflict is appmek <=1.6.0-alpha.2; reviewed 1.6.3 is outside it.
+            $activeConflicts = @($artifact.conflicts | Where-Object { $_ -in $modIds -and
+                !($compatibleAppMek -and $_ -ceq 'appmek' -and $artifact.modIds -contains 'mekanism') })
+            if ($artifact.projectId -notin @($m4Graph.projectIds) -or
+                    @($artifact.requiredProjectIds | Where-Object { $_ -notin $selectedIds }).Count -or
+                    $activeConflicts.Count) {
+                throw "M4 graph has an unselected dependency or active conflict: $($artifact.projectId)"
+            }
+            $actual = @($dependencies | Where-Object Name -CEQ $artifact.fileName)
+            if ($actual.Count -ne 1 -or
+                    (Get-FileHash -LiteralPath $actual[0].FullName -Algorithm SHA256).Hash -ine $artifact.sha256) {
+                throw "M4 graph artifact missing or changed: $($artifact.fileName)"
+            }
+        }
+    }
     $chemical = @($dependencies | Where-Object Name -Like 'applied-mekanistics-*').Count -eq 1
     if ($chemical -and $Target -notin @('1.20.1-forge','1.21.1-neoforge')) { throw 'Unsupported chemical graph' }
-    if ([bool]$identity.baseOnly -eq $chemical -or $profile.dependencyMode -cne $(if ($chemical) {'catalogue'} else {'base'})) {
+    if (!$m4Graph -and ([bool]$identity.baseOnly -eq $chemical -or $profile.dependencyMode -cne $(if ($chemical) {'catalogue'} else {'base'}))) {
         throw 'Dedicated graph must be explicitly native or focused AppMek'
     }
     $expected = @($(if ($Target -like '*-neoforge') {"appliedenergistics2-$($profile.ae2).jar"}
         else {"appliedenergistics2-$($row[0].loader)-$($profile.ae2).jar"}))
     if ($Target -eq '1.20.1-fabric') { $expected += "fabric-api-$($pin[0].compatible.fabric_api_version).jar" }
     else { $expected += "guideme-$(@($pin[0].compatible.versions | Where-Object project_id -eq 'Ck4E7v7R')[0].version).jar" }
-    if ($chemical) {
+    if ($m4Graph) {
+        $expected += @($m4Graph.artifacts | ForEach-Object fileName)
+    } elseif ($chemical) {
         $appmek = @($pin[0].compatible.versions | Where-Object project_id -eq 'IiATswDj')[0].version
         $mekanism = @($pin[0].compatible.versions | Where-Object project_id -eq 'Ce6I4WUE')[0].version
         $expected += "applied-mekanistics-$appmek.jar", "Mekanism-$($row[0].minecraftVersion)-$mekanism.jar"
@@ -219,6 +257,6 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
         "libraries/net/minecraftforge/forge/$($profile.loader)/win_args.txt"
     } else { "libraries/net/neoforged/neoforge/$($profile.loader)/win_args.txt" }
     return [ordered]@{target=$Target;java=$java;loader=$profile.loader;minecraft=$row[0].minecraftVersion
-        graph=$(if ($chemical) {'appmek'} else {'native'});dependencies=$dependencyIdentity
+        graph=$(if ($m4Graph){$identity.graphId}elseif($chemical){'appmek'}else{'native'});dependencies=$dependencyIdentity
         installerUrl=$installer;launcher=$launcher;bundleSha256=$identity.bundleSha256;headSha=$identity.headSha}
 }

@@ -6,6 +6,7 @@ import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.ProviderStartTracker;
 import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
+import com.ctux.ae2craftingtime.integration.CoreIntegrationRuntime;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -24,6 +25,7 @@ public final class Bootstrap {
 
     public Bootstrap(IEventBus modBus, ModContainer modContainer) {
         LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        CoreIntegrationRuntime.initialize("neoforge");
         IssueService.register();
         modContainer.registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, CONFIG_FILE);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ProfilerBridge.beginServer(event.getServer()));
@@ -45,6 +47,7 @@ public final class Bootstrap {
     private void started(ServerStartedEvent event) {
         ServerOptionsRuntime.initialize(event.getServer(),
                 net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE));
+        com.ctux.ae2craftingtime.mc1201.IntegrationLog.configuration();
         var data = event.getServer().overworld().getDataStorage()
                 .computeIfAbsent(Ae2CraftingTimeSavedData.FACTORY, Ae2CraftingTimeSavedData.FILE_ID);
         ProfilerBridge.load(data);

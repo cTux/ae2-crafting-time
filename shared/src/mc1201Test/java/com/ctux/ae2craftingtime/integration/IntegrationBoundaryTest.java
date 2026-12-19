@@ -184,7 +184,8 @@ class IntegrationBoundaryTest {
     void everyConfigUsesTheSharedSelectorAndOwnsAllOptionalHooks() throws Exception {
         var neoEcoConfig = "ae2craftingtime-neoeco-status.mixins.json";
         var files = IntegrationPlatform.TARGET.equals("1.20.1-forge")
-                ? List.of("ae2craftingtime.mixins.json", "ae2craftingtime-advancedae.mixins.json", neoEcoConfig)
+                ? List.of("ae2craftingtime.mixins.json", "ae2craftingtime-expandedae.mixins.json",
+                        "ae2craftingtime-advancedae.mixins.json", neoEcoConfig)
                 : List.of("ae2craftingtime.mixins.json");
         var neoEcoClientMixins = Set.of("NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin");
         var packages = new HashMap<String, String>();

@@ -16,6 +16,21 @@ class CraftingJobRecoveryTest {
     }
 
     @Test
+    void detachedCpuSavesLiveGraphWithItsRecordedNetworkAndStillChecksJobOutput() {
+        var graph = new CraftingJobEstimate(ROOT, Map.of(ROOT, 5L), Map.of());
+        assertArrayEquals(saved(), CraftingJobRecovery.saveLive(JOB, graph, ROOT.outputId(), null).orElseThrow());
+        assertArrayEquals(saved(), CraftingJobRecovery.saveLive(JOB, graph, ROOT.outputId(), ROOT.networkId())
+                .orElseThrow());
+        assertTrue(CraftingJobRecovery.saveLive(JOB, graph, "minecraft:glass", null).isEmpty());
+        assertTrue(CraftingJobRecovery.saveLive(JOB, graph, ROOT.outputId(), "foreign-network").isEmpty());
+        assertTrue(CraftingJobRecovery.saveLive(null, graph, ROOT.outputId(), null).isEmpty());
+        assertTrue(CraftingJobRecovery.saveLive(JOB, null, ROOT.outputId(), null).isEmpty());
+        assertTrue(CraftingJobRecovery.saveLive(JOB, graph, null, null).isEmpty());
+        assertTrue(CraftingJobRecovery.saveLive(JOB,
+                new CraftingJobEstimate(null, Map.of(), Map.of()), ROOT.outputId(), null).isEmpty());
+    }
+
+    @Test
     void restartedProcessAttachesSavedJobAndUsesTheRestoredWorldClock() {
         var firstServer = new Object();
         var firstClock = new TrackedWorldClock<long[]>();
@@ -61,13 +76,16 @@ class CraftingJobRecoveryTest {
         var lifecycle = new CraftingJobRecovery.Lifecycle();
         lifecycle.begin(server);
         var recovery = new CraftingJobRecovery(lifecycle);
+        assertFalse(recovery.hasPending());
         recovery.read(saved(), null);
+        assertTrue(recovery.hasPending());
         assertTrue(recovery.attach(server, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
         assertArrayEquals(saved(), recovery.savePending(server, JOB, ROOT.outputId(), ROOT.networkId(), true)
                 .orElseThrow());
         lifecycle.ready(server);
         assertEquals(5L, recovery.attach(server, JOB, ROOT.outputId(), ROOT.networkId(), true)
                 .orElseThrow().snapshot().orElseThrow().remainingAmounts().get(ROOT));
+        assertFalse(recovery.hasPending());
         assertTrue(recovery.attach(server, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
         assertTrue(recovery.savePending(server, JOB, ROOT.outputId(), ROOT.networkId(), true).isEmpty());
     }

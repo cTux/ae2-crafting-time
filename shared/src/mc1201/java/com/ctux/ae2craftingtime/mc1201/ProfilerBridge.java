@@ -62,7 +62,7 @@ public final class ProfilerBridge {
             net.minecraft.server.MinecraftServer server, UUID jobId, AEKey output, IGrid grid,
             boolean acceptedOutput) {
         recovery.attach(server, jobId, output == null ? null : key(output).outputId(),
-                grid == null ? null : networkId(grid), trackingEnabled(scope))
+                recoveryNetwork(scope, grid), trackingEnabled(scope))
                 .ifPresent(estimate -> PROFILER.setJobEstimate(scope, estimate));
         if (acceptedOutput) recovery.missedOutput();
     }
@@ -70,15 +70,15 @@ public final class ProfilerBridge {
     public static Optional<byte[]> saveEstimate(Object scope, CraftingJobRecovery recovery,
             net.minecraft.server.MinecraftServer server, UUID jobId, AEKey output, IGrid grid) {
         if (jobId == null || output == null || !trackingEnabled(scope)) return Optional.empty();
-        var network = grid == null ? null : networkId(grid);
+        var network = recoveryNetwork(scope, grid);
         var outputId = key(output).outputId();
         var live = PROFILER.jobEstimate(scope);
         if (live.isPresent()) {
             recovery.clear();
-            return live.filter(estimate -> estimate.snapshot().filter(snapshot ->
-                            snapshot.root().networkId().equals(network) && snapshot.root().outputId().equals(outputId))
-                            .isPresent())
-                    .flatMap(estimate -> CraftingJobEstimateCodec.encode(jobId, estimate));
+            // NeoEco and Lightning Tech save multiblock logic after its grid detaches.
+            // The live graph retains the submission network; other scopes keep the grid check.
+            if (network == null && !detachedIntegration(scope)) return Optional.empty();
+            return live.flatMap(estimate -> CraftingJobRecovery.saveLive(jobId, estimate, outputId, network));
         }
         return recovery.savePending(server, jobId, outputId, network, trackingEnabled(scope));
     }
@@ -90,6 +90,16 @@ public final class ProfilerBridge {
         if (type.startsWith("cn.dancingsnow.neoecoae.")) return OptionFeature.NEO_ECO;
         if (type.startsWith("com.moakiee.ae2lt.")) return OptionFeature.AE2_LIGHTNING_TECH;
         return null;
+    }
+
+    private static boolean detachedIntegration(Object scope) {
+        var feature = integration(scope);
+        return feature == OptionFeature.NEO_ECO || feature == OptionFeature.AE2_LIGHTNING_TECH;
+    }
+
+    private static String recoveryNetwork(Object scope, IGrid grid) {
+        if (grid == null || grid.getPivot() == null && detachedIntegration(scope)) return null;
+        return networkId(grid);
     }
 
     public static void disabled(OptionFeature feature) { RECOVERY.disable(feature); }
@@ -419,6 +429,12 @@ public final class ProfilerBridge {
         return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
                 ? Optional.empty()
                 : PROFILER.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds);
+    }
+
+    /** A read-only graph snapshot for native saved-job verification. */
+    public static Optional<CraftingJobEstimate.Snapshot> activeJobGraph(Object scope) {
+        return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
+                ? Optional.empty() : PROFILER.jobEstimate(scope).flatMap(CraftingJobEstimate::snapshot);
     }
 
     public static boolean isSuspended(Object scope) { return PROFILER.isSuspended(scope); }

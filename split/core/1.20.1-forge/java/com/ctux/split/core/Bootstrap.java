@@ -6,6 +6,9 @@ import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.ProviderStartTracker;
 import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
+import com.ctux.ae2craftingtime.integration.CoreIntegrationRuntime;
+import com.ctux.ae2craftingtime.mc1201.ChanceOutputHooks;
+import com.ctux.ae2craftingtime.mc1201.MekanismSawmillChanceDetector;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
@@ -24,6 +27,9 @@ public final class Bootstrap {
 
     public Bootstrap() {
         LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        CoreIntegrationRuntime.initialize("forge");
+        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism"))
+            ChanceOutputHooks.install(MekanismSawmillChanceDetector::detect);
         IssueService.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, CONFIG_FILE);
         MinecraftForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ProfilerBridge.beginServer(event.getServer()));
@@ -48,6 +54,7 @@ public final class Bootstrap {
     private void started(ServerStartedEvent event) {
         ServerOptionsRuntime.initialize(event.getServer(),
                 net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE));
+        com.ctux.ae2craftingtime.mc1201.IntegrationLog.configuration();
         var data = event.getServer().overworld().getDataStorage()
                 .computeIfAbsent(Ae2CraftingTimeSavedData::load, Ae2CraftingTimeSavedData::new,
                         Ae2CraftingTimeSavedData.FILE_ID);

@@ -6,6 +6,7 @@ import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.ProviderStartTracker;
 import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
+import com.ctux.ae2craftingtime.integration.CoreIntegrationRuntime;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -18,11 +19,13 @@ public final class Bootstrap implements ModInitializer {
     @Override
     public void onInitialize() {
         LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        CoreIntegrationRuntime.initialize("fabricloader");
         IssueService.register();
         Ae2CraftingTimeConfig.load(FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE));
         ServerLifecycleEvents.SERVER_STARTING.register(ProfilerBridge::beginServer);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             ServerOptionsRuntime.initialize(server, FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE));
+            com.ctux.ae2craftingtime.mc1201.IntegrationLog.configuration();
             var data = server.overworld().getDataStorage()
                     .computeIfAbsent(Ae2CraftingTimeSavedData::load, Ae2CraftingTimeSavedData::new,
                             Ae2CraftingTimeSavedData.FILE_ID);

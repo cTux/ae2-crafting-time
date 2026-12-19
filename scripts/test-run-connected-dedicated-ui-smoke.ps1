@@ -10,6 +10,9 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+if ($runnerText -notmatch '-CoreDeferredConnect:\(\$Target -ceq ''1\.20\.1-forge''\)') {
+    throw 'Forge Core observation must opt into the deferred loopback connect'
+}
 if ($runnerText -notmatch '(?s)New-Item -ItemType Directory -Path \(Join-Path \$coreClientRoot ''evidence''\) -Force.+?\$coreLaunch = & \(Join-Path \$PSScriptRoot ''prepare-ui-smoke-launch.ps1''\)') {
     throw 'Core observation must create its evidence directory before NeoForge FML staging'
 }
