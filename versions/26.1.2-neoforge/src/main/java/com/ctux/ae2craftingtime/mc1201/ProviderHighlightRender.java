@@ -14,7 +14,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
-@EventBusSubscriber(modid = Ae2CraftingTime.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
 public final class ProviderHighlightRender {
     private static final ItemStackRenderState ITEM_STATE = new ItemStackRenderState();
     private static final AEKeyRenderState RESOURCE_STATE = new AEKeyRenderState();

@@ -669,7 +669,7 @@ final class StandardAe2Scenario {
         }
         var snapshot = UiObservationStore.latest();
         boolean optionsVisible = (phase == Stage.STATUS_OPTIONS || phase == Stage.STATUS_PERSIST)
-                && minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen;
+                && TimeDriverConfigure.open(minecraft.screen);
         if (leaf.equals("stored-variant-plan") && phase == Stage.PLAN_SORT && variantStep > 0
                 && System.nanoTime() >= variantNextDiagnosticAt) {
             variantNextDiagnosticAt = System.nanoTime() + 10_000_000_000L;
@@ -1616,7 +1616,7 @@ final class StandardAe2Scenario {
                     }
                 }
                 if (!amountOptionOpen) {
-                    minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(statusScreen));
+                    minecraft.setScreen(TimeDriverConfigure.screen(statusScreen));
                     amountOptionOpen = true;
                     amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                     frames.reset();
@@ -1625,7 +1625,7 @@ final class StandardAe2Scenario {
                 }
                 return false;
             }
-            if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)
+            if (!(TimeDriverConfigure.open(minecraft.screen))
                     || TestDriverRuntime.renderedFrames < amountOptionRenderedAfter) return false;
             if (amountOptionSaving) {
                 if (++amountOptionSavingTicks > 100)
@@ -1637,12 +1637,11 @@ final class StandardAe2Scenario {
                             .toList());
                 return false;
             }
-            String compactLabel = net.minecraft.client.resources.language.I18n.get(
-                    "config.ae2craftingtime.compactStatusAmounts");
-            String timeLabel = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.statusRows");
+            String compactLabel = TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts");
+            String timeLabel = TimeDriverConfigure.action("config.ae2craftingtime.statusRows");
             String enabledLabel = net.minecraft.client.resources.language.I18n.get("options.on");
             if (amountOptionCase >= 4) {
-                String colorLabel = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.ttcColors");
+                String colorLabel = TimeDriverConfigure.action("config.ae2craftingtime.ttcColors");
                 String label = switch (amountOptionOperationStep) {
                     case 2, 3, 8 -> colorLabel;
                     case 4, 5, 9 -> timeLabel;
@@ -1682,7 +1681,7 @@ final class StandardAe2Scenario {
                         }
                         String actionKey = amountOptionCase == 4 ? "gui.cancel" : amountOptionCase == 5
                                 ? "config.ae2craftingtime.reset_group" : "config.ae2craftingtime.reset_all";
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(actionKey));
+                        clickOptionButton(minecraft, TimeDriverConfigure.action(actionKey));
                         amountOptionOperationStep = 7;
                         if (amountOptionCase == 4) amountOptionSaving = true;
                     }
@@ -1701,6 +1700,31 @@ final class StandardAe2Scenario {
                     }
                     default -> throw new IllegalStateException("Unexpected reset step " + amountOptionOperationStep);
                 }
+                amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                frames.reset();
+                return false;
+            }
+            if (TimeDriverConfigure.split()) {
+                if (!amountOptionSeenCompact) {
+                    var compactButton = TimeDriverConfigure.seekBoolean(minecraft, "compactStatusAmounts");
+                    if (compactButton == null) return false;
+                    if (compactButton.getMessage().getString().endsWith(enabledLabel) != compact) {
+                        TimeDriverConfigure.click(minecraft, compactButton);
+                        amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                        return false;
+                    }
+                    amountOptionSeenCompact = true;
+                }
+                var timeButton = TimeDriverConfigure.seekBoolean(minecraft, "statusRows");
+                if (timeButton == null) return false;
+                if (timeButton.getMessage().getString().endsWith(enabledLabel) != time) {
+                    TimeDriverConfigure.click(minecraft, timeButton);
+                    amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                    return false;
+                }
+                amountOptionSeenTime = true;
+                amountOptionSaving = true;
+                TimeDriverConfigure.clickAction(minecraft, "gui.done");
                 amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                 frames.reset();
                 return false;
@@ -1906,15 +1930,15 @@ final class StandardAe2Scenario {
                     return false;
                 }
                 if (!amountPersistOpen) {
-                    minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(statusScreen));
+                    minecraft.setScreen(TimeDriverConfigure.screen(statusScreen));
                     amountPersistOpen = true;
                     frames.reset();
                 }
                 return false;
             }
-            if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)) return false;
+            if (!(TimeDriverConfigure.open(minecraft.screen))) return false;
             if (amountPersistSaving) return false;
-            var label = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.compactStatusAmounts");
+            var label = TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts");
             var toggle = optionButton(minecraft, label + ": ");
             if (toggle == null) {
                 clickOptionButton(minecraft, ">");
@@ -2204,6 +2228,8 @@ final class StandardAe2Scenario {
 
     private static net.minecraft.client.gui.components.Button suspensionButtonStarting(Minecraft minecraft, String text) {
         if (minecraft.screen == null) return null;
+        if (TimeDriverConfigure.split() && TimeDriverConfigure.serverOpen(minecraft.screen))
+            return TimeDriverConfigure.serverBoolean(minecraft, text);
         return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
                 .filter(button -> button.getMessage().getString().startsWith(text)).findFirst().orElse(null);
@@ -2474,12 +2500,12 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 11) {
             if (!server(minecraft, this::suspensionPausedStable)) return false;
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 12;
             return false;
         }
         if (suspensionStage == 12) {
-            if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen)) return false;
+            if (!(TimeDriverConfigure.serverOpen(minecraft.screen))) return false;
             var option = suspensionButtonStarting(minecraft, "Allow crafting suspension: ");
             if (option == null || !option.active) return false;
             mark(checks, "option-visible", true);
@@ -2520,7 +2546,7 @@ final class StandardAe2Scenario {
             })) return false;
             if (++suspensionGuardTicks < 5) return false;
             mark(checks, "disabled-action-rejected", true);
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 16;
             return false;
         }
@@ -2562,7 +2588,7 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 40) {
             if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended())) return false;
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 41;
             return false;
         }
@@ -2589,7 +2615,7 @@ final class StandardAe2Scenario {
                         && !fixture.suspensionState(player, 0).suspended();
             })) return false;
             mark(checks, "profiling-off-recovery", true);
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 44;
             return false;
         }
@@ -2738,7 +2764,7 @@ final class StandardAe2Scenario {
             })) return false;
             mark(checks, "final-inflight-completes", true);
             screenshot.accept("crafting-suspension-complete.png");
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.ServerOptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 31;
             return false;
         }
@@ -2813,7 +2839,7 @@ final class StandardAe2Scenario {
                 throw new IllegalStateException("Saved compact-off config changed before relaunch check");
             amountResumeChecksRestored = true;
         }
-        if (amountResumeSaving && !(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)) {
+        if (amountResumeSaving && !(TimeDriverConfigure.open(minecraft.screen))) {
             if (!com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
                     .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS))
                 throw new IllegalStateException("Compact amounts did not restore after relaunch");
@@ -2821,14 +2847,14 @@ final class StandardAe2Scenario {
             return true;
         }
         if (!amountResumeOpened) {
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.screen(minecraft.screen));
             amountResumeOpened = true;
             amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
-        if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)
+        if (!(TimeDriverConfigure.open(minecraft.screen))
                 || TestDriverRuntime.renderedFrames < amountOptionRenderedAfter) return false;
-        var label = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.compactStatusAmounts");
+        var label = TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts");
         var toggle = optionButton(minecraft, label + ": ");
         if (toggle == null) {
             clickOptionButton(minecraft, ">");
@@ -2973,7 +2999,7 @@ final class StandardAe2Scenario {
     }
 
     private boolean badgeEditTick(Minecraft minecraft, int action) {
-        if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)) {
+        if (!(TimeDriverConfigure.open(minecraft.screen))) {
             if (badgeEditOpen) {
                 var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
                 if (config.badgeBackground() != (action != 1)
@@ -2988,7 +3014,7 @@ final class StandardAe2Scenario {
                 frames.reset();
                 return true;
             }
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.screen(minecraft.screen));
             badgeEditOpen = true;
             badgeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
@@ -2996,8 +3022,7 @@ final class StandardAe2Scenario {
         if (TestDriverRuntime.renderedFrames < badgeRenderedAfter) return false;
         if (badgeSaving) return false;
         if (!badgeAppearanceOpen) {
-            clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                    "config.ae2craftingtime.group.appearance"));
+            clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
             badgeAppearanceOpen = true;
             badgeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
@@ -3008,11 +3033,11 @@ final class StandardAe2Scenario {
                     .map(net.minecraft.client.gui.components.EditBox.class::cast).toList();
             for (var input : inputs) {
                 if (!badgeColorEdited && input.getMessage().getString().equals(
-                        net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.color.badge"))) {
+                        TimeDriverConfigure.action("config.ae2craftingtime.color.badge"))) {
                     input.setValue("#245A7D");
                     badgeColorEdited = true;
                 } else if (!badgeOpacityEdited && input.getMessage().getString().equals(
-                        net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.badgeOpacity"))) {
+                        TimeDriverConfigure.action("config.ae2craftingtime.badgeOpacity"))) {
                     input.setValue("96");
                     badgeOpacityEdited = true;
                 }
@@ -3023,7 +3048,7 @@ final class StandardAe2Scenario {
                 return false;
             }
         }
-        String label = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.badgeBackground");
+        String label = TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground");
         var toggle = optionButton(minecraft, label + ": ");
         if (toggle == null) {
             clickOptionButton(minecraft, "<");
@@ -3076,7 +3101,7 @@ final class StandardAe2Scenario {
                 throw new IllegalStateException("Badge relaunch predecessor or saved config differs");
             for (var check : badgeContinuation.checks()) checks.put(check, true);
             badgeAssertSavedOff(minecraft);
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(null));
+            minecraft.setScreen(TimeDriverConfigure.screen(null));
             badgeResumeStep = 1;
             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
@@ -3084,15 +3109,36 @@ final class StandardAe2Scenario {
         if (TestDriverRuntime.renderedFrames < badgeResumeRenderedAfter) return false;
         if (badgeResumeStep >= 20) {
             if (badgeResumeStep == 29) {
-                if (minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen) return false;
+                if (TimeDriverConfigure.open(minecraft.screen)) return false;
                 var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
                 if (config.planSort() != 2 || config.statusSort() != 2)
                     throw new IllegalStateException("Controls reset did not save both default sort modes");
                 return true;
             }
+            if (TimeDriverConfigure.split()) {
+                if (badgeResumeStep == 20) {
+                    TimeDriverConfigure.selectCategory(minecraft, "planSort");
+                } else if (badgeResumeStep == 25) {
+                    TimeDriverConfigure.clickAction(minecraft, "config.ae2craftingtime.reset_group");
+                } else if (badgeResumeStep == 28) {
+                    TimeDriverConfigure.clickAction(minecraft, "gui.done");
+                } else {
+                    var sort = TimeDriverConfigure.seekInput(minecraft,
+                            badgeResumeStep == 21 || badgeResumeStep == 22 || badgeResumeStep == 26
+                                    ? "planSort" : "statusSort");
+                    if (sort == null) return false;
+                    var expected = badgeResumeStep == 22 || badgeResumeStep == 24 ? "0" : "2";
+                    if (!sort.getValue().equals(expected))
+                        throw new IllegalStateException("Core Configure sort differs at step " + badgeResumeStep);
+                    if (badgeResumeStep == 21 || badgeResumeStep == 23) sort.setValue("0");
+                    if (badgeResumeStep == 27) screenshot.accept("controls-reset-group.png");
+                }
+                badgeResumeStep++;
+                badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                return false;
+            }
             if (badgeResumeStep == 20) {
-                clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.group.controls"));
+                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.controls"));
             } else if (badgeResumeStep == 25 || badgeResumeStep == 28) {
                 clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
                         badgeResumeStep == 25 ? "config.ae2craftingtime.reset_group" : "gui.done"));
@@ -3116,8 +3162,7 @@ final class StandardAe2Scenario {
         }
         if (badgeResumeStep == 7 || badgeResumeStep == 11) {
             if (badgeResetCheckPhase == 0) {
-                var badge = seekOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.badgeBackground") + ": ");
+                var badge = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground") + ": ");
                 if (badge == null) return false;
                 if (badge.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
                     throw new IllegalStateException("Reset did not restore badge Off");
@@ -3125,8 +3170,7 @@ final class StandardAe2Scenario {
                 badgeResetCheckPhase = 1;
             }
             if (badgeResetCheckPhase == 1) {
-                var shadow = seekOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.textShadow") + ": ");
+                var shadow = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.textShadow") + ": ");
                 if (shadow == null) return false;
                 if (shadow.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
                     throw new IllegalStateException("Reset did not restore text shadow Off");
@@ -3135,14 +3179,12 @@ final class StandardAe2Scenario {
             }
             if (badgeResetCheckPhase == 2) {
                 if (!badgeAssertAppearanceDefaults(minecraft)) return false;
-                clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.group.displays"));
+                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.displays"));
                 badgeResetCheckPhase = 3;
                 badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                 return false;
             }
-            var colors = seekOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                    "config.ae2craftingtime.ttcColors") + ": ");
+            var colors = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.ttcColors") + ": ");
             if (colors == null) return false;
             if (colors.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on"))
                     != (badgeResumeStep == 7))
@@ -3154,31 +3196,30 @@ final class StandardAe2Scenario {
             return false;
         }
         if (badgeResumeStep == 4 || badgeResumeStep == 8 || badgeResumeStep == 12) {
-            if (minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen) return false;
+            if (TimeDriverConfigure.open(minecraft.screen)) return false;
             badgeAssertSavedOff(minecraft);
             if (!configHash(minecraft).equals(badgeContinuation.configSha256()))
                 throw new IllegalStateException("Cancel changed saved badge options");
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(null));
+            minecraft.setScreen(TimeDriverConfigure.screen(null));
             badgeResumeStep++;
         } else if (badgeResumeStep == 16) {
-            if (minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen) return false;
+            if (TimeDriverConfigure.open(minecraft.screen)) return false;
             var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
             if (!config.badgeBackground() || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
                     || config.badgeOpacity() != 96 || configHash(minecraft).equals(badgeContinuation.configSha256()))
                 throw new IllegalStateException("Badge On/custom appearance did not restore after relaunch");
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(null));
+            minecraft.setScreen(TimeDriverConfigure.screen(null));
             badgeResumeStep = 17;
         } else if (badgeResumeStep == 19) {
-            if (minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen) return false;
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(null));
+            if (TimeDriverConfigure.open(minecraft.screen)) return false;
+            minecraft.setScreen(TimeDriverConfigure.screen(null));
             badgeResumeStep = 20;
         } else {
-            if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)) return false;
+            if (!(TimeDriverConfigure.open(minecraft.screen))) return false;
             if (badgeResumeStep == 1 || badgeResumeStep == 5 || badgeResumeStep == 9
                     || badgeResumeStep == 13 || badgeResumeStep == 17) {
                 if (badgeResumeStep == 5) {
-                    var colors = seekOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                            "config.ae2craftingtime.ttcColors") + ": ");
+                    var colors = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.ttcColors") + ": ");
                     if (colors == null) return false;
                     boolean colorsOn = colors.getMessage().getString().endsWith(
                             net.minecraft.client.resources.language.I18n.get("options.on"));
@@ -3191,11 +3232,9 @@ final class StandardAe2Scenario {
                     }
                     if (!colorsOn) throw new IllegalStateException("Other-group edit did not apply");
                 }
-                clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.group.appearance"));
+                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
             } else {
-                var toggle = optionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.badgeBackground") + ": ");
+                var toggle = optionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground") + ": ");
                 if (toggle == null) return false;
                 boolean enabled = toggle.getMessage().getString().endsWith(
                         net.minecraft.client.resources.language.I18n.get("options.on"));
@@ -3212,8 +3251,7 @@ final class StandardAe2Scenario {
                     case 6 -> {
                         if (enabled != badgeResetBadgeEdited)
                             throw new IllegalStateException("Unexpected badge value before section reset");
-                        var shadow = optionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                                "config.ae2craftingtime.textShadow") + ": ");
+                        var shadow = optionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.textShadow") + ": ");
                         if (shadow == null) throw new IllegalStateException("Text shadow option is missing");
                         if (!badgeShadowEdited) {
                             if (shadow.getMessage().getString().endsWith(
@@ -3233,13 +3271,11 @@ final class StandardAe2Scenario {
                             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                             return false;
                         }
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                                "config.ae2craftingtime.reset_group"));
+                        clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.reset_group"));
                     }
                     case 10 -> {
                         if (enabled) throw new IllegalStateException("Cancel did not discard Appearance reset");
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                                "config.ae2craftingtime.reset_all"));
+                        clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.reset_all"));
                     }
                     case 14 -> {
                         if (enabled) throw new IllegalStateException("Cancel did not discard Reset all");
@@ -3275,29 +3311,57 @@ final class StandardAe2Scenario {
             if (!(child instanceof net.minecraft.client.gui.components.EditBox input)) continue;
             String label = input.getMessage().getString();
             String expected = null;
-            for (var color : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors()) {
-                if (label.equals(net.minecraft.client.resources.language.I18n.get(
-                        "config.ae2craftingtime.color." + color.name().toLowerCase(java.util.Locale.ROOT))))
+            var appearanceColors = TimeDriverConfigure.split()
+                    ? java.util.List.of(com.ctux.ae2craftingtime.core.ClientConfig.Color.values())
+                    : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors();
+            for (var color : appearanceColors) {
+                if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.color." + color.name().toLowerCase(java.util.Locale.ROOT))))
                     expected = String.format(java.util.Locale.ROOT, "#%06X", color.defaultRgb());
             }
-            if (label.equals(net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.badgeOpacity")))
+            if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.badgeOpacity")))
                 expected = "176";
             if (expected == null || !input.getValue().equals(expected))
                 throw new IllegalStateException("Appearance reset value differs: " + label);
             badgeResetInputs.add(label);
         }
-        if (optionButton(minecraft, ">") != null) {
+        if ((TimeDriverConfigure.split() ? TimeDriverConfigure.pageArrow(minecraft.screen, true)
+                : optionButton(minecraft, ">")) != null) {
             clickOptionButton(minecraft, ">");
             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
-        if (badgeResetInputs.size() != com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors().size() + 1)
+        int colorCount = TimeDriverConfigure.split()
+                ? com.ctux.ae2craftingtime.core.ClientConfig.Color.values().length
+                : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors().size();
+        if (badgeResetInputs.size() != colorCount + 1)
             throw new IllegalStateException("Appearance reset did not expose every input");
         badgeResetInputs.clear();
         return true;
     }
 
     private net.minecraft.client.gui.components.Button seekOptionButton(Minecraft minecraft, String label) {
+        if (TimeDriverConfigure.split()) {
+            for (var entry : com.ctux.ae2craftingtime.core.SplitSettingsRegistry.builtInEntries()) {
+                if (entry.scope() == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Scope.CLIENT
+                        && entry.kind() == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Kind.BOOLEAN
+                        && label.equals(TimeDriverConfigure.action("config.ae2craftingtime." + entry.key()) + ": ")) {
+                    if (!TimeDriverConfigure.selectCategory(minecraft, entry.key())) return null;
+                    var found = optionButton(minecraft, label);
+                    if (found != null) { optionSeekLabel = null; return found; }
+                    if (!label.equals(optionSeekLabel)) { optionSeekLabel = label; optionSeekForward = false; }
+                    var arrow = TimeDriverConfigure.pageArrow(minecraft.screen, optionSeekForward);
+                    if (arrow == null && !optionSeekForward) {
+                        optionSeekForward = true;
+                        arrow = TimeDriverConfigure.pageArrow(minecraft.screen, true);
+                    }
+                    if (arrow == null) throw new IllegalStateException("Configure option missing: " + label);
+                    TimeDriverConfigure.click(minecraft, arrow);
+                    amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                    badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
+                    return null;
+                }
+            }
+        }
         var button = optionButton(minecraft, label);
         if (button != null) {
             optionSeekLabel = null;
@@ -3324,6 +3388,26 @@ final class StandardAe2Scenario {
     }
 
     private static void clickOptionButton(Minecraft minecraft, String label) {
+        if (TimeDriverConfigure.split()) {
+            for (var group : java.util.List.of("displays", "warnings", "appearance", "controls")) {
+                if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.group." + group))) {
+                    var key = switch (group) {
+                        case "displays" -> "compactStatusAmounts";
+                        case "warnings" -> "waitingStatus";
+                        case "appearance" -> "badgeBackground";
+                        default -> "planSort";
+                    };
+                    TimeDriverConfigure.selectCategory(minecraft, key);
+                    return;
+                }
+            }
+            if (label.equals(">") || label.equals("<")) {
+                var arrow = TimeDriverConfigure.pageArrow(minecraft.screen, label.equals(">"));
+                if (arrow == null) throw new IllegalStateException("Configure page arrow missing: " + label);
+                TimeDriverConfigure.click(minecraft, arrow);
+                return;
+            }
+        }
         var button = minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
                 .filter(value -> value.getMessage().getString().equals(label))
@@ -3333,8 +3417,15 @@ final class StandardAe2Scenario {
 
     private static String configHash(Minecraft minecraft) {
         try {
-            return CaptureEvidence.sha256(java.nio.file.Files.readAllBytes(minecraft.gameDirectory.toPath()
-                    .resolve("config/ae2craftingtime-client.toml")));
+            var directory = minecraft.gameDirectory.toPath().resolve("config");
+            var time = java.nio.file.Files.readAllBytes(directory.resolve("ae2craftingtime-client.toml"));
+            if (!TimeDriverConfigure.split()) return CaptureEvidence.sha256(time);
+            var core = java.nio.file.Files.readAllBytes(directory.resolve("ae2craftingcore-client.toml"));
+            var combined = new byte[core.length + time.length + 1];
+            System.arraycopy(core, 0, combined, 0, core.length);
+            combined[core.length] = 0;
+            System.arraycopy(time, 0, combined, core.length + 1, time.length);
+            return CaptureEvidence.sha256(combined);
         } catch (java.io.IOException error) {
             throw new IllegalStateException("Cannot hash saved client options", error);
         }

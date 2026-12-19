@@ -255,6 +255,6 @@ public final class ServerOptionsScreen extends OptionsBaseScreen {
             case APPLIED_MEKANISTICS -> "appmek";
             default -> null;
         };
-        return id == null || IntegrationLog.available(id);
+        return id == null || TimeIntegrationLog.available(id);
     }
 }

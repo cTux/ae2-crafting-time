@@ -14,7 +14,7 @@ import com.ctux.ae2craftingtime.mc1201.ClientStatsRequests;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.mc1201.CraftingTreeTtc;
 import com.ctux.ae2craftingtime.core.IntegrationRead;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.StatsChatMessages;
 import com.ctux.ae2craftingtime.mc1201.TtcBadge;
 import com.ctux.ae2craftingtime.mc1201.TtcDetailsKeyMapping;
@@ -63,7 +63,7 @@ public abstract class CraftingTreeWidgetMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
     private void ae2craftingtime$clickStats(double mouseX, double mouseY, int button,
             CallbackInfoReturnable<Boolean> cir) {
-        if (!IntegrationLog.available("ae2ct")) return;
+        if (!TimeIntegrationLog.available("ae2ct")) return;
         if ((!TtcDetailsKeyMapping.matchesMouse(button) && !TtcDetailsKeyMapping.matchesResetMouse(button))
                 || !ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) {
             return;
@@ -89,11 +89,11 @@ public abstract class CraftingTreeWidgetMixin {
         ae2craftingtime$estimatesByNode = Map.of();
         ae2craftingtime$colorsByNode = Map.of();
         spacingY = ae2craftingtime$baseSpacingY;
-        if (!IntegrationLog.treeEnabled() || !ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) return;
+        if (!TimeIntegrationLog.treeEnabled() || !ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) return;
         try {
             ae2craftingtime$refreshColors();
             spacingY += EXTRA_SPACING_Y;
-            IntegrationLog.observe("ae2ct", "layout");
+            TimeIntegrationLog.observe("ae2ct", "layout");
         } catch (IntegrationRead.Failure failure) {
             ae2craftingtime$disable(failure);
         }
@@ -104,7 +104,7 @@ public abstract class CraftingTreeWidgetMixin {
             at = @At("RETURN"),
             require = 0)
     private void ae2craftingtime$drawStats(GuiGraphics guiGraphics, @Coerce Object node, CallbackInfo ci) {
-        if (!IntegrationLog.treeEnabled() || !ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) {
+        if (!TimeIntegrationLog.treeEnabled() || !ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) {
             return;
         }
 
@@ -123,7 +123,7 @@ public abstract class CraftingTreeWidgetMixin {
 
             var color = ae2craftingtime$colorsByNode.getOrDefault(node, TtcColor.GREEN);
             CraftingTreeTtc.drawBadge(guiGraphics, outputX, outputY, spacingX, spacingY, point, seconds, color);
-            IntegrationLog.observe("ae2ct", "node");
+            TimeIntegrationLog.observe("ae2ct", "node");
         } catch (IntegrationRead.Failure failure) {
             ae2craftingtime$disable(failure);
         }
@@ -142,7 +142,7 @@ public abstract class CraftingTreeWidgetMixin {
             int mouseY, List<Component> lines) {
         var additions = new ArrayList<Component>();
         try {
-            if (IntegrationLog.treeEnabled() && ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) {
+            if (TimeIntegrationLog.treeEnabled() && ClientOptionsRuntime.enabled(OptionFeature.CRAFTING_TREE)) {
                 var data = ae2craftingtime$hoveredDataNode(mouseX + screen.getGuiLeft(), mouseY + screen.getGuiTop());
                 var stack = data == null ? null : IntegrationRead.field(data, "stack", GenericStack.class);
                 if (stack != null) {
@@ -157,7 +157,7 @@ public abstract class CraftingTreeWidgetMixin {
             }
 
             lines.addAll(additions);
-            if (!additions.isEmpty()) IntegrationLog.observe("ae2ct", "tooltip");
+            if (!additions.isEmpty()) TimeIntegrationLog.observe("ae2ct", "tooltip");
         } catch (IntegrationRead.Failure failure) {
             ae2craftingtime$disable(failure);
         }
@@ -192,12 +192,12 @@ public abstract class CraftingTreeWidgetMixin {
         var key = new ProfileKey(stack.what().getId().toString());
         if (TtcDetailsKeyMapping.matchesResetMouse(button)) {
             StatsChatMessages.reset(key, stack.what().getDisplayName().getString());
-            IntegrationLog.observe("ae2ct", "reset");
+            TimeIntegrationLog.observe("ae2ct", "reset");
             return true;
         }
         StatsChatMessages.show(key, stack.what().getDisplayName().getString(),
                 AeKeyAmounts.normalize(stack.what(), amount));
-        IntegrationLog.observe("ae2ct", "details");
+        TimeIntegrationLog.observe("ae2ct", "details");
         return true;
     }
 
@@ -230,7 +230,7 @@ public abstract class CraftingTreeWidgetMixin {
         ae2craftingtime$colorsByNode = CraftingTreeTtc.computeColors(seconds);
     }
     private void ae2craftingtime$disable(IntegrationRead.Failure failure) {
-        IntegrationLog.disable("ae2ct", failure);
+        TimeIntegrationLog.disable("ae2ct", failure);
         ae2craftingtime$colorRoot = null;
         ae2craftingtime$estimatesByNode = Map.of();
         ae2craftingtime$colorsByNode = Map.of();

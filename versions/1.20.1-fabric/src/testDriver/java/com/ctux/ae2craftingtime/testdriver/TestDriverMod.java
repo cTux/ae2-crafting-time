@@ -11,6 +11,7 @@ public final class TestDriverMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (Boolean.getBoolean("ae2ct.timeEngineNative")) return;
         ConnectionObservation.ready();
         if (Boolean.getBoolean("ae2craftingtime.test.observeConnection"))
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(

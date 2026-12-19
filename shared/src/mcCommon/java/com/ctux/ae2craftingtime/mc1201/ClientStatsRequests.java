@@ -17,6 +17,7 @@ public final class ClientStatsRequests {
     }
 
     public static void tick() {
+        ClientOptionsRuntime.tick();
         if (!prepare()) return;
         var keys = REQUESTS.drain(now());
         if (!keys.isEmpty()) StatsNetwork.sendToServer(new StatsRequestC2S(

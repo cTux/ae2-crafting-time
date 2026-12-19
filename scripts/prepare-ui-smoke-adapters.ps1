@@ -19,9 +19,29 @@ $mods = Join-Path $BundleDirectory 'mods'
 $driver = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-time-*-test-driver.jar')
 $production = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-time-*.jar' | Where-Object Name -NotLike '*-test-driver.jar')
 if ($driver.Count -ne 1 -or $production.Count -ne 1) { throw 'Adapter preflight needs exact production and driver artifacts' }
+$core = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-core-*.jar' |
+    Where-Object Name -NotLike '*-test-driver.jar')
+if ($core.Count -gt 1) { throw 'Adapter preflight needs one exact Core artifact' }
+$split = $core.Count -eq 1
+if ($split) {
+    $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
+    if ($core[0].Name -cne "ae2-crafting-core-1.0.0-$suffix.jar") {
+        throw 'Split adapter preflight requires the exact target Core 1.0.0 artifact'
+    }
+    $versionLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/version.properties') |
+        Where-Object { $_ -cmatch '^timeVersion=' })
+    if ($versionLine.Count -ne 1) { throw 'Split Time version is not unique' }
+    $timeVersion = $versionLine[0].Substring('timeVersion='.Length)
+    if ($production[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-'))).jar" -or
+            $driver[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))-test-driver.jar") {
+        throw 'Split Time bundle does not contain the exact current version'
+    }
+}
 $major = if ($Target -like '1.20.1-*') { 17 } elseif ($Target -eq '1.21.1-neoforge') { 21 } else { 25 }
 $javaHome = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $major
-$lines = & (Join-Path $javaHome 'bin/java.exe') -cp "$($driver[0].FullName);$($production[0].FullName)" com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog $Target
+$classPath = if ($split) { "$($driver[0].FullName);$($production[0].FullName);$($core[0].FullName)" }
+    else { "$($driver[0].FullName);$($production[0].FullName)" }
+$lines = & (Join-Path $javaHome 'bin/java.exe') -cp $classPath com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog $Target
 if ($LASTEXITCODE -ne 0) { throw 'Packaged adapter catalogue could not be read' }
 $expected = [ordered]@{}
 if (!$BaseOnly) {

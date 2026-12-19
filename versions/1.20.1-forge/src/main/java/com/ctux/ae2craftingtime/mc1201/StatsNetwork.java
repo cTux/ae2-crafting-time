@@ -30,9 +30,9 @@ public final class StatsNetwork {
                 && ((CraftingSuspensionMenuState) menu).ae2craftingtime$suspensionSnapshot() != null
                 && ((CraftingSuspensionMenuState) menu).ae2craftingtime$suspensionSnapshot().suspended();
     }
-    private static final String PROTOCOL = "29";
+    private static final String PROTOCOL = ServerOptionsRuntime.coreOwnership() ? "30" : "29";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(Ae2CraftingTime.MOD_ID, "main"),
+            new ResourceLocation(TimeModIds.ID, "main"),
             () -> PROTOCOL,
             NetworkRegistry.acceptMissingOr(PROTOCOL::equals),
             NetworkRegistry.acceptMissingOr(PROTOCOL::equals));
@@ -77,12 +77,15 @@ public final class StatsNetwork {
         CHANNEL.registerMessage(id++, WarningPreferenceC2S.class, WarningPreferenceC2S::encode,
                 WarningPreferenceC2S::decode, WarningPreferenceC2S::handle,
                 java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(id++, ServerOptionsSnapshotS2C.class, ServerOptionsSnapshotS2C::encode,
-                ServerOptionsSnapshotS2C::decode, ServerOptionsSnapshotS2C::handle,
-                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(id++, ServerOptionsUpdateC2S.class, ServerOptionsUpdateC2S::encode,
-                ServerOptionsUpdateC2S::decode, ServerOptionsUpdateC2S::handle,
-                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        if (ServerOptionsRuntime.coreOwnership()) id += 2;
+        else {
+            CHANNEL.registerMessage(id++, ServerOptionsSnapshotS2C.class, ServerOptionsSnapshotS2C::encode,
+                    ServerOptionsSnapshotS2C::decode, ServerOptionsSnapshotS2C::handle,
+                    java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
+            CHANNEL.registerMessage(id++, ServerOptionsUpdateC2S.class, ServerOptionsUpdateC2S::encode,
+                    ServerOptionsUpdateC2S::decode, ServerOptionsUpdateC2S::handle,
+                    java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        }
         CHANNEL.registerMessage(id++, CraftingSuspensionC2S.class, CraftingSuspensionC2S::encode,
                 CraftingSuspensionC2S::decode, CraftingSuspensionC2S::handle,
                 java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
@@ -126,7 +129,9 @@ public final class StatsNetwork {
     public static void sendToServer(WarningPreferenceC2S packet) {
         if (canSend()) CHANNEL.sendToServer(packet);
     }
-    public static void sendToServer(ServerOptionsUpdateC2S packet) { if (canSend()) CHANNEL.sendToServer(packet); }
+    public static void sendToServer(ServerOptionsUpdateC2S packet) {
+        if (!ServerOptionsRuntime.coreOwnership() && canSend()) CHANNEL.sendToServer(packet);
+    }
     public static void sendToServer(CraftingSuspensionC2S packet) { if (canSend()) CHANNEL.sendToServer(packet); }
 
     public static void sendToServer(StatsRequestC2S packet) { if (canSend()) CHANNEL.sendToServer(packet); }

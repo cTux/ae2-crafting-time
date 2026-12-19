@@ -176,7 +176,7 @@ public final class ServerOptionsRuntime {
     }
 
     public static void accept(ServerPlayer sender, byte[] bytes) {
-        if (file == null || activeServer == null) return;
+        if (splitCore || file == null || activeServer == null) return;
         if (!ServerOptionsPermission.canEdit(activeServer, sender)) {
             sendTo(sender);
             return;

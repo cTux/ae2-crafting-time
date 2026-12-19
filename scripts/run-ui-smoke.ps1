@@ -13,6 +13,7 @@ param(
     [string]$RuntimeDirectory,
     [string]$BundleDirectory,
     [string]$PreparedLaunch,
+    [string]$PauseFile,
     [string]$DedicatedAddress,
     [string]$ControlDirectory,
     [string]$CampaignId,
@@ -94,6 +95,7 @@ if ($Scenario -eq 'appmek-resource-icons' -and $Target -notin @('1.20.1-forge','
 if ($Scenario -eq 'crafting-suspension' -and $Target -ne '1.20.1-forge') {
     throw 'Crafting suspension UI smoke is Forge 1.20.1 only'
 }
+if ($PauseFile -and !$PreparedLaunch) { throw 'PauseFile requires a prepared native client launch' }
 if (-not $PreparedLaunch -and -not $ReportDirectory) {
     if ($CasesBase64) { throw 'Case-list transport is internal to native execution' }
     if ($BundleDirectory) { throw 'A native bundle requires its prepared launch manifest' }
@@ -172,6 +174,7 @@ $observedExitCode = $null
 $processes = @()
 $scheduledTaskName = $null
 $preservePreparedWorld = $false
+$pauseRequested = $false
 . (Join-Path $PSScriptRoot 'ui-smoke-scheduled-java.ps1')
 $plannedPhases = @(Get-UiSmokeJavaLaunchPhases -Scenario $Scenario `
     -ContainsCpuList:($selectedCases -contains 'cpu-list-total-ttc') `
@@ -207,6 +210,18 @@ function Write-Status([string]$phase, [string]$message = "", [Nullable[int]]$exi
     $temporary = "$statusPath.$runId.tmp"
     [IO.File]::WriteAllText($temporary, ($status | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     Move-Item -LiteralPath $temporary -Destination $statusPath -Force
+}
+
+function Test-UiSmokePause {
+    return [bool]($PauseFile -and (Test-Path -LiteralPath $PauseFile))
+}
+
+function Assert-UiSmokeNotPaused {
+    if (Test-UiSmokePause) {
+        $script:pauseRequested = $true
+        $script:preservePreparedWorld = $true
+        throw "UI smoke paused by $PauseFile"
+    }
 }
 
 New-Item -ItemType Directory -Path $report -Force | Out-Null
@@ -356,6 +371,7 @@ if ($Interactive) {
 
 try {
     try {
+        Assert-UiSmokeNotPaused
         $continuationPath = if ($Scenario -eq 'standard-status-controls') {
             Join-Path $evidence 'status-amounts-continuation.json'
         } elseif ($Scenario -eq 'badge-background') {
@@ -392,6 +408,7 @@ try {
             return
         }
         do {
+            Assert-UiSmokeNotPaused
             $launch = $null
             $executable = 'powershell.exe'
             $phaseArguments = $arguments
@@ -415,6 +432,7 @@ try {
                 $executable = $launch.executable
                 $phaseArguments = $launch.arguments
             }
+            Assert-UiSmokeNotPaused
             $workingDirectory = if ($PreparedLaunch) { $runtime } else { $root }
             $phaseStdout = if ($phase -eq 1) { $stdout } else { Join-Path $report "launcher.phase-$phase.stdout.log" }
             $phaseStderr = if ($phase -eq 1) { $stderr } else { Join-Path $report "launcher.phase-$phase.stderr.log" }
@@ -457,6 +475,7 @@ try {
             $prewarmArmedAt = $null
             $scenarioStartedAt = $process.StartTime.ToUniversalTime()
             while ([DateTime]::UtcNow -lt $deadline) {
+                if (Test-UiSmokePause) { $pauseRequested = $true; break }
                 if ($ScheduledJava) {
                     $scheduledState = Get-UiSmokeScheduledJavaProcessState -ProcessId $process.Id -TaskName $scheduledTaskName
                     if ($scheduledState.state -eq 'disappeared') {
@@ -523,14 +542,31 @@ try {
                     if ($watchdogReason) { break }
                 }
             }
+            if (Test-UiSmokePause) { $pauseRequested = $true }
             if ($processDisappeared) {
                 throw "Scheduled UI-smoke client process $($process.Id) disappeared before exit could be observed"
             }
-            if ($null -eq $scheduledExitCode -and !$process.HasExited) {
-                $null = $process.CloseMainWindow()
-                if (-not $process.WaitForExit(10000)) {
-                    & taskkill.exe /PID $process.Id /T /F | Out-Null
-                    if (-not $process.WaitForExit(10000)) { throw 'Recorded smoke client did not exit after termination' }
+            if ($pauseRequested -or ($null -eq $scheduledExitCode -and !$process.HasExited)) {
+                if (!$process.HasExited) {
+                    $null = $process.CloseMainWindow()
+                    if (-not $process.WaitForExit(10000)) {
+                        & taskkill.exe /PID $process.Id /T /F | Out-Null
+                        if (-not $process.WaitForExit(10000)) { throw 'Recorded smoke client did not exit after termination' }
+                    }
+                }
+                if ($pauseRequested) {
+                    $processExitObserved = $true
+                    $observedExitCode = $process.ExitCode
+                    $identity['exitCode'] = $observedExitCode
+                    $identity['exitedAt'] = [DateTime]::UtcNow.ToString('o')
+                    $preservePreparedWorld = $true
+                    [ordered]@{schema=1;reason='pause-file';pauseFile=$PauseFile;campaignId=$campaignId
+                        world=$world;phase=$phase;pid=$identity.pid;processStartedAt=$identity.startedAt
+                        headSha=$headSha;launchCount=$processes.Count;checkpoint=$checkpoint
+                        callbackAt=$lastCallback.ToString('o');checkpointAt=$lastCheckpoint.ToString('o')
+                        capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 5 |
+                        Set-Content -LiteralPath (Join-Path $evidence 'pause-evidence.json') -Encoding UTF8
+                    throw "UI-smoke phase $phase paused by $PauseFile"
                 }
                 if ($watchdogReason) {
                     [ordered]@{schema=1;reason=$watchdogReason;campaignId=$campaignId;world=$world;pid=$identity.pid
@@ -639,6 +675,29 @@ try {
         $modVersion = ((Get-Content -LiteralPath (Join-Path $root "gradle.properties")) |
             Where-Object { $_ -match '^modVersion=' } | Select-Object -First 1) -replace '^modVersion=', ''
         if ($caseScenario -eq "neoeco-baseline-cpu") { $modVersion = "1.3.1" }
+        $managedPath = Join-Path $runtime "$modsDirectory\.ae2-crafting-time-run-mods.json"
+        if (!(Test-Path -LiteralPath $managedPath -PathType Leaf)) {
+            throw 'UI smoke lacks its managed mod inventory'
+        }
+        $managedNames = @((Get-Content -LiteralPath $managedPath -Raw | ConvertFrom-Json) |
+            ForEach-Object { [string]$_ })
+        $coreNames = @($managedNames | Where-Object { $_ -like 'ae2-crafting-core-*.jar' -and
+            $_ -notlike '*-test-driver.jar' })
+        if ($coreNames.Count) {
+            $timeLines = @(Get-Content -LiteralPath (Join-Path $root 'split/version.properties') |
+                Where-Object { $_ -cmatch '^timeVersion=' })
+            if ($timeLines.Count -ne 1) { throw 'Split Time version is not unique' }
+            $modVersion = $timeLines[0].Substring('timeVersion='.Length)
+            $expectedCore = "ae2-crafting-core-1.0.0-$loader-$game.jar"
+            $expectedTime = "ae2-crafting-time-$modVersion-$loader-$game.jar"
+            $expectedDriver = "ae2-crafting-time-$modVersion-$loader-$game-test-driver.jar"
+            if ($coreNames.Count -ne 1 -or $coreNames[0] -cne $expectedCore -or
+                    @($managedNames | Where-Object { $_ -like 'ae2-crafting-time-*.jar' -and
+                        $_ -cnotin @($expectedTime,$expectedDriver) }).Count -or
+                    $expectedTime -cnotin $managedNames -or $expectedDriver -cnotin $managedNames) {
+                throw 'UI smoke split Time/Core bundle has the wrong artifact set or version'
+            }
+        }
         $driverName = "ae2-crafting-time-$modVersion-$loader-$game-test-driver.jar"
         $standardContracts = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ui-smoke-groups.json') -Raw | ConvertFrom-Json).cases
         $requiredChecks = if ($caseScenario -in @('delayed-resource-icons','appmek-resource-icons')) {
@@ -865,10 +924,12 @@ try {
     Copy-Item -LiteralPath $latestLog -Destination (Join-Path $evidence "latest.log")
     $fatal = Select-String -LiteralPath $latestLog -Pattern @(
         'Exception caught from mod bus', 'Mixin apply failed ae2craftingtime.mixins.json',
-        'Mixin apply failed ae2craftingtime_test_driver.mixins.json', 'MixinTransformerError',
+        'Mixin apply failed ae2craftingtime_test_driver.mixins.json',
+        'Mixin apply failed ae2craftingtime-split.mixins.json', 'MixinTransformerError',
         'Failed to load resource', 'The game crashed whilst', 'There is no mod with modId',
         "Reference map 'ae2craftingtime.refmap.json'",
-        "Reference map 'ae2craftingtime_test_driver.refmap.json'"
+        "Reference map 'ae2craftingtime_test_driver.refmap.json'",
+        "Reference map 'ae2craftingtime-split.refmap.json'"
     ) -SimpleMatch
         if ($fatal) { throw "Fatal loader, mixin, resource, or crash signature in latest.log" }
     } finally {
@@ -912,7 +973,7 @@ try {
     $exitCode = if ($processExitObserved) { [Nullable[int]]$observedExitCode }
         elseif ($process -and !$processDisappeared -and $process.HasExited) { [Nullable[int]]$process.ExitCode }
         else { $null }
-    Write-Status "failed" $_.Exception.Message $exitCode
+    Write-Status $(if ($pauseRequested) { 'paused' } else { 'failed' }) $_.Exception.Message $exitCode
     throw
 } finally {
     $runtimeLock.Dispose()

@@ -35,6 +35,15 @@ class SplitSettingsTest {
                     matches.get(0).owner());
         }
         var registry = new SplitSettingsRegistry();
+        var appearance = registry.visible(Set.of(SplitSettingsRegistry.CORE, SplitSettingsRegistry.TIME),
+                SplitSettingsRegistry.Scope.CLIENT).stream()
+                .filter(entry -> entry.category().equals(SplitSettingsRegistry.CORE + ":appearance")).toList();
+        assertTrue(appearance.stream().anyMatch(entry -> entry.owner().equals(SplitSettingsRegistry.CORE)));
+        assertTrue(appearance.stream().anyMatch(entry -> entry.owner().equals(SplitSettingsRegistry.TIME)));
+        assertEquals(1, registry.categories(Set.of(SplitSettingsRegistry.CORE, SplitSettingsRegistry.TIME),
+                SplitSettingsRegistry.Scope.CLIENT).stream().filter((SplitSettingsRegistry.CORE + ":appearance")::equals).count());
+        assertFalse(registry.categories(Set.of(SplitSettingsRegistry.CORE, SplitSettingsRegistry.TIME),
+                SplitSettingsRegistry.Scope.CLIENT).contains(SplitSettingsRegistry.TIME + ":appearance"));
         assertEquals(0, registry.categories(Set.of("missing"), SplitSettingsRegistry.Scope.CLIENT).size());
         registry.register(new SplitSettingsRegistry.Entry("fixture:one", "fixture:extra",
                 SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.BOOLEAN, "false", 900, 0, 0));

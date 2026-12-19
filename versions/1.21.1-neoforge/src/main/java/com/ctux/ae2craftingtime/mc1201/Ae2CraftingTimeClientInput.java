@@ -7,7 +7,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import org.lwjgl.glfw.GLFW;
 
-@EventBusSubscriber(modid = Ae2CraftingTime.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
 public final class Ae2CraftingTimeClientInput {
     @SubscribeEvent
     public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {

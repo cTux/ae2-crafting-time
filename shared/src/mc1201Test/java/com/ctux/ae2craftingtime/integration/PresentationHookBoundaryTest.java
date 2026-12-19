@@ -75,6 +75,32 @@ class PresentationHookBoundaryTest {
         assertFalse(IntegrationMixinPlugin.cpuReady(new ClassNode()));
     }
 
+    @Test void cpuOrderingRequiresEveryDrawHitAndScrollCallback() {
+        var node = new ClassNode();
+        var init = add(node, "<init>", "()V");
+        var update = add(node, "updateBeforeRender", "()V");
+        var draw = add(node, "drawBackgroundLayer", "()V");
+        var hit = add(node, "hitTestCpu", "()V");
+        call(init, "ae2craftingtime$open");
+        for (var name : new String[] {"prepareDisplay", "refresh", "rangeList"})
+            call(update, "ae2craftingtime$" + name);
+        for (var name : new String[] {"beginDraw", "drawList", "drawList", "drawList",
+                "captureScroll", "captureScroll", "sliceTtcFrame"}) call(draw, "ae2craftingtime$" + name);
+        for (var name : new String[] {"hitList", "hitList", "useDrawnScroll"}) call(hit, "ae2craftingtime$" + name);
+        call(add(node, "getTooltip", "()V"), "ae2craftingtime$hitTtcFrame");
+        call(add(node, "onMouseUp", "()V"), "ae2craftingtime$hitTtcFrame");
+        assertTrue(IntegrationMixinPlugin.cpuOrderReady(node));
+        for (var method : node.methods) {
+            for (var instruction : method.instructions.toArray()) {
+                var replacement = new org.objectweb.asm.tree.InsnNode(Opcodes.NOP);
+                method.instructions.set(instruction, replacement);
+                assertFalse(IntegrationMixinPlugin.cpuOrderReady(node), method.name);
+                method.instructions.set(replacement, instruction);
+            }
+        }
+        assertTrue(IntegrationMixinPlugin.cpuOrderReady(node));
+    }
+
     private static ClassNode renderer(boolean newest) {
         var node = new ClassNode();
         var render = add(node, "render", newest ? "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"

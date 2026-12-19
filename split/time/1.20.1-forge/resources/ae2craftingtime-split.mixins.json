@@ -1,0 +1,43 @@
+{
+  "required": false,
+  "plugin": "com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin",
+  "minVersion": "0.8",
+  "package": "com.ctux.ae2craftingtime.mc1201.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "ae2craftingtime-split.refmap.json",
+  "mixins": [
+    "RowStatsJobMenuMixin",
+    "RowStatsJobMenuSyncMixinSrg",
+    "CraftingStatusMenuAccessor",
+    "CraftConfirmMenuMixinSrg",
+    "StorageServiceAccessor",
+    "CraftingPlanMixin",
+    "CraftingPlanSummaryMixin",
+    "CraftingPlanSummaryEntryMixin",
+    "CraftingTreeNodeMixin",
+    "CraftingSuspensionMenuMixin"
+  ],
+  "client": [
+    "AelisPlanScreenMixin",
+    "AelisPlanLayoutMixin",
+    "AbstractContainerScreenCpuTtcMixinSrg",
+    "CPUSelectionListOrderMixin",
+    "CPUSelectionListMixin",
+    "AbstractTableRendererMixin",
+    "ChatScreenMixinSrg",
+    "ChatTtcSymbolsMixinSrg",
+    "CraftingCPUScreenMixin",
+    "CraftConfirmScreenMixin",
+    "CraftConfirmTableRendererMixin",
+    "CraftingStatusTableRendererMixin",
+    "CraftingStatusMenuMixin",
+    "CraftingTreeWidgetMixin",
+    "CraftingTreeNewWidgetMixin",
+    "MERequesterScreenMixin",
+    "WirelessTerminalScreenMixin",
+    "CraftingSuspensionScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

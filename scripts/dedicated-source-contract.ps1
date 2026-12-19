@@ -186,10 +186,18 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
     # Only the exact milestone versions and selected target may be excluded.
     $targetParts = $Target.Split('-')
     $splitSuffix = "$($targetParts[1])-$($targetParts[0]).jar"
-    $splitConsumers = @("ae2-crafting-time-2.0.0-$splitSuffix", "ae2-crafting-guide-1.0.0-$splitSuffix",
+    $splitConsumers = @("ae2-crafting-core-1.0.0-$splitSuffix",
+        "ae2-crafting-time-2.0.0-$splitSuffix", "ae2-crafting-guide-1.0.0-$splitSuffix",
         "ae2-crafting-issues-monitor-1.1.0-$splitSuffix", "ae2-crafting-debug-1.0.0-$splitSuffix")
-    $dependencies = @($files | Where-Object { $_.Name -notlike 'ae2-crafting-time-*.jar' -and
-        $_.Name -notlike 'ae2-crafting-core-*.jar' -and $_.Name -notin $splitConsumers } | Sort-Object Name)
+    $legacyLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../gradle.properties') |
+        Where-Object { $_ -cmatch '^modVersion=' })
+    if ($legacyLine.Count -ne 1) { throw 'Legacy Time version is not unique' }
+    $splitConsumers += "ae2-crafting-time-$($legacyLine[0].Substring('modVersion='.Length))-$splitSuffix"
+    $splitArtifacts = @($splitConsumers) + @($splitConsumers | ForEach-Object { $_.Replace('.jar','-test-driver.jar') })
+    if (@($files | Where-Object { $_.Name -like 'ae2-crafting-*.jar' -and $_.Name -cnotin $splitArtifacts }).Count) {
+        throw 'Dedicated graph contains an unreviewed split artifact name or version'
+    }
+    $dependencies = @($files | Where-Object { $_.Name -cnotin $splitArtifacts } | Sort-Object Name)
     $m4Group = if ($identity.graphId -cmatch '^m4-([a-z0-9]+)$') { $Matches[1] } else { $null }
     $m4Graph = $null
     if ($m4Group) {

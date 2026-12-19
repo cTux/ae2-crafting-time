@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 
 public final class TestDriverConnectionServer implements ModInitializer {
     @Override public void onInitialize() {
+        if (Boolean.getBoolean("ae2ct.timeEngineNative")) return;
         ConnectionObservation.ready();
         if (Boolean.getBoolean("ae2craftingtime.test.observeConnection")) {
             net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(

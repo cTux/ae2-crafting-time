@@ -69,8 +69,11 @@ public final class SplitSettingsRegistry {
         order = add(result, TIME, Scope.CLIENT, "controls", "statusSort", Kind.INTEGER, "2", order, 0, 2);
         for (var color : ClientConfig.Color.values()) {
             String owner = color == ClientConfig.Color.BADGE ? CORE : TIME;
-            order = add(result, owner, Scope.CLIENT, "appearance", ClientConfigFile.colorKey(color),
-                    Kind.COLOR, String.format("#%06X", color.defaultRgb()), order, 0, 0);
+            // Display every appearance control together while each value retains
+            // its original owner and owner-specific storage file.
+            var entry = new Entry(owner + ":" + ClientConfigFile.colorKey(color), CORE + ":appearance",
+                    Scope.CLIENT, Kind.COLOR, String.format("#%06X", color.defaultRgb()), order++, 0, 0);
+            result.put(entry.id(), entry);
         }
         return result;
     }

@@ -18,7 +18,7 @@ import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.TtcColorContext;
 import com.ctux.ae2craftingtime.mc1201.RowTextColor;
 import com.ctux.ae2craftingtime.mc1201.TtcText;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.StatsNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -54,7 +54,7 @@ public abstract class CraftingStatusTableRendererMixin {
             RowTextColor.amounts(amounts, lines.size() > beforeTtc ? lines.get(beforeTtc) : null,
                     ClientOptionsRuntime.current());
         }
-        if (amounts != null || lines.size() > beforeTtc) IntegrationLog.observe("ae2craftingtime", "status-row");
+        if (amounts != null || lines.size() > beforeTtc) TimeIntegrationLog.observe("ae2craftingtime", "status-row");
         return lines;
     }
 
@@ -137,7 +137,7 @@ public abstract class CraftingStatusTableRendererMixin {
             }
         }
         ae2craftingtime$appendControlHints(lines, showLocateHint);
-        IntegrationLog.observe("ae2craftingtime", "status-tooltip");
+        TimeIntegrationLog.observe("ae2craftingtime", "status-tooltip");
     }
 
     private static void ae2craftingtime$appendControlHints(List<Component> lines, boolean showLocateHint) {

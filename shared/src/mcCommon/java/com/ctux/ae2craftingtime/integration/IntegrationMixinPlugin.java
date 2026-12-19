@@ -111,6 +111,8 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
             PresentationHooks.planInput(inputReady(node));
         } else if (mixin.endsWith(".CraftingCPUScreenMixin")) {
             PresentationHooks.statusInput(inputReady(node));
+        } else if (mixin.endsWith(".CPUSelectionListOrderMixin")) {
+            PresentationHooks.cpuOrder(cpuOrderReady(node));
         } else if (mixin.endsWith(".CPUSelectionListMixin")) {
             PresentationHooks.cpuCard(cpuReady(node));
         }
@@ -149,6 +151,21 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
         return calls(method, "of") == 1 && calls(method, "entryAt") == 1
                 && calls(method(node, "ae2craftingtime$clickedEntry"), "clickedTableIndex") == 1
                 && calls(method(node, "ae2craftingtime$handleClickedStats"), "clickedEntry") == 1;
+    }
+
+    static boolean cpuOrderReady(ClassNode node) {
+        var update = method(node, "updateBeforeRender");
+        var draw = method(node, "drawBackgroundLayer");
+        var hit = method(node, "hitTestCpu");
+        return node.methods.stream().filter(m -> m.name.equals("<init>"))
+                        .mapToInt(m -> calls(m, "open")).sum() >= 1
+                && calls(update, "prepareDisplay") == 1 && calls(update, "refresh") == 1
+                && calls(update, "rangeList") == 1
+                && calls(draw, "beginDraw") == 1 && calls(draw, "drawList") == 3
+                && calls(draw, "captureScroll") == 2 && calls(draw, "sliceTtcFrame") == 1
+                && calls(hit, "hitList") == 2 && calls(hit, "useDrawnScroll") == 1
+                && calls(method(node, "getTooltip"), "hitTtcFrame") == 1
+                && calls(method(node, "onMouseUp"), "hitTtcFrame") == 1;
     }
 
     static boolean cpuReady(ClassNode node) {

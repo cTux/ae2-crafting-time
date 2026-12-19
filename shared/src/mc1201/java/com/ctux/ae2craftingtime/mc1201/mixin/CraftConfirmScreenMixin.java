@@ -21,7 +21,7 @@ import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.StatsClickHandler;
 import com.ctux.ae2craftingtime.mc1201.StatsChatMessages;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.TtcBadge;
 import com.ctux.ae2craftingtime.mc1201.TtcDetailsClick;
 import com.ctux.ae2craftingtime.mc1201.TtcDetailsKeyMapping;
@@ -98,7 +98,7 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
                 CraftConfirmScreenMixin::ae2craftingtime$estimate, Comparator.naturalOrder(),
                 ClientOptionsRuntime.enabled(OptionFeature.PLAN_SORT_CONTROL) && ae2craftingtime$ttcSortMode != 0,
                 ae2craftingtime$ttcSortMode == 2);
-        IntegrationLog.observe("ae2craftingtime", "plan-sort");
+        TimeIntegrationLog.observe("ae2craftingtime", "plan-sort");
         return sorted;
     }
 
@@ -129,7 +129,7 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
                     178 + font.lineHeight + 2, TtcBadge.BACKGROUND);
             guiGraphics.drawString(font, text, textX, 178,
                     color, ClientOptionsRuntime.textShadow());
-            IntegrationLog.observe("ae2craftingtime", "plan-total");
+            TimeIntegrationLog.observe("ae2craftingtime", "plan-total");
         });
     }
 
@@ -159,13 +159,13 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
         if (TtcDetailsKeyMapping.matchesResetMouse(button)) {
             if (!ClientOptionsRuntime.enabled(OptionFeature.RESET_HISTORY_CLICK)) return false;
             StatsChatMessages.reset(key, entry.getWhat().getDisplayName().getString());
-            IntegrationLog.observe("ae2craftingtime", "plan-reset");
+            TimeIntegrationLog.observe("ae2craftingtime", "plan-reset");
             return true;
         }
         if (!ClientOptionsRuntime.enabled(OptionFeature.TTC_DETAILS_CLICK)) return false;
         StatsChatMessages.show(key, entry.getWhat().getDisplayName().getString(),
                 AeKeyAmounts.normalize(entry.getWhat(), entry.getCraftAmount()));
-        IntegrationLog.observe("ae2craftingtime", "plan-details");
+        TimeIntegrationLog.observe("ae2craftingtime", "plan-details");
         return true;
     }
 

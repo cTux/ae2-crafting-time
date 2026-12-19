@@ -9,7 +9,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Ae2CraftingTime.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
 public final class ProviderHighlightRender {
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {

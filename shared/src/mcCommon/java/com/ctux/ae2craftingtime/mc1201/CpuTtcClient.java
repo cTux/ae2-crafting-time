@@ -62,6 +62,7 @@ public final class CpuTtcClient {
 
     public static List<CraftingStatusMenu.CraftingCpuListEntry> displayList(CraftingStatusMenu menu) {
         var raw = menu.cpuList.cpus();
+        if (!com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()) return raw;
         var enabled = CpuTtcRequests.enabled();
         return DISPLAY.display(raw, CraftingStatusMenu.CraftingCpuListEntry::serial,
                 cpu -> cpu.currentJob() != null, cpu -> estimate(cpu.serial()), frameRevision,
@@ -70,7 +71,8 @@ public final class CpuTtcClient {
 
     public static boolean ttcOrderActive(CraftingStatusMenu menu) {
         open(menu);
-        return ClientOptionsRuntime.enabled(OptionFeature.CPU_SORT_CONTROL)
+        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+                && ClientOptionsRuntime.enabled(OptionFeature.CPU_SORT_CONTROL)
                 && CpuTtcDisplayOrder.ttcOrderActive(sortMode, CpuTtcRequests.enabled());
     }
 

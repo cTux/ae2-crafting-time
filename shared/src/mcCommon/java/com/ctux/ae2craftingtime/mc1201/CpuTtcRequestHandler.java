@@ -37,7 +37,7 @@ public final class CpuTtcRequestHandler {
         var serialMap = accessor.ae2craftingtime$getCpuSerialMap();
         var entries = resolveListed(request.serials(), serialMap, listed,
                 context.grid().getCraftingService().getCpus(), ICraftingCPU::isBusy,
-                cpu -> ProfilerBridge.remainingJobEstimate(cpu, context.grid(), player.level().getGameTime()));
+                cpu -> CoreTimeQueries.remainingInCurrentGrid(player, context.grid(), cpu));
         return new Response(request.session(), request.sequence(), entries);
     }
 

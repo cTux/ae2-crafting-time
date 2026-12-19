@@ -68,6 +68,7 @@ public final class CoreDriverScenario {
     private static int cancelCalculationAttempts;
     private static boolean stocked;
     private static boolean forgeChecked;
+    private static int timeProbeUntil;
     private static appeng.api.networking.IGridConnection providerConnection;
     private static com.ctux.ae2craftingtime.core.IssueHistory oldHistory;
     private static String oldNetworkId;
@@ -91,6 +92,7 @@ public final class CoreDriverScenario {
             cancelCalculationAttempts = 0;
             stocked = false;
             forgeChecked = false;
+            timeProbeUntil = 0;
             providerConnection = null;
             oldHistory = null;
             oldNetworkId = null;
@@ -369,6 +371,13 @@ public final class CoreDriverScenario {
             }
             if (phase.equals("WAIT_INCIDENT") && IssueService.history(grid).snapshot().stream()
                     .anyMatch(entry -> entry.active() && entry.fault().output().equals(key.outputId()))) {
+                if (Boolean.getBoolean("ae2ct.timeDriverProbe")) {
+                    if (timeProbeUntil == 0) {
+                        timeProbeUntil = server.getTickCount() + 1000;
+                        LOG.info("CORE_DRIVER time_warning_hold until_tick={}", timeProbeUntil);
+                    }
+                    if (server.getTickCount() < timeProbeUntil) return;
+                }
                 var cpuHost = CoreDriverPlatform.level(player).getBlockEntity(
                         new BlockPos(marker.x() - 2, marker.y(), marker.z()));
                 if (!(cpuHost instanceof CraftingBlockEntity craftingHost))
@@ -396,7 +405,9 @@ public final class CoreDriverScenario {
                         Class.forName("com.ctux.split.core.driver.CoreForgeChecks")
                                 .getMethod("check", ServerPlayer.class, IGrid.class, ICraftingCPU.class)
                                 .invoke(null, player, grid, cpu);
-                        LOG.info("CORE_DRIVER forge_suspension authorized=true stale_rejected=true off_thread_rejected=true bridge_signatures=true");
+                        LOG.info("CORE_DRIVER forge_suspension authorized=true stale_rejected=true "
+                                + "context_rejected=true container_rejected=true disabled_rejected=true "
+                                + "custom_types_rejected=true off_thread_rejected=true bridge_signatures=true");
                     } catch (ClassNotFoundException absentOnOtherLoaders) {
                         // This driver source is shared by Fabric and NeoForge.
                     }

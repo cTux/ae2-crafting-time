@@ -6,6 +6,7 @@ public final class PresentationHooks {
     private static volatile boolean planInput;
     private static volatile boolean statusInput;
     private static volatile boolean cpuCard;
+    private static volatile boolean cpuOrder;
 
     public static void tableRenderer(boolean ready) { tableRenderer = ready; }
     public static void planInput(boolean ready) { planInput = ready; }
@@ -17,6 +18,8 @@ public final class PresentationHooks {
     }
 
     public static boolean cpu() { return cpuCard; }
+    public static void cpuOrder(boolean ready) { cpuOrder = ready; }
+    public static boolean cpuOrder() { return cpuOrder; }
 
     private PresentationHooks() { }
 }

@@ -17,17 +17,12 @@ public final class StatsChatServer {
     private static final PlayerMessageRateLimit RATE_LIMIT = new PlayerMessageRateLimit();
 
     public static void handle(ServerPlayer player, String outputId, long amount, StatsChatAction action) {
-        var requestContext = StatsRequestContext.current(player);
-        if (requestContext.grid() == null || !RATE_LIMIT.allow(player.getUUID(), System.currentTimeMillis())) {
+        if (CoreMenuAccess.current(player) == null
+                || !RATE_LIMIT.allow(player.getUUID(), System.currentTimeMillis())) {
             return;
         }
-        var key = new ProfileKey(ProfilerBridge.networkId(requestContext.grid()),
-                PacketLimits.checkedOutputId(outputId));
         if (action == StatsChatAction.RESET) {
-            if (ProfilerBridge.stats(key).isEmpty()) {
-                return;
-            }
-            if (ProfilerBridge.clearStats(key) && ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SHOW_CHAT_MESSAGES)) {
+            if (CoreTimeCommands.reset(player, outputId) && ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SHOW_CHAT_MESSAGES)) {
                 notifyReset(player, Component.translatable("text.ae2craftingtime.chat.reset", outputId));
             }
             return;
@@ -35,13 +30,13 @@ public final class StatsChatServer {
         if (amount <= 0 || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SHOW_CHAT_MESSAGES)) {
             return;
         }
-        var stats = ProfilerBridge.stats(key);
-        if (stats.isEmpty()) {
+        var details = CoreTimeCommands.details(player, outputId);
+        if (details.isEmpty()) {
             broadcast(player, Component.translatable("text.ae2craftingtime.chat.no_cached", outputId));
             return;
         }
-        var summary = summary(outputId, amount, stats.get());
-        ProfilerBridge.accuracy(key).ifPresent(accuracy -> summary.append(Component.literal(" | "))
+        var summary = summary(outputId, amount, details.get().stats());
+        details.get().accuracy().ifPresent(accuracy -> summary.append(Component.literal(" | "))
                 .append(accuracy(accuracy)).append(Component.literal("; ")).append(latestAccuracy(accuracy)));
         broadcast(player, summary);
     }

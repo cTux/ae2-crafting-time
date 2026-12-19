@@ -188,7 +188,7 @@ public final class DedicatedCpuScenario {
                     for (int attempt = 0; attempt < 2; attempt++) {
                         var context = com.ctux.ae2craftingtime.mc1201.StatsRequestContext.current(player);
                         if (context.grid() != grid || context.craftingCpu() != null
-                                || !com.ctux.ae2craftingtime.mc1201.IntegrationLog.disabled("advanced_ae", "selected-cpu")) {
+                                || !com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog.disabled("advanced_ae", "selected-cpu")) {
                             throw new IllegalStateException("Selected-CPU recovery did not retain the real grid");
                         }
                     }
