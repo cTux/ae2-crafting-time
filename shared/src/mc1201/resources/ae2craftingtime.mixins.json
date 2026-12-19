@@ -22,7 +22,6 @@
     "CraftingPlanSummaryEntryMixin",
     "CraftingTreeNodeMixin",
     "PatternProviderLogicMixin",
-    "ExpandedPatternProviderLogic1201Mixin",
     "PatternProviderLogicHostAccessor",
     "ECOCraftingCpuLogicMixin",
     "NeoEcoEstimateMixin",
