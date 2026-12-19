@@ -89,6 +89,13 @@ final class CoreResourceFixture implements CoreAddonFixture {
         if (returned) return;
         if (!(CoreDriverPlatform.level(player).getBlockEntity(terminal.east(4).below())
                 instanceof FurnaceBlockEntity furnace) || !furnace.getItem(0).is(Items.COBBLESTONE)) return;
+        if (owner.equals("appflux") && CoreDriverTarget.ID.equals("1.20.1-forge")) {
+            if (!insertForgeFluxOutput(player, grid)) return;
+            furnace.removeItem(0, 1);
+            furnace.setChanged();
+            returned = true;
+            return;
+        }
         furnace.removeItem(0, 1);
         furnace.setChanged();
         var inserted = grid.getStorageService().getInventory().insert(key, amount(), Actionable.MODULATE,
@@ -96,6 +103,16 @@ final class CoreResourceFixture implements CoreAddonFixture {
         if (inserted != amount())
             throw new IllegalStateException("Addon output was not accepted by its AE2 storage cell: " + inserted);
         returned = true;
+    }
+
+    private boolean insertForgeFluxOutput(ServerPlayer player, IGrid grid) {
+        try {
+            var bridge = Class.forName("com.ctux.split.core.driver.CoreForgeFluxOutput");
+            return (boolean) bridge.getDeclaredMethod("insert", IGrid.class, AEKey.class, long.class,
+                    IActionSource.class).invoke(null, grid, key, amount(), IActionSource.ofPlayer(player));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Forge AppFlux crafting output bridge is unavailable", failure);
+        }
     }
 
     @Override public void verify(ICraftingCPU cpu) {
