@@ -136,7 +136,8 @@ final class CoreIntegrationScenario {
             case "lightningtech-provider" -> targetFixture("CoreLightningProviderFixture", null);
             case "data-energistics-provider" -> targetFixture("CoreDataEnergisticsFixture", null);
             case "extendedae-assembler" -> new CoreCraftingAssemblerFixture("extendedae",
-                    "extendedae:ex_molecular_assembler");
+                    (CoreDriverTarget.ID.equals("1.20.1-forge") ? "expatternprovider" : "extendedae")
+                            + ":ex_molecular_assembler");
             case "projectcell-emc" -> new CoreProjectCellFixture();
             case "appliede-emc" -> targetFixture("CoreAppliedEFixture", null);
             case "ae2things-disk" -> new CoreDiskFixture();
