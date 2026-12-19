@@ -30,7 +30,7 @@ public final class Ae2CraftingTime {
         if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism"))
             ChanceOutputHooks.install(MekanismSawmillChanceDetector::detect);
         IntegrationLog.start("1.20.1-forge", net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient(), "forge",
-                id -> net.minecraftforge.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null));
+                id -> net.minecraftforge.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null), com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot());
         IntegrationLog.required("config-registration", () -> ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, COMMON_CONFIG_FILE));
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) Ae2CraftingTimeClient.registerConfigScreen();
         var modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();

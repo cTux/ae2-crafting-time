@@ -1,0 +1,117 @@
+package com.ctux.ae2craftingtime.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+
+class CoreIntegrationCatalogTest {
+    @Test
+    void coreSelectionContainsOnlyDataHooksAndOrdersExternalNeoEcoFirst() {
+        assertTrue(CoreIntegrationCatalog.CANDIDATES.stream().noneMatch(IntegrationSelection.Candidate::clientOnly));
+        var mixins = CoreIntegrationCatalog.CANDIDATES.stream()
+                .flatMap(candidate -> candidate.mixins().stream()).collect(java.util.stream.Collectors.toSet());
+        assertFalse(mixins.stream().anyMatch(name -> name.contains("Screen") || name.contains("StatusPage")));
+        assertTrue(mixins.contains("NeoEcoCoreBindingMixin"));
+        assertFalse(mixins.contains("NeoEcoStatusCpuMixin"));
+        assertEquals("external-bridge-20.5", CoreIntegrationCatalog.CANDIDATES.stream()
+                .filter(candidate -> candidate.dependency().equals("neoecoae"))
+                .findFirst().orElseThrow().variant());
+    }
+
+    @Test
+    void absentAndIncompatibleDataContractsStaySeparate() {
+        var reports = new ArrayList<IntegrationSelection.Decision>();
+        var selection = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, "1.20.1-forge", false,
+                dependency -> dependency.equals("neoecoae") ? "20.5.9" : null,
+                candidate -> candidate.variant().equals("external-bridge-20.5") ?
+                        "missing_resolver" : "missing_legacy_cpu_contract",
+                reports::add);
+        assertFalse(selection.shouldApply("NeoEcoCoreBindingMixin"));
+        assertFalse(selection.shouldApply("NeoEcoPendingDispatchMixin"));
+        var rejected = selection.snapshot().get("neoecoae");
+        assertEquals("no_compatible_variant", rejected.reason());
+        assertTrue(rejected.rejected().stream().anyMatch(value -> value.contains("missing_resolver")));
+        assertEquals(Set.of(), rejected.mixins());
+        assertFalse(selection.shouldApply("AdvancedCraftingCpuLogicMixin"));
+        assertEquals("absent", selection.snapshot().get("advanced_ae").reason());
+    }
+
+    @Test
+    void retainedNeoEcoDataContractsSelectWithoutPresentationMixins() throws Exception {
+        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1")) {
+            try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
+                var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+                var identity = lines.get(0).substring(2).split("\t");
+                var members = new HashMap<String, Map<String, List<String>>>();
+                for (var line : lines) {
+                    if (line.startsWith("#")) continue;
+                    var row = line.split("\t");
+                    if (row[1].equals("class")) members.put(row[0], new HashMap<>());
+                    else members.get(row[0]).computeIfAbsent(row[1], key -> new ArrayList<>()).add(row[2]);
+                }
+                var classes = new HashMap<String, IntegrationContract.ClassInfo>();
+                members.forEach((owner, values) -> classes.put(owner,
+                        new IntegrationContract.ClassInfo("java/lang/Object", values)));
+                var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
+                        id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
+                        ignored -> { });
+                assertTrue(selector.shouldApply("ECOCraftingCpuLogicMixin"), fixture);
+                assertEquals(identity[2], selector.snapshot().get("neoecoae").variant(), fixture);
+                assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
+            }
+        }
+    }
+
+    @Test
+    void executionAndRecoveryMembersAreRequiredBeforeSelectingCustomCpuMixins() {
+        for (var target : List.of("1.20.1-forge", "1.21.1-neoforge", "26.1.2-neoforge")) {
+            for (var dependency : List.of("advanced_ae", "ae2lt")) {
+                var candidates = CoreIntegrationCatalog.CANDIDATES.stream()
+                        .filter(candidate -> candidate.dependency().equals(dependency) &&
+                                candidate.targets().contains(target)).toList();
+                if (candidates.isEmpty()) continue;
+                var candidate = candidates.get(0);
+                var removed = dependency.equals("advanced_ae") ? "method:executeCrafting" :
+                        "method:restoreJobFromNBT";
+                assertTrue(candidate.contract().stream().anyMatch(member -> member.member().equals(removed)),
+                        target + "/" + dependency);
+                assertTrue(candidate.contract().stream().anyMatch(member -> member.member().equals("method:readFromNBT")),
+                        target + "/" + dependency);
+                assertTrue(candidate.contract().stream().anyMatch(member -> member.member().equals("method:writeToNBT")),
+                        target + "/" + dependency);
+                var members = new HashMap<String, Map<String, List<String>>>();
+                for (var member : candidate.contract()) {
+                    var owner = members.computeIfAbsent(member.owner(), key -> new HashMap<>());
+                    if (!member.member().isEmpty()) {
+                        var pattern = member.descriptorPattern();
+                        assertTrue(pattern.startsWith("\\Q") && pattern.endsWith("\\E"));
+                        owner.computeIfAbsent(member.member(), key -> new ArrayList<>())
+                                .add(pattern.substring(2, pattern.length() - 2));
+                    }
+                }
+                var classes = new HashMap<String, IntegrationContract.ClassInfo>();
+                members.forEach((owner, values) -> classes.put(owner,
+                        new IntegrationContract.ClassInfo("java/lang/Object", values)));
+                assertEquals(null, IntegrationContract.check(candidate.contract(), classes::get));
+                var erased = new HashMap<>(classes);
+                var owner = candidate.contract().stream().filter(member -> member.member().equals(removed))
+                        .findFirst().orElseThrow().owner();
+                var remaining = new HashMap<>(erased.get(owner).members());
+                remaining.remove(removed);
+                erased.put(owner, new IntegrationContract.ClassInfo("java/lang/Object", remaining));
+                var selection = new IntegrationSelection(List.of(candidate), target, false, id -> "fixture",
+                        value -> IntegrationContract.check(value.contract(), erased::get), ignored -> { });
+                assertFalse(selection.shouldApply(candidate.mixins().iterator().next()));
+                assertEquals("no_compatible_variant", selection.snapshot().get(dependency).reason());
+            }
+        }
+    }
+}

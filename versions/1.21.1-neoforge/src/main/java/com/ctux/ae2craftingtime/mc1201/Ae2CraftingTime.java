@@ -28,7 +28,7 @@ public final class Ae2CraftingTime {
                 new com.ctux.ae2craftingtime.mc1201.net.ServerOptionsSnapshotS2C(
                         com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot))));
         IntegrationLog.start("1.21.1-neoforge", net.neoforged.fml.loading.FMLEnvironment.dist.isClient(), "neoforge",
-                id -> net.neoforged.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null));
+                id -> net.neoforged.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null), com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot());
         IntegrationLog.required("config-registration", () -> modContainer.registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, COMMON_CONFIG_FILE));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Ae2CraftingTimeClient.registerConfigScreen(modContainer);
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading event) -> {

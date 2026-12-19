@@ -1,7 +1,8 @@
 package com.ctux.ae2craftingtime.mc1201;
 
 import com.ctux.ae2craftingtime.core.IntegrationDiagnostics;
-import com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin;
+import com.ctux.ae2craftingtime.core.IntegrationSelection;
+import java.util.Map;
 import java.util.function.Function;
 import org.slf4j.LoggerFactory;
 
@@ -10,20 +11,26 @@ public final class IntegrationLog {
     private static volatile IntegrationDiagnostics diagnostics;
 
     public static synchronized void start(String target, boolean client, String loader,
-            Function<String, String> versions) {
+            Function<String, String> versions, Map<String, IntegrationSelection.Decision> selections) {
+        start(target, client, loader, versions, selections, "ae2craftingtime");
+    }
+
+    public static synchronized void start(String target, boolean client, String loader,
+            Function<String, String> versions, Map<String, IntegrationSelection.Decision> selections,
+            String coreId) {
         if (diagnostics != null) return;
-        var logger = LoggerFactory.getLogger("ae2craftingtime");
-        logger.info("phase=startup_context target={} environment={} ae2craftingtime={} minecraft={} loader={} loader_version={} ae2={} unknown_reason=metadata_unavailable",
-                target, client ? "client" : "dedicated_server", IntegrationDiagnostics.clean(versions.apply("ae2craftingtime")),
+        var logger = LoggerFactory.getLogger(coreId);
+        logger.info("phase=startup_context target={} environment={} core_id={} core_version={} minecraft={} loader={} loader_version={} ae2={} unknown_reason=metadata_unavailable",
+                target, client ? "client" : "dedicated_server", coreId, IntegrationDiagnostics.clean(versions.apply(coreId)),
                 IntegrationDiagnostics.clean(versions.apply("minecraft")), loader,
                 IntegrationDiagnostics.clean(versions.apply(loader)), IntegrationDiagnostics.clean(versions.apply("ae2")));
-        diagnostics = new IntegrationDiagnostics(target, client, versions, IntegrationMixinPlugin.snapshot(), event -> {
+        diagnostics = new IntegrationDiagnostics(target, client, versions, selections, event -> {
             switch (event.level()) {
                 case "ERROR" -> logger.error(event.message(), event.cause());
                 case "WARN" -> logger.warn(event.message(), event.cause());
                 default -> logger.info(event.message());
             }
-        });
+        }, coreId);
     }
 
     public static void observe(String id, String capability) {

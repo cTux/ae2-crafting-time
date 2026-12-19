@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "recoveryCases": {
+    "1.20.1-forge": {
+      "cpu": [
+        "advancedae-cpu",
+        "neoeco-cpu",
+        "lightningtech-cpu"
+      ],
+      "pending": [
+        "neoeco-pending"
+      ],
+      "batch": [
+        "neoeco-batch"
+      ],
+      "external9": [
+        "neoeco-external"
+      ],
+      "external10": [
+        "neoeco-external"
+      ]
+    },
+    "1.21.1-neoforge": {
+      "cpu": [
+        "advancedae-cpu",
+        "lightningtech-cpu"
+      ]
+    },
+    "26.1.2-neoforge": {
+      "cpu": [
+        "advancedae-cpu"
+      ]
+    }
+  },
+  "targets": {
+    "1.20.1-forge": {
+      "cpu": [
+        "advancedae-cpu",
+        "neoeco-cpu",
+        "lightningtech-cpu",
+        "megacells-cpu",
+        "omnicells-cpu",
+        "modern-ae2-additions-cpu",
+        "native-control"
+      ],
+      "resource": [
+        "botanics-mana",
+        "appflux-energy",
+        "appmek-chemical",
+        "ae2things-disk",
+        "advancedperipherals-bridge",
+        "mekanism-sawmill-chance"
+      ],
+      "emc": [
+        "projectcell-emc",
+        "appliede-emc"
+      ],
+      "fork": [
+        "botanics-mana"
+      ],
+      "expanded": [
+        "expandedae-cpu"
+      ],
+      "provider": [
+        "extendedae-assembler",
+        "extendedae-plus-mirror",
+        "omnisequence-cpu",
+        "crazyae2-provider",
+        "bmaddon-assembler"
+      ],
+      "pending": [
+        "neoeco-pending"
+      ],
+      "batch": [
+        "neoeco-batch"
+      ],
+      "external9": [
+        "neoeco-external"
+      ],
+      "external10": [
+        "neoeco-external",
+        "native-control"
+      ]
+    },
+    "1.20.1-fabric": {
+      "native": [
+        "megacells-cpu",
+        "botanics-mana",
+        "extendedae-assembler",
+        "ae2things-disk"
+      ]
+    },
+    "1.21.1-neoforge": {
+      "cpu": [
+        "advancedae-cpu",
+        "lightningtech-cpu",
+        "megacells-cpu",
+        "omnicells-cpu"
+      ],
+      "resource": [
+        "appflux-energy",
+        "appmek-chemical",
+        "advancedperipherals-bridge"
+      ],
+      "emc": [
+        "projectcell-emc",
+        "appliede-emc"
+      ],
+      "provider": [
+        "extendedae-assembler",
+        "extendedae-plus-mirror",
+        "bmaddon-assembler"
+      ],
+      "data": [
+        "data-energistics-provider"
+      ]
+    },
+    "26.1.2-neoforge": {
+      "cpu": [
+        "advancedae-cpu",
+        "omnicells-cpu",
+        "lightningtech-provider"
+      ],
+      "provider": [
+        "appflux-energy",
+        "extendedae-assembler",
+        "bmaddon-assembler"
+      ]
+    }
+  }
+}
