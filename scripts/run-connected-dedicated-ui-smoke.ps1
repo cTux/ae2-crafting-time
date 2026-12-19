@@ -647,6 +647,7 @@ try {
             Assert-CoreNotPaused
             $coreClientRoot = Join-Path $report 'core-client'
             New-Item -ItemType Directory -Path $coreClientRoot -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $coreClientRoot 'evidence') -Force | Out-Null
             $coreLaunch = & (Join-Path $PSScriptRoot 'prepare-ui-smoke-launch.ps1') `
                 -LaunchManifest $prepared -BundleDirectory $bundle `
                 -RuntimeDirectory (Join-Path $coreClientRoot 'runtime') -AllowedRuntimeRoot $coreClientRoot `
@@ -656,6 +657,19 @@ try {
                 -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
                 -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
                 -ConnectionEpoch $connectionEpoch
+            # Match the disposable client settings in run-ui-smoke.ps1 before Quick Play starts.
+            [IO.File]::WriteAllText((Join-Path (Join-Path $coreClientRoot 'runtime') 'options.txt'), @"
+version:3465
+fullscreen:false
+onboardAccessibility:false
+overrideWidth:854
+overrideHeight:480
+guiScale:0
+lang:en_us
+maxFps:60
+pauseOnLostFocus:false
+soundCategory_master:0.0
+"@, [Text.UTF8Encoding]::new($false))
             if ($ScheduledJava) {
                 $coreTaskName = "AE2 Crafting Core Java $campaignId"
                 $coreScheduled = Start-UiSmokeScheduledJava -Executable $coreLaunch.executable `

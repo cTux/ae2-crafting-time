@@ -10,6 +10,18 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+if ($runnerText -notmatch '(?s)New-Item -ItemType Directory -Path \(Join-Path \$coreClientRoot ''evidence''\) -Force.+?\$coreLaunch = & \(Join-Path \$PSScriptRoot ''prepare-ui-smoke-launch.ps1''\)') {
+    throw 'Core observation must create its evidence directory before NeoForge FML staging'
+}
+$coreOptions = [regex]::Match($runnerText, '(?s)\[IO\.File\]::WriteAllText\(\(Join-Path \(Join-Path \$coreClientRoot ''runtime''\) ''options\.txt''\), @"\r?\n(.*?)\r?\n"@, \[Text\.UTF8Encoding\]::new\(\$false\)\)')
+$standardOptions = [regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-ui-smoke.ps1') -Raw),
+    '(?s)\[IO\.File\]::WriteAllText\(\(Join-Path \$runtime "options\.txt"\), @"\r?\n(.*?)\r?\n"@, \[Text\.UTF8Encoding\]::new\(\$false\)\)')
+if (!$coreOptions.Success -or !$standardOptions.Success -or
+        $coreOptions.Groups[1].Value -cne $standardOptions.Groups[1].Value -or
+        $coreOptions.Groups[1].Value -notmatch '(?m)^onboardAccessibility:false\r?$' -or
+        $coreOptions.Index -gt $runnerText.IndexOf('Start-UiSmokeScheduledJava -Executable $coreLaunch.executable', [StringComparison]::Ordinal)) {
+    throw 'Core client must receive the standard onboarding-free options before launch'
+}
 if ($runnerText.Contains('Get-FileHash -LiteralPath $coreLog') -or
         $runnerText.IndexOf("'core-driver-evidence.json'", [StringComparison]::Ordinal) -lt
             $runnerText.IndexOf('Remove-Item -LiteralPath $workspace -Recurse -Force', [StringComparison]::Ordinal) -or
