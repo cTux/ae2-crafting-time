@@ -17,11 +17,13 @@ interface CoreAddonFixture {
     ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal);
     String owner();
     default void verify(ICraftingCPU cpu) { }
+    default boolean holdReady(ICraftingCPU cpu) { return cpu.isBusy(); }
     default java.util.UUID submit(ServerPlayer player, IGrid grid, ICraftingCPU cpu, ICraftingPlan plan) {
         var result = grid.getCraftingService().submitJob(plan, null, cpu, false, IActionSource.ofPlayer(player));
         if (!result.successful()) throw new IllegalStateException("addon job rejected: " + result);
-        if (result.link() == null) throw new IllegalStateException("addon job has no native AE2 link");
-        return result.link().getCraftingID();
+        // AE2 returns a requester-side link only when a requester was supplied. The CPU-side
+        // link exists for standalone jobs and is the one persisted with the executing job.
+        return currentJobId(cpu);
     }
     default AEKey output() { return AEItemKey.of(Items.SMOOTH_STONE); }
     default long amount() { return 1L; }
@@ -40,9 +42,10 @@ interface CoreAddonFixture {
             else if (cpu.getClass().getName().equals(
                     "com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCpuPool")) {
                 var active = (java.util.List<?>) cpu.getClass().getMethod("getActiveCpus").invoke(cpu);
-                if (active.size() != 1) throw new IllegalStateException("Lightning Tech recovery has "
-                        + active.size() + " active CPUs");
-                logic = active.get(0).getClass().getMethod("getCraftingLogic").invoke(active.get(0));
+                var busy = active.stream().filter(candidate -> ((ICraftingCPU) candidate).isBusy()).toList();
+                if (busy.size() != 1) throw new IllegalStateException("Lightning Tech recovery has "
+                        + busy.size() + " busy CPUs");
+                logic = busy.get(0).getClass().getMethod("getCraftingLogic").invoke(busy.get(0));
             }
             else if (cpu.getClass().getName().startsWith("com.moakiee.ae2lt."))
                 logic = cpu.getClass().getMethod("getCraftingLogic").invoke(cpu);

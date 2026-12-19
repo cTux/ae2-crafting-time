@@ -64,7 +64,8 @@ final class CoreMegaCellsFixture implements CoreAddonFixture {
     }
 
     @Override public void verify(ICraftingCPU cpu) {
-        if (cpu.getAvailableStorage() != STORAGE_BYTES || !cpu.isActive())
+        if (cpu.getAvailableStorage() != STORAGE_BYTES ||
+                !(cpu instanceof appeng.me.cluster.implementations.CraftingCPUCluster cluster) || !cluster.isActive())
             throw new IllegalStateException("MEGA CPU was not the active 1M addon CPU");
     }
 

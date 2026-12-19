@@ -14,6 +14,13 @@ import org.junit.jupiter.api.Test;
 
 class CoreIntegrationCatalogTest {
     @Test
+    void timeAndCoreShareTheSameOrderedDataAdapterDefinitions() {
+        assertEquals(IntegrationDataCatalog.CANDIDATES,
+                IntegrationCatalog.CANDIDATES.subList(4, 4 + IntegrationDataCatalog.CANDIDATES.size()));
+        assertTrue(IntegrationDataCatalog.CANDIDATES.stream().noneMatch(IntegrationSelection.Candidate::clientOnly));
+    }
+
+    @Test
     void coreSelectionContainsOnlyDataHooksAndOrdersExternalNeoEcoFirst() {
         assertTrue(CoreIntegrationCatalog.CANDIDATES.stream().noneMatch(IntegrationSelection.Candidate::clientOnly));
         var mixins = CoreIntegrationCatalog.CANDIDATES.stream()

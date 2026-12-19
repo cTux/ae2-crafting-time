@@ -27,6 +27,12 @@ final class CoreDriverPlatform {
         }
     }
     static net.minecraft.server.level.ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
+    static void inventoryChanged(DriveBlockEntity drive, int slot) {
+        drive.onChangeInventory(drive.getInternalInventory(), slot);
+    }
+    static boolean externalJobTracked(appeng.api.networking.crafting.ICraftingCPU cpu) {
+        return com.ctux.ae2craftingtime.mc1201.ProfilerBridge.tracksExternalJob(cpu);
+    }
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
                 BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());

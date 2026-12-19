@@ -42,7 +42,7 @@ final class CoreProjectCellFixture implements CoreAddonFixture {
             } catch (ReflectiveOperationException | LinkageError failure) {
                 throw new IllegalStateException("ProjectCell owner component API is unavailable", failure);
             }
-            drive.onChangeInventory(inventory, 1);
+            CoreDriverPlatform.inventoryChanged(drive, 1);
             configured = true;
             return false;
         }

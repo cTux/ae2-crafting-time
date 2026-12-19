@@ -1,6 +1,5 @@
 package com.ctux.split.core.driver;
 
-import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
@@ -13,9 +12,7 @@ import com.moakiee.ae2lt.logic.tianshu.TianshuAutoBuildPlan;
 import com.moakiee.ae2lt.logic.tianshu.TianshuMultiblockComponent;
 import com.moakiee.ae2lt.logic.tianshu.TianshuMultiblockScanner;
 import com.moakiee.ae2lt.registry.ModBlocks;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,14 +63,11 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
         if (!(level.getBlockEntity(controller.getPortPos()) instanceof TianshuSupercomputerPortBlockEntity port))
             throw new IllegalStateException("Lightning Tech port disappeared");
         if (!port.getMainNode().isReady()) return false;
-        if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost anchor))
-            throw new IllegalStateException("Lightning Tech terminal anchor disappeared");
-        var anchorNode = Arrays.stream(Direction.values()).map(anchor::getGridNode).filter(Objects::nonNull)
-                .filter(node -> node.getGrid() == grid).findFirst().orElse(null);
+        if (!CoreDriverCables.hasOpenSide(player, controller.getPortPos(), port)) return false;
+        CoreDriverCables.connect(player, terminal, controller.getPortPos(), port);
         var portNode = port.getMainNode().getNode();
-        if (anchorNode == null || portNode == null) return false;
-        if (portNode.getGrid() != grid) GridHelper.createConnection(anchorNode, portNode);
-        return portNode.getGrid() == grid && controller.isCpuActive() && controller.getGrid() == grid;
+        return portNode != null && portNode.getGrid() == grid && controller.isCpuActive() &&
+                controller.getGrid() == grid;
     }
 
     @Override public ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal) {
@@ -88,10 +82,10 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
                 .getBlockEntity(controllerPos);
         var result = grid.getCraftingService().submitJob(plan, null,
                 controller.getTimeWheelCraftingCpuPool(), false, IActionSource.ofPlayer(player));
-        if (!result.successful() || controller.getTimeWheelCraftingCpuPool().getActiveCpus().size() != 1)
-            throw new IllegalStateException("Lightning Tech time-wheel CPU did not receive the real job");
-        if (result.link() == null) throw new IllegalStateException("Lightning Tech job has no native AE2 link");
-        return result.link().getCraftingID();
+        var busy = controller.getTimeWheelCraftingCpuPool().getActiveCpus().stream().filter(ICraftingCPU::isBusy).count();
+        if (!result.successful() || busy != 1)
+            throw new IllegalStateException("Lightning Tech time-wheel CPU did not receive one busy job: " + busy);
+        return currentJobId(controller.getTimeWheelCraftingCpuPool());
     }
 
     @Override public void verify(ICraftingCPU cpu) {

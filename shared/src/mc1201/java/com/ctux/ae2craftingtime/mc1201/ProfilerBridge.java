@@ -421,6 +421,12 @@ public final class ProfilerBridge {
                 : PROFILER.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds);
     }
 
+    /** A read-only graph snapshot for native saved-job verification. */
+    public static Optional<CraftingJobEstimate.Snapshot> activeJobGraph(Object scope) {
+        return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
+                ? Optional.empty() : PROFILER.jobEstimate(scope).flatMap(CraftingJobEstimate::snapshot);
+    }
+
     public static boolean isSuspended(Object scope) { return PROFILER.isSuspended(scope); }
 
     public static boolean tracksExternalJob(Object scope) {

@@ -1,6 +1,5 @@
 package com.ctux.split.core.driver;
 
-import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
@@ -58,15 +57,14 @@ final class CoreNeoEcoFixture implements CoreAddonFixture {
                 .map(ECOComputationDriveBlockEntity.class::cast).forEach(drive -> {
                     if (drive.getCellStack().isEmpty()) drive.setCellStack(cell.copy());
                 });
-        if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost anchor))
-            throw new IllegalStateException("NeoEco terminal anchor disappeared");
-        var anchorNode = Arrays.stream(Direction.values()).map(anchor::getGridNode).filter(Objects::nonNull)
-                .filter(node -> node.getGrid() == grid).findFirst().orElse(null);
-        var addonNode = blocks.stream().map(level::getBlockEntity).filter(IInWorldGridNodeHost.class::isInstance)
-                .map(IInWorldGridNodeHost.class::cast).flatMap(host -> Arrays.stream(Direction.values())
-                        .map(host::getGridNode).filter(Objects::nonNull)).findFirst().orElse(null);
-        if (anchorNode == null || addonNode == null) return false;
-        if (addonNode.getGrid() != grid) GridHelper.createConnection(anchorNode, addonNode);
+        var endpoint = blocks.stream().filter(pos -> level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host &&
+                CoreDriverCables.hasOpenSide(player, pos, host)).findFirst().orElse(null);
+        if (endpoint == null) return false;
+        var host = (IInWorldGridNodeHost) level.getBlockEntity(endpoint);
+        CoreDriverCables.connect(player, terminal, endpoint, host);
+        var addonNode = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
+                .findFirst().orElse(null);
+        if (addonNode == null) return false;
         return addonNode.getGrid() == grid && cpu(player, grid, terminal) != null;
     }
 
@@ -79,8 +77,7 @@ final class CoreNeoEcoFixture implements CoreAddonFixture {
         var result = grid.getCraftingService().submitJob(plan, null, cpu,
                 false, IActionSource.ofPlayer(player));
         if (!result.successful()) throw new IllegalStateException("NeoEco standalone job rejected: " + result);
-        if (result.link() == null) throw new IllegalStateException("NeoEco job has no native AE2 link");
-        return result.link().getCraftingID();
+        return currentJobId(cpu);
     }
 
     @Override public void verify(ICraftingCPU cpu) {

@@ -53,6 +53,7 @@ final class CoreIntegrationScenario {
     private static int submittedAt;
     private static int calculationAttempts;
     private static int nextCalculationAt;
+    private static int restoreGraphWaitStarted;
     private static java.util.UUID jobId;
     private static java.util.UUID companionId;
     private static int cancelledAt;
@@ -85,6 +86,7 @@ final class CoreIntegrationScenario {
         submittedAt = 0;
         calculationAttempts = 0;
         nextCalculationAt = 0;
+        restoreGraphWaitStarted = 0;
         jobId = null;
         companionId = null;
         cancelledAt = 0;
@@ -151,6 +153,24 @@ final class CoreIntegrationScenario {
                 if (!jobId.toString().equals(expectedJobId) ||
                         !fixture.output().equals(cpu.getJobStatus().crafting().what()))
                     throw new IllegalStateException("saved addon job ID or output changed: " + jobId);
+                if (!caseId.equals("neoeco-external")) {
+                    var graphSnapshot = ProfilerBridge.activeJobGraph(cpu);
+                    if (graphSnapshot.isEmpty()) {
+                        if (restoreGraphWaitStarted == 0) restoreGraphWaitStarted = server.getTickCount();
+                        if (server.getTickCount() - restoreGraphWaitStarted >= 100)
+                            throw new IllegalStateException("saved addon estimate graph did not attach after grid recovery");
+                        return false;
+                    }
+                    var graphState = graphSnapshot.get();
+                    if (!output.equals(graphState.root()) ||
+                            graphState.remainingAmounts().getOrDefault(output, 0L) <= 0)
+                        throw new IllegalStateException("saved addon estimate graph lost its pending output");
+                    LOG.info("CORE_DRIVER restored_graph case={} remaining={} edges={}", caseId,
+                            graphState.remainingAmounts().get(output), graphState.dependencies().size());
+                } else {
+                    LOG.info("CORE_DRIVER external_bridge_restore case={} estimate=unsupported_no_serialization",
+                            caseId);
+                }
                 submittedAt = server.getTickCount();
                 phase = "CRAFTING";
                 LOG.info("CORE_DRIVER integration_rejoined graph={} case={} job={} sample_count={}",
@@ -198,6 +218,7 @@ final class CoreIntegrationScenario {
         }
         if (phase.equals("HOLDING")) {
             if (!externalPathReady(server, caseId, cpu)) return false;
+            if (server.getTickCount() < submittedAt + 2 || !fixture.holdReady(cpu)) return false;
             if (!cpu.isBusy() || jobId == null || !jobId.equals(fixture.currentJobId(cpu)) ||
                     ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0) != before)
                 throw new IllegalStateException("addon recovery hold did not preserve a pending native job");
@@ -207,18 +228,18 @@ final class CoreIntegrationScenario {
             return true;
         }
         if (phase.equals("CRAFTING")) {
-            if (!externalPathReady(server, caseId, cpu)) return false;
+            if (!("resume".equals(stage) && caseId.equals("neoeco-external")) &&
+                    !externalPathReady(server, caseId, cpu)) return false;
             fixture.pump(player, grid, terminal);
-            var current = ProfilerBridge.stats(output);
-            if (current.isEmpty() || current.get().sampleCount() != before + 1) return false;
-            var stats = current.get();
-            long normalized = AeKeyAmounts.normalize(fixture.output(), fixture.amount());
-            if (stats.unit() != AeKeyAmounts.unit(fixture.output()) || stats.sampleAmounts().isEmpty() ||
-                    stats.sampleAmounts().get(stats.sampleAmounts().size() - 1) != normalized || cpu.isBusy())
-                throw new IllegalStateException("addon job did not produce one normalized output");
-            fixture.verify(cpu);
-            fixture.finish(player, grid, terminal);
             if ("resume".equals(stage)) {
+                if (cpu.isBusy()) return false;
+                var count = ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0);
+                if (count != before)
+                    throw new IllegalStateException("restored dispatched work created a timed sample: " + count);
+                fixture.verify(cpu);
+                fixture.finish(player, grid, terminal);
+                LOG.info("CORE_DRIVER INTEGRATION_COMPLETED_RESTORED graph={} case={} job={} sample_delta=0 owner={}",
+                        graph, caseId, jobId, fixture.owner());
                 if (!(CoreDriverPlatform.level(player).getBlockEntity(terminal.west(2))
                         instanceof CraftingBlockEntity host))
                     throw new IllegalStateException("Core companion calculation machine disappeared");
@@ -228,6 +249,15 @@ final class CoreIntegrationScenario {
                 phase = "CANCEL_CALCULATING";
                 return false;
             }
+            var current = ProfilerBridge.stats(output);
+            if (current.isEmpty() || current.get().sampleCount() != before + 1) return false;
+            var stats = current.get();
+            long normalized = AeKeyAmounts.normalize(fixture.output(), fixture.amount());
+            if (stats.unit() != AeKeyAmounts.unit(fixture.output()) || stats.sampleAmounts().isEmpty() ||
+                    stats.sampleAmounts().get(stats.sampleAmounts().size() - 1) != normalized || cpu.isBusy())
+                throw new IllegalStateException("addon job did not produce one normalized output");
+            fixture.verify(cpu);
+            fixture.finish(player, grid, terminal);
             LOG.info("CORE_DRIVER INTEGRATION_PASS graph={} case={} owner={} sample_delta=1 sample_count={} output={} unit={} elapsed_ticks={}",
                     graph, caseId, fixture.owner(), stats.sampleCount(), normalized, stats.unit(),
                     server.getTickCount() - submittedAt);
@@ -244,6 +274,20 @@ final class CoreIntegrationScenario {
             if (companionId == null || companionId.equals(jobId) || cpu == null || !cpu.isBusy() ||
                     !companionId.equals(fixture.currentJobId(cpu)))
                 throw new IllegalStateException("addon companion job did not acquire a distinct native link");
+            if (caseId.equals("neoeco-external")) {
+                submittedAt = server.getTickCount();
+                phase = "COMPANION_BRIDGE_WAIT";
+                return false;
+            }
+            CoreDriverPlatform.cancel(cpu);
+            cancelledAt = server.getTickCount();
+            phase = "CANCEL_WAIT";
+            return false;
+        }
+        if (phase.equals("COMPANION_BRIDGE_WAIT")) {
+            if (!externalPathReady(server, caseId, cpu)) return false;
+            if (!cpu.isBusy() || !companionId.equals(fixture.currentJobId(cpu)))
+                throw new IllegalStateException("NeoEco external companion stopped before bridge observation");
             CoreDriverPlatform.cancel(cpu);
             cancelledAt = server.getTickCount();
             phase = "CANCEL_WAIT";
@@ -252,9 +296,9 @@ final class CoreIntegrationScenario {
         if (phase.equals("CANCEL_WAIT")) {
             if (cpu.isBusy() || server.getTickCount() < cancelledAt + 10) return false;
             var count = ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0);
-            if (count != before + 1)
+            if (count != before)
                 throw new IllegalStateException("companion cancellation altered recovered sample count: " + count);
-            LOG.info("CORE_DRIVER INTEGRATION_RECOVERED graph={} case={} job={} cancelled_job={} sample_delta=1 sample_count={} owner={}",
+            LOG.info("CORE_DRIVER INTEGRATION_RECOVERED graph={} case={} job={} cancelled_job={} sample_delta=0 sample_count={} owner={}",
                     graph, caseId, jobId, companionId, count, fixture.owner());
             phase = "DONE";
             return true;
@@ -266,7 +310,7 @@ final class CoreIntegrationScenario {
 
     private static boolean externalPathReady(MinecraftServer server, String caseId, ICraftingCPU selected) {
         if (!caseId.equals("neoeco-external")) return true;
-        if (ProfilerBridge.tracksExternalJob(selected)) return true;
+        if (CoreDriverPlatform.externalJobTracked(selected)) return true;
         if (server.getTickCount() < submittedAt + 20) return false;
         throw new IllegalStateException("NeoEco 20.5 external caller did not enter Core's tracked bridge");
     }

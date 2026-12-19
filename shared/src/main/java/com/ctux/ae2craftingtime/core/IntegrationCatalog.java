@@ -10,11 +10,11 @@ public final class IntegrationCatalog {
     private IntegrationCatalog() {}
 
     private static final Set<String> PRE_26 = Set.of("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge");
-    private static final String ECO = "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPULogic";
-    private static final String BATCH = "(Lcn/dancingsnow/neoecoae/api/me/ExecutingCraftingJob;"
-            + "Lcn/dancingsnow/neoecoae/impl/crafting/fastpath/ECOExtractedPatternExecution;";
+    public static final List<IntegrationSelection.Candidate> CANDIDATES = candidates();
 
-    public static final List<IntegrationSelection.Candidate> CANDIDATES = List.of(
+    private static List<IntegrationSelection.Candidate> candidates() {
+        var candidates = new ArrayList<IntegrationSelection.Candidate>();
+        candidates.addAll(List.of(
             new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-114", Set.of("1.20.1-forge"), true,
                     Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis()),
             new IntegrationSelection.Candidate("ae2ct", "tree-layout", PRE_26, true,
@@ -26,20 +26,12 @@ public final class IntegrationCatalog {
                             "NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin"),
                     List.of(method("cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat",
                             "remainingMillis", "(Lcn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU;)"
-                                    + "Ljava/util/OptionalDouble;"))),
-            eco("batched-long", "1.20.1-forge", "NeoEcoLongBatchDispatchMixin", BATCH + "JZ)V"),
-            eco("pending-accounting", "1.20.1-forge", "NeoEcoPendingDispatchMixin",
-                    "(L" + ECO + "$PendingPatternAccounting;)V"),
-            eco("batched-int", "1.21.1-neoforge", "NeoEcoIntBatchDispatchMixin", BATCH + "I)V"),
-            advanced("advanced-cpu-1201", "1.20.1-forge", "AdvancedCpuEstimate1201Mixin"),
-            advanced("advanced-cpu-1211", "1.21.1-neoforge", "AdvancedCpuEstimate1211Mixin"),
-            advanced("advanced-cpu-26", "26.1.2-neoforge", "AdvancedCpuEstimate26Mixin"),
-            new IntegrationSelection.Candidate("ae2lt", "time-wheel", Set.of("1.20.1-forge", "1.21.1-neoforge"),
-                    false, Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin"),
-                    List.of(new IntegrationContract.Member("com/moakiee/ae2lt/crafting/timewheel/"
-                            + "Ae2LtTimeWheelCraftingCpuLogic", "", ""))),
-            singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
-                    "com/almostreliable/merequester/client/abstraction/AbstractRequesterScreen"));
+                                    + "Ljava/util/OptionalDouble;")))));
+        candidates.addAll(IntegrationDataCatalog.CANDIDATES);
+        candidates.add(singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
+                "com/almostreliable/merequester/client/abstraction/AbstractRequesterScreen"));
+        return List.copyOf(candidates);
+    }
 
     private static IntegrationSelection.Candidate singleton(String dependency, String variant, Set<String> targets,
             boolean client, String mixin, String owner) {
@@ -70,20 +62,6 @@ public final class IntegrationCatalog {
         for (var name : List.of("craft", "missing", "cyclic"))
             members.add(method(row, name, "()Ljava/math/BigInteger;"));
         return members;
-    }
-
-    private static IntegrationSelection.Candidate advanced(String variant, String target, String estimateMixin) {
-        return new IntegrationSelection.Candidate("advanced_ae", variant, Set.of(target), false,
-                Set.of("AdvancedCraftingCpuLogicMixin", estimateMixin),
-                List.of(new IntegrationContract.Member("net/pedroksl/advanced_ae/common/logic/AdvCraftingCPULogic",
-                        "", "")));
-    }
-
-    private static IntegrationSelection.Candidate eco(String variant, String target, String mixin, String descriptor) {
-        return new IntegrationSelection.Candidate("neoecoae", variant, Set.of(target), false,
-                Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", mixin),
-                List.of(method(ECO, "recordPushedPattern", descriptor),
-                        method(ECO, "getCraftingJobId", "()Ljava/util/UUID;")));
     }
 
     private static List<IntegrationContract.Member> widget(String owner, String node, String clickReturn) {

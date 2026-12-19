@@ -4,6 +4,6 @@
   "minVersion": "0.8",
   "package": "com.ctux.ae2craftingtime.mc1201.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["AdvancedCraftingCpuLogicMixin", "AdvancedCpuEstimate26Mixin"],
+  "mixins": ["AdvancedCraftingCpuLogicMixin", "AdvancedCpuEstimate26Mixin", "AdvancedCpuRestore26Mixin"],
   "injectors": { "defaultRequire": 1 }
 }

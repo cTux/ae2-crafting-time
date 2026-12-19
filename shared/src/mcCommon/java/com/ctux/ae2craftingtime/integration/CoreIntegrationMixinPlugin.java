@@ -11,9 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.launch.MixinInitialisationError;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -87,6 +89,50 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    /** 26.1.7 writes cpus but reads cpuList and then reads each CPU from the root. */
+    private static boolean selectAdvancedRestore26() {
+        if (!IntegrationPlatform.TARGET.equals("26.1.2-neoforge") ||
+                !"26.1.7".equals(IntegrationPlatform.version("advanced_ae"))) return false;
+        var owner = "net/pedroksl/advanced_ae/common/cluster/AdvCraftingCPUCluster";
+        try (var input = MixinService.getService().getResourceAsStream(owner + ".class")) {
+            if (input == null) return false;
+            var node = new ClassNode();
+            new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            var read = node.methods.stream().filter(method -> method.name.equals("readFromNBT") &&
+                    method.desc.equals("(Lnet/minecraft/world/level/storage/ValueInput;)V"))
+                    .findFirst().orElse(null);
+            var write = node.methods.stream().filter(method -> method.name.equals("writeToNBT") &&
+                    method.desc.equals("(Lnet/minecraft/world/level/storage/ValueOutput;)V"))
+                    .findFirst().orElse(null);
+            if (read == null || write == null) return false;
+            int wrongList = 0;
+            int wrongChild = 0;
+            int writtenList = 0;
+            for (var instruction : read.instructions) {
+                if (!(instruction instanceof MethodInsnNode call) ||
+                        !call.owner.equals("net/minecraft/world/level/storage/ValueInput")) continue;
+                if (call.name.equals("childrenListOrEmpty") &&
+                        call.getPrevious() instanceof LdcInsnNode name && "cpuList".equals(name.cst)) wrongList++;
+                if (call.name.equals("childOrEmpty") && call.getPrevious() instanceof LdcInsnNode name &&
+                        "cpu".equals(name.cst) && name.getPrevious() instanceof VarInsnNode receiver &&
+                        receiver.getOpcode() == Opcodes.ALOAD && receiver.var == 1) wrongChild++;
+            }
+            for (var instruction : write.instructions) {
+                if (instruction instanceof MethodInsnNode call &&
+                        call.owner.equals("net/minecraft/world/level/storage/ValueOutput") &&
+                        call.name.equals("childrenList") && call.getPrevious() instanceof LdcInsnNode name &&
+                        "cpus".equals(name.cst)) writtenList++;
+            }
+            boolean selected = wrongList == 1 && wrongChild == 1 && writtenList == 1;
+            LoggerFactory.getLogger("ae2craftingcore/integrations").info(
+                    "dependency=advanced_ae version=26.1.7 adapter=cpu-restore-26 reason={}",
+                    selected ? "selected" : "bytecode_mismatch");
+            return selected;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Cannot inspect AdvancedAE CPU persistence", failure);
+        }
+    }
+
     /** Raw class inspection is also used by the isolated split-Core test driver. */
     public static IntegrationContract.ClassInfo bytecode(String internalName) {
         try (var input = MixinService.getService().getResourceAsStream(internalName + ".class")) {
@@ -105,6 +151,8 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".AdvancedCpuRestore26Mixin"))
+            return SELECTION.shouldApply("AdvancedCraftingCpuLogicMixin") && selectAdvancedRestore26();
         if (mixin.endsWith(".NeoEcoCoreBindingMixin"))
             return SELECTION.shouldApply("NeoEcoCoreBindingMixin") &&
                     IntegrationPlatform.version("ae2craftingtime") == null;

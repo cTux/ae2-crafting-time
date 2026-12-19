@@ -119,7 +119,7 @@ modules.each { key, info ->
                 'CoreIntegrationMixinPlugin', 'CoreIntegrationRuntime', 'IntegrationPlatform', 'IntegrationLog',
                 'AddonCpuWorldClock', 'Ae2LtGrid', 'NeoEcoDispatchObserver',
                 'AdvancedCraftingCpuLogicMixin', 'AdvancedCpuEstimate1201Mixin',
-                'AdvancedCpuEstimate1211Mixin', 'AdvancedCpuEstimate26Mixin',
+                'AdvancedCpuEstimate1211Mixin', 'AdvancedCpuEstimate26Mixin', 'AdvancedCpuRestore26Mixin',
                 'Ae2LtTimeWheelCraftingCpuLogicMixin', 'Ae2LtEstimateMixin',
                 'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
                 'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
@@ -129,8 +129,15 @@ modules.each { key, info ->
                 'CraftingCpuEstimate1201Mixin', 'CraftingCpuEstimate1211Mixin',
                 'CraftingCpuEstimate26Mixin'
         ]
+        if (loader == 'fabric') coreNames.removeAll([
+                'Ae2LtTimeWheelCraftingCpuLogicMixin', 'Ae2LtEstimateMixin',
+                'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
+                'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
+                'NeoEcoIntBatchDispatchMixin', 'PatternProviderLogicHostAccessor',
+                'NeoEcoCoreBindingMixin'
+        ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationCatalog IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }

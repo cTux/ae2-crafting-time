@@ -16,10 +16,7 @@ public final class CoreIntegrationCatalog {
                 Set.of("1.20.1-forge"), false, Set.of("NeoEcoCoreBindingMixin"),
                 List.of(new IntegrationContract.Member(binding, "method:resolve", Pattern.quote(
                         "()Lcn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat$Methods;")))));
-        IntegrationCatalog.CANDIDATES.stream()
-                .filter(candidate -> !candidate.clientOnly())
-                // NeoEco's legacy status page is a presentation hook despite its historical flag.
-                .filter(candidate -> !candidate.variant().equals("external-cpu"))
+        IntegrationDataCatalog.CANDIDATES.stream()
                 .map(CoreIntegrationCatalog::guardExecutionAbi)
                 .forEach(data::add);
         CANDIDATES = List.copyOf(data);

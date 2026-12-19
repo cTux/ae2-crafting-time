@@ -6,7 +6,6 @@ import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.stacks.AEItemKey;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
-import com.extendedae_plus.content.ae2.MirrorPatternProviderBlockEntity;
 import java.util.Arrays;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
@@ -33,16 +32,20 @@ final class CoreExtendedPlusFixture implements CoreAddonFixture {
             level.setBlockAndUpdate(mirrorPos.below(), Blocks.FURNACE.defaultBlockState());
             return false;
         }
-        if (!(level.getBlockEntity(mirrorPos) instanceof MirrorPatternProviderBlockEntity mirror))
+        if (!(level.getBlockEntity(mirrorPos) instanceof PatternProviderBlockEntity mirror) ||
+                !mirror.getClass().getName().equals(
+                        "com.extendedae_plus.content.ae2.MirrorPatternProviderBlockEntity"))
             throw new IllegalStateException("ExtendedAE-Plus mirror entity is missing");
         if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost host)) return false;
         var anchor = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
                 .findFirst().orElse(null);
         var node = mirror.getMainNode().getNode();
         if (anchor == null || node == null) return false;
-        if (!mirror.hasMasterBinding() && !mirror.bindToMaster(GlobalPos.of(level.dimension(), masterPos)))
+        if (!mirrorCall(mirror, "hasMasterBinding", new Class<?>[0]) &&
+                !mirrorCall(mirror, "bindToMaster", new Class<?>[] {GlobalPos.class},
+                        GlobalPos.of(level.dimension(), masterPos)))
             throw new IllegalStateException("ExtendedAE-Plus mirror rejected its master");
-        if (mirror.getMaster() != master) throw new IllegalStateException("Mirror bound to wrong master");
+        if (mirrorMaster(mirror) != master) throw new IllegalStateException("Mirror bound to wrong master");
         if (node.getGrid() != grid) GridHelper.createConnection(anchor, node);
         if (!node.isActive() || node.getGrid() != grid) return false;
         if (!masterDetached) {
@@ -65,4 +68,21 @@ final class CoreExtendedPlusFixture implements CoreAddonFixture {
         if (!masterDetached) throw new IllegalStateException("ExtendedAE-Plus mirror was not isolated");
     }
     @Override public String owner() { return "extendedae_plus/mirror-pattern-provider"; }
+
+    private static boolean mirrorCall(PatternProviderBlockEntity mirror, String name,
+            Class<?>[] parameters, Object... arguments) {
+        try {
+            return (boolean) mirror.getClass().getMethod(name, parameters).invoke(mirror, arguments);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("ExtendedAE-Plus mirror API " + name + " failed", failure);
+        }
+    }
+
+    private static Object mirrorMaster(PatternProviderBlockEntity mirror) {
+        try {
+            return mirror.getClass().getMethod("getMaster").invoke(mirror);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("ExtendedAE-Plus mirror API getMaster failed", failure);
+        }
+    }
 }

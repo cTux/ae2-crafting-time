@@ -1,15 +1,16 @@
 package com.ctux.split.core.driver;
 
-import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
-import java.util.Arrays;
-import java.util.Objects;
+import appeng.api.parts.PartHelper;
+import appeng.api.util.AEColor;
+import appeng.blockentity.networking.CableBusBlockEntity;
+import appeng.core.definitions.AEParts;
+import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPUCalculator;
 import net.pedroksl.advanced_ae.common.entities.AdvCraftingBlockEntity;
@@ -53,20 +54,21 @@ final class CoreAdvancedAeFixture implements CoreAddonFixture {
         var cluster = core.getCluster();
         var accelerator = (AdvCraftingBlockEntity) level.getBlockEntity(min.offset(1, 1, 2));
         var entangler = (AdvCraftingBlockEntity) level.getBlockEntity(min.offset(1, 1, 3));
+        long totalStorage = core.getStorageBytes() * entangler.getStorageMultiplier();
+        long reservedStorage = cluster.getActiveCPUs().stream()
+                .mapToLong(ICraftingCPU::getAvailableStorage).sum();
         if (cluster.numBlockEntities() != 45 ||
                 cluster.getCoProcessors() != core.getAcceleratorThreads() + accelerator.getAcceleratorThreads() ||
                 cluster.getCoProcessors() <= core.getAcceleratorThreads() ||
-                cluster.getAvailableStorage() != core.getStorageBytes() * entangler.getStorageMultiplier() ||
-                cluster.getAvailableStorage() <= core.getStorageBytes())
-            throw new IllegalStateException("AdvancedAE quantum upgrades did not affect CPU capacity");
-        if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost anchor))
-            throw new IllegalStateException("AdvancedAE terminal anchor disappeared");
-        var anchorNode = Arrays.stream(Direction.values()).map(anchor::getGridNode).filter(Objects::nonNull)
-                .filter(node -> node.getGrid() == grid).findFirst().orElse(null);
+                totalStorage <= core.getStorageBytes() || reservedStorage < 0 ||
+                cluster.getAvailableStorage() + reservedStorage != totalStorage)
+            throw new IllegalStateException("AdvancedAE quantum capacity is inconsistent: total=" + totalStorage +
+                    " free=" + cluster.getAvailableStorage() + " reserved=" + reservedStorage);
+        if (!(level.getBlockEntity(terminal.east(5)) instanceof IInWorldGridNodeHost))
+            throw new IllegalStateException("AdvancedAE controller anchor disappeared");
+        connectPhysical(player, terminal);
         var coreNode = core.getMainNode().getNode();
-        if (anchorNode == null || coreNode == null) return false;
-        if (coreNode.getGrid() != grid) GridHelper.createConnection(anchorNode, coreNode);
-        return coreNode.getGrid() == grid && core.getMainNode().isActive();
+        return coreNode != null && coreNode.getGrid() == grid && core.getMainNode().isActive();
     }
 
     @Override public ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal) {
@@ -83,10 +85,11 @@ final class CoreAdvancedAeFixture implements CoreAddonFixture {
         var core = (AdvCraftingBlockEntity) CoreDriverPlatform.level(player).getBlockEntity(corePos);
         var cluster = core.getCluster();
         var result = cluster.submitJob(grid, plan, IActionSource.ofPlayer(player), null);
-        if (!result.successful() || cluster.getActiveCPUs().size() != 1)
-            throw new IllegalStateException("AdvancedAE direct CPU submission failed: " + result.errorCode());
-        if (result.link() == null) throw new IllegalStateException("AdvancedAE job has no native AE2 link");
-        return result.link().getCraftingID();
+        var busy = cluster.getActiveCPUs().stream().filter(ICraftingCPU::isBusy).toList();
+        if (!result.successful() || busy.size() != 1)
+            throw new IllegalStateException("AdvancedAE direct CPU submission failed: " + result.errorCode() +
+                    " busy=" + busy.size());
+        return currentJobId(busy.get(0));
     }
 
     @Override public void verify(ICraftingCPU cpu) {
@@ -94,5 +97,28 @@ final class CoreAdvancedAeFixture implements CoreAddonFixture {
             throw new IllegalStateException("Selected CPU is not AdvancedAE");
     }
 
+    @Override public boolean holdReady(ICraftingCPU cpu) {
+        return cpu.isBusy() && cpu instanceof net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU advanced &&
+                advanced.craftingLogic.getWaitingFor(appeng.api.stacks.AEItemKey.of(
+                        net.minecraft.world.item.Items.SMOOTH_STONE)) > 0;
+    }
+
     @Override public String owner() { return "advanced_ae"; }
+
+    /** Real cable survives a world copy; an in-memory GridHelper edge does not. */
+    private static void connectPhysical(ServerPlayer player, BlockPos terminal) {
+        var level = CoreDriverPlatform.level(player);
+        var start = terminal.east(5).north();
+        var path = new ArrayList<BlockPos>();
+        for (int dy = 0; dy <= 10; dy++) path.add(start.above(dy));
+        for (int dx = 1; dx <= 4; dx++) path.add(start.offset(dx, 10, 0));
+        path.add(start.offset(4, 10, 1));
+        var cable = AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT);
+        for (var pos : path) {
+            if (level.getBlockEntity(pos) instanceof CableBusBlockEntity) continue;
+            if (!level.isEmptyBlock(pos))
+                throw new IllegalStateException("AdvancedAE permanent cable path is occupied at " + pos);
+            PartHelper.setPart(level, pos, null, player, cable);
+        }
+    }
 }

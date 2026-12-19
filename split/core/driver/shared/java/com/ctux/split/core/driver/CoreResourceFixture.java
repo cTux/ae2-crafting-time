@@ -63,7 +63,7 @@ final class CoreResourceFixture implements CoreAddonFixture {
             if (!inventory.getStackInSlot(1).isEmpty())
                 throw new IllegalStateException("Addon resource cell slot is occupied");
             inventory.setItemDirect(1, new ItemStack(CoreDriverPlatform.item(cellId)));
-            drive.onChangeInventory(inventory, 1);
+            CoreDriverPlatform.inventoryChanged(drive, 1);
             CoreDriverPlatform.resourcePattern(provider, key, key.getAmountPerUnit());
             var inserted = grid.getStorageService().getInventory().insert(AEItemKey.of(Items.COBBLESTONE), 64,
                     Actionable.MODULATE, IActionSource.ofPlayer(player));
