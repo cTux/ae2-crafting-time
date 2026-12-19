@@ -4,6 +4,9 @@
 
 ## One settings session
 
+[M5's settings plan](m5-settings.md) defines the concrete key ownership,
+migration, transport and verification gates for this boundary.
+
 Core supplies the Configure entry point, internal registry, persistence,
 permission checks, synchronization and shared controls. Each installed mod
 owns its keys, defaults, validation, translations and behavior. Keep client
