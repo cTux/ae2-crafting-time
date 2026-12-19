@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -42,9 +43,11 @@ public final class CoreDeferredConnect {
             if (System.nanoTime() - firstAttemptAt > INITIAL_DEADLINE_NANOS) { phase = 4; return; }
             if (!(minecraft.screen instanceof DisconnectedScreen disconnected) ||
                     minecraft.getConnection() != null) return;
-            var reason = disconnected.getNarrationMessage().getString();
-            if (!reason.toLowerCase(java.util.Locale.ROOT).contains("timed out")) { phase = 4; return; }
-            LOG.warn("CORE_DRIVER first loopback login interrupted: {}; retrying once", reason);
+            var narration = disconnected.getNarrationMessage();
+            if (narration.getSiblings().stream().noneMatch(component ->
+                    component.getContents() instanceof TranslatableContents translated
+                            && translated.getKey().equals("disconnect.timeout"))) { phase = 4; return; }
+            LOG.warn("CORE_DRIVER first loopback login interrupted: {}; retrying once", narration.getString());
             multiplayer = new JoinMultiplayerScreen(new TitleScreen());
             phase = 3;
             minecraft.setScreen(multiplayer);

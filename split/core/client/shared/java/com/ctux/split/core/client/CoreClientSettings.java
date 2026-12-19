@@ -32,7 +32,7 @@ public final class CoreClientSettings {
         registerContributors(java.util.List.of(entry));
     }
     /** Register an owner's complete schema together before importing its first file. */
-    public static void registerContributors(java.util.Collection<SplitSettingsRegistry.Entry> entries) {
+    public static synchronized void registerContributors(java.util.Collection<SplitSettingsRegistry.Entry> entries) {
         var owners = new java.util.LinkedHashSet<String>();
         for (var entry : entries) {
             CoreSettingsValues.REGISTRY.register(entry);
@@ -52,7 +52,7 @@ public final class CoreClientSettings {
         return java.util.Set.copyOf(result);
     }
 
-    public static void activateOwner(String owner) {
+    public static synchronized void activateOwner(String owner) {
         if (owner == null || !owner.matches("[a-z0-9_]+")
                 || (CoreSettingsValues.REGISTRY.visible(java.util.Set.of(owner),
                         SplitSettingsRegistry.Scope.CLIENT).isEmpty()
@@ -77,7 +77,7 @@ public final class CoreClientSettings {
         } catch (IOException error) { throw new IllegalStateException("Owner settings unavailable", error); }
     }
 
-    public static void initialize(Path configDirectory, Consumer<byte[]> send, BooleanSupplier available) {
+    public static synchronized void initialize(Path configDirectory, Consumer<byte[]> send, BooleanSupplier available) {
         directory = configDirectory;
         sender = send;
         channel = available;

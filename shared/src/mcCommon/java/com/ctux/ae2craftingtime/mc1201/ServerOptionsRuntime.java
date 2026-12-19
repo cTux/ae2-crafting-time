@@ -33,7 +33,7 @@ public final class ServerOptionsRuntime {
     private static java.util.Map<String, String> splitValues = java.util.Map.of();
 
     /** A loaded split owner registers before the server loads its world settings. */
-    public static void registerCoreOwner(String owner) {
+    public static synchronized void registerCoreOwner(String owner) {
         if (owner == null || !owner.matches("[a-z0-9_]+")
                 || CoreSettingsValues.REGISTRY.visible(java.util.Set.of(owner),
                         SplitSettingsRegistry.Scope.SERVER).isEmpty())
@@ -55,7 +55,7 @@ public final class ServerOptionsRuntime {
         }
     }
 
-    public static void initializeCore(MinecraftServer server, Path commonFile) {
+    public static synchronized void initializeCore(MinecraftServer server, Path commonFile) {
         activeServer = server;
         splitCore = true;
         revision = 0;

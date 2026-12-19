@@ -16,7 +16,7 @@ import java.util.Map;
 public final class SplitSettingsStore {
     public record Loaded(Map<String, String> values, List<String> invalidKeys, boolean imported) { }
 
-    public static Loaded load(Path destination, Path scopedLegacy, Path common, String owner,
+    public static synchronized Loaded load(Path destination, Path scopedLegacy, Path common, String owner,
             SplitSettingsRegistry.Scope scope, SplitSettingsRegistry registry) throws IOException {
         var entries = registry.visible(java.util.Set.of(owner), scope);
         if (entries.isEmpty()) return new Loaded(Map.of(), List.of(), false);
@@ -60,14 +60,14 @@ public final class SplitSettingsStore {
     }
 
     /** Prepare every owner before replacing any file; roll back completed replacements on failure. */
-    public static void saveAll(Map<String, Path> destinations, Map<String, String> changed,
+    public static synchronized void saveAll(Map<String, Path> destinations, Map<String, String> changed,
             SplitSettingsRegistry.Scope scope, SplitSettingsRegistry registry) throws IOException {
         saveAll(destinations, changed, scope, registry, SplitSettingsStore::atomicWrite);
     }
 
     @FunctionalInterface interface Writer { void write(Path path, byte[] bytes) throws IOException; }
 
-    static void saveAll(Map<String, Path> destinations, Map<String, String> changed,
+    static synchronized void saveAll(Map<String, Path> destinations, Map<String, String> changed,
             SplitSettingsRegistry.Scope scope, SplitSettingsRegistry registry, Writer writer) throws IOException {
         var prepared = new LinkedHashMap<Path, byte[]>();
         var originals = new LinkedHashMap<Path, byte[]>();

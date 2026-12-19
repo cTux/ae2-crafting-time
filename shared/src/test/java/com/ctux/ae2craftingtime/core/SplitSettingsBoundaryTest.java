@@ -13,6 +13,9 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -153,6 +156,40 @@ class SplitSettingsBoundaryTest {
         assertThrows(IOException.class, () -> SplitSettingsStore.load(destination, legacy, common,
                 SplitSettingsRegistry.CORE, SplitSettingsRegistry.Scope.CLIENT, registry));
         assertFalse(Files.exists(destination));
+    }
+
+    @Test void concurrentOwnerImportsPreserveOneSharedLegacyBackup() throws Exception {
+        var legacy = directory.resolve("ae2craftingtime-client.toml");
+        var original = "badgeOpacity = 140\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        Files.write(legacy, original);
+        var workers = Executors.newFixedThreadPool(8);
+        var start = new CountDownLatch(1);
+        try {
+            var results = new java.util.ArrayList<java.util.concurrent.Future<SplitSettingsStore.Loaded>>();
+            for (int index = 0; index < 8; index++) {
+                final int ownerIndex = index;
+                results.add(workers.submit(() -> {
+                    if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("import did not start");
+                    return SplitSettingsStore.load(directory.resolve("core-" + ownerIndex + ".toml"), legacy,
+                            directory.resolve("missing-common.toml"), SplitSettingsRegistry.CORE,
+                            SplitSettingsRegistry.Scope.CLIENT, registry);
+                }));
+            }
+            start.countDown();
+            for (var result : results) {
+                var loaded = result.get(10, TimeUnit.SECONDS);
+                assertTrue(loaded.imported());
+                assertEquals("140", loaded.values().get(SplitSettingsRegistry.CORE + ":badgeOpacity"));
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+        var hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original));
+        assertArrayEquals(original, Files.readAllBytes(directory.resolve(
+                "ae2craftingtime-client.toml.m5-original-" + hash + ".bak")));
+        try (var listed = Files.list(directory)) {
+            assertEquals(1, listed.filter(path -> path.toString().endsWith(".bak")).count());
+        }
     }
 
     @Test void defaultImportAndMissingContributorDoNotInventFiles() throws Exception {
