@@ -21,6 +21,12 @@ public final class Ae2CraftingTime {
 
     public Ae2CraftingTime(IEventBus modBus, ModContainer modContainer) {
         IssueService.register();
+        DelayedNotificationServer.installAsLegacySink();
+        CoreEventSink.install(IntegrationLog::cpu);
+        CoreEventSink.installNormalized(IntegrationLog::normalized);
+        CoreOptionsDelivery.install((player, snapshot) -> StatsNetwork.sendTo(player,
+                new com.ctux.ae2craftingtime.mc1201.net.ServerOptionsSnapshotS2C(
+                        com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot))));
         IntegrationLog.start("26.1.2-neoforge", net.neoforged.fml.loading.FMLLoader.getCurrent().getDist().isClient(), "neoforge",
                 id -> net.neoforged.fml.ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse(null));
         IntegrationLog.required("config-registration", () -> modContainer.registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, COMMON_CONFIG_FILE));

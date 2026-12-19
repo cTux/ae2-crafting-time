@@ -1,6 +1,5 @@
 package com.ctux.ae2craftingtime.mc1201;
 
-import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.mc1201.net.ProviderHighlightCodec;
 import java.util.function.BiConsumer;
 import net.minecraft.network.chat.Component;
@@ -20,36 +19,19 @@ public final class ProviderLocateServer {
         if (player == null || sender == null) {
             return;
         }
-        ProfileKey key;
-        try {
-            key = new ProfileKey(outputId);
-        } catch (IllegalArgumentException ignored) {
+        var result = CoreLocateOperation.locate(player, outputId);
+        if (result == null && player != null) {
+            var legacy = StatsRequestContext.current(player);
+            result = CoreLocateOperation.locate(player, outputId, legacy.grid(), legacy.craftingCpu());
+        }
+        if (result == null) {
             expired(player);
             return;
         }
-        var context = StatsRequestContext.current(player);
-        var scope = context.craftingCpu();
-        var grid = context.grid();
-        if (scope == null || grid == null) {
-            expired(player);
-            return;
-        }
-        var owner = ProfilerBridge.jobOwner(scope).orElse(null);
-        if (owner == null || !owner.equals(player.getUUID())) {
-            expired(player);
-            return;
-        }
-        var scopedKey = new ProfileKey(ProfilerBridge.networkId(grid), key.outputId());
-        var positions = ProfilerBridge.locatePositions(scope, grid, scopedKey);
-        if (positions.isEmpty()) {
-            expired(player);
-            return;
-        }
-        var dimension = ProfilerBridge.dimensionId(grid);
-        sender.accept(player, new ProviderHighlightCodec.Highlight(scopedKey.networkId(), dimension, positions,
-                key.outputId(), ProviderLocateCommand.HIGHLIGHT_SECONDS));
+        sender.accept(player, new ProviderHighlightCodec.Highlight(result.networkId(), result.dimension(), result.positions(),
+                result.outputId(), ProviderLocateCommand.HIGHLIGHT_SECONDS));
         player.sendSystemMessage(DelayedChatText.highlightingMessage(
-                ProviderLocateCommand.providerName(player.level(), positions), positions, dimension));
+                ProviderLocateCommand.providerName(player.level(), result.positions()), result.positions(), result.dimension()));
     }
 
     private static void expired(ServerPlayer player) {

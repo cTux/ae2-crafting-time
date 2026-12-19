@@ -8,7 +8,7 @@ public final class AeKeyAmounts {
     public static long normalize(AEKey key, long amount) {
         var outputId = key.getId().toString();
         var normalized = ProfileAmounts.normalize(outputId, key.getAmountPerUnit(), amount);
-        IntegrationLog.normalized(outputId);
+        CoreEventSink.normalized(outputId);
         return normalized;
     }
 

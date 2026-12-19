@@ -21,6 +21,12 @@ public final class Ae2CraftingTime {
 
     public Ae2CraftingTime() {
         IssueService.register();
+        DelayedNotificationServer.installAsLegacySink();
+        CoreEventSink.install(IntegrationLog::cpu);
+        CoreEventSink.installNormalized(IntegrationLog::normalized);
+        CoreOptionsDelivery.install((player, snapshot) -> StatsNetwork.sendTo(player,
+                new com.ctux.ae2craftingtime.mc1201.net.ServerOptionsSnapshotS2C(
+                        com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot))));
         if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism"))
             ChanceOutputHooks.install(MekanismSawmillChanceDetector::detect);
         IntegrationLog.start("1.20.1-forge", net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient(), "forge",

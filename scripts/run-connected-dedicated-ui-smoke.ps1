@@ -10,7 +10,7 @@ param(
     [ValidateRange(1, 1800)][int]$ServerStartupTimeoutSeconds = 300,
     [switch]$ScheduledJava,
     [string]$InteractiveUser = 'Codex',
-    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension')][string]$Scenario = 'cpu-list-total-ttc',
+    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine')][string]$Scenario = 'cpu-list-total-ttc',
     [switch]$ResourceFixtureOnly,
     [switch]$Prewarm,
     [switch]$AcceptMinecraftEula,
@@ -18,18 +18,23 @@ param(
     [switch]$ObservationMode,
     [ValidateSet('both','server-only','client-only','neither')][string]$InstallationMode = 'both',
     [string]$NativeWorldDirectory,
+    [switch]$CoreSeedOnly,
+    [string]$CoreSeedWorldDirectory,
     [ValidateRange(60,3600)][int]$ManualTimeoutSeconds = 1200,
     [string]$ClientSessionDirectory,
+    [string]$PauseFile,
     [ValidateRange(1,100)][int]$ConnectionOrdinal = 1,
     [switch]$KeepClientAlive
 )
 $ErrorActionPreference = 'Stop'
-if ($ObservationMode -and (!$NativeWorldDirectory -or $Prewarm -or $ResourceFixtureOnly)) {
+if ($ObservationMode -and ((!$NativeWorldDirectory -and !$CoreSeedOnly) -or $Prewarm -or $ResourceFixtureOnly)) {
     throw 'Observation requires a stopped native world and no scenario-specific fixture mode'
 }
 $serverInstalled = $InstallationMode -in @('both','server-only')
 $clientInstalled = $InstallationMode -in @('both','client-only')
 $observationClientRetained = $false
+$coreClient = $null
+$coreTaskName = $null
 function Stop-RetainedObservationClient {
     if (!$observationClientRetained) { return }
     $sessionRoot = if ($ClientSessionDirectory) { $ClientSessionDirectory } else { Join-Path $report 'client-session' }
@@ -43,8 +48,24 @@ function Stop-RetainedObservationClient {
 . (Join-Path $PSScriptRoot 'resource-fixture-contract.ps1')
 . (Join-Path $PSScriptRoot 'ui-smoke-dependency-identity.ps1')
 . (Join-Path $PSScriptRoot 'dedicated-source-contract.ps1')
+. (Join-Path $PSScriptRoot 'ui-smoke-scheduled-java.ps1')
+function Assert-CoreNotPaused {
+    if ($coreScenario -and $PauseFile -and (Test-Path -LiteralPath $PauseFile)) {
+        throw "Core smoke paused by $PauseFile"
+    }
+}
 if (!$PlanOnly -and !$AcceptMinecraftEula) { throw 'Connected execution requires explicit -AcceptMinecraftEula consent' }
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
+$coreScenario = $Scenario -eq 'core-engine'
+$artifactPattern = if ($coreScenario) { 'ae2-crafting-core-*.jar' } else { 'ae2-crafting-time-*.jar' }
+if ($coreScenario -and !$ObservationMode) { throw 'Core engine uses the marked native-world observation path' }
+if ($CoreSeedOnly -and (!$coreScenario -or !$ObservationMode -or $InstallationMode -ne 'neither' -or
+        !$CoreSeedWorldDirectory -or $NativeWorldDirectory)) {
+    throw 'Core seed requires core-engine observation, neither installation, and a fresh output world'
+}
+if ($coreScenario -and !$CoreSeedOnly -and $InstallationMode -ne 'both') {
+    throw 'Core native driver requires Core on both server and client'
+}
 if ($Scenario -eq 'crafting-suspension' -and ($Target -ne '1.20.1-forge' -or $HeadSha -cnotmatch '^[a-f0-9]{40}$' -or
         $ObservationMode -or $ResourceFixtureOnly -or $Prewarm)) {
     throw 'Crafting suspension connected proof requires Forge 1.20.1, exact head and normal two-client execution'
@@ -77,6 +98,14 @@ $dependencyIdentity = if ($resourceScenario -and !$ResourceFixtureOnly -and !$Pl
 }
 $prepared = [IO.Path]::GetFullPath($PreparedLaunch)
 $report = [IO.Path]::GetFullPath($ReportDirectory)
+if ($CoreSeedOnly) {
+    $seedOutput = [IO.Path]::GetFullPath($CoreSeedWorldDirectory)
+    if ((Test-Path -LiteralPath $seedOutput) -or
+            $seedOutput.StartsWith($sourceServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
+            $seedOutput.StartsWith($report.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Core seed output must be a fresh path outside the prepared server and report'
+    }
+}
 if ($Address -notmatch '^(?<host>[^:]+):(?<port>\d+)$' -or [int]$Matches.port -lt 1 -or [int]$Matches.port -gt 65535) {
     throw 'Dedicated address must be host:port with a valid TCP port'
 }
@@ -104,7 +133,45 @@ if ($marker.schema -ne 2 -or $marker.sourceFixtureId -ne 'ae2-crafting-time' -or
 }
 $profilePath = Join-Path $bundle 'profile.json'
 if (!(Test-Path -LiteralPath $profilePath -PathType Leaf)) { throw 'Connected bundle has no profile.json' }
-$allArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-time-*.jar')
+$allArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter $artifactPattern)
+$coreConsumers = @()
+if ($coreScenario) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $consumerSpecs = [ordered]@{time='ae2-crafting-time-';guide='ae2-crafting-guide-';
+        monitor='ae2-crafting-issues-monitor-';debug='ae2-crafting-debug-'}
+    $allSplit = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-*.jar' |
+        Where-Object { $_.Name -notlike 'ae2-crafting-core-*.jar' })
+    foreach ($entry in $consumerSpecs.GetEnumerator()) {
+        $consumerJars = @($allSplit | Where-Object { $_.Name.StartsWith($entry.Value, [StringComparison]::Ordinal) })
+        if ($consumerJars.Count -gt 1) { throw "Duplicate Core consumer $($entry.Key)" }
+        if (!$consumerJars.Count) { continue }
+        $consumerVersion = switch ($entry.Key) { 'time' { '2.0.0' }; 'monitor' { '1.1.0' }; default { '1.0.0' } }
+        $consumerTarget = $Target.Split('-')
+        $expectedName = "$($entry.Value)$consumerVersion-$($consumerTarget[1])-$($consumerTarget[0]).jar"
+        if ($consumerJars[0].Name -cne $expectedName) { throw "Wrong split consumer version/target: $($consumerJars[0].Name)" }
+        $jar = [IO.Compression.ZipFile]::OpenRead($consumerJars[0].FullName)
+        try {
+            $names = @($jar.Entries | Where-Object { !$_.FullName.EndsWith('/') } | ForEach-Object FullName)
+            $expectedClass = "com/ctux/split/$($entry.Key)/Bootstrap.class"
+            $metadata = if ($Target -like '*-fabric') { 'fabric.mod.json' }
+                elseif ($Target -like '*-forge' -and $Target -notlike '*-neoforge') { 'META-INF/mods.toml' }
+                else { 'META-INF/neoforge.mods.toml' }
+            if ($consumerJars[0].BaseName.EndsWith('-test-driver') -or $expectedClass -notin $names -or
+                    $metadata -notin $names -or @($names | Where-Object { $_ -like 'com/ctux/ae2craftingtime/*' -or
+                        ($_.EndsWith('.class') -and $_ -ne $expectedClass) }).Count) {
+                throw "Core consumer is not a bootstrap-only split artifact: $($consumerJars[0].Name)"
+            }
+            $reader = [IO.StreamReader]::new($jar.GetEntry($metadata).Open())
+            try { $metaText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($metaText -notmatch 'ae2craftingcore') { throw "Core consumer lacks a Core dependency: $($consumerJars[0].Name)" }
+            $coreConsumers += [ordered]@{name=$consumerJars[0].Name;sha256=(Get-FileHash -LiteralPath $consumerJars[0].FullName -Algorithm SHA256).Hash}
+        } finally { $jar.Dispose() }
+    }
+    if ($coreConsumers.Count -notin @(0,4) -or $allSplit.Count -ne $coreConsumers.Count) {
+        throw 'Core comparison requires zero or all four exact split bootstrap consumers'
+    }
+    if ($CoreSeedOnly -and $coreConsumers.Count) { throw 'Core seed must not load split consumers' }
+}
 $drivers = @($allArtifacts | Where-Object BaseName -Match '-test-driver$')
 $production = @($allArtifacts | Where-Object BaseName -NotMatch '-test-driver$')
 if ($drivers.Count -ne 1 -or $production.Count -ne 1) {
@@ -152,13 +219,15 @@ $launcherRelative = if ($Target -eq '1.20.1-fabric') { 'fabric-server-launch.jar
     else { "libraries/$loader/win_args.txt" }
 $launcher = Join-Path $sourceServer $launcherRelative
 if (!(Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "Prepared server launcher is missing: $launcher" }
-$sourceArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $sourceServer 'mods') -File -Filter 'ae2-crafting-time-*.jar' -ErrorAction SilentlyContinue)
+$sourceArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $sourceServer 'mods') -File -Filter 'ae2-crafting-*.jar' -ErrorAction SilentlyContinue)
 if ($sourceArtifacts.Count) { throw 'Prepared source fixture must not contain AE2 Crafting Time artifacts' }
 $sourceDependencies = @(Get-ChildItem -LiteralPath (Join-Path $sourceServer 'mods') -File -Filter '*.jar' | Sort-Object Name | ForEach-Object {
     [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
 })
 $bundleDependencies = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter '*.jar' | Where-Object {
-    $_.Name -notlike 'ae2-crafting-time-*.jar'
+    $_.Name -notlike 'ae2-crafting-core-*.jar' -and
+        (!$coreScenario -and $_.Name -notlike 'ae2-crafting-time-*.jar' -or
+            $coreScenario -and $_.Name -notin @($coreConsumers | ForEach-Object name))
 } | Sort-Object Name | ForEach-Object {
     [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
 })
@@ -241,12 +310,13 @@ $validatedCopy = Get-Content -LiteralPath (Join-Path $resolvedServer '.ae2-craft
 if ($validatedCopy.role -ne 'disposable' -or $validatedCopy.source -ne $sourceServer -or $resolvedServer -eq $sourceServer) {
     throw 'Connected runner refused an unmarked or in-place dedicated server'
 }
-$copiedWorld = [IO.Path]::GetFullPath((Join-Path $resolvedServer 'ae2ct-cpu-list-connected'))
+$worldName = if ($CoreSeedOnly) { 'ae2ct-core-seed' } else { 'ae2ct-cpu-list-connected' }
+$copiedWorld = [IO.Path]::GetFullPath((Join-Path $resolvedServer $worldName))
 if (!$copiedWorld.StartsWith($resolvedServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Disposable world path escapes its server directory'
 }
 if (Test-Path -LiteralPath $copiedWorld) { Remove-Item -LiteralPath $copiedWorld -Recurse -Force }
-if ($ObservationMode) {
+if ($ObservationMode -and !$CoreSeedOnly) {
     $nativeWorld = [IO.Path]::GetFullPath($NativeWorldDirectory)
     $nativeMarkerPath = Join-Path $nativeWorld '.ae2-crafting-time-native-world.json'
     if (!(Test-Path -LiteralPath $nativeWorld -PathType Container) -or
@@ -261,6 +331,13 @@ if ($ObservationMode) {
         $nativeMarker.levelDatSha256 -ine (Get-FileHash -LiteralPath (Join-Path $nativeWorld 'level.dat') -Algorithm SHA256).Hash) {
         throw 'Native world identity or reviewed registry-clean attestation failed'
     }
+    if ($coreScenario) {
+        $coreMarkerPath = Join-Path $nativeWorld '.ae2-crafting-core-fixture.json'
+        if (!(Test-Path -LiteralPath $coreMarkerPath -PathType Leaf)) { throw 'Core observation needs its disposable native-grid fixture marker' }
+        $coreMarker = Get-Content -LiteralPath $coreMarkerPath -Raw | ConvertFrom-Json
+        if ($coreMarker.sourceFixtureId -cne 'ae2-crafting-core' -or !$coreMarker.disposableWorldId -or
+            $coreMarker.outputId -cne 'minecraft:smooth_stone') { throw 'Core fixture marker is invalid' }
+    }
     Assert-ConnectedCopyLengths $nativeWorld $copiedWorld
     Copy-Item -LiteralPath $nativeWorld -Destination $copiedWorld -Recurse
 }
@@ -272,21 +349,27 @@ $serverErr = Join-Path $report 'server.stderr.log'
 New-Item -ItemType Directory -Path $control -Force | Out-Null
 $mods = Join-Path $resolvedServer 'mods'
 New-Item -ItemType Directory -Path $mods -Force | Out-Null
-Get-ChildItem -LiteralPath $mods -File -Filter 'ae2-crafting-time-*.jar' | Remove-Item -Force
-if (!$ObservationMode -or $serverInstalled) {
+Get-ChildItem -LiteralPath $mods -File -Filter 'ae2-crafting-*.jar' | Remove-Item -Force
+if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
     foreach ($artifact in $artifacts) { Copy-Item -LiteralPath $artifact.path -Destination (Join-Path $mods $artifact.name) }
+    if ($coreScenario) {
+        foreach ($consumer in $coreConsumers) {
+            Copy-Item -LiteralPath (Join-Path $bundle "mods/$($consumer.name)") -Destination (Join-Path $mods $consumer.name)
+        }
+    }
 }
 [ordered]@{ target=$Target; sourceServer=$sourceServer; disposableServer=$resolvedServer
     archiveServer=$archiveServer
-    artifacts=@($artifacts | ForEach-Object { [ordered]@{name=$_.name;sha256=$_.sha256} })
+    artifacts=@($artifacts | ForEach-Object { [ordered]@{name=$_.name;sha256=$_.sha256} });coreConsumers=$coreConsumers
     dependencies=@(Get-ChildItem -LiteralPath $mods -File -Filter '*.jar' | Sort-Object Name | ForEach-Object {
         [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
     }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $report 'dedicated-artifacts.json') -Encoding UTF8
 if ($AcceptMinecraftEula) {
     Set-Content -LiteralPath (Join-Path $resolvedServer 'eula.txt') -Value 'eula=true' -Encoding Ascii
 }
-@('level-name=ae2ct-cpu-list-connected','online-mode=false','enforce-secure-profile=false', 'server-ip=127.0.0.1', "server-port=$serverPort",
+@("level-name=$worldName",'online-mode=false','enforce-secure-profile=false', 'server-ip=127.0.0.1', "server-port=$serverPort",
     'pause-when-empty-seconds=-1','view-distance=6','simulation-distance=6') +
+    $(if ($CoreSeedOnly) { @('level-type=minecraft:flat') } else { @() }) +
     $(if ($ObservationMode) {
         $rconPassword = [guid]::NewGuid().ToString('N')
         @('enable-rcon=true',"rcon.port=$($serverPort + 1)","rcon.password=$rconPassword")
@@ -464,6 +547,12 @@ try {
         if (!$ready) { Start-Sleep -Milliseconds 250 }
     }
     if (!$ready) { throw 'Dedicated server did not finish startup' }
+    if ($CoreSeedOnly) {
+        if (!(Test-Path -LiteralPath (Join-Path $copiedWorld 'level.dat') -PathType Leaf)) {
+            throw 'Core seed server did not create a native world'
+        }
+        return
+    }
     if ($Scenario -eq 'crafting-suspension') {
         Invoke-SuspensionClients $connectionEpoch 1
         if (!$serverProcess.WaitForExit(60000)) { throw 'Suspension phase 1 server did not halt cleanly' }
@@ -553,6 +642,60 @@ try {
         return
     }
     if ($ObservationMode) {
+        if ($coreScenario) {
+            Assert-CoreNotPaused
+            $coreClientRoot = Join-Path $report 'core-client'
+            New-Item -ItemType Directory -Path $coreClientRoot -Force | Out-Null
+            $coreLaunch = & (Join-Path $PSScriptRoot 'prepare-ui-smoke-launch.ps1') `
+                -LaunchManifest $prepared -BundleDirectory $bundle `
+                -RuntimeDirectory (Join-Path $coreClientRoot 'runtime') -AllowedRuntimeRoot $coreClientRoot `
+                -Target $Target -Profile $profile.profile -Scenario 'craft-plan' `
+                -World 'ae2ct-cpu-list-connected' -Evidence (Join-Path $coreClientRoot 'evidence') `
+                -DedicatedAddress $Address -ObservationMode -ClientInstalled `
+                -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
+                -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
+                -ConnectionEpoch $connectionEpoch
+            if ($ScheduledJava) {
+                $coreTaskName = "AE2 Crafting Core Java $campaignId"
+                $coreScheduled = Start-UiSmokeScheduledJava -Executable $coreLaunch.executable `
+                    -Arguments $coreLaunch.arguments -WorkingDirectory (Join-Path $coreClientRoot 'runtime') `
+                    -TaskName $coreTaskName -InteractiveUser $InteractiveUser
+                $coreClient = $coreScheduled.process
+            } else {
+                $coreClient = Start-Process -FilePath $coreLaunch.executable -ArgumentList $coreLaunch.arguments `
+                    -WorkingDirectory (Join-Path $coreClientRoot 'runtime') -PassThru -WindowStyle Hidden `
+                    -RedirectStandardOutput (Join-Path $coreClientRoot 'client.stdout.log') `
+                    -RedirectStandardError (Join-Path $coreClientRoot 'client.stderr.log')
+            }
+            $null = $coreClient.Handle
+            $coreStarted = $coreClient.StartTime.ToUniversalTime()
+            $coreDeadline = [DateTime]::UtcNow.AddSeconds($ManualTimeoutSeconds)
+            $coreLog = Join-Path $resolvedServer 'logs/latest.log'
+            $corePassed = $false
+            while ([DateTime]::UtcNow -lt $coreDeadline -and !$corePassed) {
+                Assert-CoreNotPaused
+                if ($serverProcess.HasExited -or $coreClient.HasExited) { throw 'Core server or client exited before native driver finished' }
+                $coreText = Get-Content -LiteralPath $coreLog -Raw -ErrorAction SilentlyContinue
+                if ($coreText -match 'CORE_DRIVER FAIL') { throw 'Core native driver reported failure' }
+                $corePassMarker = switch ($coreMarker.mode) {
+                    'profiling-disabled' { 'CORE_DRIVER PASS collection_disabled' }
+                    'history-disabled' { 'CORE_DRIVER PASS history_disabled' }
+                    default { 'CORE_DRIVER PASS cancellation' }
+                }
+                $corePassed = $coreText -match 'joined the game' -and $coreText -match [regex]::Escape($corePassMarker)
+                if ($coreMarker.mode -notin @('profiling-disabled','history-disabled')) {
+                    $corePassed = $corePassed -and $coreText -match 'CORE_DRIVER native_sample'
+                }
+                if (!$corePassed) { Start-Sleep -Milliseconds 250 }
+            }
+            if (!$corePassed) { throw 'Core native craft and cancellation evidence timed out' }
+            [ordered]@{ target=$Target; headSha=$HeadSha; scenario='core-engine'; result='PASS'
+                artifacts=$artifacts; sourceMarker=$coreMarker.disposableWorldId
+                clientPid=$coreClient.Id; clientStartedAt=$coreStarted.ToString('o')
+                serverLogSha256=(Get-FileHash -LiteralPath $coreLog -Algorithm SHA256).Hash } |
+                ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-driver-evidence.json') -Encoding UTF8
+            return
+        }
         & (Join-Path $PSScriptRoot 'run-connection-observation-cell.ps1') -Target $Target `
             -InstallationMode $InstallationMode -ReportDirectory $report -BundleDirectory $bundle `
             -PreparedLaunch $prepared -Address $Address -ConnectionEpoch $connectionEpoch `
@@ -792,6 +935,17 @@ try {
     try { Stop-RetainedObservationClient } catch { $shutdownFailure = $_ }
 } finally {
     try {
+    if ($coreClient) {
+        if (!$coreClient.HasExited -and $coreClient.StartTime.ToUniversalTime().Ticks -eq $coreStarted.Ticks) {
+            $null = $coreClient.CloseMainWindow()
+            if (!$coreClient.WaitForExit(10000)) {
+                $coreClient.Kill()
+                if (!$coreClient.WaitForExit(10000)) { throw 'Owned Core client did not exit after termination' }
+            }
+        }
+        $coreClient.Dispose()
+    }
+    if ($coreTaskName) { Remove-UiSmokeScheduledJava -TaskName $coreTaskName; $coreTaskName = $null }
     if ($Scenario -eq 'crafting-suspension') { Stop-OwnedSuspensionClients }
     if ($serverProcess -and $ObservationMode -and !$serverProcess.HasExited) {
         try {
@@ -852,6 +1006,83 @@ try {
                 if ($LASTEXITCODE -lt 0 -or $LASTEXITCODE -gt 7 -or
                         !(Test-Path -LiteralPath $archiveServer -PathType Container)) {
                     throw "Temporary server archive failed (robocopy exit $LASTEXITCODE)"
+                }
+                if ($CoreSeedOnly -and $runFailure -eq $null) {
+                    if ((Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {
+                        throw 'Core seed requires a clean dedicated stop'
+                    }
+                    $seedWorld = Join-Path $archiveServer 'ae2ct-core-seed'
+                    $seedLevel = Join-Path $seedWorld 'level.dat'
+                    if (!(Test-Path -LiteralPath $seedLevel -PathType Leaf)) { throw 'Stopped Core seed has no level.dat' }
+                    $seedMods = @(Get-ChildItem -LiteralPath (Join-Path $archiveServer 'mods') -File -Filter '*.jar' |
+                        Sort-Object Name | ForEach-Object {
+                            [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
+                        })
+                    if (@($seedMods | Where-Object { $_.name -like 'ae2-crafting-*.jar' -or
+                            $_.name -like '*test-driver*.jar' }).Count -or
+                            @(Compare-Object @($seedMods | ForEach-Object { "$($_.name)|$($_.sha256)" })
+                                @($sourceDependencies | ForEach-Object { "$($_.name)|$($_.sha256)" })).Count) {
+                        throw 'Core seed acquired non-native mods'
+                    }
+                    Copy-Item -LiteralPath $seedWorld -Destination $seedOutput -Recurse
+                    $seedHash = (Get-FileHash -LiteralPath (Join-Path $seedOutput 'level.dat') -Algorithm SHA256).Hash
+                    if ($seedHash -ine (Get-FileHash -LiteralPath $seedLevel -Algorithm SHA256).Hash) {
+                        throw 'Core seed world copy changed level.dat'
+                    }
+                    [ordered]@{schema=1;target=$Target;stopped=$true;driverRegistryClean=$true;
+                        sourceFixtureId='ae2-crafting-core-seed';levelDatSha256=$seedHash;
+                        sourceMarkerSha256=(Get-FileHash -LiteralPath $markerPath -Algorithm SHA256).Hash} |
+                        ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $seedOutput '.ae2-crafting-time-native-world.json') -Encoding UTF8
+                    [ordered]@{schema=1;target=$Target;result='PASS';world=$seedOutput;
+                        stoppedServerWorld=$seedWorld;cleanStop=$true;levelDatSha256=$seedHash;
+                        dependencies=$seedMods} | ConvertTo-Json -Depth 6 |
+                        Set-Content -LiteralPath (Join-Path $report 'core-seed-evidence.json') -Encoding UTF8
+                }
+                if ($coreScenario -and !$CoreSeedOnly -and $runFailure -eq $null) {
+                    if ((Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {
+                        throw 'Core restart source requires a clean dedicated stop'
+                    }
+                    $stoppedWorld = Join-Path $archiveServer 'ae2ct-cpu-list-connected'
+                    $stoppedLevel = Join-Path $stoppedWorld 'level.dat'
+                    $stoppedNativeMarker = Join-Path $stoppedWorld '.ae2-crafting-time-native-world.json'
+                    $stoppedCoreMarker = Join-Path $stoppedWorld '.ae2-crafting-core-fixture.json'
+                    foreach ($required in @($stoppedLevel, $stoppedNativeMarker, $stoppedCoreMarker)) {
+                        if (!(Test-Path -LiteralPath $required -PathType Leaf)) {
+                            throw "Core restart source is missing $required"
+                        }
+                    }
+                    $stoppedLog = Get-Content -LiteralPath (Join-Path $archiveServer 'logs/latest.log') -Raw
+                    $coreAttestation = Get-Content -LiteralPath $stoppedCoreMarker -Raw | ConvertFrom-Json
+                    $samplePattern = if ($coreAttestation.mode -eq 'history-disabled') {
+                        'CORE_DRIVER restored samples=(\d+)'
+                    } else { 'CORE_DRIVER PASS .*sample_count=(\d+)' }
+                    if ($stoppedLog -notmatch $samplePattern) {
+                        throw 'Core restart source has no expected sample-count receipt'
+                    }
+                    $sampleCount = [int]$Matches[1]
+                    # Disabled profiling hides reads; it does not delete persisted history.
+                    if ($coreAttestation.mode -eq 'profiling-disabled' -and
+                            $null -ne $coreAttestation.expectedSamples) {
+                        $sampleCount = [int]$coreAttestation.expectedSamples
+                    }
+                    $nativeAttestation = Get-Content -LiteralPath $stoppedNativeMarker -Raw | ConvertFrom-Json
+                    $nativeAttestation.levelDatSha256 = (Get-FileHash -LiteralPath $stoppedLevel -Algorithm SHA256).Hash
+                    $nativeAttestation.stopped = $true
+                    $nativeAttestation | ConvertTo-Json -Depth 12 |
+                        Set-Content -LiteralPath $stoppedNativeMarker -Encoding UTF8
+                    $coreAttestation | Add-Member -NotePropertyName expectedSamples -NotePropertyValue $sampleCount -Force
+                    if ($coreAttestation.mode -notin @('profiling-disabled','history-disabled')) {
+                        $coreAttestation | Add-Member -NotePropertyName expectedResolvedIncidents -NotePropertyValue 1 -Force
+                    }
+                    $coreAttestation | ConvertTo-Json -Depth 12 |
+                        Set-Content -LiteralPath $stoppedCoreMarker -Encoding UTF8
+                    [ordered]@{schema=1;world=$stoppedWorld;sourceWorld=$nativeWorld
+                        cleanStop=$true;levelDatSha256=$nativeAttestation.levelDatSha256
+                        nativeMarkerSha256=(Get-FileHash -LiteralPath $stoppedNativeMarker -Algorithm SHA256).Hash
+                        coreMarkerSha256=(Get-FileHash -LiteralPath $stoppedCoreMarker -Algorithm SHA256).Hash
+                        expectedSamples=$sampleCount;mode=$coreAttestation.mode} |
+                        ConvertTo-Json -Depth 5 |
+                        Set-Content -LiteralPath (Join-Path $report 'core-restart-source.json') -Encoding UTF8
                 }
                 $archiveStatus = 'archived'
                 Assert-DedicatedPath $workspace -Tree | Out-Null

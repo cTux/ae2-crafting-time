@@ -1,0 +1,57 @@
+package com.ctux.split.core;
+
+import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeConfig;
+import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData;
+import com.ctux.ae2craftingtime.mc1201.IssueService;
+import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
+import com.ctux.ae2craftingtime.mc1201.ProviderStartTracker;
+import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import org.slf4j.LoggerFactory;
+
+@Mod("ae2craftingcore")
+@SuppressWarnings("removal")
+public final class Bootstrap {
+    private static final String CONFIG_FILE = "ae2craftingtime-common.toml";
+
+    public Bootstrap() {
+        LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        IssueService.register();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, CONFIG_FILE);
+        MinecraftForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ProfilerBridge.beginServer(event.getServer()));
+        MinecraftForge.EVENT_BUS.addListener(this::started);
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            ProfilerBridge.endServer(event.getServer());
+            ServerOptionsRuntime.clear();
+        });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) {
+                ProfilerBridge.flushCompletedSamples();
+                ProviderStartTracker.endTick();
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
+            ProfilerBridge.clearChanceEvidence();
+            ProfilerBridge.flushCompletedSamples();
+            ProviderStartTracker.clearAll();
+        });
+    }
+
+    private void started(ServerStartedEvent event) {
+        ServerOptionsRuntime.initialize(event.getServer(),
+                net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE));
+        var data = event.getServer().overworld().getDataStorage()
+                .computeIfAbsent(Ae2CraftingTimeSavedData::load, Ae2CraftingTimeSavedData::new,
+                        Ae2CraftingTimeSavedData.FILE_ID);
+        ProfilerBridge.load(data);
+    }
+}
+

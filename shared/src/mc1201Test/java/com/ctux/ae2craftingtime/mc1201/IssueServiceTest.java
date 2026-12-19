@@ -19,6 +19,21 @@ class IssueServiceTest {
                 });
     }
 
+    @Test void topologyIdentityChangeClosesOldIncidentEvenWhenTheServiceSurvives() {
+        var history = new IssueHistory();
+        var scope = new Object();
+        var fault = new IssueHistory.Fault("minecraft:glass", "NO_TARGET");
+        IssueService.bindScope(scope, history, "overworld|16,80,16");
+        history.poll(scope, 10, List.of(fault), f -> new IssueHistory.Detail("Glass", "minecraft:overworld", List.of()));
+        var oldId = history.snapshot().get(0).id();
+        IssueService.bindScope(scope, history, "");
+        assertFalse(history.snapshot().get(0).active());
+        history.poll(scope, 11, List.of(fault), f -> new IssueHistory.Detail("Glass", "minecraft:overworld", List.of()));
+        assertTrue(history.snapshot().stream().anyMatch(entry -> entry.active() && !entry.id().equals(oldId)));
+        IssueService.finish(scope);
+        assertTrue(history.snapshot().stream().noneMatch(IssueHistory.Entry::active));
+    }
+
     @Test void nodeBasedStorageWritesOneCopyAndRestoresItWithoutGridStorage() {
         var pivot = (appeng.api.networking.IGridNode) Proxy.newProxyInstance(IGrid.class.getClassLoader(),
                 new Class<?>[]{appeng.api.networking.IGridNode.class}, (p, method, args) -> null);

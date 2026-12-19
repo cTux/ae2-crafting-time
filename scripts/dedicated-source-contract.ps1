@@ -180,7 +180,14 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
     $files = @(Get-ChildItem -LiteralPath (Join-Path $BundleDirectory 'mods') -File -Filter '*.jar')
     if ($names.Count -ne $files.Count -or @($names | Select-Object -Unique).Count -ne $names.Count -or
             @(Compare-Object @($names | Sort-Object) @($files.Name | Sort-Object)).Count) { throw 'Bundle mod inventory mismatch' }
-    $dependencies = @($files | Where-Object Name -NotLike 'ae2-crafting-time-*.jar' | Sort-Object Name)
+    # Split consumers are project artifacts, not part of the native dependency graph.
+    # Only the exact milestone versions and selected target may be excluded.
+    $targetParts = $Target.Split('-')
+    $splitSuffix = "$($targetParts[1])-$($targetParts[0]).jar"
+    $splitConsumers = @("ae2-crafting-time-2.0.0-$splitSuffix", "ae2-crafting-guide-1.0.0-$splitSuffix",
+        "ae2-crafting-issues-monitor-1.1.0-$splitSuffix", "ae2-crafting-debug-1.0.0-$splitSuffix")
+    $dependencies = @($files | Where-Object { $_.Name -notlike 'ae2-crafting-time-*.jar' -and
+        $_.Name -notlike 'ae2-crafting-core-*.jar' -and $_.Name -notin $splitConsumers } | Sort-Object Name)
     $chemical = @($dependencies | Where-Object Name -Like 'applied-mekanistics-*').Count -eq 1
     if ($chemical -and $Target -notin @('1.20.1-forge','1.21.1-neoforge')) { throw 'Unsupported chemical graph' }
     if ([bool]$identity.baseOnly -eq $chemical -or $profile.dependencyMode -cne $(if ($chemical) {'catalogue'} else {'base'})) {

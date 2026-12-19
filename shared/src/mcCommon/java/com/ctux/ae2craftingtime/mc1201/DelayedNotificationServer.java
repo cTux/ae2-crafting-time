@@ -19,10 +19,29 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class DelayedNotificationServer {
+    public static void installAsLegacySink() {
+        CorePresentationSink.install(new CorePresentationSink.Delivery() {
+            public void tick(Object scope, IGrid grid, Object logic, long tick, MinecraftServer server,
+                    CoreIssueObservation.Snapshot snapshot) {
+                DelayedNotificationServer.tick(scope, grid, logic, tick, server, snapshot);
+            }
+            public void clearKey(Object scope, ProfileKey key, MinecraftServer server) {
+                DelayedNotificationServer.clearKey(scope, key, server);
+            }
+            public void clearScope(Object scope, MinecraftServer server) {
+                DelayedNotificationServer.clearScope(scope, server);
+            }
+            public void clearAll() { DelayedNotificationServer.clearAll(); }
+            public void clearWarnings(Object scope) { BlockReasonNotifier.clear(scope); }
+            public void clearAllWarnings() { BlockReasonNotifier.clearAll(); }
+            public void resync(ServerPlayer player) { DelayedNotificationServer.resync(player); }
+        });
+    }
     private static final ProviderPlateState<BlockPos, AEKey> PLATES =
             new ProviderPlateState<>(PacketLimits.MAX_HIGHLIGHT_POSITIONS);
 
-    public static void tick(Object scope, IGrid grid, Object logic, long tick, MinecraftServer server) {
+    public static void tick(Object scope, IGrid grid, Object logic, long tick, MinecraftServer server,
+            CoreIssueObservation.Snapshot snapshot) {
         if (scope == null || server == null) return;
         if (!ProfilerBridge.trackingEnabled(scope)) {
             ProfilerBridge.discardDisabledScope(scope, tick, server);
@@ -33,10 +52,9 @@ public final class DelayedNotificationServer {
             clearScope(scope, server);
             return;
         }
-        var delayed = ProfilerBridge.delayedDiagnostics(scope, tick);
-        var reasons = ProfilerBridge.liveBlockReasons(scope, grid, tick);
-        var noSpace = BlockReasonNotifier.spaceKeys(grid, logic);
-        IssueService.observe(scope, grid, delayed.keySet(), reasons, noSpace);
+        var delayed = snapshot.delayed();
+        var reasons = snapshot.reasons();
+        var noSpace = snapshot.noSpace();
         var sender = defaultHighlightSender();
         maybeNotify(scope, grid, tick, server, sender, delayed);
         if (ServerOptionsRuntime.enabled(OptionFeature.NO_POWER_DETECTION)) {
@@ -105,7 +123,6 @@ public final class DelayedNotificationServer {
     }
 
     public static void clearScope(Object scope, MinecraftServer server) {
-        IssueService.finish(scope);
         PLATES.update(scope, Map.of());
     }
 
@@ -119,7 +136,6 @@ public final class DelayedNotificationServer {
     }
 
     public static void clearAll() {
-        IssueService.clear();
         PLATES.clearAll();
     }
     public static void maybeNotify(Object scope, IGrid grid, long tick, MinecraftServer server) {

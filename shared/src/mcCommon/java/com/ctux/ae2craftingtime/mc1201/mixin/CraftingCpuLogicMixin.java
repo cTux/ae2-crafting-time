@@ -15,11 +15,11 @@ import appeng.crafting.execution.CraftingCpuLogic;
 import appeng.crafting.inv.ListCraftingInventory;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.me.service.CraftingService;
-import com.ctux.ae2craftingtime.mc1201.BlockReasonNotifier;
-import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
+
+import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
 import com.ctux.ae2craftingtime.mc1201.EstimateRecoveryAccess;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.CoreEventSink;
 import com.ctux.ae2craftingtime.mc1201.ProviderDispatchObserver;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -138,7 +138,7 @@ public abstract class CraftingCpuLogicMixin {
             ProfilerBridge.start(ae2craftingtime$dispatchObserver == null
                     ? ProfilerBridge.networkId(cluster.getGrid()) : ae2craftingtime$dispatchObserver.networkId(), cluster, what, amount,
                     cluster.getLevel().getGameTime());
-            IntegrationLog.cpu("ae2craftingtime", "cpu-dispatch");
+            CoreEventSink.cpu("ae2craftingtime", "cpu-dispatch");
         }
     }
 
@@ -155,7 +155,7 @@ public abstract class CraftingCpuLogicMixin {
             ((EstimateRecoveryAccess) this).ae2craftingtime$recoverEstimate(true);
             ProfilerBridge.complete(ProfilerBridge.networkId(cluster.getGrid()), cluster, what, accepted,
                     cluster.getLevel().getGameTime(), cluster.getLevel().getServer());
-            IntegrationLog.cpu("ae2craftingtime", "cpu-output");
+            CoreEventSink.cpu("ae2craftingtime", "cpu-output");
         }
     }
 
@@ -164,7 +164,7 @@ public abstract class CraftingCpuLogicMixin {
         ((EstimateRecoveryAccess) this).ae2craftingtime$clearRecovery();
         ProfilerBridge.finishJob(cluster, success, cluster.getLevel().getGameTime(), System.nanoTime(),
                 cluster.getLevel().getServer());
-        IntegrationLog.cpu("ae2craftingtime", "cpu-finish");
+        CoreEventSink.cpu("ae2craftingtime", "cpu-finish");
     }
 
     @Inject(method = "tickCraftingLogic", at = @At("RETURN"), remap = false)
@@ -175,8 +175,8 @@ public abstract class CraftingCpuLogicMixin {
         var tick = cluster.getLevel().getGameTime();
         var server = cluster.getLevel().getServer();
         ProfilerBridge.updateCapacity(cluster, usedSlots, totalSlots, tick);
-        IntegrationLog.cpu("ae2craftingtime", "cpu-capacity");
-        DelayedNotificationServer.tick(cluster, cluster.getGrid(), this, tick, server);
+        CoreEventSink.cpu("ae2craftingtime", "cpu-capacity");
+        CoreIssueObservation.tick(cluster, cluster.getGrid(), this, tick, server);
     }
 
     @Inject(method = "tickCraftingLogic", at = @At("HEAD"), remap = false)
@@ -192,7 +192,7 @@ public abstract class CraftingCpuLogicMixin {
         if (cir.getReturnValue().successful() && ProfilerBridge.trackingEnabled(cluster)) {
             ProfilerBridge.startJob(ProfilerBridge.networkId(grid), cluster, plan, cluster.getLevel().getGameTime(),
                     System.nanoTime(), ProfilerBridge.jobOwner(source));
-            IntegrationLog.cpu("ae2craftingtime", "cpu-submit");
+            CoreEventSink.cpu("ae2craftingtime", "cpu-submit");
         }
     }
 }

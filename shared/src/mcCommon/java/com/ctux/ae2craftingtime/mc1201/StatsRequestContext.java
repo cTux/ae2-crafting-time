@@ -16,8 +16,7 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
     }
 
     public static long cpuContext(AbstractContainerMenu menu) {
-        var serial = menu instanceof CraftingStatusMenu status ? status.getSelectedCpuSerial() : -1;
-        return ((long) menu.containerId << 32) | Integer.toUnsignedLong(serial);
+        return CoreMenuAccess.cpuContext(menu);
     }
 
     public static StatsRequestContext current(ServerPlayer player) {
