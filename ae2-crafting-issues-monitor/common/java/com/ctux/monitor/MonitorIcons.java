@@ -1,5 +1,7 @@
 package com.ctux.monitor;
 
+import com.ctux.ae2craftingtime.core.UiPrimitives;
+
 /** Pixel art in GUI units, independent of the current resource pack's font. */
 final class MonitorIcons {
     private static final String[][] TABS = {
@@ -51,20 +53,7 @@ final class MonitorIcons {
     private static final int[] SHADE = {0xff238cae, 0xffc57429, 0xff26936c};
 
     static void tab(MonitorView.Canvas c, int index, int x, int y) {
-        String[] sprite = TABS[index];
-        for (int row = 0; row < sprite.length; row++) {
-            String line = sprite[row];
-            for (int start = 0; start < line.length();) {
-                char pixel = line.charAt(start);
-                int end = start + 1;
-                while (end < line.length() && line.charAt(end) == pixel) end++;
-                if (pixel != '.') {
-                    int color = pixel == '*' ? 0xfff5ffff : pixel == '+' ? SHADE[index] : INK[index];
-                    c.box(x + start, y + row, end - start, 1, color);
-                }
-                start = end;
-            }
-        }
+        UiPrimitives.sprite(c, TABS[index], x, y, INK[index], SHADE[index], 0xfff5ffff);
     }
 
     static void marker(MonitorView.Canvas c, int x, int y, boolean located) {

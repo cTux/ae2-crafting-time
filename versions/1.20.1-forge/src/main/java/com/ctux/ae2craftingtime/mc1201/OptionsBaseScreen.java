@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Minecraft 1.20.1 leaves background painting to each screen. */
-abstract class OptionsBaseScreen extends Screen {
+public abstract class OptionsBaseScreen extends Screen {
     protected OptionsBaseScreen(Component title) {
         super(title);
     }

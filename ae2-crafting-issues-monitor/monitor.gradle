@@ -57,7 +57,10 @@ tasks.register('monitorArtifacts') {
 }
 
 sourceSets.test.java.srcDir '../tests/java'
-dependencies { testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2' }
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly project(':shared')
+}
 
 tasks.named('test') {
     useJUnitPlatform()

@@ -1,5 +1,25 @@
 # AE2 Crafting Time Test Driver Spec
 
+## M5 Core settings connected acceptance
+
+The isolated `ae2craftingcoredriver` runs a `core-settings` observation against
+a hash-verified disposable native world. The runner requires an exact settings
+case in the world's `.ae2-crafting-core-fixture.json`, rejects a mismatch before
+launch, and uses the sealed Core-only dependency graph. It retains the stopped
+world and client configuration for a second launch. The client driver opens
+the actual loader Configure entry, records screenshot checkpoints and asserts
+the rendered Client/Server controls and their hit targets. The connected driver scenarios
+exercise authorized, denied, stale, malformed and simulated timeout paths through
+Core's production settings protocol. Receipts distinguish client-only saves
+from accepted server edits and record revision and file hashes.
+
+The ordered cases are `migration-first`, `migration-repeat`, `configure-base`,
+`configure-contributor`, `configure-missing`, `operator`, `nonoperator`,
+`stale`, `rejected`, `timeout`, and `no-server`. Fabric has separate launches
+without and with optional Mod Menu; only the latter asserts its real entry.
+Each case starts from a marked world copy and declared client config copy.
+No case may write the source fixture or install the legacy Time mod.
+
 ## Monitor item discovery (#814)
 
 Search for `crafting issues monitor` in English. Require the ME Crafting Issues
