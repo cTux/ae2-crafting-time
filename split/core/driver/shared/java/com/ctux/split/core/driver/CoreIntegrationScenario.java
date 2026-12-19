@@ -92,6 +92,20 @@ final class CoreIntegrationScenario {
         cancelledAt = 0;
     }
 
+    static boolean requiresBaselineStock() {
+        return phase.equals("PREPARE") || phase.equals("CALCULATING");
+    }
+
+    static void preJoinRestore(MinecraftServer server, BlockPos terminal, String caseId,
+            String expectedJobId) {
+        if (!"neoeco-pending".equals(caseId)) return;
+        if (fixture == null) {
+            requireSelectedAdapter(caseId);
+            fixture = targetFixture("CoreNeoEcoFixture", caseId);
+        }
+        fixture.preJoinRestore(server, terminal, expectedJobId);
+    }
+
     static boolean tick(MinecraftServer server, ServerPlayer player, IGrid grid, BlockPos terminal,
             String graph, String caseId, String stage, String expectedJobId, Integer expectedSamples) throws Exception {
         if (!validCase(graph, caseId)) throw new IllegalStateException("unreviewed Core addon case");
@@ -140,8 +154,8 @@ final class CoreIntegrationScenario {
             if (server.getTickCount() < nextCalculationAt) return false;
             if (!fixture.prepare(player, grid, terminal)) return false;
             cpu = fixture.cpu(player, grid, terminal);
-            if (cpu == null || (!"resume".equals(stage) && cpu.isBusy())) return false;
-            if ("resume".equals(stage) && !cpu.isBusy())
+            if (cpu == null || (!"resume".equals(stage) && fixture.jobBusy(cpu))) return false;
+            if ("resume".equals(stage) && !fixture.jobBusy(cpu))
                 throw new IllegalStateException("saved addon CPU job did not resume as busy");
             fixture.verify(cpu);
             output = ProfilerBridge.key(ProfilerBridge.networkId(grid), fixture.output());
@@ -153,8 +167,9 @@ final class CoreIntegrationScenario {
                 if (!jobId.toString().equals(expectedJobId) ||
                         !fixture.output().equals(cpu.getJobStatus().crafting().what()))
                     throw new IllegalStateException("saved addon job ID or output changed: " + jobId);
+                fixture.restoreRequester(player, grid, cpu);
                 if (!caseId.equals("neoeco-external")) {
-                    var graphSnapshot = ProfilerBridge.activeJobGraph(cpu);
+                    var graphSnapshot = ProfilerBridge.activeJobGraph(fixture.estimateScope(cpu));
                     if (graphSnapshot.isEmpty()) {
                         if (restoreGraphWaitStarted == 0) restoreGraphWaitStarted = server.getTickCount();
                         if (server.getTickCount() - restoreGraphWaitStarted >= 100)
@@ -205,7 +220,8 @@ final class CoreIntegrationScenario {
             }
             jobId = fixture.submit(player, grid, cpu, calculated);
             // Virtual CPU providers allocate the active CPU at submission time.
-            if (caseId.equals("advancedae-cpu") || caseId.startsWith("neoeco-")) {
+            if (caseId.equals("advancedae-cpu") || caseId.equals("lightningtech-cpu")
+                    || caseId.startsWith("neoeco-")) {
                 cpu = fixture.cpu(player, grid, terminal);
                 if (cpu == null || !cpu.isBusy() || !jobId.equals(fixture.currentJobId(cpu)))
                     throw new IllegalStateException("Addon submission did not select its active job CPU");
@@ -218,7 +234,7 @@ final class CoreIntegrationScenario {
         }
         if (phase.equals("HOLDING")) {
             if (server.getTickCount() < submittedAt + 2 || !fixture.holdReady(cpu)) return false;
-            if (!cpu.isBusy() || jobId == null || !jobId.equals(fixture.currentJobId(cpu)) ||
+            if (jobId == null || !jobId.equals(fixture.currentJobId(cpu)) ||
                     ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0) != before)
                 throw new IllegalStateException("addon recovery hold did not preserve a pending native job");
             LOG.info("CORE_DRIVER INTEGRATION_HELD graph={} case={} job={} sample_count={} owner={} output={}",
@@ -229,7 +245,7 @@ final class CoreIntegrationScenario {
         if (phase.equals("CRAFTING")) {
             fixture.pump(player, grid, terminal);
             if ("resume".equals(stage)) {
-                if (cpu.isBusy()) return false;
+                if (fixture.jobBusy(cpu)) return false;
                 var count = ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0);
                 if (count != before)
                     throw new IllegalStateException("restored dispatched work created a timed sample: " + count);
@@ -251,7 +267,7 @@ final class CoreIntegrationScenario {
             var stats = current.get();
             long normalized = AeKeyAmounts.normalize(fixture.output(), fixture.amount());
             if (stats.unit() != AeKeyAmounts.unit(fixture.output()) || stats.sampleAmounts().isEmpty() ||
-                    stats.sampleAmounts().get(stats.sampleAmounts().size() - 1) != normalized || cpu.isBusy())
+                    stats.sampleAmounts().get(stats.sampleAmounts().size() - 1) != normalized || fixture.jobBusy(cpu))
                 throw new IllegalStateException("addon job did not produce one normalized output");
             fixture.verify(cpu);
             fixture.finish(player, grid, terminal);
@@ -263,12 +279,18 @@ final class CoreIntegrationScenario {
         }
         if (phase.equals("CANCEL_CALCULATING")) {
             if (!plan.isDone()) return false;
+            if (caseId.startsWith("neoeco-")) {
+                // A restored multiblock may replace its CPU wrapper after the old job ends.
+                // Submit through the current crafting service's idle CPU, never the saved wrapper.
+                cpu = fixture.cpu(player, grid, terminal);
+                if (cpu == null || fixture.jobBusy(cpu)) return false;
+            }
             var calculated = plan.get();
             if (calculated.simulation())
                 throw new IllegalStateException("recovered addon companion job is incomplete: " + calculated.missingItems());
             companionId = fixture.submit(player, grid, cpu, calculated);
             cpu = fixture.cpu(player, grid, terminal);
-            if (companionId == null || companionId.equals(jobId) || cpu == null || !cpu.isBusy() ||
+            if (companionId == null || companionId.equals(jobId) || cpu == null || !fixture.jobBusy(cpu) ||
                     !companionId.equals(fixture.currentJobId(cpu)))
                 throw new IllegalStateException("addon companion job did not acquire a distinct native link");
             CoreDriverPlatform.cancel(cpu);
@@ -277,7 +299,7 @@ final class CoreIntegrationScenario {
             return false;
         }
         if (phase.equals("CANCEL_WAIT")) {
-            if (cpu.isBusy() || server.getTickCount() < cancelledAt + 10) return false;
+            if (fixture.jobBusy(cpu) || server.getTickCount() < cancelledAt + 10) return false;
             var count = ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0);
             if (count != before)
                 throw new IllegalStateException("companion cancellation altered recovered sample count: " + count);

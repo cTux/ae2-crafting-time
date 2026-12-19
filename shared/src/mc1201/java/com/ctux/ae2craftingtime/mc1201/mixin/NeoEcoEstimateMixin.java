@@ -1,6 +1,7 @@
 package com.ctux.ae2craftingtime.mc1201.mixin;
 
 import appeng.api.networking.IGrid;
+import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.crafting.ICraftingSubmitResult;
@@ -60,6 +61,9 @@ public abstract class NeoEcoEstimateMixin implements EstimateRecoveryAccess {
 
     @Override
     public void ae2craftingtime$recoverEstimate(boolean acceptedOutput) {
+        if (ae2craftingtime$recovery.hasPending() && getCraftingJobId() != null &&
+                (ae2craftingtime$estimateGrid == null || ae2craftingtime$estimateGrid.getPivot() == null))
+            ae2craftingtime$estimateGrid = ae2craftingtime$currentGrid();
         var output = getFinalJobOutput();
         if (acceptedOutput && (getCraftingJobId() == null || output == null || ae2craftingtime$estimateGrid == null)) {
             ae2craftingtime$recovery.missedOutput();
@@ -67,6 +71,22 @@ public abstract class NeoEcoEstimateMixin implements EstimateRecoveryAccess {
         }
         ProfilerBridge.restoreEstimate(this, ae2craftingtime$recovery, ProfilerBridge.recoveryServer(),
                 getCraftingJobId(), output == null ? null : output.what(), ae2craftingtime$estimateGrid, acceptedOutput);
+    }
+
+    /** Some NeoEco cluster versions omit the one-time restored-grid callback during formation. */
+    @Unique private IGrid ae2craftingtime$currentGrid() {
+        try {
+            var ownerField = getClass().getDeclaredField("cpu");
+            ownerField.setAccessible(true);
+            var owner = ownerField.get(this);
+            if (!(owner instanceof ICraftingCPU nativeCpu)) return null;
+            var value = owner.getClass().getMethod("getGrid").invoke(owner);
+            if (!(value instanceof IGrid grid) || grid.getPivot() == null ||
+                    !grid.getCraftingService().getCpus().contains(nativeCpu)) return null;
+            return grid;
+        } catch (ReflectiveOperationException | SecurityException failure) {
+            return null;
+        }
     }
 
     @Override public void ae2craftingtime$clearRecovery() { ae2craftingtime$recovery.clear(); }

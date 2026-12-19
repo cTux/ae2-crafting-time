@@ -22,6 +22,26 @@ class CoreIntegrationCatalogTest {
     }
 
     @Test
+    void unrelatedDataCandidateKeepsItsOwnContract() {
+        var own = new IntegrationContract.Member("example/Addon", "method:run", "\\Q()V\\E");
+        var candidate = new IntegrationSelection.Candidate("example", "plain", Set.of("1.20.1-forge"),
+                false, Set.of("ExampleMixin"), List.of(own));
+        assertEquals(List.of(own), CoreIntegrationCatalog.guardExecutionAbi(candidate).contract());
+    }
+
+    @Test
+    void everyAdvancedCpuSaveVariantRequiresItsNativeReadAndWriteAbi() {
+        for (var variant : List.of("advanced-cpu-1201", "advanced-cpu-1211", "advanced-cpu-26")) {
+            var candidate = new IntegrationSelection.Candidate("advanced_ae", variant,
+                    Set.of("1.20.1-forge"), false, Set.of("AdvancedCraftingCpuLogicMixin"), List.of());
+            var guarded = CoreIntegrationCatalog.guardExecutionAbi(candidate);
+            for (var member : List.of("method:readFromNBT", "method:writeToNBT")) {
+                assertTrue(guarded.contract().stream().anyMatch(value -> value.member().equals(member)), variant);
+            }
+        }
+    }
+
+    @Test
     void timeAndCoreShareTheSameOrderedDataAdapterDefinitions() {
         assertEquals(IntegrationDataCatalog.CANDIDATES,
                 IntegrationCatalog.CANDIDATES.subList(4, 4 + IntegrationDataCatalog.CANDIDATES.size()));
@@ -81,6 +101,13 @@ class CoreIntegrationCatalogTest {
                 assertTrue(selector.shouldApply("ECOCraftingCpuLogicMixin"), fixture);
                 assertEquals(identity[2], selector.snapshot().get("neoecoae").variant(), fixture);
                 assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
+                var selected = CoreIntegrationCatalog.CANDIDATES.stream()
+                        .filter(candidate -> candidate.dependency().equals("neoecoae")
+                                && candidate.variant().equals(identity[2])).findFirst().orElseThrow();
+                var missingCpu = new HashMap<>(classes);
+                missingCpu.remove("cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU");
+                assertEquals("missing:cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU#method:getGrid",
+                        IntegrationContract.check(selected.contract(), missingCpu::get), fixture);
             }
         }
     }

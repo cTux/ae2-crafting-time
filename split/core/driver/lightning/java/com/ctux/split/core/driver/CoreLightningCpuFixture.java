@@ -8,6 +8,7 @@ import appeng.api.networking.security.IActionSource;
 import com.moakiee.ae2lt.block.TianshuSupercomputerControllerBlock;
 import com.moakiee.ae2lt.blockentity.TianshuSupercomputerControllerBlockEntity;
 import com.moakiee.ae2lt.blockentity.TianshuSupercomputerPortBlockEntity;
+import com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCPU;
 import com.moakiee.ae2lt.logic.tianshu.TianshuAutoBuildPlan;
 import com.moakiee.ae2lt.logic.tianshu.TianshuMultiblockComponent;
 import com.moakiee.ae2lt.logic.tianshu.TianshuMultiblockScanner;
@@ -73,9 +74,12 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
 
     @Override public ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal) {
         var entity = CoreDriverPlatform.level(player).getBlockEntity(controllerPos);
-        return entity instanceof TianshuSupercomputerControllerBlockEntity controller &&
-                controller.isCpuActive() && controller.getGrid() == grid ?
-                controller.getTimeWheelCraftingCpuPool() : null;
+        if (!(entity instanceof TianshuSupercomputerControllerBlockEntity controller)
+                || !controller.isCpuActive() || controller.getGrid() != grid) return null;
+        var pool = controller.getTimeWheelCraftingCpuPool();
+        var busy = pool.getActiveCpus().stream().filter(ICraftingCPU::isBusy).toList();
+        if (busy.size() > 1) throw new IllegalStateException("Lightning Tech has multiple busy native CPUs");
+        return busy.isEmpty() ? pool : busy.get(0);
     }
 
     @Override public java.util.UUID submit(ServerPlayer player, IGrid grid, ICraftingCPU cpu, ICraftingPlan plan) {
@@ -86,12 +90,19 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
         var busy = controller.getTimeWheelCraftingCpuPool().getActiveCpus().stream().filter(ICraftingCPU::isBusy).count();
         if (!result.successful() || busy != 1)
             throw new IllegalStateException("Lightning Tech time-wheel CPU did not receive one busy job: " + busy);
-        return currentJobId(controller.getTimeWheelCraftingCpuPool());
+        return currentJobId(controller.getTimeWheelCraftingCpuPool().getActiveCpus().stream()
+                .filter(ICraftingCPU::isBusy).findFirst().orElseThrow());
     }
 
     @Override public void verify(ICraftingCPU cpu) {
         if (!cpu.getClass().getName().contains("ae2lt"))
             throw new IllegalStateException("Selected CPU is not Lightning Tech");
+    }
+
+    @Override public Object estimateScope(ICraftingCPU cpu) {
+        if (!(cpu instanceof TimeWheelCraftingCPU active) || !active.isBusy())
+            throw new IllegalStateException("Lightning Tech estimate scope is not a busy native CPU");
+        return active.getCraftingLogic();
     }
 
     @Override public String owner() { return "ae2lt/time-wheel"; }

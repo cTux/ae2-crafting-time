@@ -56,6 +56,11 @@ public final class CoreIntegrationCatalog {
                 extra.add(method(owner, "readFromNBT", "(Lnet/minecraft/world/level/storage/ValueInput;)V"));
                 extra.add(method(owner, "writeToNBT", "(Lnet/minecraft/world/level/storage/ValueOutput;)V"));
             }
+        } else if (candidate.dependency().equals("neoecoae")) {
+            var logic = "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPULogic";
+            var cpu = "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU";
+            extra.add(new IntegrationContract.Member(logic, "field:cpu", Pattern.quote("L" + cpu + ";")));
+            extra.add(method(cpu, "getGrid", "()Lappeng/api/networking/IGrid;"));
         } else if (candidate.dependency().equals("ae2lt")) {
             var owner = "com/moakiee/ae2lt/crafting/timewheel/Ae2LtTimeWheelCraftingCpuLogic";
             var job = "L" + owner + "$TimeWheelJob;";

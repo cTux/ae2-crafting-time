@@ -130,6 +130,10 @@ public final class CoreDriverScenario {
             }
             if (deadline != 0 && !phase.equals("DONE") && server.getTickCount() >= deadline)
                 throw new IllegalStateException("native craft timed out in " + phase);
+            if ("integration".equals(marker.mode()) && "resume".equals(marker.integrationStage()))
+                CoreIntegrationScenario.preJoinRestore(server,
+                        new BlockPos(marker.x(), marker.y(), marker.z()),
+                        marker.integrationCase(), marker.expectedJobId());
             if (phase.equals("BUILD_GRID")) {
                 player = server.getPlayerList().getPlayers().stream().findFirst().orElse(null);
                 if (player == null) return;
@@ -209,11 +213,16 @@ public final class CoreDriverScenario {
                 var driveNode = node(level, pos.east(2));
                 var providerNode = node(level, pos.east(4));
                 var integration = "integration".equals(marker.mode());
+                // Native submissions consume stock. A held job can likewise restore with less
+                // than the initial 64 items, so only require the seed before a fresh submit.
+                var requireStock = !integration || (!"resume".equals(marker.integrationStage())
+                        && CoreIntegrationScenario.requiresBaselineStock());
                 if (grid == null || driveNode == null || providerNode == null
                         || (!integration && !grid.getCraftingService().isCraftable(AEItemKey.of(Items.SMOOTH_STONE)))
-                        || grid.getStorageService().getInventory().getAvailableStacks()
-                                .get(AEItemKey.of(Items.STONE)) < 64
-                        || grid.getStorageService().getCachedInventory().get(AEItemKey.of(Items.STONE)) < 64
+                        || (requireStock && grid.getStorageService().getInventory().getAvailableStacks()
+                                .get(AEItemKey.of(Items.STONE)) < 64)
+                        || (requireStock && grid.getStorageService().getCachedInventory()
+                                .get(AEItemKey.of(Items.STONE)) < 64)
                         || (!integration && grid.getCraftingService().getCraftingFor(AEItemKey.of(Items.SMOOTH_STONE)).isEmpty())
                         || !driveNode.isActive() ||
                         (!"extendedae-plus-mirror".equals(marker.integrationCase()) && !providerNode.isActive())) return;

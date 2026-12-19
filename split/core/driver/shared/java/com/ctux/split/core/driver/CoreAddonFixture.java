@@ -9,6 +9,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.networking.crafting.ICraftingLink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Items;
 
 /** Server-only fixture contract; every selected CPU must execute a real AE2 job. */
@@ -17,7 +18,11 @@ interface CoreAddonFixture {
     ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal);
     String owner();
     default void verify(ICraftingCPU cpu) { }
-    default boolean holdReady(ICraftingCPU cpu) { return cpu.isBusy(); }
+    default Object estimateScope(ICraftingCPU cpu) { return cpu; }
+    default boolean jobBusy(ICraftingCPU cpu) { return cpu.isBusy(); }
+    default void preJoinRestore(MinecraftServer server, BlockPos terminal, String expectedJobId) { }
+    default void restoreRequester(ServerPlayer player, IGrid grid, ICraftingCPU cpu) { }
+    default boolean holdReady(ICraftingCPU cpu) { return jobBusy(cpu); }
     default java.util.UUID submit(ServerPlayer player, IGrid grid, ICraftingCPU cpu, ICraftingPlan plan) {
         var result = grid.getCraftingService().submitJob(plan, null, cpu, false, IActionSource.ofPlayer(player));
         if (!result.successful()) throw new IllegalStateException("addon job rejected: " + result);
