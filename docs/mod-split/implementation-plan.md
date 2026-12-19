@@ -23,6 +23,8 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M5 follows the [settings ownership and migration plan](m5-settings.md).
+
 M4 follows the [integration plan](m4-integrations.md), retaining excluded and
 unpinned target boundaries rather than claiming universal addon qualification.
 
