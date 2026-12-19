@@ -18,9 +18,6 @@ final class CoreDriverPlatform {
     static String game() { return "1.21.1"; }
     static void cancel(appeng.api.networking.crafting.ICraftingCPU cpu) { cpu.cancelJob(); }
     static net.minecraft.server.level.ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
-    static void inventoryChanged(DriveBlockEntity drive, int slot) {
-        drive.onChangeInventory((appeng.util.inv.AppEngInternalInventory) drive.getInternalInventory(), slot);
-    }
     static boolean externalJobTracked(appeng.api.networking.crafting.ICraftingCPU cpu) { return false; }
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,

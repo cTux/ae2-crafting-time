@@ -8,7 +8,6 @@ import com.edgemq.bmaddon.ae2.BloodAltarPatternDetails;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import com.edgemq.bmaddon.item.BloodAltarPatternItem;
 import com.edgemq.bmaddon.registry.BMAddonItems;
-import java.util.Comparator;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import wayoftime.bloodmagic.common.recipe.BloodMagicRecipeType;
@@ -16,9 +15,10 @@ import wayoftime.bloodmagic.common.recipe.BloodMagicRecipeType;
 final class CoreBmPattern {
     static AEKey install(IGrid grid, ServerLevel level, BloodAltarAssemblerBlockEntity assembler) {
         var recipe = level.getRecipeManager().getAllRecipesFor(BloodMagicRecipeType.ALTAR.get()).stream()
+                .filter(candidate -> candidate.getId().toString().equals("bloodmagic:altar/bucket_life"))
                 .filter(candidate -> candidate.getMinimumTier() <= assembler.getBloodMagicRecipeTierLimit())
                 .filter(candidate -> candidate.getInput().getItems().length > 0 && !candidate.getOutput().isEmpty())
-                .min(Comparator.comparing(candidate -> candidate.getId().toString()))
+                .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No usable Blood Magic altar recipe"));
         var input = recipe.getInput().getItems()[0].copy();
         input.setCount(1);

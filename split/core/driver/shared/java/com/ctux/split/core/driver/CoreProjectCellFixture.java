@@ -5,12 +5,14 @@ import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
+import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
 import java.util.Arrays;
+import java.math.BigInteger;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +23,8 @@ import net.minecraft.world.item.Items;
 final class CoreProjectCellFixture implements CoreAddonFixture {
     private boolean configured;
     private long remainingInput = -1;
+    private BigInteger emcBeforeJob;
+    private boolean emcDebited;
 
     @Override public boolean prepare(ServerPlayer player, IGrid grid, BlockPos terminal) {
         var level = CoreDriverPlatform.level(player);
@@ -42,7 +46,6 @@ final class CoreProjectCellFixture implements CoreAddonFixture {
             } catch (ReflectiveOperationException | LinkageError failure) {
                 throw new IllegalStateException("ProjectCell owner component API is unavailable", failure);
             }
-            CoreDriverPlatform.inventoryChanged(drive, 1);
             configured = true;
             return false;
         }
@@ -76,16 +79,34 @@ final class CoreProjectCellFixture implements CoreAddonFixture {
         return grid.getCraftingService().getCpus().stream().filter(candidate -> !candidate.isBusy())
                 .findFirst().orElse(null);
     }
+    @Override public java.util.UUID submit(ServerPlayer player, IGrid grid, ICraftingCPU cpu, ICraftingPlan plan) {
+        emcBeforeJob = emc(player);
+        var job = CoreAddonFixture.super.submit(player, grid, cpu, plan);
+        observeDebit(player);
+        return job;
+    }
     @Override public AEKey output() { return AEItemKey.of(Items.FURNACE); }
-    @Override public void pump(ServerPlayer player, IGrid grid, BlockPos terminal) { }
+    @Override public void pump(ServerPlayer player, IGrid grid, BlockPos terminal) { observeDebit(player); }
     @Override public void finish(ServerPlayer player, IGrid grid, BlockPos terminal) {
-        var drive = (DriveBlockEntity) CoreDriverPlatform.level(player).getBlockEntity(terminal.east(2));
-        var cell = CoreDriverPlatform.cell(drive, 1);
-        var after = cell.extract(AEItemKey.of(Items.COBBLESTONE), 64, Actionable.SIMULATE,
-                IActionSource.ofPlayer(player));
-        if (remainingInput < 64 || after >= remainingInput)
-            throw new IllegalStateException("ProjectCell EMC source did not supply crafting input: before="
-                    + remainingInput + " after=" + after);
+        if (remainingInput < 64 || !emcDebited)
+            throw new IllegalStateException("ProjectCell EMC source did not supply crafting input: initial_items="
+                    + remainingInput + " emc_before=" + emcBeforeJob + " emc_after=" + emc(player));
+    }
+    private void observeDebit(ServerPlayer player) {
+        if (emcBeforeJob != null && emc(player).compareTo(emcBeforeJob) < 0) emcDebited = true;
+    }
+    private static BigInteger emc(ServerPlayer player) {
+        try {
+            var proxyType = Class.forName("moze_intel.projecte.api.proxy.ITransmutationProxy");
+            var proxy = proxyType.getField("INSTANCE").get(null);
+            var knowledge = proxyType.getMethod("getKnowledgeProviderFor", java.util.UUID.class)
+                    .invoke(proxy, player.getUUID());
+            if (knowledge == null) throw new IllegalStateException("ProjectCell owner knowledge is unavailable");
+            var knowledgeType = Class.forName("moze_intel.projecte.api.capabilities.IKnowledgeProvider");
+            return (BigInteger) knowledgeType.getMethod("getEmc").invoke(knowledge);
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            throw new IllegalStateException("ProjectCell owner EMC API is unavailable", failure);
+        }
     }
     @Override public void verify(ICraftingCPU cpu) {
         if (!configured) throw new IllegalStateException("ProjectCell EMC source was not configured");

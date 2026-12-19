@@ -25,7 +25,7 @@ public final class CoreIntegrationCatalog {
     private CoreIntegrationCatalog() { }
 
     /** Required optional injections are selected only when their exact execution and save ABI exists. */
-    private static IntegrationSelection.Candidate guardExecutionAbi(IntegrationSelection.Candidate candidate) {
+    static IntegrationSelection.Candidate guardExecutionAbi(IntegrationSelection.Candidate candidate) {
         var extra = new ArrayList<IntegrationContract.Member>(candidate.contract());
         if (candidate.dependency().equals("advanced_ae")) {
             var owner = "net/pedroksl/advanced_ae/common/logic/AdvCraftingCPULogic";

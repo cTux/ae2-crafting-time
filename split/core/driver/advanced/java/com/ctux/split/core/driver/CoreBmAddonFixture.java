@@ -7,12 +7,14 @@ import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
+import appeng.blockentity.storage.DriveBlockEntity;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import java.util.Arrays;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /** Native BM pattern dispatch; fixture returns the controlled altar output to AE2. */
 final class CoreBmAddonFixture implements CoreAddonFixture {
@@ -20,6 +22,7 @@ final class CoreBmAddonFixture implements CoreAddonFixture {
     private AEKey output;
     private boolean dispatched;
     private boolean returned;
+    private boolean fluidCellInstalled;
 
     @Override public boolean prepare(ServerPlayer player, IGrid grid, BlockPos terminal) {
         var level = CoreDriverPlatform.level(player);
@@ -42,6 +45,16 @@ final class CoreBmAddonFixture implements CoreAddonFixture {
         if (anchor == null || node == null) return false;
         if (node.getGrid() != grid) GridHelper.createConnection(anchor, node);
         if (!assembler.getMainNode().isActive() || node.getGrid() != grid) return false;
+        if (!(level.getBlockEntity(terminal.east(2)) instanceof DriveBlockEntity drive)) return false;
+        if (!fluidCellInstalled) {
+            var inventory = drive.getInternalInventory();
+            if (!inventory.getStackInSlot(2).isEmpty())
+                throw new IllegalStateException("BM fluid cell slot is occupied");
+            inventory.setItemDirect(2, new ItemStack(CoreDriverPlatform.item("ae2:fluid_storage_cell_1k")));
+            fluidCellInstalled = true;
+            return false;
+        }
+        if (CoreDriverPlatform.cell(drive, 2) == null) return false;
         if (output == null) {
             try {
                 var installer = Class.forName("com.ctux.split.core.driver.CoreBmPattern");

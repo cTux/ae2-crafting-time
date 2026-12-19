@@ -8,7 +8,6 @@ import com.edgemq.bmaddon.ae2.BloodAltarPatternDetails;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import com.edgemq.bmaddon.item.BloodAltarPatternItem;
 import com.edgemq.bmaddon.registry.BMAddonItems;
-import java.util.Comparator;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import com.breakinblocks.neovitae.api.recipe.AraVitaeRecipe;
@@ -17,9 +16,10 @@ final class CoreBmPattern {
     static AEKey install(IGrid grid, ServerLevel level, BloodAltarAssemblerBlockEntity assembler) {
         var recipe = level.getRecipeManager().getRecipes().stream()
                 .filter(holder -> holder.value() instanceof AraVitaeRecipe value
+                        && holder.id().toString().equals("neovitae:ara_vitae/sands_of_vitae")
                         && value.getMinTier() <= assembler.getBloodMagicRecipeTierLimit()
                         && value.getInput().getItems().length > 0 && !value.getResult().isEmpty())
-                .min(Comparator.comparing(holder -> holder.id().toString()))
+                .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No usable NeoVitae altar recipe"));
         var value = (AraVitaeRecipe) recipe.value();
         var input = value.getInput().getItems()[0].copy();

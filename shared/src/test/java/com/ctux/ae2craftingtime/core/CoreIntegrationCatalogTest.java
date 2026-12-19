@@ -3,6 +3,7 @@ package com.ctux.ae2craftingtime.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +14,13 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class CoreIntegrationCatalogTest {
+    @Test
+    void unknownAdvancedCpuVariantFailsClosed() {
+        var unknown = new IntegrationSelection.Candidate("advanced_ae", "advanced-cpu-unknown",
+                Set.of("1.20.1-forge"), false, Set.of("AdvancedCraftingCpuLogicMixin"), List.of());
+        assertThrows(IllegalArgumentException.class, () -> CoreIntegrationCatalog.guardExecutionAbi(unknown));
+    }
+
     @Test
     void timeAndCoreShareTheSameOrderedDataAdapterDefinitions() {
         assertEquals(IntegrationDataCatalog.CANDIDATES,

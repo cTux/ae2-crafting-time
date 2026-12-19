@@ -36,7 +36,6 @@ final class CoreDiskFixture implements CoreAddonFixture {
             if (!inventory.getStackInSlot(1).isEmpty())
                 throw new IllegalStateException("DISK drive slot is occupied");
             inventory.setItemDirect(1, new ItemStack(CoreDriverPlatform.item("ae2things:disk_drive_1k")));
-            CoreDriverPlatform.inventoryChanged(drive, 1);
             configured = true;
             return false;
         }
