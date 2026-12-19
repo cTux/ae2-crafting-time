@@ -59,6 +59,10 @@ public final class CoreDriverScenario {
     private static int deadline;
     private static int cancelledAt;
     private static int submittedAt;
+    private static int gridReadyAt;
+    private static int nextCalculationAt;
+    private static int calculationAttempts;
+    private static int cancelCalculationAttempts;
     private static boolean stocked;
     private static boolean forgeChecked;
     private static appeng.api.networking.IGridConnection providerConnection;
@@ -77,6 +81,11 @@ public final class CoreDriverScenario {
             key = null;
             player = null;
             before = 0;
+            deadline = 0;
+            gridReadyAt = 0;
+            nextCalculationAt = 0;
+            calculationAttempts = 0;
+            cancelCalculationAttempts = 0;
             stocked = false;
             forgeChecked = false;
             providerConnection = null;
@@ -106,15 +115,15 @@ public final class CoreDriverScenario {
                     LOG.info("CORE_DRIVER transplanted_diamond amount={} duration_ticks={} unit=ITEM",
                             marker.historicalDiamondAmount(), marker.historicalDiamondDurationTicks());
                 }
-                deadline = server.getTickCount() + 2400;
                 phase = "BUILD_GRID";
                 LOG.info("CORE_DRIVER marker={} phase={}", marker.disposableWorldId(), phase);
             }
-            if (!phase.equals("DONE") && server.getTickCount() >= deadline)
+            if (deadline != 0 && !phase.equals("DONE") && server.getTickCount() >= deadline)
                 throw new IllegalStateException("native craft timed out in " + phase);
             if (phase.equals("BUILD_GRID")) {
                 player = server.getPlayerList().getPlayers().stream().findFirst().orElse(null);
                 if (player == null) return;
+                if (deadline == 0) deadline = server.getTickCount() + 2400;
                 var level = CoreDriverPlatform.level(player);
                 var terminal = new BlockPos(marker.x(), marker.y(), marker.z());
                 if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost)) {
@@ -132,6 +141,13 @@ public final class CoreDriverScenario {
                     CoreDriverPlatform.place(player, terminal.east(4), "pattern_provider");
                     CoreDriverPlatform.place(player, terminal.east(5), "controller");
                     level.setBlockAndUpdate(terminal.east(4).below(), Blocks.FURNACE.defaultBlockState());
+                }
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -3; dz <= -1; dz++) {
+                        var floor = terminal.offset(dx, -1, dz);
+                        if (level.isEmptyBlock(floor))
+                            level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+                    }
                 }
                 player.connection.teleport(terminal.getX() + 0.5, terminal.getY(), terminal.getZ() - 2.5,
                         0f, 0f);
@@ -163,14 +179,16 @@ public final class CoreDriverScenario {
                 }
                 if (anchor.getGrid() == null || storage.getCluster() == null || !storage.getCluster().isActive()) return;
                 if (!stocked) {
-                    if (!CoreDriverPlatform.stock(drive)) return;
+                    if (!CoreDriverPlatform.stock(drive, anchor.getGrid())) return;
                     stocked = true;
                 }
                 CoreDriverPlatform.pattern(provider);
+                gridReadyAt = server.getTickCount();
                 phase = "WAIT_GRID";
                 LOG.info("CORE_DRIVER fixture grid-ready terminal={}", terminal);
             }
             if (phase.equals("WAIT_GRID")) {
+                if (server.getTickCount() < gridReadyAt + 3 || server.getTickCount() < nextCalculationAt) return;
                 player = server.getPlayerList().getPlayers().stream().findFirst().orElse(null);
                 if (player == null) return;
                 var level = CoreDriverPlatform.level(player);
@@ -178,7 +196,15 @@ public final class CoreDriverScenario {
                 if (!(level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host)) return;
                 grid = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
                         .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst().orElse(null);
-                if (grid == null || !grid.getCraftingService().isCraftable(AEItemKey.of(Items.SMOOTH_STONE))) return;
+                var driveNode = node(level, pos.east(2));
+                var providerNode = node(level, pos.east(4));
+                if (grid == null || driveNode == null || providerNode == null
+                        || !grid.getCraftingService().isCraftable(AEItemKey.of(Items.SMOOTH_STONE))
+                        || grid.getStorageService().getInventory().getAvailableStacks()
+                                .get(AEItemKey.of(Items.STONE)) < 64
+                        || grid.getStorageService().getCachedInventory().get(AEItemKey.of(Items.STONE)) < 64
+                        || grid.getCraftingService().getCraftingFor(AEItemKey.of(Items.SMOOTH_STONE)).isEmpty()
+                        || !driveNode.isActive() || !providerNode.isActive()) return;
                 cpu = grid.getCraftingService().getCpus().stream().filter(candidate -> !candidate.isBusy())
                         .findFirst().orElse(null);
                 if (cpu == null) return;
@@ -203,14 +229,30 @@ public final class CoreDriverScenario {
                         && resolved < marker.expectedResolvedIncidents())
                     throw new IllegalStateException("resolved incident history was not restored: " + resolved);
                 LOG.info("CORE_DRIVER restored samples={} resolved_incidents={}", before, resolved);
+                var craftingHost = (CraftingBlockEntity) level.getBlockEntity(pos.west(2));
                 plan = grid.getCraftingService().beginCraftingCalculation(level,
-                        () -> IActionSource.ofPlayer(player), AEItemKey.of(Items.SMOOTH_STONE), 1,
+                        () -> IActionSource.ofMachine(craftingHost), AEItemKey.of(Items.SMOOTH_STONE), 1,
                         CalculationStrategy.REPORT_MISSING_ITEMS);
+                calculationAttempts++;
                 phase = "CALCULATING";
-                LOG.info("CORE_DRIVER phase={} before={} network={}", phase, before, key.networkId());
+                LOG.info("CORE_DRIVER phase={} attempt={} before={} network={} cached_stone={} patterns={}",
+                        phase, calculationAttempts, before, key.networkId(),
+                        grid.getStorageService().getCachedInventory().get(AEItemKey.of(Items.STONE)),
+                        grid.getCraftingService().getCraftingFor(AEItemKey.of(Items.SMOOTH_STONE)).size());
             }
             if (phase.equals("CALCULATING") && plan.isDone()) {
-                var result = grid.getCraftingService().submitJob(plan.get(), null, cpu, false,
+                var calculated = plan.get();
+                if (calculated.simulation()) {
+                    if (calculationAttempts < 3) {
+                        nextCalculationAt = server.getTickCount() + 5;
+                        phase = "WAIT_GRID";
+                        LOG.warn("CORE_DRIVER retry native plan attempt={} {}", calculationAttempts,
+                                planDiagnostics(calculated));
+                        return;
+                    }
+                    throw new IllegalStateException("native plan incomplete: " + planDiagnostics(calculated));
+                }
+                var result = grid.getCraftingService().submitJob(calculated, null, cpu, false,
                         IActionSource.ofPlayer(player));
                 if (!result.successful()) throw new IllegalStateException("native job rejected: " + result);
                 submittedAt = server.getTickCount();
@@ -257,15 +299,29 @@ public final class CoreDriverScenario {
                     }
                 }
             }
-            if (phase.equals("WAIT_CANCEL") && !cpu.isBusy()) {
+            if (phase.equals("WAIT_CANCEL") && !cpu.isBusy() && server.getTickCount() >= nextCalculationAt) {
                 before = ProfilerBridge.stats(key).orElseThrow().sampleCount();
+                var craftingHost = (CraftingBlockEntity) CoreDriverPlatform.level(player).getBlockEntity(
+                        new BlockPos(marker.x() - 2, marker.y(), marker.z()));
                 plan = grid.getCraftingService().beginCraftingCalculation(CoreDriverPlatform.level(player),
-                        () -> IActionSource.ofPlayer(player), AEItemKey.of(Items.SMOOTH_STONE), 64,
+                        () -> IActionSource.ofMachine(craftingHost), AEItemKey.of(Items.SMOOTH_STONE), 64,
                         CalculationStrategy.REPORT_MISSING_ITEMS);
+                cancelCalculationAttempts++;
                 phase = "CALCULATING_CANCEL";
             }
             if (phase.equals("CALCULATING_CANCEL") && plan.isDone()) {
-                var result = grid.getCraftingService().submitJob(plan.get(), null, cpu, false,
+                var calculated = plan.get();
+                if (calculated.simulation()) {
+                    if (cancelCalculationAttempts < 3) {
+                        nextCalculationAt = server.getTickCount() + 5;
+                        phase = "WAIT_CANCEL";
+                        LOG.warn("CORE_DRIVER retry cancel plan attempt={} {}", cancelCalculationAttempts,
+                                planDiagnostics(calculated));
+                        return;
+                    }
+                    throw new IllegalStateException("cancel plan incomplete: " + planDiagnostics(calculated));
+                }
+                var result = grid.getCraftingService().submitJob(calculated, null, cpu, false,
                         IActionSource.ofPlayer(player));
                 if (!result.successful()) throw new IllegalStateException("cancel job rejected: " + result);
                 phase = "WAIT_INCIDENT";
@@ -359,12 +415,14 @@ public final class CoreDriverScenario {
                 var cpuNode = node(CoreDriverPlatform.level(player), terminal.west(2));
                 if (providerNode == null || cpuNode == null || providerNode.getGrid() != cpuNode.getGrid()) return;
                 grid = cpuNode.getGrid();
+                if (!cpu.isBusy()) throw new IllegalStateException("native CPU stopped before active cancellation");
                 CoreDriverPlatform.cancel(cpu);
                 cancelledAt = server.getTickCount();
                 phase = "CHECK_CANCEL";
                 LOG.info("CORE_DRIVER topology merge network={} active_job_cancelled=true", ProfilerBridge.networkId(grid));
             }
             if (phase.equals("CHECK_CANCEL") && server.getTickCount() >= cancelledAt + 20) {
+                if (cpu.isBusy()) throw new IllegalStateException("native CPU remained busy after cancellation");
                 var count = ProfilerBridge.stats(key).map(value -> value.sampleCount()).orElse(0);
                 if (count != before) throw new IllegalStateException("cancelled native job added a sample");
                 if (IssueService.history(grid).snapshot().stream().anyMatch(entry -> entry.active()
@@ -374,8 +432,9 @@ public final class CoreDriverScenario {
                 LOG.info("CORE_DRIVER PASS cancellation topology_merge=true old_incident_closed=true sample_count={}", count);
             }
         } catch (Exception error) {
+            var failedPhase = phase;
             phase = "FAILED";
-            LOG.error("CORE_DRIVER FAIL phase={}", phase, error);
+            LOG.error("CORE_DRIVER FAIL phase={}", failedPhase, error);
         }
     }
 
@@ -383,6 +442,17 @@ public final class CoreDriverScenario {
         if (!(level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host)) return null;
         return Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
                 .findFirst().orElse(null);
+    }
+
+    private static String planDiagnostics(ICraftingPlan calculated) {
+        return "missing=" + calculated.missingItems().keySet().stream()
+                .map(item -> item + "=" + calculated.missingItems().get(item)).toList()
+                + " patternCount=" + calculated.patternTimes().size()
+                + " stoneGrid=" + grid.getStorageService().getInventory().getAvailableStacks()
+                        .get(AEItemKey.of(Items.STONE))
+                + " stoneCache=" + grid.getStorageService().getCachedInventory().get(AEItemKey.of(Items.STONE))
+                + " craftablePatterns=" + grid.getCraftingService()
+                        .getCraftingFor(AEItemKey.of(Items.SMOOTH_STONE)).size();
     }
 
     private static void pumpOutput(ServerPlayer player, IGrid grid, BlockPos furnacePos) {

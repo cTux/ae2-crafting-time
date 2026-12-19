@@ -158,9 +158,19 @@ try {
 
     $source=Join-Path $temporary 'sealed';New-Item -ItemType Directory -Path $source | Out-Null
     [IO.File]::WriteAllText((Join-Path $source 'library.jar'),'library')
+    [IO.File]::WriteAllText((Join-Path $source 'library-extra.jar'),'other library')
     Json (Join-Path $source 'source-seal.json') (Get-DedicatedTree $source)
     Json (Join-Path $source '.ae2-crafting-time-dedicated-fixture.json') @{schema=2;role='source';sourceFixtureId='ae2-crafting-time'
         provisioning=@{schema=1;sourceKey=('a'*64);sealPath='source-seal.json';sealSha256=(Get-FileHash (Join-Path $source 'source-seal.json')).Hash}}
+    Assert-DedicatedSeal $source | Out-Null
+    $sealPath=Join-Path $source 'source-seal.json'
+    $seal=Get-Content -LiteralPath $sealPath -Raw | ConvertFrom-Json
+    [array]::Reverse($seal.files)
+    Json $sealPath $seal
+    $markerPath=Join-Path $source '.ae2-crafting-time-dedicated-fixture.json'
+    $marker=Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+    $marker.provisioning.sealSha256=(Get-FileHash -LiteralPath $sealPath -Algorithm SHA256).Hash
+    Json $markerPath $marker
     Assert-DedicatedSeal $source | Out-Null
     function New-PublicationFixture([string]$Staging,[string]$FileName) {
         New-Item -ItemType Directory -Path $Staging -Force | Out-Null

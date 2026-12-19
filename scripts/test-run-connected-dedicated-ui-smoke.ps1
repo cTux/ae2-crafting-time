@@ -10,6 +10,23 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+if ($runnerText.Contains('Get-FileHash -LiteralPath $coreLog') -or
+        $runnerText.IndexOf("'core-driver-evidence.json'", [StringComparison]::Ordinal) -lt
+            $runnerText.IndexOf('Remove-Item -LiteralPath $workspace -Recurse -Force', [StringComparison]::Ordinal) -or
+        $runnerText -notmatch 'serverLogSha256=\(Get-FileHash -LiteralPath \$archivedLog -Algorithm SHA256\)\.Hash' -or
+        $runnerText -notmatch '\$coreClientIdentity = \[ordered\]@\{pid=\$coreClient\.Id;startedAt=') {
+    throw 'Core PASS receipt must hash the archived log after clean stop and retain the client identity'
+}
+$seedCompare = $runnerAst.Find({ param($node)
+    $node -is [Management.Automation.Language.CommandAst] -and
+        $node.GetCommandName() -eq 'Compare-Object' -and $node.Extent.Text.Contains('$seedMods')
+}, $true)
+if (!$seedCompare -or @($seedCompare.CommandElements | Where-Object {
+            $_ -is [Management.Automation.Language.CommandParameterAst] -and
+                $_.ParameterName -in @('ReferenceObject','DifferenceObject')
+        }).Count -ne 2) {
+    throw 'Core seed dependency inventory comparison must bind both explicit operands'
+}
 $clientInvocation = $runnerAst.Find({ param($node)
     $node -is [Management.Automation.Language.CommandAst] -and
         $node.Extent.Text -match '^& .+run-ui-smoke\.ps1'

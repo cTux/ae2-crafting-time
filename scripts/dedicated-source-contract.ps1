@@ -110,8 +110,10 @@ function Assert-DedicatedSeal([string]$Root, [switch]$AllowPendingPublication) {
     }
     $seal = Read-DedicatedJson $sealPath
     $tree = Get-DedicatedTree $Root
-    $expected = @($seal.files | ForEach-Object { "$($_.path)|$($_.size)|$($_.sha256)" })
-    $actual = @($tree.files | ForEach-Object { "$($_.path)|$($_.size)|$($_.sha256)" })
+    [string[]]$expected = @($seal.files | ForEach-Object { "$($_.path)|$($_.size)|$($_.sha256)" })
+    [string[]]$actual = @($tree.files | ForEach-Object { "$($_.path)|$($_.size)|$($_.sha256)" })
+    [Array]::Sort($expected, [StringComparer]::Ordinal)
+    [Array]::Sort($actual, [StringComparer]::Ordinal)
     if ($seal.schema -ne 1 -or $seal.bytes -ne $tree.bytes -or $expected.Count -ne $actual.Count -or
             (($expected -join "`n") -cne ($actual -join "`n"))) {
         throw 'Source inventory changed; quarantine the source without deleting it'

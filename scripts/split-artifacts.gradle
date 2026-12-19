@@ -148,13 +148,13 @@ modules.each { key, info ->
                 if (key == 'guide' && loader != 'fabric' && !driver) {
                     dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
                 }
-                if (driver) dependencies << [id: info.id, range: "[${modVersion},${modVersion}]"]
+                if (driver) dependencies << [id: info.id, range: "[${modVersion}]"]
                 if (loader == 'fabric') {
                     def entrypoint = "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
                     def depends = [fabricloader: '>=0.14.21', minecraft: game, java: '>=17']
                     dependencies.each { dep ->
                         def bounds = dep.range.substring(1, dep.range.length() - 1).split(',', -1)
-                        depends[dep.id] = bounds[0] == bounds[1] ? bounds[0] :
+                        depends[dep.id] = bounds.length == 1 ? bounds[0] :
                                 ">=${bounds[0]}${bounds[1] ? " <${bounds[1]}" : ''}"
                     }
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
@@ -263,6 +263,8 @@ tasks.register('checkSplitDrivers') {
                     loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
             new java.util.jar.JarFile(artifact).withCloseable { jar ->
                 def names = jar.entries()*.name
+                def info = modules[key]
+                def version = versions.getProperty("${key}Version")
                 if (!names.contains(metadata) ||
                         !names.contains("com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
                         names.any { it == "com/ctux/split/${key}/Bootstrap.class" || it.startsWith('com/ctux/ae2craftingtime/') } ||
@@ -270,6 +272,21 @@ tasks.register('checkSplitDrivers') {
                         (key != 'core' && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
+                }
+                def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (loader == 'fabric') {
+                    def parsed = new groovy.json.JsonSlurper().parseText(meta)
+                    if (parsed.id != "${info.id}driver" || parsed.version != version ||
+                            parsed.depends[info.id] != version)
+                        throw new GradleException("Wrong exact split driver dependency: ${artifact}")
+                } else {
+                    def ranges = (meta =~ /versionRange="([^"]+)"/).collect { it[1] }
+                    if (ranges.any { range ->
+                        def bounds = range.substring(1, range.length() - 1).split(',', -1)
+                        bounds.length == 2 && bounds[0] && bounds[0] == bounds[1]
+                    } || !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
+                            !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString()))
+                        throw new GradleException("Wrong exact split driver dependency: ${artifact}")
                 }
             }
         }

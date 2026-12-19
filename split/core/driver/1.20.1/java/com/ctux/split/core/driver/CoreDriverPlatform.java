@@ -16,7 +16,14 @@ import net.minecraft.world.item.Items;
 
 final class CoreDriverPlatform {
     static void cancel(appeng.api.networking.crafting.ICraftingCPU cpu) {
-        ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).cancel();
+        try {
+            // The compile baseline (AE2 15.0.10) names this cancel(); staged 15.1/15.4 name it cancelJob().
+            cpu.getClass().getMethod("cancelJob").invoke(cpu);
+        } catch (NoSuchMethodException olderAe2) {
+            ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).cancel();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Native AE2 CPU cancellation failed", failure);
+        }
     }
     static net.minecraft.server.level.ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
     static void place(ServerPlayer player, BlockPos pos, String id) {
@@ -24,15 +31,17 @@ final class CoreDriverPlatform {
                 BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
 
-    static boolean stock(DriveBlockEntity drive) {
+    static boolean stock(DriveBlockEntity drive, appeng.api.networking.IGrid grid) {
         if (drive.getInternalInventory().getStackInSlot(0).isEmpty())
             drive.getInternalInventory().setItemDirect(0, AEItems.ITEM_CELL_1K.stack());
         var cell = drive.getCellInventory(0);
         if (cell == null) return false;
-        if (cell.insert(AEItemKey.of(Items.STONE), 128,
-                Actionable.MODULATE, IActionSource.empty()) != 128)
-            throw new IllegalStateException("Core fixture could not stock native AE2 cell");
-        return true;
+        var inventory = grid.getStorageService().getInventory();
+        var stone = AEItemKey.of(Items.STONE);
+        var available = inventory.getAvailableStacks().get(stone);
+        if (available < 128)
+            inventory.insert(stone, 128 - available, Actionable.MODULATE, IActionSource.empty());
+        return inventory.getAvailableStacks().get(stone) >= 128;
     }
 
     static void pattern(PatternProviderBlockEntity provider) {

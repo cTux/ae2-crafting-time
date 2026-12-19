@@ -266,6 +266,7 @@ $server = Join-Path $workspace "server-$Target"
 $resolvedRuntime = [IO.Path]::GetFullPath($runtimeRoot)
 $resolvedServer = [IO.Path]::GetFullPath($server)
 $serverProcess = $null
+$coreClientIdentity = $null
 $workspaceAllocated = $false
 $runFailure = $null
 $shutdownFailure = $null
@@ -689,11 +690,7 @@ try {
                 if (!$corePassed) { Start-Sleep -Milliseconds 250 }
             }
             if (!$corePassed) { throw 'Core native craft and cancellation evidence timed out' }
-            [ordered]@{ target=$Target; headSha=$HeadSha; scenario='core-engine'; result='PASS'
-                artifacts=$artifacts; sourceMarker=$coreMarker.disposableWorldId
-                clientPid=$coreClient.Id; clientStartedAt=$coreStarted.ToString('o')
-                serverLogSha256=(Get-FileHash -LiteralPath $coreLog -Algorithm SHA256).Hash } |
-                ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-driver-evidence.json') -Encoding UTF8
+            $coreClientIdentity = [ordered]@{pid=$coreClient.Id;startedAt=$coreStarted.ToString('o')}
             return
         }
         & (Join-Path $PSScriptRoot 'run-connection-observation-cell.ps1') -Target $Target `
@@ -1020,8 +1017,8 @@ try {
                         })
                     if (@($seedMods | Where-Object { $_.name -like 'ae2-crafting-*.jar' -or
                             $_.name -like '*test-driver*.jar' }).Count -or
-                            @(Compare-Object @($seedMods | ForEach-Object { "$($_.name)|$($_.sha256)" })
-                                @($sourceDependencies | ForEach-Object { "$($_.name)|$($_.sha256)" })).Count) {
+                            @(Compare-Object -ReferenceObject @($seedMods | ForEach-Object { "$($_.name)|$($_.sha256)" }) `
+                                -DifferenceObject @($sourceDependencies | ForEach-Object { "$($_.name)|$($_.sha256)" })).Count) {
                         throw 'Core seed acquired non-native mods'
                     }
                     Copy-Item -LiteralPath $seedWorld -Destination $seedOutput -Recurse
@@ -1090,6 +1087,21 @@ try {
                 if ($owner.campaignId -cne $campaignId -or $owner.report -ine $report -or
                         $owner.server -ine $resolvedServer) { throw 'Temporary server workspace ownership changed before cleanup' }
                 Remove-Item -LiteralPath $workspace -Recurse -Force
+                if ($coreScenario -and !$CoreSeedOnly -and !$PlanOnly -and $runFailure -eq $null) {
+                    if (!$corePassed -or !$coreClientIdentity -or
+                            (Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {
+                        throw 'Core PASS receipt requires a completed driver and clean dedicated stop'
+                    }
+                    $archivedLog = Join-Path $archiveServer 'logs/latest.log'
+                    if (!(Test-Path -LiteralPath $archivedLog -PathType Leaf)) {
+                        throw 'Core PASS receipt requires an archived server log'
+                    }
+                    [ordered]@{target=$Target;headSha=$HeadSha;scenario='core-engine';result='PASS'
+                        artifacts=$artifacts;sourceMarker=$coreMarker.disposableWorldId
+                        clientPid=$coreClientIdentity.pid;clientStartedAt=$coreClientIdentity.startedAt
+                        serverLogSha256=(Get-FileHash -LiteralPath $archivedLog -Algorithm SHA256).Hash} |
+                        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-driver-evidence.json') -Encoding UTF8
+                }
             } else { $archiveStatus = 'no-server-tree' }
         }
     } catch {
