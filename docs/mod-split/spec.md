@@ -13,7 +13,8 @@ The full milestone sequence is authorized. [M1 is complete](https://github.com/c
 ## What players install
 
 M3's Core engine is merged at `7f103688b6f2461c3c746b3ec0bfc92c33bc2dc9`.
-The active next scope is [M4 optional data integrations](m4-integrations.md).
+M4 and M5 are complete through `ca8ef03581c3235bc449e3693066dd706d31e65d`.
+The active next scope is [M6 Time presentation](m6-time.md).
 M3 native-engine evidence does not qualify optional addon paths.
 
 Core collects the approved crafting data even when installed alone with AE2.

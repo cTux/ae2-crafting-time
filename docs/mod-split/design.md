@@ -61,6 +61,9 @@ combinations are valid per loader before promising support for asymmetric instal
 
 ## Integration ownership
 
+The [M6 Time plan](m6-time.md) maps presentation consumers to Core reads and
+authorized internal operations without adding a second producer.
+
 Use the [M4 ownership and qualification map](m4-integrations.md) to separate
 custom data adapters, shared native behavior, presentation and coexistence rows.
 Split startup selection must not pull `PresentationHooks` or `AelisPlanTtc`
