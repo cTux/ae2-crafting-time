@@ -12,6 +12,10 @@ The full milestone sequence is authorized. [M1 is complete](https://github.com/c
 
 ## What players install
 
+M3's Core engine is merged at `7f103688b6f2461c3c746b3ec0bfc92c33bc2dc9`.
+The active next scope is [M4 optional data integrations](m4-integrations.md).
+M3 native-engine evidence does not qualify optional addon paths.
+
 Core collects the approved crafting data even when installed alone with AE2.
 It exposes Configure in the mod list. It adds no gameplay screens, blocks,
 overlays or player notifications. Players choose the features they want by

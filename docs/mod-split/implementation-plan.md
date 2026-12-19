@@ -23,6 +23,9 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M4 follows the [integration plan](m4-integrations.md), retaining excluded and
+unpinned target boundaries rather than claiming universal addon qualification.
+
 M3 uses the [Core extraction and verification plan](m3-core.md), including
 the historical SavedData transplant and separate grid-incident checks.
 
