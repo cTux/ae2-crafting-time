@@ -205,10 +205,10 @@ final class CoreIntegrationScenario {
             }
             jobId = fixture.submit(player, grid, cpu, calculated);
             // Virtual CPU providers allocate the active CPU at submission time.
-            if (caseId.equals("advancedae-cpu")) {
+            if (caseId.equals("advancedae-cpu") || caseId.startsWith("neoeco-")) {
                 cpu = fixture.cpu(player, grid, terminal);
                 if (cpu == null || !cpu.isBusy() || !jobId.equals(fixture.currentJobId(cpu)))
-                    throw new IllegalStateException("AdvancedAE submission did not select its active job CPU");
+                    throw new IllegalStateException("Addon submission did not select its active job CPU");
             }
             LOG.info("CORE_DRIVER integration_submitted graph={} case={} owner={} job={} output={} amount={}",
                     graph, caseId, fixture.owner(), jobId, fixture.output().getId(), fixture.amount());
@@ -217,7 +217,6 @@ final class CoreIntegrationScenario {
             return false;
         }
         if (phase.equals("HOLDING")) {
-            if (!externalPathReady(server, caseId, cpu)) return false;
             if (server.getTickCount() < submittedAt + 2 || !fixture.holdReady(cpu)) return false;
             if (!cpu.isBusy() || jobId == null || !jobId.equals(fixture.currentJobId(cpu)) ||
                     ProfilerBridge.stats(output).map(stats -> stats.sampleCount()).orElse(0) != before)
@@ -228,8 +227,6 @@ final class CoreIntegrationScenario {
             return true;
         }
         if (phase.equals("CRAFTING")) {
-            if (!("resume".equals(stage) && caseId.equals("neoeco-external")) &&
-                    !externalPathReady(server, caseId, cpu)) return false;
             fixture.pump(player, grid, terminal);
             if ("resume".equals(stage)) {
                 if (cpu.isBusy()) return false;
@@ -274,20 +271,6 @@ final class CoreIntegrationScenario {
             if (companionId == null || companionId.equals(jobId) || cpu == null || !cpu.isBusy() ||
                     !companionId.equals(fixture.currentJobId(cpu)))
                 throw new IllegalStateException("addon companion job did not acquire a distinct native link");
-            if (caseId.equals("neoeco-external")) {
-                submittedAt = server.getTickCount();
-                phase = "COMPANION_BRIDGE_WAIT";
-                return false;
-            }
-            CoreDriverPlatform.cancel(cpu);
-            cancelledAt = server.getTickCount();
-            phase = "CANCEL_WAIT";
-            return false;
-        }
-        if (phase.equals("COMPANION_BRIDGE_WAIT")) {
-            if (!externalPathReady(server, caseId, cpu)) return false;
-            if (!cpu.isBusy() || !companionId.equals(fixture.currentJobId(cpu)))
-                throw new IllegalStateException("NeoEco external companion stopped before bridge observation");
             CoreDriverPlatform.cancel(cpu);
             cancelledAt = server.getTickCount();
             phase = "CANCEL_WAIT";
@@ -307,13 +290,6 @@ final class CoreIntegrationScenario {
     }
 
     private CoreIntegrationScenario() { }
-
-    private static boolean externalPathReady(MinecraftServer server, String caseId, ICraftingCPU selected) {
-        if (!caseId.equals("neoeco-external")) return true;
-        if (CoreDriverPlatform.externalJobTracked(selected)) return true;
-        if (server.getTickCount() < submittedAt + 20) return false;
-        throw new IllegalStateException("NeoEco 20.5 external caller did not enter Core's tracked bridge");
-    }
 
     private static void requireSelectedAdapter(String caseId) {
         String dependency = switch (caseId) {

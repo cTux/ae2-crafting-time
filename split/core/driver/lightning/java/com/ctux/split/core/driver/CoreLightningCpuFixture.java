@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The maintained pre-26 Lightning Tech Tianshu time-wheel CPU. */
@@ -32,10 +33,10 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
                 return false;
             }
             var blocks = new LinkedHashMap<BlockPos, BlockState>();
-            blocks.put(controller, ModBlocks.TIANSHU_SUPERCOMPUTER_CONTROLLER.get().defaultBlockState()
+            blocks.put(controller, ((Block) ModBlocks.TIANSHU_SUPERCOMPUTER_CONTROLLER.get()).defaultBlockState()
                     .setValue(TianshuSupercomputerControllerBlock.FACING, facing));
             for (var part : TianshuAutoBuildPlan.create(pos -> TianshuMultiblockComponent.AIR).placements()) {
-                var block = switch (part.target()) {
+                Block block = switch (part.target()) {
                     case CASING -> ModBlocks.TIANSHU_SUPERCOMPUTER_CASING.get();
                     case COOLING -> ModBlocks.PHASE_CHANGE_COOLING_UNIT.get();
                     case GLASS -> ModBlocks.TIANSHU_SUPERCOMPUTER_GLASS.get();
@@ -45,7 +46,7 @@ final class CoreLightningCpuFixture implements CoreAddonFixture {
                         block.defaultBlockState());
             }
             for (var pos : BlockPos.betweenClosed(2, 2, 2, 4, 4, 4)) {
-                var block = pos.equals(new BlockPos(3, 3, 3)) ?
+                Block block = pos.equals(new BlockPos(3, 3, 3)) ?
                         ModBlocks.MULTIDIMENSIONAL_SUPERCOMPUTING_UNIT.get() : ModBlocks.TIANSHU_BLANK_UNIT.get();
                 blocks.put(TianshuMultiblockScanner.worldPos(controller, pos, facing), block.defaultBlockState());
             }

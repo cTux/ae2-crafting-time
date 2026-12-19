@@ -389,6 +389,20 @@ if ($ObservationMode -and !$CoreSeedOnly) {
     }
     Assert-ConnectedCopyLengths $nativeWorld $copiedWorld
     Copy-Item -LiteralPath $nativeWorld -Destination $copiedWorld -Recurse
+    if ($coreScenario -and $CoreGraph -ceq 'resource' -and
+            $coreMarker.integrationCase -ceq 'mekanism-sawmill-chance') {
+        # The chance detector is opt-in. Enable it only in this disposable world,
+        # before the dedicated server loads its world-owned configuration.
+        $serverOptions = Join-Path $copiedWorld 'serverconfig/ae2craftingtime-server.toml'
+        $serverOptionsDirectory = Split-Path -Parent $serverOptions
+        New-Item -ItemType Directory -Path $serverOptionsDirectory -Force | Out-Null
+        $optionLines = if (Test-Path -LiteralPath $serverOptions -PathType Leaf) {
+            @(Get-Content -LiteralPath $serverOptions)
+        } else { @() }
+        $optionLines = @($optionLines | Where-Object { $_ -cnotmatch '^\s*chanceOutputDetection\s*=' })
+        $optionLines += 'chanceOutputDetection = true'
+        [IO.File]::WriteAllLines($serverOptions, [string[]]$optionLines, [Text.UTF8Encoding]::new($false))
+    }
 }
 
 $control = Join-Path $report 'control'
@@ -702,6 +716,7 @@ try {
                 -Target $Target -Profile $profile.profile -Scenario 'craft-plan' `
                 -World 'ae2ct-cpu-list-connected' -Evidence (Join-Path $coreClientRoot 'evidence') `
                 -DedicatedAddress $Address -ObservationMode -ClientInstalled `
+                -CoreDeferredConnect:($Target -ceq '1.20.1-forge') `
                 -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
                 -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
                 -ConnectionEpoch $connectionEpoch

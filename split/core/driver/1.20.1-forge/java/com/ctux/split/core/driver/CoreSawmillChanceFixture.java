@@ -8,6 +8,8 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
+import appeng.block.crafting.PatternProviderBlock;
+import appeng.block.crafting.PushDirection;
 import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
@@ -34,6 +36,8 @@ final class CoreSawmillChanceFixture implements CoreAddonFixture {
         if (!(level.getBlockEntity(terminal.east(4)) instanceof PatternProviderBlockEntity provider)) return false;
         if (!configured) {
             CoreDriverPlatform.placeQualified(player, terminal.east(4).below(), "mekanism:precision_sawmill");
+            level.setBlockAndUpdate(terminal.east(4),
+                    level.getBlockState(terminal.east(4)).setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
             provider.getLogic().getPatternInv().setItemDirect(0, PatternDetailsHelper.encodeProcessingPattern(
                     new GenericStack[] { new GenericStack(AEItemKey.of(Items.ACACIA_HANGING_SIGN), 1) },
                     new GenericStack[] { new GenericStack(output(), 1),

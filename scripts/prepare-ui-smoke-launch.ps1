@@ -28,6 +28,7 @@ param(
     [string]$PrewarmBundle,
     [switch]$Interactive,
     [switch]$ObservationMode,
+    [switch]$CoreDeferredConnect,
     [switch]$ClientInstalled,
     [switch]$ExpectUnsupportedPeer,
     [string]$ObservationFile,
@@ -43,6 +44,10 @@ if ($Prewarm -and (!$resourceScenario -or !$DedicatedAddress -or $PrewarmDeadlin
 }
 if ($ResourceFixtureOnly -and !$resourceScenario -and $Scenario -ne 'suite') {
     throw 'ResourceFixtureOnly requires a resource fixture scenario'
+}
+if ($CoreDeferredConnect -and ($Target -cne '1.20.1-forge' -or !$ObservationMode -or !$ClientInstalled -or
+        $DedicatedAddress -notmatch '^(127\.0\.0\.1|localhost):[0-9]{1,5}$')) {
+    throw 'Core deferred connect requires a Forge loopback observation client'
 }
 $launch = Get-Content -LiteralPath $LaunchManifest -Raw | ConvertFrom-Json
 $bundle = Get-Content -LiteralPath (Join-Path $BundleDirectory 'profile.json') -Raw | ConvertFrom-Json
@@ -127,6 +132,9 @@ if ($ObservationMode -and $ClientInstalled) {
     }
     if ($ExpectUnsupportedPeer) { $arguments.Insert(0, '-Dae2craftingtime.test.expectUnsupportedPeer=true') }
 }
+if ($CoreDeferredConnect) {
+    $arguments.Insert(0, "-Dae2craftingcore.test.deferredConnect=$DedicatedAddress")
+}
 if ($CampaignId) {
     if ($CampaignId -cnotmatch '^[A-Za-z0-9._-]{1,128}$') { throw 'Invalid UI-smoke campaign identity' }
     $arguments.Insert(0, "-Dae2craftingtime.test.campaign=$CampaignId")
@@ -189,7 +197,7 @@ if ($DedicatedAddress -and !$ObservationMode) {
 $arguments.Add('--gameDir'); $arguments.Add($runtime)
 if ($ObservationMode) {
     if ($DedicatedAddress -notmatch '^(127\.0\.0\.1|localhost):[0-9]{1,5}$') { throw 'Observation requires a loopback dedicated address' }
-    $arguments.Add('--quickPlayMultiplayer'); $arguments.Add($DedicatedAddress)
+    if (!$CoreDeferredConnect) { $arguments.Add('--quickPlayMultiplayer'); $arguments.Add($DedicatedAddress) }
 } elseif (-not $DedicatedAddress) { $arguments.Add('--quickPlaySingleplayer'); $arguments.Add($World) }
 $argsFile = Join-Path $runtime 'ui-smoke-java.args'
 $quoted = @($arguments | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' })

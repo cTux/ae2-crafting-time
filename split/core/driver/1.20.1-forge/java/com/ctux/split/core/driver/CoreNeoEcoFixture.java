@@ -55,7 +55,11 @@ final class CoreNeoEcoFixture implements CoreAddonFixture {
         var cell = new ItemStack(CoreDriverPlatform.item("neoecoae:eco_computation_cell_l9"));
         blocks.stream().map(level::getBlockEntity).filter(ECOComputationDriveBlockEntity.class::isInstance)
                 .map(ECOComputationDriveBlockEntity.class::cast).forEach(drive -> {
-                    if (drive.getCellStack().isEmpty()) drive.setCellStack(cell.copy());
+                    var installed = drive.getCellStack();
+                    if (installed == null || installed.isEmpty()) drive.setCellStack(cell.copy());
+                    installed = drive.getCellStack();
+                    if (installed == null || !installed.is(cell.getItem()))
+                        throw new IllegalStateException("NeoEco computation drive did not accept its L9 cell");
                 });
         var endpoint = blocks.stream().filter(pos -> level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host &&
                 CoreDriverCables.hasOpenSide(player, pos, host)).findFirst().orElse(null);
@@ -69,15 +73,42 @@ final class CoreNeoEcoFixture implements CoreAddonFixture {
     }
 
     @Override public ICraftingCPU cpu(ServerPlayer player, IGrid grid, BlockPos terminal) {
-        return grid.getCraftingService().getCpus().stream().filter(ECOCraftingCPU.class::isInstance)
-                .findFirst().orElse(null);
+        var cpus = grid.getCraftingService().getCpus().stream().filter(ECOCraftingCPU.class::isInstance).toList();
+        return cpus.stream().filter(ICraftingCPU::isBusy).findFirst()
+                .orElseGet(() -> cpus.stream().findFirst().orElse(null));
     }
 
     @Override public java.util.UUID submit(ServerPlayer player, IGrid grid, ICraftingCPU cpu, ICraftingPlan plan) {
         var result = grid.getCraftingService().submitJob(plan, null, cpu,
                 false, IActionSource.ofPlayer(player));
         if (!result.successful()) throw new IllegalStateException("NeoEco standalone job rejected: " + result);
-        return currentJobId(cpu);
+        var active = grid.getCraftingService().getCpus().stream().filter(ECOCraftingCPU.class::isInstance)
+                .filter(ICraftingCPU::isBusy).toList();
+        if (active.size() != 1)
+            throw new IllegalStateException("NeoEco submission has " + active.size() + " busy native CPUs");
+        if (variant.equals("neoeco-external") && !CoreDriverPlatform.externalJobTracked(active.get(0)))
+            throw new IllegalStateException("NeoEco 20.5 external caller did not enter Core's tracked bridge at submit");
+        return currentJobId(active.get(0));
+    }
+
+    @Override public java.util.UUID currentJobId(ICraftingCPU cpu) {
+        if (!(cpu instanceof ECOCraftingCPU nativeCpu) || !cpu.isBusy())
+            throw new IllegalStateException("NeoEco job ID requested from an idle or foreign CPU");
+        var logic = nativeCpu.getLogic();
+        try {
+            java.lang.reflect.Method method;
+            try { method = logic.getClass().getMethod("getProcessingJobId"); }
+            catch (NoSuchMethodException older) { method = logic.getClass().getMethod("getCraftingJobId"); }
+            var id = (java.util.UUID) method.invoke(logic);
+            if (id == null) throw new IllegalStateException("Busy NeoEco CPU has no native job ID");
+            var link = (appeng.api.networking.crafting.ICraftingLink)
+                    logic.getClass().getMethod("getLastLink").invoke(logic);
+            if (link != null && !id.equals(link.getCraftingID()))
+                throw new IllegalStateException("NeoEco job ID and native link disagree");
+            return id;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read NeoEco native job ID", failure);
+        }
     }
 
     @Override public void verify(ICraftingCPU cpu) {

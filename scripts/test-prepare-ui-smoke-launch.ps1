@@ -122,6 +122,24 @@ try {
             $connectedArguments.Contains('--quickPlaySingleplayer')) {
         throw 'Connected dedicated launch did not defer connection until the test driver is ready'
     }
+    $parameters.Scenario = 'craft-plan'
+    $coreObservation = @{DedicatedAddress='127.0.0.1:25565';ObservationMode=$true;ClientInstalled=$true
+        ObservationFile=(Join-Path $evidence 'core-observation.json');ConnectionEpoch='core-a'
+        ProductionSha256=('a' * 64);DriverSha256=('b' * 64)}
+    & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @coreObservation -CoreDeferredConnect | Out-Null
+    $coreArguments = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+    if (!$coreArguments.Contains('ae2craftingcore.test.deferredConnect=127.0.0.1:25565') -or
+            $coreArguments.Contains('--quickPlayMultiplayer')) {
+        throw 'Forge Core observation did not defer its one loopback connect'
+    }
+    $rejectedCore = $false
+    try {
+        $invalidCoreObservation = $coreObservation.Clone()
+        $invalidCoreObservation.DedicatedAddress = '192.0.2.1:25565'
+        & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @invalidCoreObservation `
+            -CoreDeferredConnect | Out-Null
+    } catch { $rejectedCore = $_.Exception.Message -like '*Core deferred connect*' }
+    if (!$rejectedCore) { throw 'Core deferred connect accepted a non-loopback address' }
     $profile.target = '1.21.1-neoforge'; $profile.java = 21; $profile.loader = '21.1.238'
     $profile | ConvertTo-Json | Set-Content "$bundle/profile.json"
     $launch.target = '1.21.1-neoforge'; $launch.java = 21; $launch.arguments[[Array]::IndexOf($launch.arguments, '--version') + 1] = '1.21.1-21.1.238'
