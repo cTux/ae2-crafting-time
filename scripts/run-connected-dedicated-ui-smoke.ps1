@@ -10,7 +10,7 @@ param(
     [ValidateRange(1, 1800)][int]$ServerStartupTimeoutSeconds = 300,
     [switch]$ScheduledJava,
     [string]$InteractiveUser = 'Codex',
-    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine')][string]$Scenario = 'cpu-list-total-ttc',
+    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings')][string]$Scenario = 'cpu-list-total-ttc',
     [switch]$ResourceFixtureOnly,
     [switch]$Prewarm,
     [switch]$AcceptMinecraftEula,
@@ -21,6 +21,10 @@ param(
     [switch]$CoreSeedOnly,
     [string]$CoreSeedWorldDirectory,
     [string]$CoreGraph,
+    [ValidateSet('migration-first','migration-repeat','configure-base','configure-contributor','configure-missing','operator','nonoperator','stale','rejected','timeout','no-server')][string]$CoreSettingsCase,
+    [string]$CoreSettingsClientConfig,
+    [string]$CoreSettingsModMenuJar,
+    [ValidateSet('en_us','uk_ua')][string]$CoreSettingsLanguage = 'en_us',
     [switch]$CoreWithTime,
     [ValidateRange(60,3600)][int]$ManualTimeoutSeconds = 1200,
     [string]$ClientSessionDirectory,
@@ -58,9 +62,43 @@ function Assert-CoreNotPaused {
 }
 if (!$PlanOnly -and !$AcceptMinecraftEula) { throw 'Connected execution requires explicit -AcceptMinecraftEula consent' }
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
-$coreScenario = $Scenario -eq 'core-engine'
+$coreScenario = $Scenario -in @('core-engine','core-settings')
+$settingsScenario = $Scenario -eq 'core-settings'
 $artifactPattern = if ($coreScenario) { 'ae2-crafting-core-*.jar' } else { 'ae2-crafting-time-*.jar' }
 if ($coreScenario -and !$ObservationMode) { throw 'Core engine uses the marked native-world observation path' }
+if ($settingsScenario -and (!$CoreSettingsCase -or $CoreGraph -or $CoreWithTime -or $CoreSeedOnly)) {
+    throw 'Core settings requires an exact case and the sealed Core-only graph'
+}
+if (!$settingsScenario -and ($CoreSettingsCase -or $CoreSettingsClientConfig -or $CoreSettingsModMenuJar -or
+        $CoreSettingsLanguage -ne 'en_us')) { throw 'Core settings inputs require core-settings' }
+if ($CoreSettingsModMenuJar -and $Target -cne '1.20.1-fabric') {
+    throw 'Optional Mod Menu is supported only by the Fabric settings case'
+}
+if ($CoreSettingsModMenuJar) {
+    if (!(Test-Path -LiteralPath $CoreSettingsModMenuJar -PathType Leaf) -or
+        [IO.Path]::GetFileName($CoreSettingsModMenuJar) -cnotmatch '^modmenu-7\.2\.2.*\.jar$' -or
+        (Get-FileHash -LiteralPath $CoreSettingsModMenuJar -Algorithm SHA256).Hash -cne
+            'A041B0F0305FFA5EB90120AA23768E1CFBB27583904B1751E3783C0F69382F1A') {
+        throw 'Fabric settings Mod Menu must be the reviewed 7.2.2 artifact'
+    }
+}
+if ($CoreSettingsClientConfig) {
+    if (!(Test-Path -LiteralPath $CoreSettingsClientConfig -PathType Container) -or
+        @(Get-ChildItem -LiteralPath $CoreSettingsClientConfig -Force -Recurse -Attributes ReparsePoint).Count -or
+        @(Get-ChildItem -LiteralPath $CoreSettingsClientConfig -Force -Recurse | Where-Object {
+            $_.PSIsContainer -or $_.Name -cnotmatch '^ae2crafting(?:core|time|coredriver)-client\.toml(?:\.m5-migrated|\.m5-original-[a-f0-9]{64}\.bak)?$'
+        }).Count) {
+        throw 'Core settings client config copy contains unreviewed files'
+    }
+}
+if ($settingsScenario -and $CoreSettingsCase -in @('migration-first','migration-repeat') -and
+        (!$CoreSettingsClientConfig -or !(Test-Path -LiteralPath (Join-Path $CoreSettingsClientConfig 'ae2craftingtime-client.toml') -PathType Leaf))) {
+    throw 'Core settings migration requires a copied legacy client settings file'
+}
+if ($settingsScenario -and $CoreSettingsCase -eq 'configure-missing' -and
+        (!$CoreSettingsClientConfig -or !(Test-Path -LiteralPath (Join-Path $CoreSettingsClientConfig 'ae2craftingcoredriver-client.toml') -PathType Leaf))) {
+    throw 'Missing-contributor case requires the retained contributor settings file'
+}
 if ($CoreSeedOnly -and (!$coreScenario -or !$ObservationMode -or $InstallationMode -ne 'neither' -or
         !$CoreSeedWorldDirectory -or $NativeWorldDirectory)) {
     throw 'Core seed requires core-engine observation, neither installation, and a fresh output world'
@@ -177,9 +215,10 @@ if ($coreScenario) {
         } finally { $jar.Dispose() }
     }
     $expectedConsumerCount = if ($CoreGraph) { $(if($CoreWithTime){1}else{0}) } else { $null }
-    if (($CoreGraph -and ($coreConsumers.Count -ne $expectedConsumerCount -or
+    if (($settingsScenario -and $coreConsumers.Count -ne 0) -or
+            ($CoreGraph -and ($coreConsumers.Count -ne $expectedConsumerCount -or
             ($CoreWithTime -and $coreConsumers[0].name -notlike 'ae2-crafting-time-*.jar'))) -or
-            (!$CoreGraph -and $coreConsumers.Count -notin @(0,4)) -or
+            (!$CoreGraph -and !$settingsScenario -and $coreConsumers.Count -notin @(0,4)) -or
             $allSplit.Count -ne $coreConsumers.Count) {
         throw 'Core bundle has an unexpected split consumer set'
     }
@@ -211,6 +250,14 @@ if ($production[0].Name -notlike "*-$($targetParts[1])-$($targetParts[0]).jar" -
     throw 'Production and driver filenames must identify the same version and target'
 }
 $preparedProfile = Get-Content -LiteralPath $prepared -Raw | ConvertFrom-Json
+if ($settingsScenario) {
+    $usernameAt = [Array]::IndexOf([string[]]@($preparedProfile.arguments), '--username')
+    if ($usernameAt -lt 0 -or $usernameAt + 1 -ge $preparedProfile.arguments.Count -or
+        [string]$preparedProfile.arguments[$usernameAt + 1] -cnotmatch '^[A-Za-z0-9_]{3,16}$') {
+        throw 'Core settings requires one bounded offline client username'
+    }
+    $coreSettingsUsername = [string]$preparedProfile.arguments[$usernameAt + 1]
+}
 if ($Prewarm) {
     $prewarmGraph = Get-DedicatedGraph $Target $bundle $prepared
     if ($prewarmGraph.headSha -cne $HeadSha) { throw 'Prewarm bundle does not identify the tested head' }
@@ -355,6 +402,18 @@ if ($ObservationMode -and !$CoreSeedOnly) {
         $coreMarker = Get-Content -LiteralPath $coreMarkerPath -Raw | ConvertFrom-Json
         if ($coreMarker.sourceFixtureId -cne 'ae2-crafting-core' -or !$coreMarker.disposableWorldId -or
             $coreMarker.outputId -cne 'minecraft:smooth_stone') { throw 'Core fixture marker is invalid' }
+        if ($settingsScenario) {
+            $expectedSettingsStage = if ($CoreSettingsCase -ceq 'migration-first') { 'first' }
+                elseif ($CoreSettingsCase -ceq 'migration-repeat') { 'second' } else { 'single' }
+            if ($coreMarker.mode -cne 'settings' -or $coreMarker.settingsCase -cne $CoreSettingsCase -or
+                    $coreMarker.settingsStage -cne $expectedSettingsStage -or $coreMarker.integrationGraph -or
+                    $coreMarker.integrationCase) {
+                throw 'Core settings marker case or stage does not match the selected observation'
+            }
+        }
+        if (!$settingsScenario -and $coreMarker.mode -ceq 'settings') {
+            throw 'Core settings fixture requires core-settings scenario'
+        }
         if ($CoreGraph -and ($coreMarker.mode -cne 'integration' -or
                 $coreMarker.integrationGraph -cne "m4-$CoreGraph" -or
                 $coreMarker.integrationCase -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$')) {
@@ -429,6 +488,23 @@ if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
     }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $report 'dedicated-artifacts.json') -Encoding UTF8
 if ($AcceptMinecraftEula) {
     Set-Content -LiteralPath (Join-Path $resolvedServer 'eula.txt') -Value 'eula=true' -Encoding Ascii
+}
+if ($settingsScenario) {
+    # The disposable offline server derives its own UUID from the login name.
+    $md5 = [Security.Cryptography.MD5]::Create()
+    try { $uuidBytes = $md5.ComputeHash([Text.Encoding]::UTF8.GetBytes("OfflinePlayer:$coreSettingsUsername")) }
+    finally { $md5.Dispose() }
+    $uuidBytes[6] = ($uuidBytes[6] -band 0x0f) -bor 0x30
+    $uuidBytes[8] = ($uuidBytes[8] -band 0x3f) -bor 0x80
+    $uuidHex = [BitConverter]::ToString($uuidBytes).Replace('-', '').ToLowerInvariant()
+    $coreSettingsUuid = "$($uuidHex.Substring(0,8))-$($uuidHex.Substring(8,4))-$($uuidHex.Substring(12,4))-$($uuidHex.Substring(16,4))-$($uuidHex.Substring(20,12))"
+    $operatorCase = $CoreSettingsCase -in @('operator','stale','timeout','rejected')
+    [object[]]$operators = @()
+    if ($operatorCase) {
+        $operators = @([ordered]@{uuid=$coreSettingsUuid;name=$coreSettingsUsername;level=4;bypassesPlayerLimit=$false})
+    }
+    [IO.File]::WriteAllText((Join-Path $resolvedServer 'ops.json'),
+        (ConvertTo-Json -InputObject $operators -Depth 4), [Text.UTF8Encoding]::new($false))
 }
 @("level-name=$worldName",'online-mode=false','enforce-secure-profile=false', 'server-ip=127.0.0.1', "server-port=$serverPort",
     'pause-when-empty-seconds=-1','view-distance=6','simulation-distance=6') +
@@ -720,27 +796,57 @@ try {
                 -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
                 -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
                 -ConnectionEpoch $connectionEpoch
+            if ($settingsScenario) {
+                $clientConfig = Join-Path $coreClientRoot 'runtime/config'
+                New-Item -ItemType Directory -Path $clientConfig -Force | Out-Null
+                if ($CoreSettingsClientConfig) {
+                    foreach ($setting in @(Get-ChildItem -LiteralPath $CoreSettingsClientConfig -File)) {
+                        Copy-Item -LiteralPath $setting.FullName -Destination (Join-Path $clientConfig $setting.Name)
+                        if ((Get-FileHash -LiteralPath $setting.FullName -Algorithm SHA256).Hash -ine
+                                (Get-FileHash -LiteralPath (Join-Path $clientConfig $setting.Name) -Algorithm SHA256).Hash) {
+                            throw 'Core settings client config copy changed bytes'
+                        }
+                    }
+                }
+                if ($CoreSettingsModMenuJar) {
+                    $modMenuDest = Join-Path $coreClientRoot "runtime/mods/$([IO.Path]::GetFileName($CoreSettingsModMenuJar))"
+                    Copy-Item -LiteralPath $CoreSettingsModMenuJar -Destination $modMenuDest
+                    if ((Get-FileHash -LiteralPath $modMenuDest -Algorithm SHA256).Hash -cne
+                            'A041B0F0305FFA5EB90120AA23768E1CFBB27583904B1751E3783C0F69382F1A') {
+                        throw 'Staged Mod Menu hash changed'
+                    }
+                }
+            }
             # Match the disposable client settings in run-ui-smoke.ps1 before Quick Play starts.
             [IO.File]::WriteAllText((Join-Path (Join-Path $coreClientRoot 'runtime') 'options.txt'), @"
 version:3465
 fullscreen:false
 onboardAccessibility:false
+tutorialStep:none
 overrideWidth:854
 overrideHeight:480
 guiScale:0
-lang:en_us
+lang:$CoreSettingsLanguage
 maxFps:60
 pauseOnLostFocus:false
 soundCategory_master:0.0
 "@, [Text.UTF8Encoding]::new($false))
+            if ($settingsScenario) {
+                Add-UiSmokeJavaProperties -ArgumentFile (Join-Path $coreClientRoot 'runtime/ui-smoke-java.args') `
+                    -Properties @("-Dae2ct.coreSettingsCase=$CoreSettingsCase",
+                    "-Dae2ct.coreSettingsEvidence=$([IO.Path]::GetFullPath((Join-Path $coreClientRoot 'evidence')))",
+                    "-Dae2ct.coreSettingsLanguage=$CoreSettingsLanguage",
+                    "-Dae2ct.coreSettingsModMenu=$([bool]$CoreSettingsModMenuJar)")
+            }
+            $coreArguments = [string]$coreLaunch.arguments
             if ($ScheduledJava) {
                 $coreTaskName = "AE2 Crafting Core Java $campaignId"
                 $coreScheduled = Start-UiSmokeScheduledJava -Executable $coreLaunch.executable `
-                    -Arguments $coreLaunch.arguments -WorkingDirectory (Join-Path $coreClientRoot 'runtime') `
+                    -Arguments $coreArguments -WorkingDirectory (Join-Path $coreClientRoot 'runtime') `
                     -TaskName $coreTaskName -InteractiveUser $InteractiveUser
                 $coreClient = $coreScheduled.process
             } else {
-                $coreClient = Start-Process -FilePath $coreLaunch.executable -ArgumentList $coreLaunch.arguments `
+                $coreClient = Start-Process -FilePath $coreLaunch.executable -ArgumentList $coreArguments `
                     -WorkingDirectory (Join-Path $coreClientRoot 'runtime') -PassThru -WindowStyle Hidden `
                     -RedirectStandardOutput (Join-Path $coreClientRoot 'client.stdout.log') `
                     -RedirectStandardError (Join-Path $coreClientRoot 'client.stderr.log')
@@ -754,8 +860,15 @@ soundCategory_master:0.0
                 Assert-CoreNotPaused
                 if ($serverProcess.HasExited -or $coreClient.HasExited) { throw 'Core server or client exited before native driver finished' }
                 $coreText = Get-Content -LiteralPath $coreLog -Raw -ErrorAction SilentlyContinue
+                $coreClientText = if ($settingsScenario) {
+                    Get-Content -LiteralPath (Join-Path $coreClientRoot 'runtime/logs/latest.log') -Raw -ErrorAction SilentlyContinue
+                } else { '' }
                 if ($coreText -match 'CORE_DRIVER FAIL') { throw 'Core native driver reported failure' }
+                if ($settingsScenario -and $coreClientText -match 'CORE_SETTINGS CLIENT_FAIL') {
+                    throw 'Core settings client driver reported failure'
+                }
                 $corePassMarker = switch ($coreMarker.mode) {
+                    'settings' { "CORE_SETTINGS SERVER_PASS case=$CoreSettingsCase " }
                     'profiling-disabled' { 'CORE_DRIVER PASS collection_disabled' }
                     'history-disabled' { 'CORE_DRIVER PASS history_disabled' }
                     'integration' { switch ([string]$coreMarker.integrationStage) {
@@ -766,12 +879,46 @@ soundCategory_master:0.0
                     default { 'CORE_DRIVER PASS cancellation' }
                 }
                 $corePassed = $coreText -match 'joined the game' -and $coreText -match [regex]::Escape($corePassMarker)
-                if ($coreMarker.mode -notin @('profiling-disabled','history-disabled','integration')) {
+                if ($settingsScenario) {
+                    $corePassed = $corePassed -and $coreClientText -match
+                        [regex]::Escape("CORE_SETTINGS CLIENT_PASS case=$CoreSettingsCase ")
+                    $expectedSettingsShots = @("$CoreSettingsCase-client.png", "$CoreSettingsCase-server.png") +
+                        $(if ($CoreSettingsCase -eq 'timeout') { @("$CoreSettingsCase-timeout.png") }
+                        elseif ($CoreSettingsCase -eq 'no-server') { @("$CoreSettingsCase-no-server.png") } else { @() })
+                    if ($CoreSettingsCase -eq 'configure-base') {
+                        $expectedSettingsShots += 'configure-base-client-page2.png'
+                    }
+                    foreach ($shot in $expectedSettingsShots) {
+                        $file = Join-Path $coreClientRoot "evidence/$shot"
+                        $corePassed = $corePassed -and (Test-Path -LiteralPath $file -PathType Leaf) -and
+                            (Get-Item -LiteralPath $file -ErrorAction SilentlyContinue).Length -gt 1000
+                    }
+                    if ($CoreSettingsCase -eq 'operator') {
+                        $corePassed = $corePassed -and $coreText -match 'CORE_SETTINGS accepted player='
+                    } elseif ($CoreSettingsCase -eq 'nonoperator') {
+                        $corePassed = $corePassed -and $coreText -match 'CORE_SETTINGS rejected player=.*authorized=false'
+                    } elseif ($CoreSettingsCase -eq 'stale') {
+                        $corePassed = $corePassed -and $coreText -match 'CORE_SETTINGS rejected player=.*stale=true'
+                    } elseif ($CoreSettingsCase -eq 'rejected') {
+                        $corePassed = $corePassed -and $coreText -match 'CORE_SETTINGS invalid update rejected'
+                    }
+                } elseif ($coreMarker.mode -notin @('profiling-disabled','history-disabled','integration')) {
                     $corePassed = $corePassed -and $coreText -match 'CORE_DRIVER native_sample'
                 }
                 if (!$corePassed) { Start-Sleep -Milliseconds 250 }
             }
             if (!$corePassed) { throw 'Core native craft and cancellation evidence timed out' }
+            if ($settingsScenario -and $CoreSettingsClientConfig) {
+                foreach ($original in @(Get-ChildItem -LiteralPath $CoreSettingsClientConfig -File)) {
+                    $copied = Join-Path $coreClientRoot "runtime/config/$($original.Name)"
+                    if (!(Test-Path -LiteralPath $copied -PathType Leaf) -or
+                        (Get-FileHash -LiteralPath $original.FullName -Algorithm SHA256).Hash -ine
+                            (Get-FileHash -LiteralPath $copied -Algorithm SHA256).Hash -and
+                            ($original.Name -like 'ae2craftingtime-*.toml' -or $CoreSettingsCase -eq 'configure-missing')) {
+                        throw 'Core settings run changed copied legacy client source bytes'
+                    }
+                }
+            }
             $coreClientIdentity = [ordered]@{pid=$coreClient.Id;startedAt=$coreStarted.ToString('o')}
             return
         }
@@ -1132,6 +1279,42 @@ soundCategory_master:0.0
                     }
                     $stoppedLog = Get-Content -LiteralPath (Join-Path $archiveServer 'logs/latest.log') -Raw
                     $coreAttestation = Get-Content -LiteralPath $stoppedCoreMarker -Raw | ConvertFrom-Json
+                    if ($settingsScenario) {
+                        if ($stoppedLog -notmatch [regex]::Escape("CORE_SETTINGS SERVER_PASS case=$CoreSettingsCase ")) {
+                            throw 'Core settings restart source lacks server result'
+                        }
+                        if ($CoreSettingsCase -in @('migration-first','migration-repeat')) {
+                            $legacySource = Join-Path $nativeWorld 'serverconfig/ae2craftingtime-server.toml'
+                            $legacyStopped = Join-Path $stoppedWorld 'serverconfig/ae2craftingtime-server.toml'
+                            if (!(Test-Path -LiteralPath $legacySource -PathType Leaf) -or
+                                !(Test-Path -LiteralPath $legacyStopped -PathType Leaf) -or
+                                (Get-FileHash -LiteralPath $legacySource -Algorithm SHA256).Hash -ine
+                                    (Get-FileHash -LiteralPath $legacyStopped -Algorithm SHA256).Hash -or
+                                @(Get-ChildItem -LiteralPath (Split-Path -Parent $legacyStopped) -File -Filter 'ae2craftingtime-server.toml.m5-original-*.bak').Count -lt 1) {
+                                throw 'Core server migration changed or failed to retain the legacy source'
+                            }
+                        }
+                        $nativeAttestation = Get-Content -LiteralPath $stoppedNativeMarker -Raw | ConvertFrom-Json
+                        $nativeAttestation.levelDatSha256 = (Get-FileHash -LiteralPath $stoppedLevel -Algorithm SHA256).Hash
+                        $nativeAttestation.stopped = $true
+                        $nativeAttestation | ConvertTo-Json -Depth 12 |
+                            Set-Content -LiteralPath $stoppedNativeMarker -Encoding UTF8
+                        if ($CoreSettingsCase -ceq 'migration-first') {
+                            $coreAttestation | Add-Member -NotePropertyName settingsCase -NotePropertyValue 'migration-repeat' -Force
+                            $coreAttestation | Add-Member -NotePropertyName settingsStage -NotePropertyValue 'second' -Force
+                            [IO.File]::WriteAllText($stoppedCoreMarker,
+                                ($coreAttestation | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
+                        }
+                        [ordered]@{schema=1;world=$stoppedWorld;sourceWorld=$nativeWorld;cleanStop=$true
+                            mode='settings';settingsCase=$coreAttestation.settingsCase;settingsStage=$coreAttestation.settingsStage
+                            levelDatSha256=$nativeAttestation.levelDatSha256
+                            nativeMarkerSha256=(Get-FileHash -LiteralPath $stoppedNativeMarker -Algorithm SHA256).Hash
+                            coreMarkerSha256=(Get-FileHash -LiteralPath $stoppedCoreMarker -Algorithm SHA256).Hash
+                            legacyServerConfigSha256=$(if($CoreSettingsCase -in @('migration-first','migration-repeat')){
+                                (Get-FileHash -LiteralPath $legacyStopped -Algorithm SHA256).Hash}else{$null})
+                            serverConfigSha256=(Get-FileHash -LiteralPath (Join-Path $stoppedWorld 'serverconfig/ae2craftingcore-server.toml') -Algorithm SHA256).Hash} |
+                            ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-restart-source.json') -Encoding UTF8
+                    } else {
                     $samplePattern = if ($coreAttestation.mode -eq 'integration' -and
                             $coreAttestation.integrationStage -eq 'hold') {
                         "CORE_DRIVER INTEGRATION_HELD graph=m4-$CoreGraph case=$([regex]::Escape($coreAttestation.integrationCase)) job=([0-9a-f-]{36}) sample_count=(\d+)"
@@ -1180,6 +1363,7 @@ soundCategory_master:0.0
                         expectedAddonSamples=$coreAttestation.expectedAddonSamples} |
                         ConvertTo-Json -Depth 5 |
                         Set-Content -LiteralPath (Join-Path $report 'core-restart-source.json') -Encoding UTF8
+                    }
                 }
                 $archiveStatus = 'archived'
                 Assert-DedicatedPath $workspace -Tree | Out-Null
@@ -1196,8 +1380,15 @@ soundCategory_master:0.0
                     if (!(Test-Path -LiteralPath $archivedLog -PathType Leaf)) {
                         throw 'Core PASS receipt requires an archived server log'
                     }
-                    [ordered]@{target=$Target;headSha=$HeadSha;scenario='core-engine';result='PASS'
+                    [ordered]@{target=$Target;headSha=$HeadSha;scenario=$Scenario;result='PASS'
                         artifacts=$artifacts;sourceMarker=$coreMarker.disposableWorldId
+                        settingsCase=$CoreSettingsCase;settingsStage=$coreMarker.settingsStage
+                        settingsLanguage=$(if($settingsScenario){$CoreSettingsLanguage}else{$null})
+                        settingsModMenuSha256=$(if($CoreSettingsModMenuJar){(Get-FileHash -LiteralPath $CoreSettingsModMenuJar -Algorithm SHA256).Hash}else{$null})
+                        settingsScreenshots=$(if($settingsScenario){@($expectedSettingsShots | ForEach-Object {
+                            $file = Join-Path $report "core-client/evidence/$_"
+                            [ordered]@{name=$_;sha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash}
+                        })}else{@()})
                         integrationGraph=$coreMarker.integrationGraph;integrationCase=$coreMarker.integrationCase
                         clientPid=$coreClientIdentity.pid;clientStartedAt=$coreClientIdentity.startedAt
                         serverLogSha256=(Get-FileHash -LiteralPath $archivedLog -Algorithm SHA256).Hash} |

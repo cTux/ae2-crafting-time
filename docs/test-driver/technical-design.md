@@ -1,4 +1,19 @@
 # AE2 Crafting Time Test Driver Technical Design
+## M5 Core settings driver boundary
+
+Core settings cases use the existing connected dedicated launcher and isolated
+Core driver artifact. The marker carries `mode: settings`, `settingsCase`, and
+`settingsStage`, plus the existing source/disposable identities. Server checks
+run on the Minecraft server thread; client checks run on the client thread and
+only touch UI classes there. The runner supplies an optional copied client
+configuration directory and a reviewed Mod Menu JAR for Fabric. Driver output
+is structured `CORE_SETTINGS` log lines and PNG checkpoints in the archived
+client runtime. The runner fails on absent or mismatched checkpoints.
+
+Two-pass migration uses the stopped output from `migration-first` as input to
+`migration-repeat`; it checks original bytes and edits across that boundary.
+Production Core transport performs permission and revision checks. Driver
+probes may send malformed payloads but may not replace permission handlers.
 
 ## Monitor item discovery (#814)
 

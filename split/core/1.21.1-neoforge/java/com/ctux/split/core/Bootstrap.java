@@ -1,16 +1,15 @@
 package com.ctux.split.core;
 
-import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeConfig;
 import com.ctux.ae2craftingtime.mc1201.Ae2CraftingTimeSavedData;
 import com.ctux.ae2craftingtime.mc1201.IssueService;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.ProviderStartTracker;
 import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
 import com.ctux.ae2craftingtime.integration.CoreIntegrationRuntime;
+import com.ctux.split.core.net.CoreSettingsNeoNetwork;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -25,9 +24,13 @@ public final class Bootstrap {
 
     public Bootstrap(IEventBus modBus, ModContainer modContainer) {
         LoggerFactory.getLogger("ae2craftingcore").info("AE2 split bootstrap: ae2craftingcore " + CoreVersion.VALUE);
+        ServerOptionsRuntime.enableCoreOwnership();
         CoreIntegrationRuntime.initialize("neoforge");
         IssueService.register();
-        modContainer.registerConfig(ModConfig.Type.COMMON, Ae2CraftingTimeConfig.SPEC, CONFIG_FILE);
+        modBus.addListener(CoreSettingsNeoNetwork::register);
+        CoreSettingsNeoNetwork.install();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+            com.ctux.split.core.client.NeoClientEntrypoint.initialize(modContainer);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ProfilerBridge.beginServer(event.getServer()));
         NeoForge.EVENT_BUS.addListener(this::started);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
@@ -45,7 +48,7 @@ public final class Bootstrap {
     }
 
     private void started(ServerStartedEvent event) {
-        ServerOptionsRuntime.initialize(event.getServer(),
+        ServerOptionsRuntime.initializeCore(event.getServer(),
                 net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE));
         com.ctux.ae2craftingtime.mc1201.IntegrationLog.configuration();
         var data = event.getServer().overworld().getDataStorage()

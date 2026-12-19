@@ -185,6 +185,22 @@ try {
         Argument="-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand $encoded" }
 }
 
+function Add-UiSmokeJavaProperties {
+    param(
+        [Parameter(Mandatory)][string]$ArgumentFile,
+        [Parameter(Mandatory)][string[]]$Properties
+    )
+    if (!(Test-Path -LiteralPath $ArgumentFile -PathType Leaf)) {
+        throw 'Prepared UI-smoke Java argument file is missing'
+    }
+    $original = [IO.File]::ReadAllLines($ArgumentFile)
+    $quoted = @($Properties | ForEach-Object {
+        if ($_ -match '[\r\n]') { throw 'Java property contains a line break' }
+        '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"'
+    })
+    [IO.File]::WriteAllLines($ArgumentFile, [string[]]($quoted + $original), [Text.UTF8Encoding]::new($false))
+}
+
 function Start-UiSmokeScheduledJava {
     param(
         [Parameter(Mandatory)][string]$Executable,

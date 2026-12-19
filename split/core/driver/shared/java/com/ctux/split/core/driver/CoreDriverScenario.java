@@ -47,7 +47,8 @@ public final class CoreDriverScenario {
             String outputId, Integer expectedSamples, Integer expectedResolvedIncidents, String mode,
             Long historicalDiamondAmount, Long historicalDiamondDurationTicks,
             String integrationGraph, String integrationCase, String integrationStage,
-            String expectedJobId, Integer expectedAddonSamples) { }
+            String expectedJobId, Integer expectedAddonSamples,
+            String settingsCase, String settingsStage) { }
 
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger("ae2craftingcoredriver");
     private static MinecraftServer active;
@@ -106,6 +107,14 @@ public final class CoreDriverScenario {
                         || marker.disposableWorldId() == null || marker.disposableWorldId().isBlank()
                         || !"minecraft:smooth_stone".equals(marker.outputId()))
                     throw new IllegalStateException("invalid Core disposable fixture marker");
+                if ("settings".equals(marker.mode())) {
+                    if (!CoreSettingsDriverScenario.valid(marker.settingsCase(), marker.settingsStage()))
+                        throw new IllegalStateException("invalid Core settings case/stage marker");
+                    phase = "SETTINGS";
+                    LOG.info("CORE_SETTINGS SERVER_READY case={} stage={} marker={}",
+                            marker.settingsCase(), marker.settingsStage(), marker.disposableWorldId());
+                    return;
+                }
                 if ("integration".equals(marker.mode()) &&
                         !CoreIntegrationScenario.validCase(marker.integrationGraph(), marker.integrationCase()))
                     throw new IllegalStateException("Core integration case does not belong to the sealed graph");
@@ -130,6 +139,11 @@ public final class CoreDriverScenario {
             }
             if (deadline != 0 && !phase.equals("DONE") && server.getTickCount() >= deadline)
                 throw new IllegalStateException("native craft timed out in " + phase);
+            if (phase.equals("SETTINGS")) {
+                if (CoreSettingsDriverScenario.tick(server, marker.settingsCase(), marker.settingsStage()))
+                    phase = "DONE";
+                return;
+            }
             if ("integration".equals(marker.mode()) && "resume".equals(marker.integrationStage()))
                 CoreIntegrationScenario.preJoinRestore(server,
                         new BlockPos(marker.x(), marker.y(), marker.z()),

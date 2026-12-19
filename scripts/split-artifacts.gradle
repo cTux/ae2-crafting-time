@@ -63,10 +63,10 @@ modules.each { key, info ->
                 def driverRegistration = ''
                 if (key == 'core' && driver) {
                     driverRegistration = loader == 'fabric' ?
-                            'net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(CoreDriverScenario::tick);' :
+                            'net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(CoreDriverScenario::tick); if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) CoreSettingsDriverClient.initialize();' :
                             loader == 'forge' ?
-                            'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) CoreDriverScenario.tick(event.getServer()); });' :
-                            'net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> CoreDriverScenario.tick(event.getServer()));'
+                            'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) CoreDriverScenario.tick(event.getServer()); }); if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) CoreSettingsDriverClient.initialize();' :
+                            "net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> CoreDriverScenario.tick(event.getServer())); if (${game == '26.1.2' ? 'net.neoforged.fml.loading.FMLLoader.getCurrent().getDist()' : 'net.neoforged.fml.loading.FMLEnvironment.dist'}.isClient()) CoreSettingsDriverClient.initialize();"
                 }
                 def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n        ${driverRegistration}\n    }\n}\n"
                 def file = new File(dir.get().asFile, "${driver ? 'driver/' : 'production/'}${pkg.replace('.', '/')}/${cls}.java")
@@ -87,6 +87,8 @@ modules.each { key, info ->
         runtimeClasspath += output + compileClasspath
     }
     if (key == 'core') {
+        sourceSets[productionSet].java.srcDir rootProject.file('split/core/client/shared/java')
+        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('split/core/neo/java')
         sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/shared/java')
         sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${game}/java")
         sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${target}/java")
@@ -104,7 +106,7 @@ modules.each { key, info ->
         sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
         def coreNames = [
                 'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
-                'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery',
+                'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
                 'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi',
                 'CoreMenuAccess', 'CoreLocateOperation', 'CoreSuspensionOperation',
                 'CraftingSuspensionAccess', 'CraftingCPUMenuAccessor', 'CraftingSuspensionLogicMixin',
@@ -138,12 +140,15 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
         sourceSets[productionSet].java.include('com/ctux/split/core/Bootstrap.java')
         sourceSets[productionSet].java.include('com/ctux/split/core/CoreVersion.java')
+        sourceSets[productionSet].java.include('com/ctux/split/core/client/**')
+        sourceSets[productionSet].java.include('com/ctux/split/core/net/**')
+        sourceSets[productionSet].resources.srcDir rootProject.file('split/core/resources')
         sourceSets[productionSet].resources.srcDir rootProject.file("split/core/${target}/resources")
         if (loader == 'fabric') {
             loom.mixin.add sourceSets[productionSet], 'ae2craftingcore.refmap.json'
@@ -188,6 +193,10 @@ modules.each { key, info ->
                     if (key == 'core' && !driver) body.mixins = loader == 'fabric' ?
                             ['ae2craftingcore.mixins.json'] :
                             ['ae2craftingcore.mixins.json', 'ae2craftingcore-integrations.mixins.json']
+                    if (key == 'core' && !driver && loader == 'fabric') {
+                        body.entrypoints.client = ['com.ctux.split.core.client.FabricClientEntrypoint']
+                        body.entrypoints.modmenu = ['com.ctux.split.core.client.CoreModMenu']
+                    }
                     if (key == 'core' && !driver) {
                         def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
@@ -341,13 +350,14 @@ tasks.register('checkSplitArtifacts') {
                 def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
                         'pack.mcmeta']
                 if (core) allowedResources += ['ae2craftingcore.mixins.json', 'ae2craftingcore.refmap.json']
+                if (core) allowedResources += ['assets/ae2craftingcore/lang/en_us.json', 'assets/ae2craftingcore/lang/uk_ua.json']
                 if (core && loader != 'fabric') allowedResources += ['ae2craftingcore-integrations.mixins.json']
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (!names.contains(metadata) || !names.contains(bootstrap) ||
                         names.any { it.contains('DriverBootstrap') || (!core && it.startsWith('com/ctux/ae2craftingtime/')) ||
-                                (core && (it.contains('/client/') || it.contains('Screen.class'))) } ||
+                                (core && it.contains('DriverBootstrap')) } ||
                         names.count { it.endsWith('.class') } < (core ? 2 : 1) ||
                         (!core && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedResources) }) {
@@ -385,7 +395,10 @@ tasks.register('checkSplitArtifacts') {
                     names.findAll { it.endsWith('.class') }.each { name ->
                         def bytecode = new String(jar.getInputStream(jar.getJarEntry(name)).bytes,
                                 java.nio.charset.StandardCharsets.ISO_8859_1)
-                        if (bytecode.contains('net/minecraft/client/') || bytecode.contains('appeng/client/'))
+                        if (!(name.startsWith('com/ctux/split/core/client/') ||
+                                name.startsWith('com/ctux/split/core/net/') ||
+                                name == 'com/ctux/ae2craftingtime/mc1201/OptionsBaseScreen.class') &&
+                                (bytecode.contains('net/minecraft/client/') || bytecode.contains('appeng/client/')))
                             throw new GradleException("Client reference in Core class ${name}: ${artifact}")
                     }
                 }
@@ -398,6 +411,8 @@ tasks.register('checkSplitArtifacts') {
                             parsed.depends.minecraft != game || parsed.depends.java != '>=17' ||
                             (key != 'core' && parsed.depends.ae2craftingcore != '>=1.0.0 <2') ||
                             parsed.entrypoints.main != ["com.ctux.split.${key}.Bootstrap".toString()] ||
+                            (core && (parsed.entrypoints.client != ['com.ctux.split.core.client.FabricClientEntrypoint'] ||
+                                    parsed.entrypoints.modmenu != ['com.ctux.split.core.client.CoreModMenu'])) ||
                             parsed.depends.size() != (key == 'core' ? 4 : 5) ||
                             parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] : null) ||
                             parsed.jars != (core ? [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']] : null)) {

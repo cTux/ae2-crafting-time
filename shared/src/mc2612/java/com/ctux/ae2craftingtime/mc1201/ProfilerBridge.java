@@ -38,10 +38,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 
 public final class ProfilerBridge {
-    private static CraftProfiler PROFILER = new CraftProfiler(Ae2CraftingTimeConfig.MAX_SAMPLES.get(),
-            Ae2CraftingTimeConfig.OUTLIER_MULTIPLIER.get());
+    private static CraftProfiler PROFILER = new CraftProfiler(
+            ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().maxSamples()
+                    : Ae2CraftingTimeConfig.MAX_SAMPLES.get(),
+            ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().outlierMultiplier()
+                    : Ae2CraftingTimeConfig.OUTLIER_MULTIPLIER.get());
     private static final com.ctux.ae2craftingtime.core.ChanceOutputTracker CHANCE = new com.ctux.ae2craftingtime.core.ChanceOutputTracker();
-    private static TtcAccuracyTracker ACCURACY = new TtcAccuracyTracker(Ae2CraftingTimeConfig.MAX_SAMPLES.get());
+    private static TtcAccuracyTracker ACCURACY = new TtcAccuracyTracker(
+            ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().maxSamples()
+                    : Ae2CraftingTimeConfig.MAX_SAMPLES.get());
     private static final Map<ProfileKey, String> DISPLAY_NAMES = new ConcurrentHashMap<>();
     private static Ae2CraftingTimeSavedData savedData;
     private static final CraftingJobRecovery.Lifecycle RECOVERY = new CraftingJobRecovery.Lifecycle();
