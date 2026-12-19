@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
 final class CoreDriverPlatform {
+    static void cancel(appeng.api.networking.crafting.ICraftingCPU cpu) { cpu.cancelJob(); }
     static net.minecraft.server.level.ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,

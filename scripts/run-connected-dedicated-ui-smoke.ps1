@@ -1007,7 +1007,7 @@ try {
                         !(Test-Path -LiteralPath $archiveServer -PathType Container)) {
                     throw "Temporary server archive failed (robocopy exit $LASTEXITCODE)"
                 }
-                if ($CoreSeedOnly -and $runFailure -eq $null) {
+                if ($CoreSeedOnly -and !$PlanOnly -and $runFailure -eq $null) {
                     if ((Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {
                         throw 'Core seed requires a clean dedicated stop'
                     }
@@ -1038,7 +1038,7 @@ try {
                         dependencies=$seedMods} | ConvertTo-Json -Depth 6 |
                         Set-Content -LiteralPath (Join-Path $report 'core-seed-evidence.json') -Encoding UTF8
                 }
-                if ($coreScenario -and !$CoreSeedOnly -and $runFailure -eq $null) {
+                if ($coreScenario -and !$CoreSeedOnly -and !$PlanOnly -and $runFailure -eq $null) {
                     if ((Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {
                         throw 'Core restart source requires a clean dedicated stop'
                     }
@@ -1074,8 +1074,8 @@ try {
                     if ($coreAttestation.mode -notin @('profiling-disabled','history-disabled')) {
                         $coreAttestation | Add-Member -NotePropertyName expectedResolvedIncidents -NotePropertyValue 1 -Force
                     }
-                    $coreAttestation | ConvertTo-Json -Depth 12 |
-                        Set-Content -LiteralPath $stoppedCoreMarker -Encoding UTF8
+                    [IO.File]::WriteAllText($stoppedCoreMarker,
+                        ($coreAttestation | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
                     [ordered]@{schema=1;world=$stoppedWorld;sourceWorld=$nativeWorld
                         cleanStop=$true;levelDatSha256=$nativeAttestation.levelDatSha256
                         nativeMarkerSha256=(Get-FileHash -LiteralPath $stoppedNativeMarker -Algorithm SHA256).Hash

@@ -20,7 +20,7 @@ public final class CoreMenuAccess {
     }
 
     public static Context current(ServerPlayer player) {
-        if (player == null || player.getServer() == null || !player.getServer().isSameThread()
+        if (player == null || player.level().getServer() == null || !player.level().getServer().isSameThread()
                 || !(player.containerMenu instanceof AEBaseMenu menu) || !menu.stillValid(player)) return null;
         IGrid grid;
         ICraftingCPU cpu = null;

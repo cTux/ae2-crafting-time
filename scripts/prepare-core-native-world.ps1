@@ -93,9 +93,9 @@ $configLines = @(Get-Content -LiteralPath $configPath | Where-Object { $_ -notma
 $configLines += "enabled = $(if($Mode -eq 'profiling-disabled'){'false'}else{'true'})"
 $configLines += "saveHistory = $(if($Mode -eq 'history-disabled'){'false'}else{'true'})"
 if ($Target -eq '1.20.1-forge') { $configLines += 'craftingSuspension = true' }
-$configLines | Set-Content -LiteralPath $configPath -Encoding UTF8
+[IO.File]::WriteAllLines($configPath, [string[]]$configLines, [Text.UTF8Encoding]::new($false))
 $copyNativePath = Join-Path $destination '.ae2-crafting-time-native-world.json'
-$native | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $copyNativePath -Encoding UTF8
+[IO.File]::WriteAllText($copyNativePath, ($native | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
 $corePath = Join-Path $destination '.ae2-crafting-core-fixture.json'
 $core = if ($restart) { Get-Content -LiteralPath $corePath -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
 foreach ($property in @{
@@ -108,7 +108,7 @@ if (!$restart) {
     $core | Add-Member -NotePropertyName historicalDiamondAmount -NotePropertyValue 4 -Force
     $core | Add-Member -NotePropertyName historicalDiamondDurationTicks -NotePropertyValue 60 -Force
 }
-$core | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $corePath -Encoding UTF8
+[IO.File]::WriteAllText($corePath, ($core | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
 $receipt = [ordered]@{schema=1;target=$Target;phase=$(if($restart){'restart'}else{'m1-transplant'});
     mode=$Mode;sourceWorld=$source;destinationWorld=$destination;sourceLevelDatSha256=$native.levelDatSha256;
     destinationLevelDatSha256=(Get-FileHash -LiteralPath (Join-Path $destination 'level.dat') -Algorithm SHA256).Hash;

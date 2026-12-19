@@ -359,7 +359,7 @@ public final class CoreDriverScenario {
                 var cpuNode = node(CoreDriverPlatform.level(player), terminal.west(2));
                 if (providerNode == null || cpuNode == null || providerNode.getGrid() != cpuNode.getGrid()) return;
                 grid = cpuNode.getGrid();
-                cpu.cancelJob();
+                CoreDriverPlatform.cancel(cpu);
                 cancelledAt = server.getTickCount();
                 phase = "CHECK_CANCEL";
                 LOG.info("CORE_DRIVER topology merge network={} active_job_cancelled=true", ProfilerBridge.networkId(grid));

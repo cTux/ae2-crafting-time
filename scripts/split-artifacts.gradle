@@ -16,11 +16,21 @@ def ae2Range = game == '26.1.2' ? '[26.1.10-beta,27)' : game == '1.21.1' ? '[19.
 def mcRange = "[${game}]"
 def loaderRange = loader == 'forge' ? '[47,)' : '[1,)'
 def platformRange = game == '26.1.2' ? '[26.1.2.71,)' : '[21.1.1,)'
+def coreNestedArtifact = loader in ['fabric', 'forge'] ?
+        configurations.detachedConfiguration(dependencies.create(
+                "io.github.llamalad7:mixinextras-${loader}:0.5.5")) : null
+if (coreNestedArtifact) coreNestedArtifact.transitive = false
 
 tasks.register('splitArtifacts') { group = 'build' }
 tasks.register('splitDrivers') { group = 'build' }
 def productionJars = [:]
 def driverJars = [:]
+if (loader == 'forge') {
+    // Forge reobfuscators inspect the shared mixin mapping directory, including Core's output.
+    tasks.matching { it.name.startsWith('reobf') }.configureEach {
+        dependsOn tasks.named('compileSplitCoreJava')
+    }
+}
 
 modules.each { key, info ->
     def cap = key.capitalize()
@@ -103,7 +113,7 @@ modules.each { key, info ->
                 'CraftingCpuEstimate26Mixin'
         ]
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationCatalog IntegrationContract IntegrationDiagnostics IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TtcAccuracyStats TtcAccuracyTracker TtcEstimate'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
@@ -128,8 +138,7 @@ modules.each { key, info ->
         def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
             def dir = layout.buildDirectory.dir("generated/split/${setName}")
             inputs.property 'moduleVersion', modVersion
-            if (key == 'core' && !driver && loader == 'fabric') inputs.files(configurations.include)
-            if (key == 'core' && !driver && loader == 'forge') inputs.files(configurations.jarJar)
+            if (key == 'core' && !driver && coreNestedArtifact) inputs.files(coreNestedArtifact)
             outputs.dir(dir)
             doLast {
                 def dest = dir.get().asFile
@@ -153,7 +162,7 @@ modules.each { key, info ->
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
                     if (key == 'core' && !driver) body.mixins = ['ae2craftingcore.mixins.json']
                     if (key == 'core' && !driver) {
-                        def candidates = configurations.include.resolvedConfiguration.resolvedArtifacts.findAll {
+                        def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
                                     it.name == 'mixinextras-fabric' && it.moduleVersion.id.version == '0.5.5'
                         }
@@ -184,7 +193,7 @@ modules.each { key, info ->
                     meta.text = lines.join('\n') + '\n'
                     if (forge) new File(dest, 'pack.mcmeta').text = '{"pack":{"pack_format":15,"description":"AE2 split bootstrap"}}\n'
                     if (key == 'core' && !driver && forge) {
-                        def candidates = configurations.jarJar.resolvedConfiguration.resolvedArtifacts.findAll {
+                        def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
                                     it.name == 'mixinextras-forge' && it.moduleVersion.id.version == '0.5.5'
                         }
@@ -216,6 +225,8 @@ modules.each { key, info ->
         def finalTask
         if (loader == 'forge') {
             finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets.main) {
+                dependsOn tasks.named('compileJava'), tasks.named('compileSplitCoreJava')
+                dependsOn tasks.named('compileTestDriverJava')
                 archiveFileName = outputName
                 destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
             }
