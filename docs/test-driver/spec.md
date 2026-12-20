@@ -1,5 +1,38 @@
 # AE2 Crafting Time Test Driver Spec
 
+## M7 isolated Guide preservation
+
+The development-only `ae2craftingguidedriver` depends on Core but not Guide,
+so the same driver remains installed in Guide removal phases. An integrated
+singleplayer launch uses `ae2craftingtime.test.scenario=guide-engine`,
+`ae2craftingtime.test.world=ae2-crafting-time`,
+`ae2craftingtime.test.output=<directory>`,
+`ae2craftingtime.test.guideBook=<absolute extracted M1 gzip NBT stack>`,
+`ae2craftingtime.test.guidePhase=<phase>`, and
+`ae2craftingtime.test.guideLocale=en_us|uk_ua`, and
+`ae2craftingtime.test.guideWorldId=<32 lowercase hex>`. The disposable copy
+contains `.ae2-crafting-guide-fixture.json` with
+`sourceFixtureId=ae2-crafting-guide` and the matching `disposableWorldId`.
+The source stack path is
+required on every launch. Phases are `import`, `restart`, `removed`,
+`removed-restart`, `reinstall`, `reinstall-restart`, and `time`.
+The two removed phases require Time without Guide; the time phase requires
+both Guide and Time. Other phases require Guide without Time.
+
+Server receipt `guide-result.json` records actual stack codec comparison to
+the complete extracted M1 tag, source hash, item ID, count, guide identity,
+recipe assembly and `safeToSave`. The client waits for that receipt, uses
+inventory slot 1 through the real book interaction, checks capability page
+presence, navigates collection/Configure/recipe and Time pages, and writes
+`guide-client.json` plus PNGs. GuideME targets exercise its search index and
+search screen. The pinned Fabric AE2 native guide has no search screen; its
+capability page set, a real click on the collection link, the resulting page
+ID, and an unmarked vanilla book control remain required. All targets record
+the resulting page ID for every navigation and reject missing localized pages
+or links before indexing. A failed server receipt is forced to disk before
+the verified disposable process halts without saving; a passing client closes
+Minecraft normally.
+
 ## M5 Core settings connected acceptance
 
 The isolated `ae2craftingcoredriver` runs a `core-settings` observation against

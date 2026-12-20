@@ -136,14 +136,14 @@ modules.each { key, info ->
         doLast {
             // Replacing the M2 generated bootstrap must also work without clean.
             project.delete(dir.get().asFile)
-            if (key in ['core', 'time']) {
+            if (key in ['core', 'time', 'guide']) {
                 def versionSource = new File(dir.get().asFile,
                         "production/com/ctux/split/${key}/${key.capitalize()}Version.java")
                 versionSource.parentFile.mkdirs()
                 versionSource.text = "package com.ctux.split.${key};\nfinal class ${key.capitalize()}Version { static final String VALUE = \"${modVersion}\"; }\n"
             }
             [false, true].each { driver ->
-                if ((key == 'core' || key == 'time') && !driver) return
+                if (key in ['core', 'time', 'guide'] && !driver) return
                 if (key == 'time' && driver) {
                     return
                 }
@@ -162,6 +162,13 @@ modules.each { key, info ->
                             loader == 'forge' ?
                             'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) CoreDriverScenario.tick(event.getServer()); }); if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) CoreSettingsDriverClient.initialize();' :
                             "net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> CoreDriverScenario.tick(event.getServer())); if (${game == '26.1.2' ? 'net.neoforged.fml.loading.FMLLoader.getCurrent().getDist()' : 'net.neoforged.fml.loading.FMLEnvironment.dist'}.isClient()) CoreSettingsDriverClient.initialize();"
+                }
+                if (key == 'guide' && driver) {
+                    driverRegistration = loader == 'fabric' ?
+                            'net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(GuideDriverScenario::tick); if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) GuideDriverClient.initialize();' :
+                            loader == 'forge' ?
+                            'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) GuideDriverScenario.tick(event.getServer()); }); if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) GuideDriverClient.initialize();' :
+                            "net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> GuideDriverScenario.tick(event.getServer())); if (${game == '26.1.2' ? 'net.neoforged.fml.loading.FMLLoader.getCurrent().getDist()' : 'net.neoforged.fml.loading.FMLEnvironment.dist'}.isClient()) GuideDriverClient.initialize();"
                 }
                 def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n        ${driverRegistration}\n    }\n}\n"
                 def file = new File(dir.get().asFile, "${driver ? 'driver/' : 'production/'}${pkg.replace('.', '/')}/${cls}.java")
@@ -216,7 +223,30 @@ modules.each { key, info ->
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
         sourceSets[driverSet].compileClasspath += sourceSets.testDriver.output
     }
-    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key == 'time') dependsOn tasks.named('compileSplitCoreJava') }
+    if (key == 'guide') {
+        sourceSets[productionSet].java.srcDir rootProject.file('split/guide/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("split/guide/${target}/java")
+        sourceSets[productionSet].resources.srcDir rootProject.file('split/guide/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("split/guide/${target}/resources")
+        sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
+        sourceSets[driverSet].java.srcDir rootProject.file('split/guide/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("split/guide/driver/${target}/java")
+        sourceSets[driverSet].compileClasspath += sourceSets.splitCore.output
+        sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
+        if (loader == 'fabric') {
+            loom.mixin.add sourceSets[productionSet], 'ae2craftingguide.refmap.json'
+            tasks.named('processSplitGuideResources', ProcessResources) {
+                from(rootProject.file('split/guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')) {
+                    into 'assets/ae2craftingtime/ae2guide'
+                }
+            }
+        }
+        sourceSets.test.java.srcDir rootProject.file('split/guide/test/java')
+        sourceSets.test.resources.srcDir rootProject.file('split/guide/test/resources')
+        sourceSets.test.compileClasspath += sourceSets[productionSet].output
+        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output
+    }
+    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key in ['time', 'guide']) dependsOn tasks.named('compileSplitCoreJava') }
     tasks.named("compileSplit${cap}DriverJava") { dependsOn sourceTask }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
@@ -256,7 +286,7 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
@@ -291,10 +321,13 @@ modules.each { key, info ->
                 dest.mkdirs()
                 def dependencies = [[id: 'ae2', range: ae2Range]]
                 if (key != 'core' && !driver) dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
+                if (key == 'guide' && loader == 'fabric')
+                    dependencies << [id: 'fabric-api', range: '[0.83.1,)']
                 if (key == 'guide' && loader != 'fabric' && !driver) {
                     dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
                 }
-                if (driver) dependencies << [id: info.id, range: "[${modVersion}]"]
+                if (driver) dependencies << [id: key == 'guide' ? 'ae2craftingcore' : info.id,
+                        range: key == 'guide' ? '[1.0.0,2)' : "[${modVersion}]"]
                 if (driver && key == 'time') dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
                 if (loader == 'fabric') {
                     def entrypoint = "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
@@ -321,6 +354,8 @@ modules.each { key, info ->
                         body.entrypoints.client = ['com.ctux.split.time.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu']
                     }
+                    if (key == 'guide' && !driver)
+                        body.mixins = ['ae2craftingguide.mixins.json']
                     if (key == 'core' && !driver && loader == 'fabric') {
                         body.entrypoints.client = ['com.ctux.split.core.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.core.client.CoreModMenu']
@@ -356,6 +391,8 @@ modules.each { key, info ->
                             '[[mixins]]', 'config="ae2craftingcore-integrations.mixins.json"']
                     if (key == 'time' && !driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingtime-split.mixins.json"']
+                    if (key == 'guide' && !driver && !forge) lines += [
+                            '[[mixins]]', 'config="ae2craftingguide.mixins.json"']
                     if (key == 'time' && driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingtime_test_driver.mixins.json"']
                     def meta = new File(dest, forge ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
@@ -407,6 +444,9 @@ modules.each { key, info ->
                 manifest.attributes('MixinConfigs': 'ae2craftingtime-split.mixins.json,ae2craftingtime-neoeco-status-split.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingtime-split.refmap.json')
             }
+            if (key == 'guide' && !driver && loader == 'forge') {
+                manifest.attributes('MixinConfigs': 'ae2craftingguide.mixins.json')
+            }
             if (key == 'time' && driver && loader == 'forge') {
                 manifest.attributes('MixinConfigs': 'ae2craftingtime_test_driver.mixins.json,ae2craftingtime_test_driver_neoeco.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingtime_test_driver.refmap.json')
@@ -454,7 +494,7 @@ modules.each { key, info ->
 tasks.register('checkSplitDrivers') {
     group = 'verification'
     dependsOn tasks.named('splitDrivers')
-    dependsOn productionJars.core, productionJars.time
+    dependsOn productionJars.core, productionJars.time, productionJars.guide
     doLast {
         driverJars.each { key, archiveTask ->
             def artifact = archiveTask.get().archiveFile.get().asFile
@@ -491,13 +531,25 @@ tasks.register('checkSplitDrivers') {
                         }
                     }
                 }
+                if (key == 'guide') {
+                    def packages = names.findAll { it.endsWith('.class') }
+                            .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                    ['core', 'time', 'guide'].each { module ->
+                        new java.util.jar.JarFile(productionJars[module].get().archiveFile.get().asFile).withCloseable { production ->
+                            def other = production.entries()*.name.findAll { it.endsWith('.class') }
+                                    .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                            if (packages.intersect(other))
+                                throw new GradleException("Guide driver shares ${module} packages: ${artifact}")
+                        }
+                    }
+                }
                 if (!names.contains(metadata) ||
                         !names.contains(timeDriver ? 'com/ctux/ae2craftingtime/testdriver/TestDriverMod.class' :
                                 "com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
                         names.any { it == "com/ctux/split/${key}/Bootstrap.class" ||
                                 (!timeDriver && it.startsWith('com/ctux/ae2craftingtime/')) } ||
-                        names.count { it.endsWith('.class') } < (key in ['core', 'time'] ? 2 : 1) ||
-                        (key !in ['core', 'time'] && names.count { it.endsWith('.class') } != 1) ||
+                        names.count { it.endsWith('.class') } < (key in ['core', 'time', 'guide'] ? 2 : 1) ||
+                        (key !in ['core', 'time', 'guide'] && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedDriverResources) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
                 }
@@ -505,7 +557,9 @@ tasks.register('checkSplitDrivers') {
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
                     if (parsed.id != (timeDriver ? 'ae2craftingtime_test_driver' : "${info.id}driver") || parsed.version != version ||
-                            parsed.depends[info.id] != version ||
+                            (key == 'guide' ? (parsed.depends.ae2craftingcore != '>=1.0.0 <2' ||
+                                    parsed.depends['fabric-api'] != '>=0.83.1' ||
+                                    parsed.depends.containsKey(info.id)) : parsed.depends[info.id] != version) ||
                             (timeDriver && (parsed.depends.ae2craftingcore != '>=1.0.0 <2' ||
                                     parsed.entrypoints.client != ['com.ctux.ae2craftingtime.testdriver.TestDriverMod'] ||
                                     parsed.entrypoints.main != ['com.ctux.ae2craftingtime.testdriver.TestDriverConnectionServer'])))
@@ -516,8 +570,11 @@ tasks.register('checkSplitDrivers') {
                         def bounds = range.substring(1, range.length() - 1).split(',', -1)
                         bounds.length == 2 && bounds[0] && bounds[0] == bounds[1]
                     } || (timeDriver && !meta.contains('modId="ae2craftingcore"')) ||
-                            !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
-                            !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString()))
+                            (key == 'guide' ? (!meta.contains('modId="ae2craftingcore"') ||
+                                    meta.contains('modId="ae2craftingguide"\nmandatory=true') ||
+                                    meta.contains('modId="ae2craftingguide"\ntype="REQUIRED"')) :
+                                    !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
+                                    !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString())))
                         throw new GradleException("Wrong exact split driver dependency: ${artifact}")
                 }
             }
@@ -556,16 +613,85 @@ tasks.register('checkSplitArtifacts') {
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
+                if (key == 'guide') {
+                    allowedResources += ['ae2craftingguide.mixins.json']
+                    if (loader == 'fabric') {
+                        allowedResources += ['ae2craftingguide.refmap.json']
+                        def nativePages = rootProject.file('split/guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')
+                        nativePages.eachFileRecurse { file ->
+                            if (file.isFile()) allowedResources += 'assets/ae2craftingtime/ae2guide/' +
+                                    nativePages.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+                        }
+                    }
+                    sourceSets.splitGuide.resources.srcDirs.findAll { it.exists() }.each { dir ->
+                        dir.eachFileRecurse { file ->
+                            if (file.isFile()) allowedResources += dir.toPath().relativize(file.toPath())
+                                    .toString().replace('\\', '/')
+                        }
+                    }
+                }
                 if (time && loader in ['forge', 'fabric']) allowedResources += ['ae2craftingtime-split.refmap.json']
                 if (time && loader == 'forge') allowedResources += ['ae2craftingtime-neoeco-status-split.mixins.json']
+                if (key == 'guide') {
+                    if (!names.contains('assets/ae2craftingtime/guideme_guides/guide.json') ||
+                            !names.contains('assets/ae2craftingtime/guides/ae2craftingtime/guide/index.md') ||
+                            !names.contains('assets/ae2craftingtime/guides/ae2craftingtime/guide/_uk_ua/index.md') ||
+                            !names.contains('ae2craftingguide.mixins.json') ||
+                            !names.contains(loader in ['forge', 'fabric'] ?
+                                    'data/ae2craftingtime/recipes/guide_book.json' :
+                                    'data/ae2craftingtime/recipe/guide_book.json'))
+                        throw new GradleException("Guide content or recipe missing: ${artifact}")
+                    if (loader == 'fabric' && (!names.contains('ae2craftingguide.refmap.json') ||
+                            !names.contains('assets/ae2craftingtime/ae2guide/index.md') ||
+                            !names.contains('assets/ae2craftingtime/ae2guide/core-collection.md')))
+                        throw new GradleException("Guide native AE2 pages or required refmap missing: ${artifact}")
+                    def expectedSources = sourceSets.splitGuide.allJava.files.collect { source ->
+                        def match = source.getText('UTF-8') =~ /(?m)^package\s+([a-zA-Z0-9_.]+);/
+                        if (!match.find()) throw new GradleException("Guide source has no package: ${source}")
+                        "${match.group(1).replace('.', '/')}/${source.name.replace('.java', '')}.class".toString()
+                    }
+                    if (expectedSources.any { !names.contains(it) })
+                        throw new GradleException("Guide artifact omitted declared source: ${artifact}")
+                    names.findAll { it.startsWith('assets/ae2craftingtime/guides/') &&
+                            it.endsWith('.md') }.each { page ->
+                        def markdown = jar.getInputStream(jar.getJarEntry(page)).getText('UTF-8')
+                        def links = (markdown =~ /\]\(([^)#]+)(?:#[^)]*)?\)/)
+                        links.each { match ->
+                            def link = match[1]
+                            if (link.startsWith('http:') || link.startsWith('https:') ||
+                                    link.startsWith('mailto:')) return
+                            def resolved = java.nio.file.Path.of(page).parent.resolve(link).normalize()
+                                    .toString().replace('\\', '/')
+                            if (!resolved.startsWith('assets/ae2craftingtime/guides/') ||
+                                    !names.contains(resolved))
+                                throw new GradleException("Guide link ${page} -> ${link} is missing in ${artifact}")
+                        }
+                    }
+                    def guidePackages = names.findAll { it.endsWith('.class') }
+                            .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                    ['core', 'time'].each { module ->
+                        new java.util.jar.JarFile(productionJars[module].get().archiveFile.get().asFile).withCloseable { other ->
+                            def otherNames = other.entries()*.name
+                            if (otherNames.any { it.startsWith('assets/ae2craftingtime/guides/') ||
+                                    it.startsWith('assets/ae2craftingtime/ae2guide/') ||
+                                    it.startsWith('assets/ae2craftingtime/guideme_guides/') ||
+                                    it.endsWith('/guide_book.json') })
+                                throw new GradleException("Guide resources duplicated by ${module}: ${artifact}")
+                            def otherPackages = otherNames.findAll { it.endsWith('.class') }
+                                    .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                            def overlap = guidePackages.intersect(otherPackages)
+                            if (overlap) throw new GradleException("Guide and ${module} share packages ${overlap}: ${artifact}")
+                        }
+                    }
+                }
                 if (!names.contains(metadata) || !names.contains(bootstrap) ||
                         names.any { it.contains('DriverBootstrap') ||
                                 (!core && !time && it.startsWith('com/ctux/ae2craftingtime/')) ||
                                 (time && it.endsWith('.class') && !it.startsWith('com/ctux/split/time/') &&
                                         !(timeOwners.contains(it.replaceAll(/\$.*(?=\.class$)/, '').replace('.class', '')))) ||
                                 (core && it.contains('DriverBootstrap')) } ||
-                        names.count { it.endsWith('.class') } < (core || time ? 2 : 1) ||
-                        (!core && !time && names.count { it.endsWith('.class') } != 1) ||
+                        names.count { it.endsWith('.class') } < (core || time || key == 'guide' ? 2 : 1) ||
+                        (!core && !time && key != 'guide' && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedResources) }) {
                     throw new GradleException("Invalid split artifact: ${artifact}")
                 }
@@ -678,9 +804,11 @@ tasks.register('checkSplitArtifacts') {
                                     parsed.entrypoints.modmenu != ['com.ctux.split.core.client.CoreModMenu'])) ||
                             (time && (parsed.entrypoints.client != ['com.ctux.split.time.client.FabricClientEntrypoint'] ||
                                     parsed.entrypoints.modmenu != ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu'])) ||
-                            parsed.depends.size() != (key == 'core' ? 4 : 5) ||
+                            (key == 'guide' && parsed.depends['fabric-api'] != '>=0.83.1') ||
+                            parsed.depends.size() != (key == 'core' ? 4 : key == 'guide' ? 6 : 5) ||
                             parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] :
-                                    time ? ['ae2craftingtime-split.mixins.json'] : null) ||
+                                    time ? ['ae2craftingtime-split.mixins.json'] :
+                                    key == 'guide' ? ['ae2craftingguide.mixins.json'] : null) ||
                             parsed.jars != (core ? [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']] : null)) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
@@ -704,6 +832,12 @@ tasks.register('checkSplitArtifacts') {
                     }
                     if (time && loader != 'forge' && !meta.contains('config="ae2craftingtime-split.mixins.json"'))
                         throw new GradleException("NeoForge Time mixin registration missing: ${artifact}")
+                    if (key == 'guide' && loader != 'forge' &&
+                            !meta.contains('config="ae2craftingguide.mixins.json"'))
+                        throw new GradleException("NeoForge Guide mixin registration missing: ${artifact}")
+                    if (key == 'guide' && loader == 'forge' &&
+                            jar.manifest?.mainAttributes?.getValue('MixinConfigs') != 'ae2craftingguide.mixins.json')
+                        throw new GradleException("Forge Guide mixin registration missing: ${artifact}")
                     if (core && loader == 'forge') {
                         def nestedMeta = names.contains('META-INF/jarjar/metadata.json') ?
                                 new groovy.json.JsonSlurper().parse(jar.getInputStream(jar.getEntry('META-INF/jarjar/metadata.json'))) : null

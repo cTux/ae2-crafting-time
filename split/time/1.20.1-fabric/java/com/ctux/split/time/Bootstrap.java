@@ -40,5 +40,6 @@ public final class Bootstrap implements ModInitializer {
             TimeRuntime.commandRegistered();
         });
         com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog.summary();
+        com.ctux.ae2craftingtime.core.SplitCapabilities.functional("ae2craftingtime");
     }
 }

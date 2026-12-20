@@ -34,10 +34,24 @@ param(
     [string]$ObservationFile,
     [string]$ProductionSha256,
     [string]$DriverSha256,
-    [string]$ConnectionEpoch
+    [string]$ConnectionEpoch,
+    [ValidateSet('import','restart','removed','removed-restart','reinstall','reinstall-restart','time')][string]$GuidePhase,
+    [string]$GuideBook,
+    [ValidateSet('en_us','uk_ua')][string]$GuideLocale,
+    [ValidatePattern('^[a-f0-9]{32}$')][string]$GuideWorldId
 )
 $ErrorActionPreference = 'Stop'
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
+if ($Scenario -eq 'guide-engine') {
+    if ($World -cne 'ae2-crafting-time' -or !$GuidePhase -or !$GuideBook -or !$GuideLocale -or !$GuideWorldId -or
+            !([IO.Path]::IsPathRooted($GuideBook)) -or
+            [IO.Path]::GetFullPath($GuideBook) -cne $GuideBook -or
+            !(Test-Path -LiteralPath $GuideBook -PathType Leaf) -or $DedicatedAddress -or $ObservationMode) {
+        throw 'Guide engine requires an isolated singleplayer world, phase, locale and absolute M1 stack path'
+    }
+} elseif ($GuidePhase -or $GuideBook -or $GuideLocale -or $GuideWorldId) {
+    throw 'Guide launch options require guide-engine'
+}
 if ($Prewarm -and (!$resourceScenario -or !$DedicatedAddress -or $PrewarmDeadline -le 0 -or
         $PrewarmHead -cnotmatch '^[a-f0-9]{40}$' -or $PrewarmBundle -cnotmatch '^[a-fA-F0-9]{64}$')) {
     throw 'Prewarm requires a connected resource launch and complete immutable identity'
@@ -121,6 +135,12 @@ if ('rxYaglEe' -in @($ProjectId)) { $arguments.Insert(0, '-Dae2craftingtime.test
 foreach ($property in $(if ($ObservationMode) { @() } else {
         @("scenario=$Scenario", "profile=$Profile", "world=$World", "output=$Evidence", 'vmTextureProbe=true') })) {
     $arguments.Insert(0, "-Dae2craftingtime.test.$property")
+}
+if ($Scenario -eq 'guide-engine') {
+    $arguments.Insert(0, "-Dae2craftingtime.test.guidePhase=$GuidePhase")
+    $arguments.Insert(0, "-Dae2craftingtime.test.guideBook=$([IO.Path]::GetFullPath($GuideBook))")
+    $arguments.Insert(0, "-Dae2craftingtime.test.guideLocale=$GuideLocale")
+    $arguments.Insert(0, "-Dae2craftingtime.test.guideWorldId=$GuideWorldId")
 }
 if ($ObservationMode -and $ClientInstalled) {
     if (!$ObservationFile -or !$ConnectionEpoch -or $ProductionSha256 -notmatch '^[A-Fa-f0-9]{64}$' -or

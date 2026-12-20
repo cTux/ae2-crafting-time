@@ -31,6 +31,31 @@ try {
     if (!$arguments.Contains('PreparedPlayer') -or !$arguments.Contains('0123456789abcdef0123456789abcdef')) {
         throw 'Ordinary launch identity was changed'
     }
+    $book = Join-Path $temp 'm1-book.dat'
+    [IO.File]::WriteAllBytes($book, [byte[]](31, 139, 8, 0))
+    $parameters.Scenario = 'guide-engine'
+    $parameters.World = 'ae2-crafting-time'
+    & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -GuidePhase removed-restart -GuideBook $book -GuideLocale uk_ua -GuideWorldId ('a' * 32) | Out-Null
+    $guideArguments = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+    if (!$guideArguments.Contains('guidePhase=removed-restart') -or
+            !$guideArguments.Contains('guideLocale=uk_ua') -or
+            !$guideArguments.Contains('guideBook=') -or
+            !$guideArguments.Contains(('guideWorldId=' + ('a' * 32))) -or
+            !$guideArguments.Contains('scenario=guide-engine')) {
+        throw 'Guide preservation launch lost bounded phase, source stack or locale'
+    }
+    $rejectedGuide = $false
+    try {
+        & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -GuidePhase removed-restart -GuideBook (Join-Path $temp 'missing.dat') -GuideLocale uk_ua -GuideWorldId ('a' * 32) | Out-Null
+    } catch { $rejectedGuide = $_.Exception.Message -like '*Guide engine requires*' }
+    if (!$rejectedGuide) { throw 'Guide launch accepted a missing M1 stack' }
+    $parameters.Scenario = 'delayed-status'
+    $parameters.World = ('ae2ct-'+'a'*32)
+    $rejectedGuide = $false
+    try {
+        & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -GuidePhase import -GuideBook $book -GuideLocale en_us | Out-Null
+    } catch { $rejectedGuide = $_.Exception.Message -like '*Guide launch options require*' }
+    if (!$rejectedGuide) { throw 'Ordinary scenario accepted Guide launch options' }
     $parameters.Scenario = 'recurrent-plan'
     & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -Role alpha -OfflineName Ae2ctAlpha `
         -OfflineUuid 446b6d0ccadd3e57baf699d70f01a628 -DedicatedAddress '127.0.0.1:25565' `
