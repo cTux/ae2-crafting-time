@@ -9,6 +9,9 @@ No other addon requires Debug.
 
 ## What to record
 
+The [M9 implementation and verification plan](m9-debug.md) defines the event,
+correlation, retention and failure contracts for this scope.
+
 Core offers an internal way for our modules to report diagnostic events.
 Debug writes them to a dedicated file, separate from Minecraft's main log.
 When Debug is absent, skip detailed formatting, file creation and buffering.
