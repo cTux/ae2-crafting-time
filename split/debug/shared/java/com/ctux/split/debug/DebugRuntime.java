@@ -24,6 +24,7 @@ public final class DebugRuntime {
     private static boolean clientStarted;
     private static boolean serverInstalled;
     private static boolean clientInstalled;
+    private static boolean clientTerminated;
     private static boolean registered;
 
     private DebugRuntime() { }
@@ -31,18 +32,19 @@ public final class DebugRuntime {
     public static synchronized void register() {
         if (registered) return;
         var registry = CoreSettingsValues.REGISTRY;
-        registry.register(new SplitSettingsRegistry.Entry(ID + ":maxFileKiB", ID + ":diagnostics",
-                SplitSettingsRegistry.Scope.SERVER, SplitSettingsRegistry.Kind.INTEGER, "8192", 900,
-                4, 65536));
-        registry.register(new SplitSettingsRegistry.Entry(ID + ":retainedFiles", ID + ":diagnostics",
-                SplitSettingsRegistry.Scope.SERVER, SplitSettingsRegistry.Kind.INTEGER, "4", 901,
-                1, 20));
-        registry.register(new SplitSettingsRegistry.Entry(ID + ":clientMaxFileKiB", ID + ":diagnostics",
-                SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.INTEGER, "8192", 902,
-                4, 65536));
-        registry.register(new SplitSettingsRegistry.Entry(ID + ":clientRetainedFiles", ID + ":diagnostics",
-                SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.INTEGER, "4", 903,
-                1, 20));
+        registry.registerAll(java.util.List.of(
+                new SplitSettingsRegistry.Entry(ID + ":maxFileKiB", ID + ":diagnostics",
+                        SplitSettingsRegistry.Scope.SERVER, SplitSettingsRegistry.Kind.INTEGER, "8192", 900,
+                        4, 65536),
+                new SplitSettingsRegistry.Entry(ID + ":retainedFiles", ID + ":diagnostics",
+                        SplitSettingsRegistry.Scope.SERVER, SplitSettingsRegistry.Kind.INTEGER, "4", 901,
+                        1, 20),
+                new SplitSettingsRegistry.Entry(ID + ":clientMaxFileKiB", ID + ":diagnostics",
+                        SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.INTEGER, "8192", 902,
+                        4, 65536),
+                new SplitSettingsRegistry.Entry(ID + ":clientRetainedFiles", ID + ":diagnostics",
+                        SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.INTEGER, "4", 903,
+                        1, 20)));
         ServerOptionsRuntime.registerCoreOwner(ID);
         registered = true;
     }
@@ -91,6 +93,11 @@ public final class DebugRuntime {
 
     /** Invoked only from a client-only bootstrap after Core's client settings are initialized. */
     public static synchronized void clientTick(Path gameRoot, Object connection, Map<String, String> local) {
+        if (clientTerminated) return;
+        if (connection == null) {
+            if (clientStarted || clientWriter != null) stopClient();
+            return;
+        }
         if (clientConnection != connection || !clientStarted) {
             stopClient();
             clientConnection = connection;
@@ -123,6 +130,12 @@ public final class DebugRuntime {
         clientConnection = null;
         clientStarted = false;
         clientInstalled = false;
+    }
+
+    /** A terminal game shutdown must not be followed by another client tick opening a writer. */
+    public static synchronized void shutdownClient() {
+        clientTerminated = true;
+        stopClient();
     }
 
     private static DebugWriter open(Path gameRoot, DebugEvent.Side side,

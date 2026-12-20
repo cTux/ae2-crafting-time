@@ -18,7 +18,7 @@ public final class DebugEntrypoint {
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
             com.ctux.split.debug.client.DebugClientEntrypoint.initialize();
             MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.GameShuttingDownEvent event) ->
-                    DebugRuntime.stopClient());
+                    DebugRuntime.shutdownClient());
             MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
                 if (event.phase == TickEvent.Phase.END)
                     com.ctux.split.debug.client.DebugClientEntrypoint.tick();

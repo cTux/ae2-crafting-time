@@ -19,7 +19,7 @@ public final class DebugEntrypoint {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             com.ctux.split.debug.client.DebugClientEntrypoint.initialize();
             NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GameShuttingDownEvent event) ->
-                    DebugRuntime.stopClient());
+                    DebugRuntime.shutdownClient());
             NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) ->
                     com.ctux.split.debug.client.DebugClientEntrypoint.tick());
         }

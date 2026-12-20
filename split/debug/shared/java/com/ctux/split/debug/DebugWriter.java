@@ -97,7 +97,6 @@ public final class DebugWriter implements AutoCloseable {
             Files.createDirectories(directory);
             if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
                 throw new IOException("Debug destination is unavailable");
-            openSegment();
             ready = true;
             while (admitting.get() || !queue.isEmpty()) {
                 var event = queue.poll(100, TimeUnit.MILLISECONDS);
@@ -139,7 +138,8 @@ public final class DebugWriter implements AutoCloseable {
             dropped.updateAndGet(value -> Math.min(1_000_000L, value + 1));
             return;
         }
-        if (bytes + raw.length > limits.maxFileBytes()) {
+        if (data == null) openSegment();
+        else if (bytes + raw.length > limits.maxFileBytes()) {
             closeSegment();
             openSegment();
             prune();

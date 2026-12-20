@@ -22,6 +22,17 @@ class DebugWriterTest {
                 DebugEvent.Kind.STARTUP, null, "ae2craftingcore:startup", DebugEvent.Outcome.STARTED);
     }
 
+    @Test void unusedSessionDoesNotLeaveAnEmptyFile() throws Exception {
+        var directory = temporary.resolve("logs/ae2-crafting");
+        try (var writer = new DebugWriter(directory, new DebugLimits(4, 2),
+                DebugEvent.Side.CLIENT, PROCESS, ignored -> { })) {
+            awaitReady(writer);
+        }
+        try (var files = Files.list(directory)) {
+            assertTrue(files.noneMatch(path -> path.getFileName().toString().endsWith(".jsonl")));
+        }
+    }
+
     @Test void codecHasFixedSchemaAndRejectsSessionForgery() {
         var line = DebugLogCodec.encode(event(), PROCESS, PROCESS, 1, Instant.EPOCH);
         assertTrue(line.startsWith("{\"schema\":1,\"timestamp\":\"1970-01-01T00:00:00Z\""));

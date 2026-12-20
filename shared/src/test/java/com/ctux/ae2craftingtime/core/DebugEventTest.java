@@ -45,6 +45,9 @@ class DebugEventTest {
     }
 
     @Test void typedFieldsAndResourceBoundary() {
+        assertEquals(List.of(), new DebugEvent(DebugEvent.Side.CLIENT, DebugEvent.Module.DEBUG,
+                DebugEvent.Kind.STARTUP, null, null, DebugEvent.Outcome.STARTED,
+                0, null, null).frames());
         var event = DebugEvent.of(DebugEvent.Side.SERVER, DebugEvent.Module.CORE,
                 DebugEvent.Kind.JOB_STARTED, TOKEN, "minecraft:smooth_stone",
                 DebugEvent.Outcome.STARTED);
@@ -96,6 +99,9 @@ class DebugEventTest {
         assertThrows(IllegalArgumentException.class, () -> new DebugEvent(DebugEvent.Side.SERVER,
                 DebugEvent.Module.CORE, DebugEvent.Kind.STARTUP, null, null,
                 DebugEvent.Outcome.STARTED, 0, "path", List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new DebugEvent(DebugEvent.Side.SERVER,
+                DebugEvent.Module.CORE, DebugEvent.Kind.STARTUP, null, null,
+                DebugEvent.Outcome.STARTED, 0, null, List.of("java.lang.Error")));
         assertThrows(IllegalArgumentException.class, () -> new DebugEvent(DebugEvent.Side.SERVER,
                 DebugEvent.Module.CORE, DebugEvent.Kind.EXCEPTION, null, "minecraft:stone",
                 DebugEvent.Outcome.FAILED, 0, "java.lang.Error", List.of()));

@@ -9,6 +9,6 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         com.ctux.split.debug.net.DebugContextNetwork.registerClient();
         ClientTickEvents.END_CLIENT_TICK.register(client -> DebugClientEntrypoint.tick());
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
-                .register(client -> com.ctux.split.debug.DebugRuntime.stopClient());
+                .register(client -> com.ctux.split.debug.DebugRuntime.shutdownClient());
     }
 }

@@ -514,7 +514,7 @@ modules.each { key, info ->
             from metadataTask
             archiveFileName = outputName
             destinationDirectory = layout.buildDirectory.dir('split-unmapped')
-            if (key == 'time') {
+            if (key == 'time' || (key == 'debug' && driver)) {
                 inputs.property('timeRelocationRevision', 1)
                 doLast { relocateTimeArchive(archiveFile.get().asFile, timeRelocation()) }
             }
@@ -553,7 +553,7 @@ modules.each { key, info ->
             }
         } else {
             finalTask = tasks.register("split${cap}${kind}Jar", Jar) {
-                if (key == 'time') {
+                if (key == 'time' || (key == 'debug' && driver)) {
                     dependsOn raw
                     from({ zipTree(raw.get().archiveFile.get().asFile) }) {
                         exclude 'META-INF/LICENSE_ae2-crafting-time'
@@ -576,7 +576,8 @@ modules.each { key, info ->
 tasks.register('checkSplitDrivers') {
     group = 'verification'
     dependsOn tasks.named('splitDrivers')
-    dependsOn productionJars.core, productionJars.time, productionJars.guide, productionJars.monitor
+    dependsOn productionJars.core, productionJars.time, productionJars.guide,
+            productionJars.monitor, productionJars.debug
     doLast {
         driverJars.each { key, archiveTask ->
             def artifact = archiveTask.get().archiveFile.get().asFile
@@ -637,6 +638,15 @@ tasks.register('checkSplitDrivers') {
                     throw new GradleException("Invalid split driver: ${artifact}")
                 }
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (key == 'debug') {
+                    def relocated = timeRelocation()
+                    names.findAll { it.endsWith('.class') }.each { name ->
+                        def bytecode = new String(jar.getInputStream(jar.getEntry(name)).bytes,
+                                java.nio.charset.StandardCharsets.ISO_8859_1)
+                        if (relocated.keySet().any { bytecode.contains(it) })
+                            throw new GradleException("Debug driver retains an unrelocated Time reference: ${artifact} ${name}")
+                    }
+                }
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
                     if (parsed.id != (timeDriver ? 'ae2craftingtime_test_driver' : "${info.id}driver") || parsed.version != version ||

@@ -8,9 +8,13 @@ public final class DebugIntegrationDecision {
             boolean projection) {
         if (!DebugHub.enabled(side)) return;
         var kind = decision.reason().equals("selected") && !projection
-                ? DebugEvent.Kind.INTEGRATION_SELECTED : DebugEvent.Kind.INTEGRATION_INCOMPATIBLE;
+                ? DebugEvent.Kind.INTEGRATION_SELECTED : switch (decision.reason()) {
+                    case "absent", "unsupported_target", "wrong_side" -> DebugEvent.Kind.CAPABILITY;
+                    default -> DebugEvent.Kind.INTEGRATION_INCOMPATIBLE;
+                };
         var outcome = kind == DebugEvent.Kind.INTEGRATION_SELECTED
-                ? DebugEvent.Outcome.AVAILABLE : DebugEvent.Outcome.MISSING;
+                ? DebugEvent.Outcome.AVAILABLE : kind == DebugEvent.Kind.CAPABILITY &&
+                !decision.reason().equals("absent") ? DebugEvent.Outcome.SKIPPED : DebugEvent.Outcome.MISSING;
         var version = decision.installedVersion() == null ? "unknown" : decision.installedVersion()
                 .toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
         var capability = projection && decision.dependency().equals("advanced_ae")

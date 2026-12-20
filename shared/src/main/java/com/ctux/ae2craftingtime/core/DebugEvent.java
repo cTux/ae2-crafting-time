@@ -95,7 +95,7 @@ public record DebugEvent(Side side, Module module, Kind kind, String correlation
     }
 
     private static boolean approvedValue(String value, int limit) {
-        return value != null && value.length() <= limit &&
+        return value.length() <= limit &&
                 (value.equals("third_party") || value.equals("invalid_frame") ||
                         value.equals(approved(value, limit)));
     }
