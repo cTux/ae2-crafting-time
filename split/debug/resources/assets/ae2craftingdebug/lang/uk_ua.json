@@ -1,0 +1,7 @@
+{
+  "config.ae2craftingdebug.group.diagnostics": "Діагностичні файли",
+  "config.ae2craftingdebug.maxFileKiB": "Максимальний файл сервера (КіБ; з наступного сеансу)",
+  "config.ae2craftingdebug.retainedFiles": "Збережені файли сервера (з наступного сеансу)",
+  "config.ae2craftingdebug.clientMaxFileKiB": "Максимальний файл клієнта (КіБ; з наступного сеансу)",
+  "config.ae2craftingdebug.clientRetainedFiles": "Збережені файли клієнта (з наступного сеансу)"
+}

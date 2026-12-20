@@ -34,6 +34,7 @@ public final class IssueService extends IssueStorage implements IGridService, IG
             return;
         }
         var history = history(grid);
+        var debugBefore = DebugHub.enabled(DebugEvent.Side.SERVER) ? history.snapshot() : List.<IssueHistory.Entry>of();
         bindScope(scope, history, ProfilerBridge.networkId(grid));
         var keys = new LinkedHashMap<IssueHistory.Fault, ProfileKey>();
         delayed.forEach(k -> keys.put(new IssueHistory.Fault(k.outputId(), "DELAYED"), k));
@@ -48,6 +49,7 @@ public final class IssueService extends IssueStorage implements IGridService, IG
                     .limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS).map(BlockPos::asLong).toList();
             return new IssueHistory.Detail(ProfilerBridge.displayName(key), ProfilerBridge.dimensionId(grid), positions);
         });
+        if (DebugHub.enabled(DebugEvent.Side.SERVER)) debugTransitions(scope, debugBefore, history.snapshot());
     }
 
     static void bindScope(Object scope, IssueHistory history, String networkId) {
@@ -58,7 +60,35 @@ public final class IssueService extends IssueStorage implements IGridService, IG
 
     static void finish(Object scope) {
         var previous = SCOPES.remove(scope);
-        if (previous != null) previous.history().finish(scope);
+        if (previous != null) {
+            var before = DebugHub.enabled(DebugEvent.Side.SERVER)
+                    ? previous.history().snapshot() : List.<IssueHistory.Entry>of();
+            previous.history().finish(scope);
+            if (DebugHub.enabled(DebugEvent.Side.SERVER))
+                debugTransitions(scope, before, previous.history().snapshot());
+        }
+    }
+
+    private static void debugTransitions(Object scope, List<IssueHistory.Entry> before,
+            List<IssueHistory.Entry> after) {
+        if (!DebugHub.enabled(DebugEvent.Side.SERVER)) return;
+        var old = new HashMap<UUID, Boolean>();
+        for (var entry : before) old.put(entry.id(), entry.active());
+        int emitted = 0;
+        for (var entry : after) {
+            if (emitted >= 4) break;
+            var was = old.get(entry.id());
+            if ((was == null && entry.active()) || (Boolean.TRUE.equals(was) && !entry.active())) {
+                if (entry.active()) DebugHub.bindIncident(entry.id(), scope);
+                var kind = entry.active() ? DebugEvent.Kind.INCIDENT_OPENED : DebugEvent.Kind.INCIDENT_RESOLVED;
+                var outcome = entry.active() ? DebugEvent.Outcome.STALLED : DebugEvent.Outcome.RECOVERED;
+                DebugHub.emit(DebugEvent.Side.SERVER, () -> DebugEvent.of(DebugEvent.Side.SERVER,
+                        DebugEvent.Module.CORE, kind, DebugHub.job(scope),
+                        DebugEvent.safeResource(entry.fault().output()), outcome));
+                if (!entry.active()) DebugHub.endIncident(entry.id());
+                emitted++;
+            }
+        }
     }
 
     static void clear() {

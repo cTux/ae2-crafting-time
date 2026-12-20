@@ -186,6 +186,29 @@ try {
             -CoreDeferredConnect | Out-Null
     } catch { $rejectedCore = $_.Exception.Message -like '*Core deferred connect*' }
     if (!$rejectedCore) { throw 'Core deferred connect accepted a non-loopback address' }
+    $parameters.Scenario = 'debug-engine'
+    $parameters.World = 'debug-abcdef123456'
+    $debugRole = @{DedicatedAddress='127.0.0.1:25930';ControlDirectory=(Join-Path $temp 'debug-control')
+        Role='alpha';OfflineName='Ae2ctAlpha';OfflineUuid='446b6d0ccadd3e57baf699d70f01a628'}
+    & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @debugRole -DebugCase full | Out-Null
+    $debugArgs = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+    if (!$debugArgs.Contains('ae2craftingdebug.test.case=full') -or
+            !$debugArgs.Contains('ae2craftingcore.test.deferredConnect=127.0.0.1:25930') -or
+            $debugArgs.Contains('--quickPlayMultiplayer'))
+        { throw 'Forge Debug case lost its bounded deferred loopback launch' }
+    $parameters.World = 'wrong-world'
+    $rejectedDebug = $false
+    try { & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @debugRole -DebugCase full | Out-Null }
+    catch { $rejectedDebug = $_.Exception.Message -like '*Debug engine requires*' }
+    if (!$rejectedDebug) { throw 'Debug case accepted an unmarked world name' }
+    $parameters.World = 'debug-abcdef123456'
+    $rejectedContract = $false
+    try { & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @debugRole `
+            -DebugCase debug -DebugContract advanced_ae | Out-Null }
+    catch { $rejectedContract = $_.Exception.Message -like '*reviewed NeoForge*' }
+    if (!$rejectedContract) { throw 'Debug contract projection accepted the wrong target' }
+    $parameters.Scenario = 'craft-plan'
+    $parameters.World = ('ae2ct-'+'a'*32)
     $profile.target = '1.21.1-neoforge'; $profile.java = 21; $profile.loader = '21.1.238'
     $profile | ConvertTo-Json | Set-Content "$bundle/profile.json"
     $launch.target = '1.21.1-neoforge'; $launch.java = 21; $launch.arguments[[Array]::IndexOf($launch.arguments, '--version') + 1] = '1.21.1-21.1.238'

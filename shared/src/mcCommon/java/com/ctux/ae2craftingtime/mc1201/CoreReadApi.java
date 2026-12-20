@@ -27,7 +27,17 @@ public final class CoreReadApi {
         if (context == null || context.grid() != grid || cpu == null || context.cpu() != cpu
                 || !grid.getCraftingService().getCpus().contains(cpu))
             return Optional.empty();
-        return ProfilerBridge.remainingJobEstimate(cpu, grid, viewer.level().getGameTime());
+        var estimate = ProfilerBridge.remainingJobEstimate(cpu, grid, viewer.level().getGameTime());
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.ESTIMATE,
+                        com.ctux.ae2craftingtime.core.DebugHub.job(cpu), null,
+                        estimate.isPresent() ? com.ctux.ae2craftingtime.core.DebugEvent.Outcome.AVAILABLE :
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING));
+        return estimate;
     }
 
     /** At most ten immutable entries from the current authorized grid. */

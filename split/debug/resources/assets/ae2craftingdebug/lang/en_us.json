@@ -1,0 +1,7 @@
+{
+  "config.ae2craftingdebug.group.diagnostics": "Diagnostic files",
+  "config.ae2craftingdebug.maxFileKiB": "Maximum server file (KiB; next session)",
+  "config.ae2craftingdebug.retainedFiles": "Retained server files (next session)",
+  "config.ae2craftingdebug.clientMaxFileKiB": "Maximum client file (KiB; next session)",
+  "config.ae2craftingdebug.clientRetainedFiles": "Retained client files (next session)"
+}

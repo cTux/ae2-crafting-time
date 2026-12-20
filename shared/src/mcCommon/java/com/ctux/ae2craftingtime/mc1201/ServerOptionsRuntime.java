@@ -135,6 +135,13 @@ public final class ServerOptionsRuntime {
             var action = bytes[5] == 0 ? CoreSettingsWire.Action.REQUEST : CoreSettingsWire.Action.UPDATE;
             var message = CoreSettingsWire.decode(bytes, action, CoreSettingsValues.REGISTRY, splitOwners);
             if (action == CoreSettingsWire.Action.REQUEST) {
+                com.ctux.ae2craftingtime.core.DebugHub.emit(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                        com.ctux.ae2craftingtime.core.DebugEvent.of(
+                                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.REQUEST_SENT,
+                                null, "ae2craftingcore:settings", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
                 LoggerFactory.getLogger("ae2craftingcore").info("CORE_SETTINGS snapshot request player={} revision={}",
                         sender.getUUID(), revision);
                 sendCoreTo(sender);
@@ -143,6 +150,16 @@ public final class ServerOptionsRuntime {
             var decision = CoreSettingsPolicy.decide(ServerOptionsPermission.canEdit(activeServer, sender),
                     revision, message.revision());
             if (decision != CoreSettingsPolicy.Decision.ACCEPT) {
+                com.ctux.ae2craftingtime.core.DebugHub.emit(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                        com.ctux.ae2craftingtime.core.DebugEvent.of(
+                                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.CONFIG_REJECTED,
+                                null, "ae2craftingcore:settings",
+                                decision == CoreSettingsPolicy.Decision.STALE ?
+                                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STALE :
+                                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
                 LoggerFactory.getLogger("ae2craftingcore").info(
                         "CORE_SETTINGS rejected player={} request={} stale={} authorized={}",
                         sender.getUUID(), message.requestId(), decision == CoreSettingsPolicy.Decision.STALE,
@@ -166,12 +183,26 @@ public final class ServerOptionsRuntime {
             ProfilerBridge.clearChanceEvidence();
             ProfilerBridge.configure(current);
             revision++;
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.CONFIG_ACCEPTED,
+                            null, "ae2craftingcore:settings", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
             LoggerFactory.getLogger("ae2craftingcore").info(
                     "CORE_SETTINGS accepted player={} request={} revision={}",
                     sender.getUUID(), message.requestId(), revision);
             for (var player : activeServer.getPlayerList().getPlayers())
                 sendCoreTo(player, player == sender ? message.requestId() : 0);
         } catch (IllegalArgumentException | IOException error) {
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.CONFIG_REJECTED,
+                            null, "ae2craftingcore:settings", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.REJECTED));
             LoggerFactory.getLogger("ae2craftingcore").warn("CORE_SETTINGS invalid update rejected", error);
             sendCoreTo(sender, CoreSettingsWire.requestIdHint(bytes));
         }

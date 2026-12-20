@@ -33,6 +33,22 @@ Logs serve troubleshooting only. They must never feed new profiling history.
 
 ## Operating limits
 
+Debug owns `ae2craftingdebug:maxFileKiB` (4–65536, default 8192) and
+`ae2craftingdebug:retainedFiles` (1–20, default 4) on the server. The matching
+client controls are `clientMaxFileKiB` and `clientRetainedFiles`. The Core
+Configure screen stores these in the Debug owner's server/client files. A
+change takes effect when that side starts its next logging session. The JSONL
+name contains a random process token, side, random logical-session token and
+segment number; each line includes a local sequence. Closed files are pruned
+oldest first across Debug sessions while active and foreign files are retained.
+
+The optional `ae2craftingdebug:context_v1` channel carries only a validated
+opaque job token and Time request session/sequence. It is sent after Time's
+native player, menu and job checks and only when the peer advertises Debug.
+The client binds it to that play connection and consumes it only for the
+matching accepted Time snapshot. Removing Debug leaves Time's normal packet
+schema and crafting behavior intact.
+
 Rotate files under a dedicated directory such as `logs/ae2-crafting/`.
 Bound file size, retained files and queued work. Expose size and retention
 limits through configuration. Avoid blocking the server tick. Report dropped
@@ -50,4 +66,7 @@ Run a job that starts, stalls, recovers and completes. Follow the same job
 through Core, the Time warning and Monitor. Diagnose a missing guide chapter
 separately. Repeat with Core and Debug alone, then without Debug. Compare
 the resulting samples and incidents. Force rotation and a failed write.
+For an installed-addon incompatible ABI negative, use the separately gated
+AdvancedAE projection in the native Debug driver; it reports a projected
+missing contract without changing the real addon or the subsequent craft.
 Attach a sanitized trace and the tested versions to the milestone.

@@ -10,6 +10,21 @@ import net.minecraft.server.level.ServerPlayer;
 /** Forge-only standard CPU operation after native menu, job and thread checks. */
 public final class CoreSuspensionOperation {
     public static boolean request(ServerPlayer player, CraftingSuspension.Request request) {
+        boolean accepted = decide(player, request);
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.SUSPENSION,
+                        null,
+                        "ae2craftingcore:suspension", accepted ?
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED :
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
+        return accepted;
+    }
+
+    private static boolean decide(ServerPlayer player, CraftingSuspension.Request request) {
         if (player == null || player.getServer() == null || !player.getServer().isSameThread()
                 || request == null || !ServerOptionsRuntime.enabled(OptionFeature.CRAFTING_SUSPENSION)
                 || !(player.containerMenu instanceof CraftingCPUMenu menu)) return false;

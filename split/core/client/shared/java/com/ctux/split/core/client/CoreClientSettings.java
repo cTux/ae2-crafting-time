@@ -120,7 +120,16 @@ public final class CoreClientSettings {
                 snapshot = received;
                 snapshotSequence++;
             }
-        } catch (IllegalArgumentException error) { LOG.warn("Ignored invalid Core settings snapshot", error); }
+        } catch (IllegalArgumentException error) {
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.SYNC_FAILED,
+                            null, "ae2craftingcore:settings", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.REJECTED));
+            LOG.warn("Ignored invalid Core settings snapshot", error);
+        }
     }
     public static void receiveFrom(Object sourceConnection, byte[] bytes) {
         var listener = Minecraft.getInstance().getConnection();

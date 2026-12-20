@@ -54,10 +54,16 @@ public final class GuidePageSelection {
         var loadedIds = new HashSet<String>();
         for (var id : loaded.keySet()) loadedIds.add(id.toString());
         for (var chapter : active) {
-            if (!loadedIds.contains("ae2craftingtime:" + chapter.englishPage()))
+            if (!loadedIds.contains("ae2craftingtime:" + chapter.englishPage())) {
+                report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_MISSING,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
                 throw new IllegalStateException("Enabled chapter is not loaded: " + chapter.englishPage());
-            if (!resourceExists(chapter.ukrainianPage()))
+            }
+            if (!resourceExists(chapter.ukrainianPage())) {
+                report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_MISSING,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
                 throw new IllegalStateException("Ukrainian chapter is missing: " + chapter.ukrainianPage());
+            }
         }
 
         var selected = new LinkedHashMap<K, V>();
@@ -88,9 +94,14 @@ public final class GuidePageSelection {
             }
             sourceByPath.put(path, source);
         }
-        if (!sourceByPath.containsKey("index.md"))
+        if (!sourceByPath.containsKey("index.md")) {
+            report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_MISSING,
+                    com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
             throw new IllegalStateException("Guide index missing after capability selection");
+        }
         validateLinks(sourceByPath, ukrainian);
+        report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_CHAPTER,
+                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.AVAILABLE);
         return Map.copyOf(selected);
     }
 
@@ -103,14 +114,22 @@ public final class GuidePageSelection {
                 Path parent = Path.of(entry.getKey()).getParent();
                 String target = (parent == null ? Path.of(link) : parent.resolve(link))
                         .normalize().toString().replace('\\', '/');
-                if (target.startsWith("..") || target.startsWith("/"))
+                if (target.startsWith("..") || target.startsWith("/")) {
+                    report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_NAVIGATION_FAILED,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Outcome.REJECTED);
                     throw new IllegalStateException("Guide link escapes content root: " + entry.getKey());
+                }
                 if (target.endsWith(".md")) {
-                    if (!sourceByPath.containsKey(target))
+                    if (!sourceByPath.containsKey(target)) {
+                        report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_NAVIGATION_FAILED,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
                         throw new IllegalStateException("Guide link targets hidden or absent page: " +
                                 entry.getKey() + " -> " + link);
+                    }
                 } else if (!resourceExists(ukrainian ? "_uk_ua/" + target : target) &&
                         !resourceExists(target)) {
+                    report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_MISSING,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
                     throw new IllegalStateException("Guide asset missing: " + entry.getKey() + " -> " + link);
                 }
             }
@@ -123,10 +142,29 @@ public final class GuidePageSelection {
 
     private static String readResource(String path) {
         try (var input = GuidePageSelection.class.getClassLoader().getResourceAsStream(ROOT + path)) {
-            if (input == null) throw new IllegalStateException("Guide page missing: " + path);
+            if (input == null) {
+                report(com.ctux.ae2craftingtime.core.DebugEvent.Kind.GUIDE_MISSING,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING);
+                throw new IllegalStateException("Guide page missing: " + path);
+            }
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (java.io.IOException error) {
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.failure(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.GUIDE, error));
             throw new IllegalStateException("Could not read Guide page: " + path, error);
         }
+    }
+
+    private static void report(com.ctux.ae2craftingtime.core.DebugEvent.Kind kind,
+            com.ctux.ae2craftingtime.core.DebugEvent.Outcome outcome) {
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.GUIDE,
+                        kind, null, "ae2craftingguide:chapter", outcome));
     }
 }

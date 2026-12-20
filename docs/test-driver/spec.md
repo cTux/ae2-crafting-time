@@ -1414,3 +1414,49 @@ fixture. Its hover asserts per-second throughput with nearby ms samples, no
 redundant per-ms rate, and chat with normalized ms times plus full per-second
 precision. The tree chat observer accepts this timed detail shape and the
 rate-only per-ms/per-second fallback.
+
+## Optional Debug native scenario (#826)
+
+`debug-engine` uses the separate `ae2craftingdebugdriver` artifact, Core's native
+test driver, and a dedicated world named `debug-<12 lowercase hex>`. The world
+must contain `.debug-disposable` with that exact name and a Core fixture marker
+whose mode is `debug`. The eight `-DebugCase` values are `debug`, `full`,
+`removed`, `client`, `server`, `rotate`, `failed`, and `core`. Both driver JARs
+are present in every case; production Debug may be absent. The `debug` graph
+contains Core and Debug, `core` contains Core alone, and the other graphs
+contain Core, Time, Guide and Monitor with the case-specific Debug side(s).
+
+Core's `debug` mode holds the second native smooth-stone job until a real
+incident opens. It pumps the existing machine output only after the marked
+client has acknowledged Time's accepted snapshot and rendered display choice,
+and the Monitor screen and actual private highlight packet. It requires that same
+job to complete with one new sample. The Debug driver opens the actual CPU
+menu for Time requests and a connected Monitor block and menu during the held
+job. The client requests Time rows through the production request path. In a
+both-side Debug graph the diagnostic context channel must correlate the
+accepted client snapshot to the server job token; single-side cases receive
+no unsupported diagnostic packet. The server writes `debug-held.json` under the
+bounded control directory. The client writes `debug-time-ack.json`,
+`debug-monitor-screen.json`, and `debug-monitor-ack.json` for the same world.
+The held marker also carries the expected provider position and dimension;
+the Monitor acknowledgement requires a received private packet containing
+that exact native provider target.
+In `full` and `rotate`, each acknowledgement carries the server's opaque token
+only after the client consumed that token on an accepted Time reply. The server
+requires its matching private warning and authorized Monitor highlight events
+before releasing the held job. In graphs without Debug on both sides, the
+acknowledgements carry an empty token and prove the same UI and packet path.
+The driver writes `debug-server.json` and
+`debug-client.json` under `ae2craftingtime.test.output`. The client remains
+connected until `ae2craftingtime.test.control/debug-finish` contains the world
+name, then stops gracefully. A failed case must place a regular-file sentinel
+at `logs/ae2-crafting` before launch; its receipts still require the native
+job and optional consumers to work. The `rotate` case uses a 4 KiB server
+limit and a bounded number of actual Core settings requests.
+
+The optional `-DebugContract advanced_ae` input is restricted to `debug` on
+1.21.1 NeoForge with real AdvancedAE installed. The driver projects one
+missing required member from the installed bytecode through the M4 selector
+and Core's sanitized diagnostic translation, records `contractProjection=true`,
+then continues the unaffected native AE2 job. The projection is explicitly
+diagnostic evidence, not a claim that the shipped AdvancedAE JAR is incompatible.
