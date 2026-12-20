@@ -4,7 +4,9 @@ import com.ctux.monitor.MonitorHighlightNetwork;
 import com.ctux.monitor.MonitorHighlightPacket;
 import com.ctux.split.core.internal.CoreMonitorDiagnostics;
 import com.mojang.authlib.GameProfile;
+import io.netty.channel.Channel;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.lang.reflect.Field;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.impl.networking.ChannelInfoHolder;
 import net.minecraft.network.Connection;
@@ -28,8 +30,12 @@ final class MonitorRecipientNative {
         return channel;
     }
 
+    static Channel channelOf(Connection connection) {
+        return (Channel) fieldValue(connection, Channel.class);
+    }
+
     static void verifyPlay(Connection connection) {
-        if (connection.channel().attr(Connection.ATTRIBUTE_PROTOCOL).get() != ConnectionProtocol.PLAY)
+        if (channelOf(connection).attr(Connection.ATTRIBUTE_PROTOCOL).get() != ConnectionProtocol.PLAY)
             throw new IllegalStateException("Fabric fixture did not enter PLAY protocol");
     }
 
@@ -49,7 +55,25 @@ final class MonitorRecipientNative {
         return player;
     }
 
-    static Connection connection(ServerPlayer player) { return player.connection.connection; }
+    static Connection connection(ServerPlayer player) {
+        return (Connection) fieldValue(player.connection, Connection.class);
+    }
+
+    private static Object fieldValue(Object owner, Class<?> type) {
+        Field match = null;
+        for (var field : owner.getClass().getDeclaredFields()) {
+            if (!type.isAssignableFrom(field.getType())) continue;
+            if (match != null) throw new IllegalStateException("Ambiguous Fabric recipient field " + type.getName());
+            match = field;
+        }
+        if (match == null) throw new IllegalStateException("Missing Fabric recipient field " + type.getName());
+        try {
+            match.setAccessible(true);
+            return match.get(owner);
+        } catch (IllegalAccessException error) {
+            throw new IllegalStateException("Cannot read Fabric recipient field " + type.getName(), error);
+        }
+    }
 
     static MonitorHighlightPacket decode(Object message) {
         if (!(message instanceof ClientboundCustomPayloadPacket packet) ||

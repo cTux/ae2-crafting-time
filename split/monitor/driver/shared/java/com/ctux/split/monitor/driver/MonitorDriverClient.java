@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.InteractionHand;
 import org.slf4j.LoggerFactory;
 
@@ -37,6 +39,9 @@ public final class MonitorDriverClient {
     private static int aimedFrames;
     private static boolean privacyRequested;
     private static int hoverFrames;
+    private static Screen guideScreen;
+    private static boolean guidePageCaptured;
+    private static boolean searchQueryEntered;
 
     private MonitorDriverClient() { }
 
@@ -44,11 +49,20 @@ public final class MonitorDriverClient {
         if (ACTIVE) MonitorDriverPlatform.register();
     }
 
+    static void resetInitialDeadline() {
+        if (ACTIVE && !stopped && stage == 0) ticks = 0;
+    }
+
     public static void tick() {
         if (!ACTIVE || stopped) return;
         var client = Minecraft.getInstance();
         if (++ticks > 2600) { fail("Client timed out at stage " + stage); return; }
         try {
+            var serverFailure = SERVER_OUTPUT.resolve("monitor-server-failure.json");
+            if (Files.isRegularFile(serverFailure))
+                throw new IllegalStateException("Monitor server failed: " +
+                        JsonParser.parseString(Files.readString(serverFailure)).getAsJsonObject()
+                                .get("failure").getAsString());
             if (client.player == null || client.level == null) return;
             if (stage != observedStage) {
                 observedStage = stage;
@@ -67,7 +81,7 @@ public final class MonitorDriverClient {
                         menu.data.get(1) != receipt.get("incidentCount").getAsInt() ||
                         menu.data.get(3) != 10) return;
                 if (CASE.equals("privacy") && client.player.getUUID().toString().equals(
-                        "fb410ed6-b38c-4d06-b76d-47ec97aaaadd") &&
+                        "0023ed57-716f-3ea0-9c42-9f2240aeac6e") &&
                         !MonitorHighlightClient.liveEdges().isEmpty())
                     throw new IllegalStateException("Beta received an Alpha highlight before requesting one");
                 if (hoverFrames++ == 0) { MonitorDriverPlatform.hoverFirst(client); return; }
@@ -105,9 +119,12 @@ public final class MonitorDriverClient {
                         !(client.player.containerMenu instanceof MonitorMenu menu) ||
                         menu.data.get(2) != 2) return;
                 capture(client, "monitor-resolved.png");
-                if ((menu.data.get(4 + 2 * MonitorMenu.STRIDE + 3) & 2) == 0)
+                int staleRow = CASE.startsWith("migration") ?
+                        receipt.get("staleResolvedRow").getAsInt() : 2;
+                if (staleRow < 0 || staleRow >= menu.data.get(3) ||
+                        (menu.data.get(4 + staleRow * MonitorMenu.STRIDE + 3) & 2) == 0)
                     throw new IllegalStateException("Stale resolved provider row lost its saved hint");
-                click(client, menu, 80, 42 + 2 * 18);
+                click(client, menu, 80, 42 + staleRow * 18);
                 stage = 4;
                 return;
             }
@@ -126,7 +143,7 @@ public final class MonitorDriverClient {
                         menu.data.get(2) != (CASE.startsWith("migration") ? 0 : 1) ||
                         menu.data.get(0) != 0 || menu.data.get(3) == 0) return;
                 if (CASE.equals("privacy") && !client.player.getUUID().toString().equals(
-                        "fb410ed6-b38c-4d06-b76d-47ec97aaaadd")) {
+                        "0023ed57-716f-3ea0-9c42-9f2240aeac6e")) {
                     var control = privacyControl();
                     if (!privacyRequested) {
                         Files.createDirectories(control);
@@ -180,24 +197,65 @@ public final class MonitorDriverClient {
                         .invoke(null, client.screen);
                 if (!"ae2craftingtime:monitor.md".equals(current))
                     throw new IllegalStateException("Monitor chapter navigation opened " + current);
+                guideScreen = client.screen;
                 chapterNavigated = true;
                 stage = 71;
                 return;
             }
             if (stage == 71) {
                 var probe = Class.forName("com.ctux.split.monitor.driver.MonitorDriverGuideProbe");
-                var screenType = net.minecraft.client.gui.screens.Screen.class;
                 boolean search = (boolean) probe.getMethod("searchSupported").invoke(null);
-                if (search) {
-                    String query = client.getLanguageManager().getSelected().equals("uk_ua") ?
-                            "монітор" : "monitor";
-                    chapterSearchVisible = (boolean) probe.getMethod("monitorSearchVisible",
-                            screenType, String.class).invoke(null, client.screen, query);
-                    if (!chapterSearchVisible && stageFrames < 100) return;
-                    if (!chapterSearchVisible)
-                        throw new IllegalStateException("Monitor chapter absent from Guide search");
+                if (!guidePageCaptured) {
+                    capture(client, "monitor-guide.png");
+                    guidePageCaptured = true;
+                    return;
                 }
-                capture(client, "monitor-guide.png");
+                if (CAPTURES.stream().anyMatch(future -> !future.isDone())) return;
+                if (search) {
+                    client.setScreen((Screen) probe.getMethod("search", Screen.class, String.class)
+                            .invoke(null, guideScreen, null));
+                    stage = 72;
+                    return;
+                }
+                stage = 8;
+                return;
+            }
+            if (stage == 72) {
+                if (client.screen == null || !client.screen.getClass().getName().contains("Search"))
+                    throw new IllegalStateException("Monitor Guide search screen did not open");
+                String query = client.getLanguageManager().getSelected().equals("uk_ua") ?
+                        "монітор" : "monitor";
+                var fields = client.screen.children().stream().filter(EditBox.class::isInstance)
+                        .map(EditBox.class::cast).toList();
+                if (fields.size() != 1)
+                    throw new IllegalStateException("Monitor Guide search has no unique query field");
+                var field = fields.get(0);
+                var probe = Class.forName("com.ctux.split.monitor.driver.MonitorDriverGuideProbe");
+                if (!searchQueryEntered) {
+                    if (stageFrames < 5) return;
+                    if (!field.getValue().isEmpty())
+                        throw new IllegalStateException("Monitor Guide search did not open empty");
+                    boolean indexed = (boolean) probe.getMethod("monitorSearchVisible", Screen.class,
+                            String.class).invoke(null, guideScreen, query);
+                    if (!indexed && stageFrames < 100) return;
+                    if (!indexed) throw new IllegalStateException("Monitor chapter absent from Guide search index");
+                    field.setValue(query);
+                    searchQueryEntered = true;
+                    stageFrames = 0;
+                    return;
+                }
+                if (!query.equals(field.getValue()))
+                    throw new IllegalStateException("Monitor Guide search query was lost");
+                if (stageFrames < 10) return;
+                chapterSearchVisible = (boolean) probe.getMethod("monitorSearchVisible", Screen.class,
+                        String.class).invoke(null, guideScreen, query);
+                var resultsField = client.screen.getClass().getDeclaredField("searchResults");
+                resultsField.setAccessible(true);
+                int visibleResults = ((java.util.List<?>) resultsField.get(client.screen)).size();
+                if ((!chapterSearchVisible || visibleResults == 0) && stageFrames < 100) return;
+                if (!chapterSearchVisible || visibleResults == 0)
+                    throw new IllegalStateException("Monitor chapter absent from rendered Guide search");
+                capture(client, "monitor-guide-search.png");
                 stage = 8;
                 return;
             }
@@ -239,8 +297,9 @@ public final class MonitorDriverClient {
 
     private static void click(Minecraft client, MonitorMenu menu, int x, int y) {
         if (!(client.screen instanceof MonitorScreen screen) ||
-                !MonitorDriverPlatform.click(client, (screen.width - 292) / 2 + x,
-                        (screen.height - 230) / 2 + y))
+                !MonitorDriverPlatform.click(client,
+                        (((net.minecraft.client.gui.screens.Screen) screen).width - 292) / 2 + x,
+                        (((net.minecraft.client.gui.screens.Screen) screen).height - 230) / 2 + y))
             throw new IllegalStateException("Monitor button was not hit at " + x + "," + y);
     }
 

@@ -14,6 +14,7 @@ import appeng.core.definitions.AEParts;
 import appeng.core.definitions.AEItems;
 import com.ctux.ae2craftingtime.core.IssueHistory;
 import com.ctux.ae2craftingtime.mc1201.IssueService;
+import com.ctux.split.core.internal.CoreMonitorDiagnostics;
 import com.ctux.monitor.MonitorEntity;
 import com.ctux.monitor.MonitorHost;
 import com.ctux.monitor.MonitorMenu;
@@ -44,7 +45,7 @@ public final class MonitorDriverScenario {
             System.getProperty("ae2craftingtime.test.scenario", ""));
     private static final String CASE = System.getProperty("ae2issuesmonitor.test.case", "");
     private static final BlockPos POS = new BlockPos(2, 72, 5);
-    private static final UUID BETA = UUID.fromString("fb410ed6-b38c-4d06-b76d-47ec97aaaadd");
+    private static final UUID BETA = UUID.fromString("0023ed57-716f-3ea0-9c42-9f2240aeac6e");
     private static MinecraftServer activeServer;
     private static Future<ICraftingPlan> plan;
     private static int stage;
@@ -132,7 +133,8 @@ public final class MonitorDriverScenario {
                     !target.positions().contains(POS.east(2)))
                 throw new IllegalStateException("Privacy target is not the controlled diamond provider");
             MonitorConcurrentRecipientFixture.start(server, alpha, target);
-            if (staleMenu == null || staleMenu.clickMenuButton(alpha, 0) ||
+            if (staleMenu == null ||
+                    ((net.minecraft.world.inventory.AbstractContainerMenu) staleMenu).clickMenuButton(alpha, 0) ||
                     com.ctux.split.core.internal.CoreMonitorDiagnostics.locate(alpha,
                             UUID.fromString("e68fb04c-02d0-43ad-8b46-8f836c4f82d6")) != null)
                 throw new IllegalStateException("Denied or stale Monitor request emitted a highlight");
@@ -317,6 +319,7 @@ public final class MonitorDriverScenario {
         var level = (ServerLevel) player.level();
         if (!(level.getBlockEntity(POS) instanceof MonitorEntity monitor) ||
                 !monitor.node.isActive() || monitor.node.getGrid() == null) return;
+        if (beta) player.teleportTo(2.5, 71, 1.5);
         var history = IssueService.history(monitor.node.getGrid());
         if (history.snapshot().isEmpty()) throw new IllegalStateException("Existing Monitor grid lost its incidents");
         boolean item = player.getInventory().getItem(0).is(MonitorMod.item("ae2issuesmonitor:monitor"));
@@ -347,6 +350,17 @@ public final class MonitorDriverScenario {
             if (CASE.equals("migration-restart") && !resolved)
                 throw new IllegalStateException("Original M1 active incident did not resolve after restart");
             receipt.addProperty("originalActiveResolved", resolved);
+            var resolvedRows = history.page(IssueHistory.Filter.RESOLVED, 0).rows();
+            int staleRow = -1;
+            for (int index = 0; index < resolvedRows.size(); index++)
+                if (!resolvedRows.get(index).detail().positions().isEmpty() &&
+                        CoreMonitorDiagnostics.locate(player, resolvedRows.get(index).id()) == null) {
+                    staleRow = index;
+                    break;
+                }
+            if (staleRow < 0 || resolvedRows.get(staleRow).detail().positions().isEmpty())
+                throw new IllegalStateException("No stale resolved provider is on the first Monitor page");
+            receipt.addProperty("staleResolvedRow", staleRow);
             receipt.add("incidents", new com.google.gson.Gson().toJsonTree(history.snapshot()));
             receipt.addProperty("monitorItemCount", player.getInventory().getItem(0).getCount());
             receipt.addProperty("guideItemCount", player.getInventory().getItem(1).getCount());

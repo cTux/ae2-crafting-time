@@ -36,6 +36,8 @@ final class MonitorRecipientNative {
         });
     }
 
+    static Channel channelOf(Connection connection) { return connection.channel(); }
+
     static void verifyPlay(Connection connection) {
         if (connection.channel().pipeline().get("encoder") == null)
             throw new IllegalStateException("NeoForge fixture has no PLAY packet encoder");

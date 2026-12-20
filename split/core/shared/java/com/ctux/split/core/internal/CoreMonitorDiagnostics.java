@@ -26,7 +26,7 @@ public final class CoreMonitorDiagnostics {
     private CoreMonitorDiagnostics() { }
 
     private static IGrid current(ServerPlayer viewer) {
-        if (viewer == null || viewer.getServer() == null || !viewer.getServer().isSameThread() ||
+        if (viewer == null || viewer.level().getServer() == null || !viewer.level().getServer().isSameThread() ||
                 !ServerOptionsRuntime.enabled(OptionFeature.ISSUE_HISTORY) ||
                 !(viewer.containerMenu instanceof Monitor monitor)) return null;
         return monitor.authorizedGrid(viewer);

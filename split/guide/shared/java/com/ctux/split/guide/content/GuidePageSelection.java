@@ -18,6 +18,7 @@ public final class GuidePageSelection {
     private static final Pattern LINK = Pattern.compile("!?(?:\\[[^]]*])\\(([^)#]+)(?:#[^)]*)?\\)");
     private static final Set<String> CORE_PAGES = Set.of(
             "index.md", "core-collection.md", "core-configure.md", "book-recipe.md");
+    private static final Set<String> OPTIONAL_PAGES = Set.of("monitor.md");
 
     private GuidePageSelection() { }
 
@@ -70,7 +71,8 @@ public final class GuidePageSelection {
             }
             String path = id.substring(id.indexOf(':') + 1);
             if (path.startsWith("_uk_ua/")) continue;
-            if (!(time || CORE_PAGES.contains(path) || availableEnglish.contains(path)) ||
+            if ((OPTIONAL_PAGES.contains(path) && !availableEnglish.contains(path)) ||
+                    !(time || CORE_PAGES.contains(path) || availableEnglish.contains(path)) ||
                     (declaredEnglish.contains(path) && !availableEnglish.contains(path)))
                 continue;
             String source;

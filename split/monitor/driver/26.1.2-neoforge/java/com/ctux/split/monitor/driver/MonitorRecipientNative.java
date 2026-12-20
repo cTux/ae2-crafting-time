@@ -36,6 +36,8 @@ final class MonitorRecipientNative {
         });
     }
 
+    static Channel channelOf(Connection connection) { return connection.channel(); }
+
     static void verifyPlay(Connection connection) {
         if (connection.channel().pipeline().get("encoder") == null)
             throw new IllegalStateException("NeoForge fixture has no PLAY packet encoder");
@@ -61,7 +63,7 @@ final class MonitorRecipientNative {
 
     static ServerPlayer create(MinecraftServer server, ServerLevel level, GameProfile profile,
             Connection connection, ServerPlayer requester) {
-        var player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
+        var player = new FixturePlayer(server, level, profile);
         var cookie = new CommonListenerCookie(profile, 0, ClientInformation.createDefault(), false,
                 requester.connection.getConnectionType());
         player.connection = new ServerGamePacketListenerImpl(server, connection, player, cookie);
@@ -70,6 +72,13 @@ final class MonitorRecipientNative {
         if (!NetworkRegistry.hasChannel(player.connection, HIGHLIGHT))
             throw new IllegalStateException("NeoForge fixture listener cannot send Monitor payload");
         return player;
+    }
+
+    /** ConfigSync skips synthetic ServerPlayer subclasses without a configuration login. */
+    private static final class FixturePlayer extends ServerPlayer {
+        private FixturePlayer(MinecraftServer server, ServerLevel level, GameProfile profile) {
+            super(server, level, profile, ClientInformation.createDefault());
+        }
     }
 
     static Connection connection(ServerPlayer player) { return player.connection.getConnection(); }

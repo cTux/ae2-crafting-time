@@ -28,6 +28,8 @@ final class MonitorRecipientNative {
         return channel;
     }
 
+    static io.netty.channel.Channel channelOf(Connection connection) { return connection.channel(); }
+
     static void verifyPlay(Connection connection) {
         if (connection.channel().attr(Connection.ATTRIBUTE_PROTOCOL).get() != ConnectionProtocol.PLAY)
             throw new IllegalStateException("Forge fixture did not enter PLAY protocol");

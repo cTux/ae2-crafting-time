@@ -5,7 +5,7 @@ final class MonitorClient {
         bus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) ->
                 event.register(MonitorMod.menu(), MonitorScreen::new));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.event.tick.ClientTickEvent.Post event) -> {
+                (net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> {
                     if (net.minecraft.client.Minecraft.getInstance().level == null)
                         MonitorHighlightClient.clear();
                 });

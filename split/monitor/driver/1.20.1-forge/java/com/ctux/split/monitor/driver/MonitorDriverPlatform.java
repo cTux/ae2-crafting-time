@@ -23,6 +23,11 @@ final class MonitorDriverPlatform {
                     if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
                         MonitorDriverClient.tick();
                 });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
+                    if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
+                        MonitorInitialReconnect.tick();
+                });
     }
     static java.util.concurrent.CompletableFuture<Void> capture(Minecraft client, Path path) throws Exception {
         try (var image = net.minecraft.client.Screenshot.takeScreenshot(client.getMainRenderTarget())) {

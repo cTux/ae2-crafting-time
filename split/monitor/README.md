@@ -12,7 +12,8 @@ edges, and a vanilla comparator in the center. When the Guide addon is present,
 the original `ae2issuesmonitor:monitor` recipe uses the matching Guide book in
 the center. Both produce the same Monitor block. English and Ukrainian Monitor
 pages are contributed to Guide through Core's chapter registry when Guide is
-installed; Monitor still starts and operates without that renderer.
+installed. Guide packages those pages and selects them only while Monitor is
+present, so Monitor still starts and operates without that renderer.
 
 Only the owner of an open, live menu may read or locate incidents on its
 original AE2 grid. Core resolves and rechecks loaded provider positions.

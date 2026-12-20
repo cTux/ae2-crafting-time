@@ -55,14 +55,14 @@ final class MonitorConcurrentRecipientFixture {
         var profile = new GameProfile(FIXTURE_ID, "Ae2ctBetaFixture");
         var connection = new Connection(PacketFlow.SERVERBOUND);
         fixtureChannel = MonitorRecipientNative.channel(connection);
-        if (connection.channel() != fixtureChannel || !fixtureChannel.isOpen())
+        if (MonitorRecipientNative.channelOf(connection) != fixtureChannel || !fixtureChannel.isOpen())
             throw new IllegalStateException("Controlled play connection did not attach to its channel");
         MonitorRecipientNative.negotiate(requester, connection);
         second = MonitorRecipientNative.create(host, level, profile, connection, requester);
         second.setPos(requester.getX() + 3, requester.getY(), requester.getZ());
         drainFixture();
         MonitorRecipientNative.verifyPlay(connection);
-        realChannel = MonitorRecipientNative.connection(requester).channel();
+        realChannel = MonitorRecipientNative.channelOf(MonitorRecipientNative.connection(requester));
         REAL.clear();
         FIXTURE.clear();
         onRealChannel(() -> realChannel.pipeline().addLast(HANDLER, new Outbound(REAL)));
@@ -180,7 +180,7 @@ final class MonitorConcurrentRecipientFixture {
     private static Field field(net.minecraft.server.players.PlayerList list, Class<?> kind)
             throws NoSuchFieldException, IllegalAccessException {
         var matches = new java.util.ArrayList<Field>();
-        for (var current = list.getClass(); current != null; current = current.getSuperclass())
+        for (Class<?> current = list.getClass(); current != null; current = current.getSuperclass())
             for (var field : current.getDeclaredFields()) {
                 String signature = field.getGenericType().getTypeName();
                 if (!kind.isAssignableFrom(field.getType()) ||
