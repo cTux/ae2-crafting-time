@@ -35,17 +35,14 @@ public final class TimeClientSettings {
             if (entry.key().equals("planSort")) value = Integer.toString(config.planSort());
             else if (entry.key().equals("statusSort")) value = Integer.toString(config.statusSort());
             else if (entry.kind() == SplitSettingsRegistry.Kind.COLOR) {
-                ClientConfig.Color color = null;
-                for (var candidate : ClientConfig.Color.values())
-                    if (ClientConfigFile.colorKey(candidate).equals(entry.key())) color = candidate;
-                if (color == null) throw new IllegalStateException("unknown Time color " + entry.key());
+                var color = java.util.Arrays.stream(ClientConfig.Color.values())
+                        .filter(candidate -> ClientConfigFile.colorKey(candidate).equals(entry.key()))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("unknown Time color " + entry.key()));
                 value = String.format(java.util.Locale.ROOT, "#%06X", config.color(color));
             } else {
-                OptionFeature feature = null;
-                for (var candidate : OptionFeature.values())
-                    if (candidate.owner() == OptionFeature.Owner.CLIENT && candidate.key().equals(entry.key()))
-                        feature = candidate;
-                if (feature == null) throw new IllegalStateException("unknown Time feature " + entry.key());
+                var feature = java.util.Arrays.stream(OptionFeature.values())
+                        .filter(candidate -> candidate.key().equals(entry.key()))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("unknown Time feature " + entry.key()));
                 value = Boolean.toString(config.features().enabled(feature));
             }
             result.put(entry.id(), value);

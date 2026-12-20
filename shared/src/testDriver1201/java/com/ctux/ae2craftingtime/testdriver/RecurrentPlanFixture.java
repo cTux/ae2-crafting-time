@@ -37,15 +37,14 @@ final class RecurrentPlanFixture implements ICraftingProvider {
     private AEKey substitute;
     private List<java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>> boundaryPlans;
     private MinecraftServer server;
+    private ServerPlayer settingsPlayer;
     private Boolean originalDetection;
 
     RecurrentPlanFixture(StandardCraftFixture fixture) { this.fixture = fixture; }
 
     boolean prepare(ServerPlayer player, String name) {
         server = player.level().getServer();
-        if (enableDetection(ServerOptionsRuntime.current().features())) {
-            for (var connected : server.getPlayerList().getPlayers()) ServerOptionsRuntime.sendTo(connected);
-        }
+        enableDetection(player);
         if (!configured.equals(name)) {
             configured = name;
             patterns.clear();
@@ -200,18 +199,49 @@ final class RecurrentPlanFixture implements ICraftingProvider {
     long requestedAmount() { return configured.equals("reported-100") ? 100 : 1; }
 
     void close() {
-        if (restoreDetection(ServerOptionsRuntime.current().features())) {
-            for (var connected : server.getPlayerList().getPlayers()) ServerOptionsRuntime.sendTo(connected);
-        }
+        restoreDetection(settingsPlayer);
         if (node != null) node.destroy();
         node = null;
         configured = "";
         server = null;
+        settingsPlayer = null;
+    }
+
+    boolean enableDetection(ServerPlayer player) {
+        settingsPlayer = player;
+        var options = ServerOptionsRuntime.current().features();
+        if (ServerOptionsRuntime.coreOwnership()) {
+            boolean first = originalDetection == null;
+            if (first) originalDetection = options.enabled(OptionFeature.RECURRENT_DETECTION);
+            if (!options.enabled(OptionFeature.RECURRENT_DETECTION))
+                fixture.updateCoreServerFeature(player, OptionFeature.RECURRENT_DETECTION, true);
+            return first;
+        } else {
+            boolean first = enableDetection(options);
+            if (first) for (var connected : player.level().getServer().getPlayerList().getPlayers())
+                ServerOptionsRuntime.sendTo(connected);
+            return first;
+        }
+    }
+
+    boolean restoreDetection(ServerPlayer player) {
+        if (originalDetection == null) return false;
+        var options = ServerOptionsRuntime.current().features();
+        if (ServerOptionsRuntime.coreOwnership()) {
+            if (options.enabled(OptionFeature.RECURRENT_DETECTION) != originalDetection)
+                fixture.updateCoreServerFeature(player, OptionFeature.RECURRENT_DETECTION, originalDetection);
+            originalDetection = null;
+        } else {
+            if (!restoreDetection(options)) return false;
+            for (var connected : player.level().getServer().getPlayerList().getPlayers())
+                ServerOptionsRuntime.sendTo(connected);
+        }
+        return true;
     }
 
     boolean enableDetection(FeatureOptions options) {
         boolean first = originalDetection == null;
-        if (originalDetection == null) originalDetection = options.enabled(OptionFeature.RECURRENT_DETECTION);
+        if (first) originalDetection = options.enabled(OptionFeature.RECURRENT_DETECTION);
         options.setEnabled(OptionFeature.RECURRENT_DETECTION, true);
         return first;
     }

@@ -188,7 +188,7 @@ public final class ProfilerBridge {
         return blockReasons(scope, tick, liveBlockReasons(scope, grid, tick));
     }
 
-    static Map<ProfileKey, CraftingBlockReason> blockReasons(Object scope, long tick,
+    public static Map<ProfileKey, CraftingBlockReason> blockReasons(Object scope, long tick,
             Map<ProfileKey, CraftingBlockReason> live) {
         for (var entry : live.entrySet()) {
             PROFILER.rememberBlockReason(entry.getKey(), entry.getValue(), tick);
@@ -496,7 +496,7 @@ public final class ProfilerBridge {
         return PROFILER.delayedDiagnostics(scope, tick);
     }
 
-    static List<CraftProfiler.DelayedEvent> pollNewlyDelayed(Object scope, long tick,
+    public static List<CraftProfiler.DelayedEvent> pollNewlyDelayed(Object scope, long tick,
             Map<ProfileKey, StallDiagnostic> diagnostics) {
         return PROFILER.pollNewlyDelayed(scope, tick, diagnostics);
     }

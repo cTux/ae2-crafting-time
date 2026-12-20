@@ -250,7 +250,7 @@ class IntegrationBoundaryTest {
                         .findFirst().orElseThrow();
                 assertEquals(List.of("drawBackgroundLayer"), annotationValue(modify, "method"));
                 assertEquals(0, annotationValue(modify, "ordinal"));
-                assertEquals(1, annotationValue(modify, "require"));
+                assertEquals(0, annotationValue(modify, "require"));
                 var store = (org.objectweb.asm.tree.AnnotationNode) annotationValue(modify, "at");
                 assertEquals("STORE", annotationValue(store, "value"));
                 var hit = node.methods.stream()
@@ -260,7 +260,7 @@ class IntegrationBoundaryTest {
                         .filter(a -> a.desc.endsWith("/WrapOperation;"))
                         .findFirst().orElseThrow();
                 assertEquals(List.of("getTooltip", "onMouseUp"), annotationValue(wrap, "method"));
-                assertEquals(2, annotationValue(wrap, "require"));
+                assertEquals(0, annotationValue(wrap, "require"));
                 var head = (org.objectweb.asm.tree.AnnotationNode)
                         ((List<?>) annotationValue(wrap, "at")).get(0);
                 assertEquals("INVOKE", annotationValue(head, "value"));

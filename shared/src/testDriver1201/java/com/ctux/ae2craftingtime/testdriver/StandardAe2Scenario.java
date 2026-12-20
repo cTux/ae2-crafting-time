@@ -78,6 +78,7 @@ final class StandardAe2Scenario {
     private int suspensionGuardTicks;
     private int suspensionCase;
     private long suspensionFinalRawBefore;
+    private long suspensionCompleteFrame = -1;
     private String suspensionLargeId;
     private String suspensionPreviousId;
     private long suspensionUndispatched;
@@ -357,10 +358,7 @@ final class StandardAe2Scenario {
             var closedMenu = variantMenu.containerId;
             if (!server(minecraft, player -> {
                 if (!StoredVariantObservation.closed(closedMenu)) return false;
-                if (recurrenceFixture.restoreDetection(
-                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current().features())) {
-                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
-                }
+                recurrenceFixture.restoreDetection(player);
                 return true;
             })) return false;
             mark(checks, "watcher-cleanup", true);
@@ -434,10 +432,8 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (server(minecraft, player -> {
-                if (fixture.storedVariantPlan && !connectedDedicated && recurrenceFixture.enableDetection(
-                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current().features())) {
-                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
-                }
+                if (fixture.storedVariantPlan && !connectedDedicated)
+                    recurrenceFixture.enableDetection(player);
                 return fixture.prepare(player, marker)
                         && (!fixture.cpuListScenario || fixture.prepareCpuListJobs(player))
                         && (!leaf.equals("recurrent-plan") || recurrenceFixture.prepare(player,
@@ -1857,9 +1853,14 @@ final class StandardAe2Scenario {
                 if (!server(minecraft, player -> {
                     var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
                     amountOriginalProfiling = config.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING);
-                    config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, false);
-                    ProfilerBridge.configure(config);
-                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                    if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership())
+                        fixture.updateCoreServerFeature(player,
+                                com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, false);
+                    else {
+                        config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, false);
+                        ProfilerBridge.configure(config);
+                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                    }
                     return true;
                 })) return false;
                 amountServerOffApplied = true;
@@ -1897,9 +1898,14 @@ final class StandardAe2Scenario {
             }
             if (!server(minecraft, player -> {
                 var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
-                config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, amountOriginalProfiling);
-                ProfilerBridge.configure(config);
-                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership())
+                    fixture.updateCoreServerFeature(player,
+                            com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, amountOriginalProfiling);
+                else {
+                    config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, amountOriginalProfiling);
+                    ProfilerBridge.configure(config);
+                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                }
                 return true;
             })) return false;
             mark(checks, "server-profiling-off", true);
@@ -2763,6 +2769,29 @@ final class StandardAe2Scenario {
                 return true;
             })) return false;
             mark(checks, "final-inflight-completes", true);
+            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>)) return false;
+            var cleared = selectedSuspensionSnapshot(minecraft);
+            var observed = UiObservationStore.latest();
+            if (cleared == null || observed == null ||
+                    !observed.screen().equals(minecraft.screen.getClass().getName())) return false;
+            if (suspensionCompleteFrame < 0) {
+                suspensionCompleteFrame = observed.frame();
+                frames.reset();
+                return false;
+            }
+            var resume = suspensionButton(minecraft, "Resume");
+            var status = observed.status();
+            boolean clientCleared = observed.frame() > suspensionCompleteFrame
+                    && !cleared.hasJob() && !cleared.suspended()
+                    && observed.rows().isEmpty()
+                    && observed.text().stream().noneMatch(text -> text.key().equals("gui.ae2craftingtime.suspended"))
+                    && (resume == null || !resume.visible)
+                    && (status == null || status.selectedJobUuid() == null || status.selectedJobUuid().isEmpty());
+            if (!clientCleared) {
+                frames.reset();
+                return false;
+            }
+            if (!frames.observe(List.of("suspension-complete", CaptureEvidence.readiness(observed)))) return false;
             screenshot.accept("crafting-suspension-complete.png");
             minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 31;

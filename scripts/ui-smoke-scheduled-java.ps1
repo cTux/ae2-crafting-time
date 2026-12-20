@@ -1,9 +1,24 @@
 function Assert-UiSmokeStatusContinuation {
-    param([string]$Path, [string]$ConfigPath, [string]$World, [string]$CampaignId)
+    param([string]$Path, [string]$ConfigPath, [string]$CoreConfigPath,
+        [string]$World, [string]$CampaignId)
     $value = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    $configHash = $null
+    if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) {
+        if ($CoreConfigPath) {
+            if (Test-Path -LiteralPath $CoreConfigPath -PathType Leaf) {
+                $core = [IO.File]::ReadAllBytes($CoreConfigPath)
+                $time = [IO.File]::ReadAllBytes($ConfigPath)
+                $combined = New-Object byte[] ($core.Length + 1 + $time.Length)
+                [Array]::Copy($core, 0, $combined, 0, $core.Length)
+                [Array]::Copy($time, 0, $combined, $core.Length + 1, $time.Length)
+                $sha = [Security.Cryptography.SHA256]::Create()
+                try { $configHash = [BitConverter]::ToString($sha.ComputeHash($combined)).Replace('-', '') }
+                finally { $sha.Dispose() }
+            }
+        } else { $configHash = (Get-FileHash -LiteralPath $ConfigPath -Algorithm SHA256).Hash }
+    }
     if ($value.schema -ne 1 -or $value.world -cne $World -or $value.campaign -cne $CampaignId -or
-            !(Test-Path -LiteralPath $ConfigPath -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $ConfigPath -Algorithm SHA256).Hash -ine $value.configSha256) {
+            !$configHash -or $configHash -ine $value.configSha256) {
         throw 'Saved compact-off client config does not match the phase-1 continuation'
     }
 }

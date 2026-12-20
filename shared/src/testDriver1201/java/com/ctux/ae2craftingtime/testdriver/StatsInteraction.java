@@ -10,6 +10,8 @@ import net.minecraft.client.Minecraft;
 
 /** Sends the same real modifier clicks used by the plan, status, and Tree screens. */
 final class StatsInteraction {
+    // The server limits chat actions per player, across all UI scenarios in a suite.
+    private static long nextGlobalStatsClick;
     private boolean keyboardUsed;
     private int clickPhase;
     private boolean clicked;
@@ -39,7 +41,7 @@ final class StatsInteraction {
             long amount) {
         var chat = ((ChatComponentAccessor) minecraft.gui.getChat()).ae2craftingtime_test_driver$messages();
         if (!clicked) {
-            if (System.nanoTime() < nextStatsClick) return false;
+            if (System.nanoTime() < Math.max(nextStatsClick, nextGlobalStatsClick)) return false;
             if (!DriverPlatform.focus(minecraft)) {
                 releaseKeys();
                 clickPhase = 0;
@@ -58,6 +60,9 @@ final class StatsInteraction {
             releaseKeys();
             clicked = true;
             clickedAt = System.nanoTime();
+            nextGlobalStatsClick = Math.max(nextGlobalStatsClick, clickedAt
+                    + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
+                            com.ctux.ae2craftingtime.core.PlayerMessageRateLimit.COOLDOWN_MILLIS + 250));
             clickPhase = 0;
         }
         String expected = reset ? "Cleared TTC stats for " + output : output + " x" + clickedAmount + ":";
@@ -72,8 +77,11 @@ final class StatsInteraction {
         if (received) this.received = chat.subList(0, chat.size() - chatCount).stream()
                 .map(message -> message.content()).filter(message -> message.getString().contains(expected))
                 .findFirst().orElseThrow();
-        if (received) nextStatsClick = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
-                com.ctux.ae2craftingtime.core.PlayerMessageRateLimit.COOLDOWN_MILLIS);
+        if (received) {
+            nextStatsClick = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
+                    com.ctux.ae2craftingtime.core.PlayerMessageRateLimit.COOLDOWN_MILLIS);
+            nextGlobalStatsClick = Math.max(nextGlobalStatsClick, nextStatsClick);
+        }
         return received;
     }
 

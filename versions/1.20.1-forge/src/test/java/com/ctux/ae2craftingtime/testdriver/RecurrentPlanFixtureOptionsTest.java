@@ -81,9 +81,9 @@ class RecurrentPlanFixtureOptionsTest {
         var fixture = bytecode(RecurrentPlanFixture.class);
         assertCalls(fixture, "prepare", fixture.name, "enableDetection");
         var optionsRuntime = "com/ctux/ae2craftingtime/mc1201/ServerOptionsRuntime";
-        assertCalls(fixture, "prepare", optionsRuntime, "sendTo");
+        assertCalls(fixture, "enableDetection", optionsRuntime, "sendTo");
         assertCalls(fixture, "close", fixture.name, "restoreDetection");
-        assertCalls(fixture, "close", optionsRuntime, "sendTo");
+        assertCalls(fixture, "restoreDetection", optionsRuntime, "sendTo");
         assertCalls(fixture, "close", "appeng/api/networking/IManagedGridNode", "destroy");
         var dedicated = bytecode(DedicatedCpuScenario.class);
         assertCalls(dedicated, "stepRecurrentConnected", fixture.name, "close");

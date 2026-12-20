@@ -11,6 +11,7 @@
     "CraftingStatusMenuAccessor",
     "CraftConfirmMenuMixinSrg",
     "StorageServiceAccessor",
+    "CraftingCalculationMixin",
     "CraftingPlanMixin",
     "CraftingPlanSummaryMixin",
     "CraftingPlanSummaryEntryMixin",

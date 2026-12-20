@@ -6,6 +6,22 @@ param(
     [string[]]$ProjectId
 )
 $ErrorActionPreference = 'Stop'
+function Resolve-UiSmokeTreeAdapter([string]$Target, [string]$Mods,
+        $Pin, [string]$PinnedSha512) {
+    if ($Target -cne '1.21.1-neoforge') { return 'tree-layout' }
+    $filename = 'ae2ct-1.21.1-1.1.1.jar'
+    $original = Join-Path $Mods $filename
+    if (!(Test-Path -LiteralPath $original -PathType Leaf)) { return 'tree-layout' }
+    if ($null -eq $Pin -or [string]$Pin.project_id -cne '1086241' -or
+            [string]$Pin.mod_id -cne 'ae2ct' -or
+            [string]$Pin.compatible.file_id -cne '7182163' -or
+            [string]$Pin.compatible.filename -cne $filename -or
+            [string]$Pin.compatible.sha512 -cne $PinnedSha512 -or
+            (Get-FileHash -LiteralPath $original -Algorithm SHA512).Hash.ToLowerInvariant() -cne $PinnedSha512) {
+        throw 'Crafting Tree original pin or artifact hash differs from the reviewed 1.21.1 helper contract'
+    }
+    return 'tree-helper'
+}
 $identityPath = Join-Path $BundleDirectory 'bundle-identity.json'
 if (Test-Path -LiteralPath $identityPath) {
     $identity = Get-Content -LiteralPath $identityPath -Raw | ConvertFrom-Json
@@ -57,6 +73,14 @@ if (!$BaseOnly) {
         foreach ($dependency in @($expected.Keys)) {
             if ($dependency -notin $selected) { $expected.Remove($dependency) }
         }
+    }
+    if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
+        $profiles = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
+        $pins = @($profiles | Where-Object id -CEQ $Target | ForEach-Object { $_.curseforge } |
+            Where-Object project_id -EQ 1086241)
+        if ($pins.Count -ne 1) { throw 'Crafting Tree original pin is not unique' }
+        $expected['ae2ct'] = Resolve-UiSmokeTreeAdapter $Target $mods $pins[0] `
+            'e3972c2eadbb643c2be9ad0d4bf409f32c8aa60774084ac7c27593af41be555fc4fceaa7004a6198a14caa8dd878cd7a94a7374408520e3aeaa26231b3470bf6'
     }
 }
 $expectedPath = Join-Path $BundleDirectory 'expected-adapters.json'

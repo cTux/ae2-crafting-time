@@ -8,6 +8,40 @@ try {
     if (!$version) { throw 'Missing modVersion' }
     Copy-Item (Join-Path $root "build/test-driver/ae2-crafting-time-$version-forge-1.20.1-test-driver.jar") $mods
     Copy-Item (Join-Path $root "dist/ae2-crafting-time-$version-forge-1.20.1.jar") $mods
+    $adapterSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Raw
+    $parseErrors = $null
+    $adapterAst = [Management.Automation.Language.Parser]::ParseInput($adapterSource, [ref]$null, [ref]$parseErrors)
+    if ($parseErrors.Count) { throw 'Adapter preparation has invalid PowerShell syntax' }
+    $helper = @($adapterAst.FindAll({ param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Name -eq 'Resolve-UiSmokeTreeAdapter'
+    }, $true))
+    if ($helper.Count -ne 1) { throw 'Crafting Tree pin policy is missing' }
+    . ([scriptblock]::Create($helper[0].Extent.Text))
+    $treePath = Join-Path $mods 'ae2ct-1.21.1-1.1.1.jar'
+    [IO.File]::WriteAllText($treePath, 'original-tree-fixture')
+    $treeHash = (Get-FileHash -LiteralPath $treePath -Algorithm SHA512).Hash.ToLowerInvariant()
+    $treePin = [pscustomobject]@{project_id=1086241;mod_id='ae2ct';compatible=[pscustomobject]@{
+        file_id=7182163;filename='ae2ct-1.21.1-1.1.1.jar';sha512=$treeHash}}
+    if ((Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash) -cne 'tree-helper' -or
+            (Resolve-UiSmokeTreeAdapter '1.20.1-forge' $mods $treePin $treeHash) -cne 'tree-layout') {
+        throw 'Exact original Tree pin did not select only the NeoForge helper adapter'
+    }
+    [IO.File]::WriteAllText($treePath, 'changed-tree-fixture')
+    $rejected = $false
+    try { Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash | Out-Null }
+    catch { $rejected = $_.Exception.Message -like '*hash differs*' }
+    if (!$rejected) { throw 'Mismatched original Tree JAR fell back to helper or layout' }
+    [IO.File]::WriteAllText($treePath, 'original-tree-fixture')
+    $treePin.compatible.file_id = 1
+    $rejected = $false
+    try { Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash | Out-Null }
+    catch { $rejected = $_.Exception.Message -like '*hash differs*' }
+    if (!$rejected) { throw 'Mismatched original Tree metadata was accepted' }
+    Remove-Item -LiteralPath $treePath
+    if ((Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash) -cne 'tree-layout') {
+        throw 'Refreshed Tree graph lost the newest layout requirement'
+    }
     & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $temp -BaseOnly
     $base = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
     if (@($base.psobject.Properties).Count -ne 0) { throw 'BaseOnly expected adapters' }

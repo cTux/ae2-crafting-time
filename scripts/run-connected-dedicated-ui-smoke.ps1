@@ -235,8 +235,8 @@ if ($coreScenario) {
             }
             if ($timeScenario -and $entry.Key -eq 'time' -and
                     ('ae2craftingtime-split.mixins.json' -notin $names -or
-                    'com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.class' -notin $names -or
-                    'com/ctux/ae2craftingtime/mc1201/DelayedNotificationServer.class' -notin $names)) {
+                    'com/ctux/split/time/internal/mc1201/StatsRequestHandler.class' -notin $names -or
+                    'com/ctux/split/time/internal/mc1201/DelayedNotificationServer.class' -notin $names)) {
                 throw 'Time consumer lacks its presentation or notification implementation'
             }
             $reader = [IO.StreamReader]::new($jar.GetEntry($metadata).Open())
@@ -1014,7 +1014,9 @@ soundCategory_master:0.0
                         $corePassed = $corePassed -and
                             $coreText -match 'TIME_ENGINE settings warning_enabled=true suspension_enabled=true' -and
                             $coreText -match
-                            'CORE_DRIVER forge_suspension authorized=true stale_rejected=true off_thread_rejected=true'
+                            [regex]::Escape('CORE_DRIVER forge_suspension authorized=true stale_rejected=true ' +
+                                'context_rejected=true container_rejected=true disabled_rejected=true ' +
+                                'custom_types_rejected=true off_thread_rejected=true bridge_signatures=true')
                     }
                 }
                 if ($TimeRemovalProof) {

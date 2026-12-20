@@ -10,6 +10,7 @@
     "CraftingStatusMenuAccessor",
     "CraftConfirmMenuMixin",
     "StorageServiceAccessor",
+    "CraftingCalculationMixin",
     "CraftingPlanMixin",
     "CraftingPlanSummaryMixin",
     "CraftingPlanSummaryEntryMixin",

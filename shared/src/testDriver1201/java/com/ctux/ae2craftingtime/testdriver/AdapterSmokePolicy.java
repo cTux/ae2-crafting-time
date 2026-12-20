@@ -1,7 +1,10 @@
 package com.ctux.ae2craftingtime.testdriver;
 
 import com.ctux.ae2craftingtime.core.IntegrationCatalog;
+import com.ctux.ae2craftingtime.core.CoreIntegrationCatalog;
 import com.ctux.ae2craftingtime.core.IntegrationSelection;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** The driver enforces the newest contract, with explicit cases for retained contracts. */
@@ -13,6 +16,33 @@ final class AdapterSmokePolicy {
             "neoeco-pending-cpu", "neoecoae", "neoeco-long-batch-cpu", "neoecoae", "neoeco-status-cpu", "neoecoae");
     private static final Map<String, String> LEGACY_FORGE_NEOECO = Map.of(
             "neoeco-pending-cpu", "pending-accounting", "neoeco-long-batch-cpu", "batched-long");
+
+    private static boolean coreData(String dependency) {
+        return dependency.equals("neoecoae") || dependency.equals("advanced_ae") || dependency.equals("ae2lt");
+    }
+
+    static Map<String, IntegrationSelection.Decision> selectedAdapters() {
+        var time = com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot();
+        if (!"1.0.0".equals(com.ctux.ae2craftingtime.integration.IntegrationPlatform.version("ae2craftingcore")))
+            return time;
+        return mergeSelected(time, com.ctux.ae2craftingtime.integration.CoreIntegrationMixinPlugin.snapshot());
+    }
+
+    static Map<String, IntegrationSelection.Decision> mergeSelected(
+            Map<String, IntegrationSelection.Decision> time,
+            Map<String, IntegrationSelection.Decision> core) {
+        var combined = new HashMap<>(time);
+        core.forEach((dependency, decision) -> {
+            if (coreData(dependency)) combined.put(dependency, decision);
+        });
+        return Map.copyOf(combined);
+    }
+
+    static void verifyRuntime(String target, String scenario, String language) {
+        boolean split = "1.0.0".equals(
+                com.ctux.ae2craftingtime.integration.IntegrationPlatform.version("ae2craftingcore"));
+        verify(target, scenario, language, selectedAdapters(), split);
+    }
 
     static void verifyCpu(String target, String scenario, DispatchObservation.Snapshot observed) {
         var dependency = DEPENDENCIES.getOrDefault(scenario, "");
@@ -34,10 +64,17 @@ final class AdapterSmokePolicy {
 
     static void verify(String target, String scenario, String language,
             Map<String, IntegrationSelection.Decision> decisions) {
+        verify(target, scenario, language, decisions, false);
+    }
+
+    static void verify(String target, String scenario, String language,
+            Map<String, IntegrationSelection.Decision> decisions, boolean split) {
         if (!language.equals("en_us")) throw new IllegalStateException("Smoke requires English: " + language);
         var dependency = DEPENDENCIES.get(scenario);
         if (dependency == null) return;
-        var catalogue = new IntegrationSelection(IntegrationCatalog.CANDIDATES, target, true,
+        List<IntegrationSelection.Candidate> candidates = split && coreData(dependency)
+                ? CoreIntegrationCatalog.CANDIDATES : IntegrationCatalog.CANDIDATES;
+        var catalogue = new IntegrationSelection(candidates, target, true,
                 id -> null, candidate -> null, decision -> {});
         var legacy = LEGACY_FORGE_NEOECO.get(scenario);
         if (legacy != null && !target.equals("1.20.1-forge")) {

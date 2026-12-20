@@ -597,8 +597,20 @@ try {
             if ($phase -eq 1 -and (Test-Path -LiteralPath $continuationPath -PathType Leaf)) {
                 if (!$PreparedLaunch) { throw 'Runner-owned relaunch requires a prepared native client' }
                 if ($Scenario -in @('standard-status-controls', 'badge-background')) {
+                    $managedStatusPath = Join-Path $runtime "$modsDirectory\.ae2-crafting-time-run-mods.json"
+                    if (!(Test-Path -LiteralPath $managedStatusPath -PathType Leaf)) {
+                        throw 'Status relaunch lacks its managed mod inventory'
+                    }
+                    $statusMods = @(Get-Content -LiteralPath $managedStatusPath -Raw | ConvertFrom-Json)
+                    $coreMods = @($statusMods | Where-Object { $_ -like 'ae2-crafting-core-*.jar' -and
+                        $_ -notlike '*-test-driver.jar' })
+                    if ($coreMods.Count -gt 1) { throw 'Status relaunch has ambiguous split Core artifacts' }
+                    $coreConfigPath = if ($coreMods.Count -eq 1) {
+                        Join-Path $runtime 'config/ae2craftingcore-client.toml'
+                    } else { $null }
                     Assert-UiSmokeStatusContinuation -Path $continuationPath -World $world -CampaignId $campaignId `
-                        -ConfigPath (Join-Path $runtime 'config/ae2craftingtime-client.toml')
+                        -ConfigPath (Join-Path $runtime 'config/ae2craftingtime-client.toml') `
+                        -CoreConfigPath $coreConfigPath
                 }
                 $predecessorHash = (Get-FileHash -LiteralPath $continuationPath -Algorithm SHA256).Hash
                 if ($CaptureResumeOnly) {

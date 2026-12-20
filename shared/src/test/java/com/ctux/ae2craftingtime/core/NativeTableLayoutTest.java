@@ -71,6 +71,10 @@ class NativeTableLayoutTest {
         assertTrue(PresentationHooks.table(true));
         PresentationHooks.cpuCard(true);
         assertTrue(PresentationHooks.cpu());
+        PresentationHooks.cpuOrder(true);
+        assertTrue(PresentationHooks.cpuOrder());
+        PresentationHooks.cpuOrder(false);
+        assertFalse(PresentationHooks.cpuOrder());
         PresentationHooks.tableRenderer(false);
         assertFalse(PresentationHooks.table(false));
         assertFalse(PresentationHooks.table(true));

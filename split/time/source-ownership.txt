@@ -143,6 +143,7 @@ com.ctux.ae2craftingtime.mc1201.mixin.CraftConfirmMenuMixinSrg
 com.ctux.ae2craftingtime.mc1201.mixin.CraftConfirmScreenMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftConfirmTableRendererMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingCPUScreenMixin
+com.ctux.ae2craftingtime.mc1201.mixin.CraftingCalculationMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanSummaryEntryMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanSummaryMixin
