@@ -10,7 +10,7 @@ param(
     [ValidateRange(1, 1800)][int]$ServerStartupTimeoutSeconds = 300,
     [switch]$ScheduledJava,
     [string]$InteractiveUser = 'Codex',
-    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings')][string]$Scenario = 'cpu-list-total-ttc',
+    [ValidateSet('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings','time-engine')][string]$Scenario = 'cpu-list-total-ttc',
     [switch]$ResourceFixtureOnly,
     [switch]$Prewarm,
     [switch]$AcceptMinecraftEula,
@@ -26,6 +26,7 @@ param(
     [string]$CoreSettingsModMenuJar,
     [ValidateSet('en_us','uk_ua')][string]$CoreSettingsLanguage = 'en_us',
     [switch]$CoreWithTime,
+    [switch]$TimeRemovalProof,
     [ValidateRange(60,3600)][int]$ManualTimeoutSeconds = 1200,
     [string]$ClientSessionDirectory,
     [string]$PauseFile,
@@ -62,10 +63,18 @@ function Assert-CoreNotPaused {
 }
 if (!$PlanOnly -and !$AcceptMinecraftEula) { throw 'Connected execution requires explicit -AcceptMinecraftEula consent' }
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
-$coreScenario = $Scenario -in @('core-engine','core-settings')
+$timeScenario = $Scenario -eq 'time-engine'
+$coreScenario = $Scenario -in @('core-engine','core-settings','time-engine')
 $settingsScenario = $Scenario -eq 'core-settings'
 $artifactPattern = if ($coreScenario) { 'ae2-crafting-core-*.jar' } else { 'ae2-crafting-time-*.jar' }
 if ($coreScenario -and !$ObservationMode) { throw 'Core engine uses the marked native-world observation path' }
+if ($timeScenario -and ($CoreGraph -or $CoreWithTime -or $CoreSeedOnly -or $InstallationMode -ne 'both')) {
+    throw 'Time engine requires the exact native Core + Time graph on both sides'
+}
+if ($TimeRemovalProof -and ($Scenario -cne 'core-engine' -or !$ObservationMode -or
+        $CoreGraph -or $CoreWithTime -or $CoreSeedOnly)) {
+    throw 'Time removal proof requires the marked native Core-only engine path'
+}
 if ($settingsScenario -and (!$CoreSettingsCase -or $CoreGraph -or $CoreWithTime -or $CoreSeedOnly)) {
     throw 'Core settings requires an exact case and the sealed Core-only graph'
 }
@@ -181,13 +190,27 @@ if ($marker.schema -ne 2 -or $marker.sourceFixtureId -ne 'ae2-crafting-time' -or
 $profilePath = Join-Path $bundle 'profile.json'
 if (!(Test-Path -LiteralPath $profilePath -PathType Leaf)) { throw 'Connected bundle has no profile.json' }
 $allArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter $artifactPattern)
+$splitTimeSupport = @()
+if (!$coreScenario) {
+    $support = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-core-*.jar')
+    if ($support.Count) {
+        $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
+        if ($support.Count -ne 1 -or $support[0].Name -cne "ae2-crafting-core-1.0.0-$suffix.jar" -or
+                @($allArtifacts | Where-Object { $_.Name -cnotmatch '^ae2-crafting-time-2\.0\.0-' }).Count) {
+            throw 'Split Time UI graph requires exact Core 1.0.0 and Time 2.0.0 production/driver artifacts'
+        }
+        $splitTimeSupport = @([ordered]@{path=$support[0].FullName;name=$support[0].Name;
+            sha256=(Get-FileHash -LiteralPath $support[0].FullName -Algorithm SHA256).Hash})
+    }
+}
 $coreConsumers = @()
 if ($coreScenario) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $consumerSpecs = [ordered]@{time='ae2-crafting-time-';guide='ae2-crafting-guide-';
         monitor='ae2-crafting-issues-monitor-';debug='ae2-crafting-debug-'}
     $allSplit = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-*.jar' |
-        Where-Object { $_.Name -notlike 'ae2-crafting-core-*.jar' })
+        Where-Object { $_.Name -notlike 'ae2-crafting-core-*.jar' -and
+            ($_.BaseName -notmatch '-test-driver$' -or !$timeScenario) })
     foreach ($entry in $consumerSpecs.GetEnumerator()) {
         $consumerJars = @($allSplit | Where-Object { $_.Name.StartsWith($entry.Value, [StringComparison]::Ordinal) })
         if ($consumerJars.Count -gt 1) { throw "Duplicate Core consumer $($entry.Key)" }
@@ -204,25 +227,50 @@ if ($coreScenario) {
                 elseif ($Target -like '*-forge' -and $Target -notlike '*-neoforge') { 'META-INF/mods.toml' }
                 else { 'META-INF/neoforge.mods.toml' }
             if ($consumerJars[0].BaseName.EndsWith('-test-driver') -or $expectedClass -notin $names -or
-                    $metadata -notin $names -or @($names | Where-Object { $_ -like 'com/ctux/ae2craftingtime/*' -or
-                        ($_.EndsWith('.class') -and $_ -ne $expectedClass) }).Count) {
+                    $metadata -notin $names -or (!$timeScenario -and @($names | Where-Object {
+                        $_ -like 'com/ctux/ae2craftingtime/*' -or
+                        ($_.EndsWith('.class') -and $_ -ne $expectedClass)
+                    }).Count)) {
                 throw "Core consumer is not a bootstrap-only split artifact: $($consumerJars[0].Name)"
+            }
+            if ($timeScenario -and $entry.Key -eq 'time' -and
+                    ('ae2craftingtime-split.mixins.json' -notin $names -or
+                    'com/ctux/split/time/internal/mc1201/StatsRequestHandler.class' -notin $names -or
+                    'com/ctux/split/time/internal/mc1201/DelayedNotificationServer.class' -notin $names)) {
+                throw 'Time consumer lacks its presentation or notification implementation'
             }
             $reader = [IO.StreamReader]::new($jar.GetEntry($metadata).Open())
             try { $metaText = $reader.ReadToEnd() } finally { $reader.Dispose() }
             if ($metaText -notmatch 'ae2craftingcore') { throw "Core consumer lacks a Core dependency: $($consumerJars[0].Name)" }
+            if ($timeScenario -and $entry.Key -eq 'time') {
+                if ($Target -like '*-fabric') {
+                    $timeInfo = $metaText | ConvertFrom-Json
+                    if ($timeInfo.id -cne 'ae2craftingtime' -or
+                            $timeInfo.depends.ae2craftingcore -cne '>=1.0.0 <2') {
+                        throw 'Time production metadata does not bind the split Core graph'
+                    }
+                } elseif ($metaText -cnotmatch 'modId="ae2craftingtime"' -or
+                        $metaText -cnotmatch '(?m)^modId="ae2craftingcore"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[1\.0\.0,2\)"') {
+                    throw 'Time production metadata does not bind the split Core graph'
+                }
+            }
             $coreConsumers += [ordered]@{name=$consumerJars[0].Name;sha256=(Get-FileHash -LiteralPath $consumerJars[0].FullName -Algorithm SHA256).Hash}
         } finally { $jar.Dispose() }
     }
     $expectedConsumerCount = if ($CoreGraph) { $(if($CoreWithTime){1}else{0}) } else { $null }
     if (($settingsScenario -and $coreConsumers.Count -ne 0) -or
+            ($timeScenario -and ($coreConsumers.Count -ne 1 -or
+                $coreConsumers[0].name -cnotlike 'ae2-crafting-time-2.0.0-*.jar')) -or
             ($CoreGraph -and ($coreConsumers.Count -ne $expectedConsumerCount -or
             ($CoreWithTime -and $coreConsumers[0].name -notlike 'ae2-crafting-time-*.jar'))) -or
-            (!$CoreGraph -and !$settingsScenario -and $coreConsumers.Count -notin @(0,4)) -or
+            (!$CoreGraph -and !$settingsScenario -and !$timeScenario -and $coreConsumers.Count -notin @(0,4)) -or
             $allSplit.Count -ne $coreConsumers.Count) {
         throw 'Core bundle has an unexpected split consumer set'
     }
     if ($CoreSeedOnly -and $coreConsumers.Count) { throw 'Core seed must not load split consumers' }
+    if ($TimeRemovalProof -and $coreConsumers.Count) {
+        throw 'Time removal proof must load Core without any split consumer'
+    }
 }
 $drivers = @($allArtifacts | Where-Object BaseName -Match '-test-driver$')
 $production = @($allArtifacts | Where-Object BaseName -NotMatch '-test-driver$')
@@ -231,6 +279,49 @@ if ($drivers.Count -ne 1 -or $production.Count -ne 1) {
 }
 $artifacts = @($production[0], $drivers[0]) | ForEach-Object {
     [ordered]@{ path=$_.FullName; name=$_.Name; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+}
+if ($timeScenario) {
+    $timeProductionName = $coreConsumers[0].name
+    $timeDriverName = $timeProductionName.Replace('.jar', '-test-driver.jar')
+    $timeDriver = Join-Path $bundle "mods/$timeDriverName"
+    if (!(Test-Path -LiteralPath $timeDriver -PathType Leaf)) {
+        throw 'Time engine requires the matching split Time test driver'
+    }
+    $expectedTimeArtifacts = @($production[0].Name, $drivers[0].Name, $timeProductionName, $timeDriverName)
+    $actualTimeArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-*.jar')
+    if ($actualTimeArtifacts.Count -ne 4 -or @($actualTimeArtifacts | Where-Object {
+            $_.Name -cnotin $expectedTimeArtifacts }).Count) {
+        throw 'Time engine requires exactly Core, Time, and their two drivers'
+    }
+    $timeDriverJar = [IO.Compression.ZipFile]::OpenRead($timeDriver)
+    try {
+        $timeDriverEntries = @($timeDriverJar.Entries | ForEach-Object FullName)
+        if ('com/ctux/ae2craftingtime/testdriver/TestDriverMod.class' -notin $timeDriverEntries -or
+                'com/ctux/ae2craftingtime/testdriver/CraftPlanScenario.class' -notin $timeDriverEntries) {
+            throw 'Time test driver does not contain the real UI scenario classes'
+        }
+        $driverMetadataPath = if ($Target -like '*-fabric') { 'fabric.mod.json' }
+            elseif ($Target -eq '1.20.1-forge') { 'META-INF/mods.toml' }
+            else { 'META-INF/neoforge.mods.toml' }
+        $driverMetadataEntry = $timeDriverJar.GetEntry($driverMetadataPath)
+        if (!$driverMetadataEntry) { throw 'Time test driver lacks loader metadata' }
+        $driverReader = [IO.StreamReader]::new($driverMetadataEntry.Open())
+        try { $driverMetadata = $driverReader.ReadToEnd() } finally { $driverReader.Dispose() }
+        if ($Target -like '*-fabric') {
+            $driverInfo = $driverMetadata | ConvertFrom-Json
+            if ($driverInfo.id -cne 'ae2craftingtime_test_driver' -or
+                    $driverInfo.depends.ae2craftingtime -cne '2.0.0' -or
+                    $driverInfo.depends.ae2craftingcore -cne '>=1.0.0 <2') {
+                throw 'Time test driver metadata does not bind the split Time/Core graph'
+            }
+        } elseif ($driverMetadata -cnotmatch 'modId="ae2craftingtime_test_driver"' -or
+                $driverMetadata -cnotmatch '(?m)^modId="ae2craftingtime"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[2\.0\.0\]"' -or
+                $driverMetadata -cnotmatch '(?m)^modId="ae2craftingcore"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[1\.0\.0,2\)"') {
+            throw 'Time test driver metadata does not bind the split Time/Core graph'
+        }
+    } finally { $timeDriverJar.Dispose() }
+    $artifacts += [ordered]@{path=$timeDriver;name=$timeDriverName;
+        sha256=(Get-FileHash -LiteralPath $timeDriver -Algorithm SHA256).Hash}
 }
 if (@($artifacts | Where-Object { !$_.sha256 -or $_.sha256.Length -ne 64 }).Count) {
     throw 'Connected dedicated artifact validation did not produce SHA-256 identities'
@@ -290,6 +381,7 @@ $sourceDependencies = @(Get-ChildItem -LiteralPath (Join-Path $sourceServer 'mod
 })
 $bundleDependencies = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter '*.jar' | Where-Object {
     $_.Name -notlike 'ae2-crafting-core-*.jar' -and
+        (!$timeScenario -or $_.Name -cne $timeDriverName) -and
         (!$coreScenario -and $_.Name -notlike 'ae2-crafting-time-*.jar' -or
             $coreScenario -and $_.Name -notin @($coreConsumers | ForEach-Object name))
 } | Sort-Object Name | ForEach-Object {
@@ -341,7 +433,7 @@ if (Test-Path -LiteralPath $workspace) { throw "Temporary server workspace alrea
 Assert-ConnectedCopyLengths $sourceServer $resolvedServer
 foreach ($relative in @('ownership.json',"server-$Target/eula.txt","server-$Target/server.properties",
         "server-$Target/logs/latest.log","server-$Target/ae2ct-cpu-list-connected/level.dat") +
-        @($artifacts | ForEach-Object { "server-$Target/mods/$($_.name)" })) {
+        @(@($artifacts) + @($splitTimeSupport) | ForEach-Object { "server-$Target/mods/$($_.name)" })) {
     if ((Join-Path $workspace $relative).Length -ge 260) {
         throw "Temporary server path exceeds the Windows PowerShell 5.1 limit: $relative"
     }
@@ -474,6 +566,7 @@ New-Item -ItemType Directory -Path $mods -Force | Out-Null
 Get-ChildItem -LiteralPath $mods -File -Filter 'ae2-crafting-*.jar' | Remove-Item -Force
 if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
     foreach ($artifact in $artifacts) { Copy-Item -LiteralPath $artifact.path -Destination (Join-Path $mods $artifact.name) }
+    foreach ($artifact in $splitTimeSupport) { Copy-Item -LiteralPath $artifact.path -Destination (Join-Path $mods $artifact.name) }
     if ($coreScenario) {
         foreach ($consumer in $coreConsumers) {
             Copy-Item -LiteralPath (Join-Path $bundle "mods/$($consumer.name)") -Destination (Join-Path $mods $consumer.name)
@@ -483,6 +576,7 @@ if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
 [ordered]@{ target=$Target; sourceServer=$sourceServer; disposableServer=$resolvedServer
     archiveServer=$archiveServer
     artifacts=@($artifacts | ForEach-Object { [ordered]@{name=$_.name;sha256=$_.sha256} });coreConsumers=$coreConsumers
+    splitTimeSupport=$splitTimeSupport
     dependencies=@(Get-ChildItem -LiteralPath $mods -File -Filter '*.jar' | Sort-Object Name | ForEach-Object {
         [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
     }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $report 'dedicated-artifacts.json') -Encoding UTF8
@@ -534,6 +628,9 @@ if ($ObservationMode) {
             "-Dae2craftingtime.test.productionSha256=$($artifacts[0].sha256)",
             "-Dae2craftingtime.test.driverSha256=$($artifacts[1].sha256)",'-Xmx4G')
     }
+}
+if ($timeScenario) {
+    $serverArgs = @('-Dae2ct.timeDriverProbe=true','-Dae2ct.timeEngineNative=true') + $serverArgs
 }
 if ($ResourceFixtureOnly) { $serverArgs = @('-Dae2craftingtime.test.resourceFixtureOnly=true') + $serverArgs }
 if ($Prewarm) {
@@ -686,6 +783,24 @@ try {
         if (!$ready) { Start-Sleep -Milliseconds 250 }
     }
     if (!$ready) { throw 'Dedicated server did not finish startup' }
+    if ($timeScenario) {
+        $startupText = Get-Content -LiteralPath $serverLog -Raw
+        foreach ($required in @('AE2 split bootstrap: ae2craftingcore 1.0.0',
+                'AE2 split bootstrap: ae2craftingtime 2.0.0',
+                "TIME_ENGINE presentation_context target=$Target side=dedicated_server",
+                'TIME_ENGINE owner_registered owner=ae2craftingtime',
+                'TIME_ENGINE warning_sink_installed', 'TIME_ENGINE locate_command_registered')) {
+            if (!$startupText.Contains($required)) { throw "Independent Time server startup lacks $required" }
+        }
+        if ($startupText -match 'joined the game') { throw 'Independent Time startup already had a player' }
+        $startupLog = Join-Path $report 'time-server-startup.log'
+        Copy-Item -LiteralPath $serverLog -Destination $startupLog
+        [ordered]@{schema=1;target=$Target;headSha=$HeadSha;clientLaunched=$false
+            serverPid=$serverProcess.Id;serverStartedAt=$serverStartedAt.ToString('o')
+            capturedAt=[DateTime]::UtcNow.ToString('o');artifacts=$artifacts;coreConsumers=$coreConsumers
+            logSha256=(Get-FileHash -LiteralPath $startupLog -Algorithm SHA256).Hash} |
+            ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'time-server-startup.json') -Encoding UTF8
+    }
     if ($CoreSeedOnly) {
         if (!(Test-Path -LiteralPath (Join-Path $copiedWorld 'level.dat') -PathType Leaf)) {
             throw 'Core seed server did not create a native world'
@@ -711,7 +826,7 @@ try {
         $phase2Result = Join-Path $report 'server-phase-2-result.json'
         $continuation = [ordered]@{ schema=1; target=$Target; headSha=$HeadSha; campaignId=$campaignId
             firstEpoch=$connectionEpoch; secondEpoch=$phase2Epoch; jobId=$phase1.suspensionEvidence.jobId
-            firstState=$phase1.suspensionEvidence; artifactHashes=@($artifacts | ForEach-Object sha256)
+            firstState=$phase1.suspensionEvidence; artifactHashes=@(@($artifacts) + @($splitTimeSupport) | ForEach-Object sha256)
             world=(Join-Path $resolvedServer 'ae2ct-cpu-list-connected'); phase1Server=$phase1Process }
         $continuationPath = Join-Path $report 'suspension-continuation.json'
         $continuation | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $continuationPath -Encoding UTF8
@@ -796,6 +911,10 @@ try {
                 -ObservationFile (Join-Path $coreClientRoot 'observation-{epoch}.json') `
                 -ProductionSha256 $artifacts[0].sha256 -DriverSha256 $artifacts[1].sha256 `
                 -ConnectionEpoch $connectionEpoch
+            if ($timeScenario) {
+                Add-UiSmokeJavaProperties -ArgumentFile (Join-Path $coreClientRoot 'runtime/ui-smoke-java.args') `
+                    -Properties @('-Dae2ct.timeEngineNative=true')
+            }
             if ($settingsScenario) {
                 $clientConfig = Join-Path $coreClientRoot 'runtime/config'
                 New-Item -ItemType Directory -Path $clientConfig -Force | Out-Null
@@ -860,12 +979,15 @@ soundCategory_master:0.0
                 Assert-CoreNotPaused
                 if ($serverProcess.HasExited -or $coreClient.HasExited) { throw 'Core server or client exited before native driver finished' }
                 $coreText = Get-Content -LiteralPath $coreLog -Raw -ErrorAction SilentlyContinue
-                $coreClientText = if ($settingsScenario) {
+                $coreClientText = if ($settingsScenario -or $timeScenario -or $TimeRemovalProof) {
                     Get-Content -LiteralPath (Join-Path $coreClientRoot 'runtime/logs/latest.log') -Raw -ErrorAction SilentlyContinue
                 } else { '' }
                 if ($coreText -match 'CORE_DRIVER FAIL') { throw 'Core native driver reported failure' }
                 if ($settingsScenario -and $coreClientText -match 'CORE_SETTINGS CLIENT_FAIL') {
                     throw 'Core settings client driver reported failure'
+                }
+                if ($timeScenario -and $coreClientText -match 'AE2CT.*FAIL|Time.*failed to load') {
+                    throw 'Time client reported a driver or loader failure'
                 }
                 $corePassMarker = switch ($coreMarker.mode) {
                     'settings' { "CORE_SETTINGS SERVER_PASS case=$CoreSettingsCase " }
@@ -879,6 +1001,30 @@ soundCategory_master:0.0
                     default { 'CORE_DRIVER PASS cancellation' }
                 }
                 $corePassed = $coreText -match 'joined the game' -and $coreText -match [regex]::Escape($corePassMarker)
+                if ($timeScenario) {
+                    $corePassed = $corePassed -and
+                        $coreText -match 'AE2 split bootstrap: ae2craftingtime 2\.0\.0' -and
+                        $coreText -match 'TIME_ENGINE owner_registered owner=ae2craftingtime' -and
+                        $coreText -match 'TIME_ENGINE warning_sink_installed' -and
+                        $coreText -match 'TIME_ENGINE locate_command_registered' -and
+                        $coreText -match 'TIME_ENGINE settings warning_enabled=true' -and
+                        $coreText -match 'TIME_ENGINE private_warning recipient=[0-9a-f-]{36} online=1 output=minecraft:[a-z0-9_]+ idle_ticks=[1-9][0-9]*' -and
+                        $coreClientText -match 'AE2 split bootstrap: ae2craftingtime 2\.0\.0'
+                    if ($Target -ceq '1.20.1-forge') {
+                        $corePassed = $corePassed -and
+                            $coreText -match 'TIME_ENGINE settings warning_enabled=true suspension_enabled=true' -and
+                            $coreText -match
+                            [regex]::Escape('CORE_DRIVER forge_suspension authorized=true stale_rejected=true ' +
+                                'context_rejected=true container_rejected=true disabled_rejected=true ' +
+                                'custom_types_rejected=true off_thread_rejected=true bridge_signatures=true')
+                    }
+                }
+                if ($TimeRemovalProof) {
+                    $corePassed = $corePassed -and
+                        $coreText -notmatch 'TIME_ENGINE|AE2 split bootstrap: ae2craftingtime' -and
+                        $coreClientText -match 'AE2 split bootstrap: ae2craftingcore 1\.0\.0' -and
+                        $coreClientText -notmatch 'TIME_ENGINE|AE2 split bootstrap: ae2craftingtime'
+                }
                 if ($settingsScenario) {
                     $corePassed = $corePassed -and $coreClientText -match
                         [regex]::Escape("CORE_SETTINGS CLIENT_PASS case=$CoreSettingsCase ")
@@ -1278,6 +1424,14 @@ soundCategory_master:0.0
                         }
                     }
                     $stoppedLog = Get-Content -LiteralPath (Join-Path $archiveServer 'logs/latest.log') -Raw
+                    if ($TimeRemovalProof -and $stoppedLog -match 'TIME_ENGINE|AE2 split bootstrap: ae2craftingtime') {
+                        throw 'Core-only removal restart source loaded Time delivery or bootstrap'
+                    }
+                    if ($timeScenario -and ($stoppedLog -notmatch 'TIME_ENGINE owner_registered owner=ae2craftingtime' -or
+                            $stoppedLog -notmatch 'TIME_ENGINE warning_sink_installed' -or
+                            $stoppedLog -notmatch 'TIME_ENGINE locate_command_registered')) {
+                        throw 'Time restart source lacks registered owner, delivery sink, or command'
+                    }
                     $coreAttestation = Get-Content -LiteralPath $stoppedCoreMarker -Raw | ConvertFrom-Json
                     if ($settingsScenario) {
                         if ($stoppedLog -notmatch [regex]::Escape("CORE_SETTINGS SERVER_PASS case=$CoreSettingsCase ")) {
@@ -1390,6 +1544,7 @@ soundCategory_master:0.0
                             [ordered]@{name=$_;sha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash}
                         })}else{@()})
                         integrationGraph=$coreMarker.integrationGraph;integrationCase=$coreMarker.integrationCase
+                        timeRemovalProof=[bool]$TimeRemovalProof
                         clientPid=$coreClientIdentity.pid;clientStartedAt=$coreClientIdentity.startedAt
                         serverLogSha256=(Get-FileHash -LiteralPath $archivedLog -Algorithm SHA256).Hash} |
                         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'core-driver-evidence.json') -Encoding UTF8

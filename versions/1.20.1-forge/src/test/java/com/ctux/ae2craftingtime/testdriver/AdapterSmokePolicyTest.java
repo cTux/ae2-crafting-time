@@ -63,4 +63,28 @@ class AdapterSmokePolicyTest {
         assertDoesNotThrow(() -> AdapterSmokePolicy.verify("1.20.1-forge", "craft-plan", "en_us", Map.of()));
         assertDoesNotThrow(() -> AdapterSmokePolicy.verify("26.1.2-neoforge", "lightningtech-cpu", "en_us", Map.of()));
     }
+
+    @Test
+    void splitUsesCoreSelectedDataAdaptersAndKeepsTimePresentationSelections() {
+        var timeWheel = new IntegrationSelection.Decision("ae2lt", "2.1.0-beta.5", "time-wheel",
+                "selected", Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin"), List.of());
+        var requester = new IntegrationSelection.Decision("merequester", "1.0", "requester-screen",
+                "selected", Set.of("MERequesterScreenMixin"), List.of());
+        var actual = AdapterSmokePolicy.mergeSelected(Map.of("merequester", requester),
+                Map.of("ae2lt", timeWheel));
+        assertEquals(requester, actual.get("merequester"));
+        assertEquals(timeWheel, actual.get("ae2lt"));
+        assertDoesNotThrow(() -> AdapterSmokePolicy.verify("1.21.1-neoforge", "lightningtech-cpu",
+                "en_us", actual, true));
+        assertThrows(IllegalStateException.class, () -> AdapterSmokePolicy.verify("1.21.1-neoforge",
+                "lightningtech-cpu", "en_us", Map.of("merequester", requester), true));
+        var externalBridge = new IntegrationSelection.Decision("neoecoae", "20.5.10",
+                "external-bridge-20.5", "selected", Set.of("NeoEcoCoreBindingMixin"), List.of());
+        assertDoesNotThrow(() -> AdapterSmokePolicy.verify("1.20.1-forge", "neoeco-cpu",
+                "en_us", Map.of("neoecoae", externalBridge), true));
+        var presentationOnly = new IntegrationSelection.Decision("neoecoae", "20.5.10",
+                "external-cpu", "selected", Set.of("NeoEcoStatusCpuMixin"), List.of());
+        assertThrows(IllegalStateException.class, () -> AdapterSmokePolicy.verify("1.20.1-forge",
+                "neoeco-cpu", "en_us", Map.of("neoecoae", presentationOnly), true));
+    }
 }

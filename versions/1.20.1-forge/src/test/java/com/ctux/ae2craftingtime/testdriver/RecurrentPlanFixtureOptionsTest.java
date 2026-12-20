@@ -79,11 +79,17 @@ class RecurrentPlanFixtureOptionsTest {
 
     @Test void adaptersRetainSetupAndCleanupDelegation() throws Exception {
         var fixture = bytecode(RecurrentPlanFixture.class);
-        assertCalls(fixture, "prepare", fixture.name, "enableDetection");
+        assertCalls(fixture, "prepare", fixture.name, "applyDetection");
         var optionsRuntime = "com/ctux/ae2craftingtime/mc1201/ServerOptionsRuntime";
-        assertCalls(fixture, "prepare", optionsRuntime, "sendTo");
-        assertCalls(fixture, "close", fixture.name, "restoreDetection");
-        assertCalls(fixture, "close", optionsRuntime, "sendTo");
+        assertCalls(fixture, "applyDetection", optionsRuntime, "sendTo");
+        assertCalls(fixture, "applyDetection", fixture.name, "enableDetection");
+        assertCalls(fixture, "applyDetection", "com/ctux/ae2craftingtime/core/FeatureOptions", "copy");
+        assertCalls(fixture, "applyDetection", "com/ctux/ae2craftingtime/testdriver/StandardCraftFixture", "updateCoreServerFeature");
+        assertCalls(fixture, "close", fixture.name, "restoreAppliedDetection");
+        assertCalls(fixture, "restoreAppliedDetection", optionsRuntime, "sendTo");
+        assertCalls(fixture, "restoreAppliedDetection", fixture.name, "restoreDetection");
+        assertCalls(fixture, "restoreAppliedDetection", "com/ctux/ae2craftingtime/core/FeatureOptions", "copy");
+        assertCalls(fixture, "restoreAppliedDetection", "com/ctux/ae2craftingtime/testdriver/StandardCraftFixture", "updateCoreServerFeature");
         assertCalls(fixture, "close", "appeng/api/networking/IManagedGridNode", "destroy");
         var dedicated = bytecode(DedicatedCpuScenario.class);
         assertCalls(dedicated, "stepRecurrentConnected", fixture.name, "close");

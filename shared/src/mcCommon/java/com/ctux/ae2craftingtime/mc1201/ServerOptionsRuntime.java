@@ -86,6 +86,8 @@ public final class ServerOptionsRuntime {
 
     /** Owner-specific values for registered server contributions; immutable and world-scoped. */
     public static java.util.Map<String, String> coreValues() { return splitValues; }
+    /** Current revision for an authenticated in-process server update. */
+    public static int coreRevision() { return revision; }
     public static ServerConfig current() { return current; }
     public static boolean coreEditable(ServerPlayer player) {
         return splitCore && activeServer != null && ServerOptionsPermission.canEdit(activeServer, player);
@@ -176,7 +178,7 @@ public final class ServerOptionsRuntime {
     }
 
     public static void accept(ServerPlayer sender, byte[] bytes) {
-        if (file == null || activeServer == null) return;
+        if (splitCore || file == null || activeServer == null) return;
         if (!ServerOptionsPermission.canEdit(activeServer, sender)) {
             sendTo(sender);
             return;

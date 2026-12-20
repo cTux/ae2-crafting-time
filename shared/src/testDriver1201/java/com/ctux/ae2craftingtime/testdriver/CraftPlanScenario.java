@@ -203,9 +203,8 @@ public final class CraftPlanScenario {
             return;
         }
         if (options.connectedDedicated()) {
-            AdapterSmokePolicy.verify(DriverPlatform.TARGET, options.scenario(),
-                    minecraft.getLanguageManager().getSelected(),
-                    com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot());
+            AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+                    minecraft.getLanguageManager().getSelected());
             var recurrence = options.scenario().equals("recurrent-plan");
             var variant = options.scenario().equals("stored-variant-plan");
             var recurrentState = recurrence ? RecurrentPlanControl.state() : null;
@@ -231,9 +230,8 @@ public final class CraftPlanScenario {
                 .toRealPath().equals(world.toRealPath())) {
             throw new IllegalArgumentException("running world is not the requested disposable fixture");
         }
-        AdapterSmokePolicy.verify(DriverPlatform.TARGET, options.scenario(),
-                minecraft.getLanguageManager().getSelected(),
-                com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot());
+        AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+                minecraft.getLanguageManager().getSelected());
         marker = FixtureMarker.read(world);
         if (!marker.disposableWorldId().equals(options.world())) {
             throw new IllegalArgumentException("fixture world ID mismatch");
@@ -867,9 +865,8 @@ public final class CraftPlanScenario {
     }
 
     private void writePass() throws IOException {
-        AdapterSmokePolicy.verify(DriverPlatform.TARGET, options.scenario(),
-                minecraft.getLanguageManager().getSelected(),
-                com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot());
+        AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+                minecraft.getLanguageManager().getSelected());
         cleanup();
         var failed = checks.entrySet().stream().filter(entry -> !entry.getValue()).map(java.util.Map.Entry::getKey)
                 .toList();
@@ -928,7 +925,7 @@ public final class CraftPlanScenario {
     private DriverResult result(boolean complete, String value, DriverResult.Failure resultFailure) {
         return new DriverResult(1, complete, driverFile, DriverPlatform.TARGET, options.profile(), options.scenario(), value,
                 minecraft.getLanguageManager().getSelected(),
-                com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot(),
+                AdapterSmokePolicy.selectedAdapters(),
                 addonFixture == null ? null : addonDispatch == null ? DispatchObservation.snapshot() : addonDispatch,
                 checks, screenshots, resultFailure);
     }

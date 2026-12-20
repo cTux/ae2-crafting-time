@@ -6,6 +6,22 @@ param(
     [string[]]$ProjectId
 )
 $ErrorActionPreference = 'Stop'
+function Resolve-UiSmokeTreeAdapter([string]$Target, [string]$Mods,
+        $Pin, [string]$PinnedSha512) {
+    if ($Target -cne '1.21.1-neoforge') { return 'tree-layout' }
+    $filename = 'ae2ct-1.21.1-1.1.1.jar'
+    $original = Join-Path $Mods $filename
+    if (!(Test-Path -LiteralPath $original -PathType Leaf)) { return 'tree-layout' }
+    if ($null -eq $Pin -or [string]$Pin.project_id -cne '1086241' -or
+            [string]$Pin.mod_id -cne 'ae2ct' -or
+            [string]$Pin.compatible.file_id -cne '7182163' -or
+            [string]$Pin.compatible.filename -cne $filename -or
+            [string]$Pin.compatible.sha512 -cne $PinnedSha512 -or
+            (Get-FileHash -LiteralPath $original -Algorithm SHA512).Hash.ToLowerInvariant() -cne $PinnedSha512) {
+        throw 'Crafting Tree original pin or artifact hash differs from the reviewed 1.21.1 helper contract'
+    }
+    return 'tree-helper'
+}
 $identityPath = Join-Path $BundleDirectory 'bundle-identity.json'
 if (Test-Path -LiteralPath $identityPath) {
     $identity = Get-Content -LiteralPath $identityPath -Raw | ConvertFrom-Json
@@ -19,14 +35,36 @@ $mods = Join-Path $BundleDirectory 'mods'
 $driver = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-time-*-test-driver.jar')
 $production = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-time-*.jar' | Where-Object Name -NotLike '*-test-driver.jar')
 if ($driver.Count -ne 1 -or $production.Count -ne 1) { throw 'Adapter preflight needs exact production and driver artifacts' }
+$core = @(Get-ChildItem -LiteralPath $mods -Filter 'ae2-crafting-core-*.jar' |
+    Where-Object Name -NotLike '*-test-driver.jar')
+if ($core.Count -gt 1) { throw 'Adapter preflight needs one exact Core artifact' }
+$split = $core.Count -eq 1
+if ($split) {
+    $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
+    if ($core[0].Name -cne "ae2-crafting-core-1.0.0-$suffix.jar") {
+        throw 'Split adapter preflight requires the exact target Core 1.0.0 artifact'
+    }
+    $versionLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/version.properties') |
+        Where-Object { $_ -cmatch '^timeVersion=' })
+    if ($versionLine.Count -ne 1) { throw 'Split Time version is not unique' }
+    $timeVersion = $versionLine[0].Substring('timeVersion='.Length)
+    if ($production[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-'))).jar" -or
+            $driver[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))-test-driver.jar") {
+        throw 'Split Time bundle does not contain the exact current version'
+    }
+}
 $major = if ($Target -like '1.20.1-*') { 17 } elseif ($Target -eq '1.21.1-neoforge') { 21 } else { 25 }
 $javaHome = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $major
-$lines = & (Join-Path $javaHome 'bin/java.exe') -cp "$($driver[0].FullName);$($production[0].FullName)" com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog $Target
+$classPath = if ($split) { "$($driver[0].FullName);$($production[0].FullName);$($core[0].FullName)" }
+    else { "$($driver[0].FullName);$($production[0].FullName)" }
+$catalogArgs = @($Target)
+if ($split) { $catalogArgs += '--split-core' }
+$lines = & (Join-Path $javaHome 'bin/java.exe') -cp $classPath com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog @catalogArgs
 if ($LASTEXITCODE -ne 0) { throw 'Packaged adapter catalogue could not be read' }
 $expected = [ordered]@{}
 if (!$BaseOnly) {
     foreach ($line in $lines) {
-        if ($line -cnotmatch '^([a-z0-9_]+)\t([a-z0-9-]+)$' -or $expected.Contains($Matches[1])) { throw "Invalid packaged adapter entry: $line" }
+        if ($line -cnotmatch '^([a-z0-9_]+)\t([a-z0-9.-]+)$' -or $expected.Contains($Matches[1])) { throw "Invalid packaged adapter entry: $line" }
         $expected[$Matches[1]] = $Matches[2]
     }
     if (!$expected.Count) { throw 'No adapter catalogue entries for target' }
@@ -37,6 +75,14 @@ if (!$BaseOnly) {
         foreach ($dependency in @($expected.Keys)) {
             if ($dependency -notin $selected) { $expected.Remove($dependency) }
         }
+    }
+    if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
+        $profiles = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
+        $pins = @($profiles | Where-Object id -CEQ $Target | ForEach-Object { $_.curseforge } |
+            Where-Object project_id -EQ 1086241)
+        if ($pins.Count -ne 1) { throw 'Crafting Tree original pin is not unique' }
+        $expected['ae2ct'] = Resolve-UiSmokeTreeAdapter $Target $mods $pins[0] `
+            'e3972c2eadbb643c2be9ad0d4bf409f32c8aa60774084ac7c27593af41be555fc4fceaa7004a6198a14caa8dd878cd7a94a7374408520e3aeaa26231b3470bf6'
     }
 }
 $expectedPath = Join-Path $BundleDirectory 'expected-adapters.json'

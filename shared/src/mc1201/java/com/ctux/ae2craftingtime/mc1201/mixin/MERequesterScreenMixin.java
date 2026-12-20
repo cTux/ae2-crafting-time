@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.ctux.ae2craftingtime.core.IntegrationRead;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
@@ -74,7 +74,7 @@ public abstract class MERequesterScreenMixin {
     private void ae2craftingtime$drawRequestTtc(GuiGraphics guiGraphics, int offsetX, int offsetY, int mouseX,
             int mouseY, CallbackInfo ci) {
         if (!ClientOptionsRuntime.enabled(OptionFeature.ME_REQUESTER)
-                || !IntegrationLog.available("merequester") || lines.isEmpty()) {
+                || !TimeIntegrationLog.available("merequester") || lines.isEmpty()) {
             return;
         }
 
@@ -85,7 +85,7 @@ public abstract class MERequesterScreenMixin {
                 estimates.add(ae2craftingtime$estimate(lines.get(scroll + row)));
             }
         } catch (IntegrationRead.Failure failure) {
-            IntegrationLog.disable("merequester", failure);
+            TimeIntegrationLog.disable("merequester", failure);
             return;
         }
 
@@ -101,7 +101,7 @@ public abstract class MERequesterScreenMixin {
             var rowIndex = row;
             estimate.label().ifPresent(label -> {
                 ae2craftingtime$drawRowBadge(guiGraphics, rowIndex, label, color);
-                IntegrationLog.observe("merequester", "row");
+                TimeIntegrationLog.observe("merequester", "row");
             });
         }
 
@@ -111,7 +111,7 @@ public abstract class MERequesterScreenMixin {
                     ae2craftingtime$drawBadge(guiGraphics, 160, 6, TtcText.totalTtc(eta),
                             ClientOptionsRuntime.current().color(ClientConfig.Color.TOTAL),
                             0.5f, AE2CRAFTINGTIME_TEXT_SCALE, AE2CRAFTINGTIME_LABEL_PADDING);
-                    IntegrationLog.observe("merequester", "total");
+                    TimeIntegrationLog.observe("merequester", "total");
                 });
     }
 
@@ -150,7 +150,7 @@ public abstract class MERequesterScreenMixin {
         if (key.isEmpty() || amount <= 0) {
             return MERequesterEstimate.empty();
         }
-        IntegrationLog.observe("merequester", "request-read");
+        TimeIntegrationLog.observe("merequester", "request-read");
 
         var profileKey = ProfilerBridge.key(key.get());
         ClientStatsRequests.request(profileKey);

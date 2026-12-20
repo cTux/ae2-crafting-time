@@ -8,6 +8,40 @@ try {
     if (!$version) { throw 'Missing modVersion' }
     Copy-Item (Join-Path $root "build/test-driver/ae2-crafting-time-$version-forge-1.20.1-test-driver.jar") $mods
     Copy-Item (Join-Path $root "dist/ae2-crafting-time-$version-forge-1.20.1.jar") $mods
+    $adapterSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Raw
+    $parseErrors = $null
+    $adapterAst = [Management.Automation.Language.Parser]::ParseInput($adapterSource, [ref]$null, [ref]$parseErrors)
+    if ($parseErrors.Count) { throw 'Adapter preparation has invalid PowerShell syntax' }
+    $helper = @($adapterAst.FindAll({ param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Name -eq 'Resolve-UiSmokeTreeAdapter'
+    }, $true))
+    if ($helper.Count -ne 1) { throw 'Crafting Tree pin policy is missing' }
+    . ([scriptblock]::Create($helper[0].Extent.Text))
+    $treePath = Join-Path $mods 'ae2ct-1.21.1-1.1.1.jar'
+    [IO.File]::WriteAllText($treePath, 'original-tree-fixture')
+    $treeHash = (Get-FileHash -LiteralPath $treePath -Algorithm SHA512).Hash.ToLowerInvariant()
+    $treePin = [pscustomobject]@{project_id=1086241;mod_id='ae2ct';compatible=[pscustomobject]@{
+        file_id=7182163;filename='ae2ct-1.21.1-1.1.1.jar';sha512=$treeHash}}
+    if ((Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash) -cne 'tree-helper' -or
+            (Resolve-UiSmokeTreeAdapter '1.20.1-forge' $mods $treePin $treeHash) -cne 'tree-layout') {
+        throw 'Exact original Tree pin did not select only the NeoForge helper adapter'
+    }
+    [IO.File]::WriteAllText($treePath, 'changed-tree-fixture')
+    $rejected = $false
+    try { Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash | Out-Null }
+    catch { $rejected = $_.Exception.Message -like '*hash differs*' }
+    if (!$rejected) { throw 'Mismatched original Tree JAR fell back to helper or layout' }
+    [IO.File]::WriteAllText($treePath, 'original-tree-fixture')
+    $treePin.compatible.file_id = 1
+    $rejected = $false
+    try { Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash | Out-Null }
+    catch { $rejected = $_.Exception.Message -like '*hash differs*' }
+    if (!$rejected) { throw 'Mismatched original Tree metadata was accepted' }
+    Remove-Item -LiteralPath $treePath
+    if ((Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash) -cne 'tree-layout') {
+        throw 'Refreshed Tree graph lost the newest layout requirement'
+    }
     & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $temp -BaseOnly
     $base = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
     if (@($base.psobject.Properties).Count -ne 0) { throw 'BaseOnly expected adapters' }
@@ -20,6 +54,25 @@ try {
     & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $temp
     $full = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
     if (@($full.psobject.Properties).Count -lt 5 -or $full.advanced_ae -ne 'advanced-cpu-1201') { throw 'Full catalogue expectation' }
+    & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $temp -ProjectId udZtKfzP
+    $legacyEco = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
+    if (@($legacyEco.psobject.Properties).Count -ne 1 -or $legacyEco.neoecoae -cne 'external-cpu') {
+        throw 'Legacy NeoEco adapter expectation changed'
+    }
+    $split = Join-Path $temp 'split'
+    $splitMods = Join-Path $split 'mods'
+    New-Item -ItemType Directory -Path $splitMods -Force | Out-Null
+    foreach ($name in @('ae2-crafting-core-1.0.0-forge-1.20.1.jar',
+            'ae2-crafting-time-2.0.0-forge-1.20.1.jar')) {
+        Copy-Item -LiteralPath (Join-Path $root "build/split-artifacts/1.20.1-forge/$name") -Destination $splitMods
+    }
+    Copy-Item -LiteralPath (Join-Path $root 'build/split-drivers/1.20.1-forge/ae2-crafting-time-2.0.0-forge-1.20.1-test-driver.jar') `
+        -Destination $splitMods
+    & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $split -ProjectId udZtKfzP
+    $splitEco = Get-Content (Join-Path $split 'expected-adapters.json') -Raw | ConvertFrom-Json
+    if (@($splitEco.psobject.Properties).Count -ne 1 -or $splitEco.neoecoae -cne 'external-bridge-20.5') {
+        throw 'Split NeoEco adapter expectation did not use Core catalogue'
+    }
     foreach($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
     foreach($native in @($true)+$(if($target -in @('1.20.1-forge','1.21.1-neoforge')){@($false)}else{@()})) {
         $parameters=@{Target=$target;BundleDirectory=$temp;BaseOnly=$native}

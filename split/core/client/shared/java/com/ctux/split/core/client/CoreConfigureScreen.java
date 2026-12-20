@@ -193,6 +193,11 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
     }
 
     private Component label(SplitSettingsRegistry.Entry entry) {
+        if (entry.kind() == SplitSettingsRegistry.Kind.COLOR
+                && entry.key().endsWith("Color")
+                && (entry.owner().equals(SplitSettingsRegistry.TIME) || entry.owner().equals(SplitSettingsRegistry.CORE)))
+            return Component.translatable("config.ae2craftingcore.color."
+                    + entry.key().substring(0, entry.key().length() - "Color".length()));
         return Component.translatable("config." + (entry.owner().equals(SplitSettingsRegistry.TIME)
                 ? SplitSettingsRegistry.CORE : entry.owner()) + "." + entry.key());
     }

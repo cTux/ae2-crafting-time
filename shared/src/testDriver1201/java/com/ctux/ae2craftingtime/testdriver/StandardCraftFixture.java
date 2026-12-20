@@ -132,6 +132,10 @@ final class StandardCraftFixture {
     void enableSuspension(ServerPlayer player) {
         var feature = com.ctux.ae2craftingtime.core.OptionFeature.CRAFTING_SUSPENSION;
         if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(feature)) return;
+        if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()) {
+            updateCoreServerFeature(player, feature, true);
+            return;
+        }
         var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current().copy();
         config.features().setEnabled(feature, true);
         try {
@@ -144,6 +148,26 @@ final class StandardCraftFixture {
         com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current().features().setEnabled(feature, true);
         for (var connected : player.server.getPlayerList().getPlayers())
             com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(connected);
+    }
+
+    void updateCoreServerFeature(ServerPlayer player,
+            com.ctux.ae2craftingtime.core.OptionFeature feature, boolean enabled) {
+        if (!com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()
+                || !player.server.isSameThread())
+            throw new IllegalStateException("Split Core fixture update requires the server thread");
+        var values = new java.util.LinkedHashMap<>(
+                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreValues());
+        values.put(com.ctux.ae2craftingtime.core.SplitSettingsRegistry.CORE + ":" + feature.key(),
+                Boolean.toString(enabled));
+        int revision = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision();
+        var update = new com.ctux.ae2craftingtime.core.CoreSettingsWire.Message(
+                com.ctux.ae2craftingtime.core.CoreSettingsWire.Action.UPDATE,
+                revision, false, 0, values);
+        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreMessage(player,
+                com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(update));
+        if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision() != revision + 1
+                || com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(feature) != enabled)
+            throw new IllegalStateException("Split Core rejected fixture setting " + feature.key());
     }
     void refreshCpuIdentities() { cpuListIdentities = null; }
     void refreshCpuIdentities(ServerPlayer player) {

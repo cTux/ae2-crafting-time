@@ -17,12 +17,20 @@ public final class CoreSuspensionOperation {
         long cpuContext = CoreMenuAccess.cpuContext(menu);
         if (context == null || context.menuId() != request.containerId()
                 || cpuContext != request.cpuContext()
-                || context.cpu() == null || context.cpu().getClass() != CraftingCPUCluster.class) return false;
+                || context.cpu() == null || context.cpu().getClass() != CraftingCPUCluster.class
+                || !standardCpuLogic(context.cpu(),
+                        ((CraftingCPUCluster) context.cpu()).craftingLogic)
+                || !context.grid().getCraftingService().getCpus().contains(context.cpu())) return false;
         var cpu = (CraftingCPUCluster) context.cpu();
-        if (cpu.craftingLogic.getClass() != CraftingCpuLogic.class) return false;
         var logic = (CraftingSuspensionAccess) cpu.craftingLogic;
         return request.jobId().equals(logic.ae2craftingtime$jobId())
                 && logic.ae2craftingtime$setSuspended(request.desired());
+    }
+
+    /** Exact native types are required; addon subclasses cannot enter this operation. */
+    public static boolean standardCpuLogic(Object cpu, Object logic) {
+        return cpu != null && cpu.getClass() == CraftingCPUCluster.class
+                && logic != null && logic.getClass() == CraftingCpuLogic.class;
     }
 
     private CoreSuspensionOperation() { }

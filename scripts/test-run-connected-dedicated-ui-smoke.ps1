@@ -11,6 +11,25 @@ $runnerText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-connected-d
 $parseErrors = $null
 $runnerAst = [Management.Automation.Language.Parser]::ParseInput($runnerText, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax' }
+$forgeReceiptParts = @('CORE_DRIVER forge_suspension authorized=true stale_rejected=true ',
+    'context_rejected=true container_rejected=true disabled_rejected=true ',
+    'custom_types_rejected=true off_thread_rejected=true bridge_signatures=true')
+$driverText = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/core/driver/shared/java/com/ctux/split/core/driver/CoreDriverScenario.java') -Raw
+$runnerReceiptStart = $runnerText.IndexOf($forgeReceiptParts[0], [StringComparison]::Ordinal)
+$driverReceiptStart = $driverText.IndexOf($forgeReceiptParts[0], [StringComparison]::Ordinal)
+if ($runnerReceiptStart -lt 0 -or $driverReceiptStart -lt 0) {
+    throw 'Forge suspension receipt is missing from the runner or Core driver'
+}
+$runnerReceipt = $runnerText.Substring($runnerReceiptStart, [Math]::Min(360, $runnerText.Length - $runnerReceiptStart))
+$driverReceipt = $driverText.Substring($driverReceiptStart, [Math]::Min(360, $driverText.Length - $driverReceiptStart))
+foreach ($receipt in @($runnerReceipt, $driverReceipt)) {
+    $next = 0
+    foreach ($part in $forgeReceiptParts) {
+        $at = $receipt.IndexOf($part, $next, [StringComparison]::Ordinal)
+        if ($at -lt 0) { throw 'Forge suspension receipt does not cover the full Core driver signature' }
+        $next = $at + $part.Length
+    }
+}
 foreach ($contract in @('CoreSettingsCase','CoreSettingsClientConfig','CoreSettingsModMenuJar',
         'CoreSettingsLanguage','settingsCase -cne $CoreSettingsCase','settingsStage -cne $expectedSettingsStage',
         'Core settings marker case or stage does not match', 'CORE_SETTINGS SERVER_PASS case=',
@@ -26,6 +45,35 @@ try {
         -BundleDirectory 'C:\absent-bundle' -ReportDirectory 'C:\absent-report'
 } catch { $invalidCase = $_.Exception.Message -like '*marked native-world observation path*' }
 if (!$invalidCase) { throw 'Core settings must require the marked observation path' }
+$invalidTime = $false
+try {
+    & (Join-Path $PSScriptRoot 'run-connected-dedicated-ui-smoke.ps1') -Target 1.20.1-forge `
+        -Scenario time-engine -ObservationMode -CoreGraph external9 -AcceptMinecraftEula `
+        -NativeWorldDirectory 'C:\absent-world' `
+        -ServerDirectory 'C:\absent-source' -PreparedLaunch 'C:\absent-launch' `
+        -BundleDirectory 'C:\absent-bundle' -ReportDirectory 'C:\absent-report'
+} catch { $invalidTime = $_.Exception.Message -like '*exact native Core + Time graph*' }
+if (!$invalidTime) { throw 'Time engine must refuse a mixed integration graph before accessing source paths' }
+$invalidRemoval = $false
+try {
+    & (Join-Path $PSScriptRoot 'run-connected-dedicated-ui-smoke.ps1') -Target 1.20.1-forge `
+        -Scenario time-engine -TimeRemovalProof -ObservationMode -AcceptMinecraftEula `
+        -NativeWorldDirectory 'C:\absent-world' `
+        -ServerDirectory 'C:\absent-source' -PreparedLaunch 'C:\absent-launch' `
+        -BundleDirectory 'C:\absent-bundle' -ReportDirectory 'C:\absent-report'
+} catch { $invalidRemoval = $_.Exception.Message -like '*Core-only engine path*' }
+if (!$invalidRemoval) { throw 'Time removal proof must reject a Time-bearing graph before reading source paths' }
+foreach ($contract in @('ae2-crafting-time-2.0.0-', 'ae2craftingtime_test_driver',
+        'TIME_ENGINE owner_registered owner=ae2craftingtime', 'TIME_ENGINE warning_sink_installed',
+        'TIME_ENGINE locate_command_registered', 'Time test driver metadata does not bind the split Time/Core graph',
+        'com/ctux/split/time/internal/mc1201/StatsRequestHandler.class',
+        'com/ctux/split/time/internal/mc1201/DelayedNotificationServer.class')) {
+    if (!$runnerText.Contains($contract)) { throw "Time engine runner lost $contract" }
+}
+if ($runnerText.Contains('com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.class') -or
+        $runnerText.Contains('com/ctux/ae2craftingtime/mc1201/DelayedNotificationServer.class')) {
+    throw 'Time consumer preflight must use the relocated production class names'
+}
 if ($runnerText -notmatch '-CoreDeferredConnect:\(\$Target -ceq ''1\.20\.1-forge''\)') {
     throw 'Forge Core observation must opt into the deferred loopback connect'
 }
@@ -76,7 +124,7 @@ if ($clientRunner -notmatch "else \{ 'ae2-crafting-time-smoke-client.lock' \}" -
         $clientRunner -notmatch '"OpenOrCreate", "ReadWrite", "None"') {
     throw 'Only the two-client suspension scenario may use per-role smoke-client locks'
 }
-if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings'\)" -or
+if ($runnerText -notmatch "ValidateSet\('cpu-list-total-ttc','recurrent-plan','stored-variant-plan','delayed-resource-icons','appmek-resource-icons','crafting-suspension','core-engine','core-settings','time-engine'\)" -or
         $runnerText -notmatch "Ae2ctAlpha" -or $runnerText -notmatch "Ae2ctBeta" -or
         $runnerText -notmatch 'Start-Job' -or $runnerText -match 'recurrent-role-processes.json' -or
         $runnerText -match '22 \* 1024 \* 1024') {

@@ -10,10 +10,10 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
-@EventBusSubscriber(modid = Ae2CraftingTime.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
 public final class Ae2CraftingTimeClient {
     public static void registerConfigScreen(ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class, (minecraft, parent) -> new OptionsScreen(parent));
+        container.registerExtensionPoint(IConfigScreenFactory.class, (minecraft, parent) -> ClientOptionsRuntime.configure(parent));
     }
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
@@ -23,7 +23,7 @@ public final class Ae2CraftingTimeClient {
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.registerCategory(TtcDetailsKeyMapping.category());
-        IntegrationLog.required("key-registration", () -> event.register(TtcDetailsKeyMapping.showDetails()));
+        TimeIntegrationLog.required("key-registration", () -> event.register(TtcDetailsKeyMapping.showDetails()));
     }
 
     @SubscribeEvent

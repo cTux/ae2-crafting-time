@@ -220,6 +220,11 @@ public final class DelayedNotificationServer {
             player.sendSystemMessage(chance.isPresent()
                     ? DelayedChatText.chanceMessage(name, recordId, idleTicks, chance.getAsInt())
                     : DelayedChatText.delayedMessage(name, recordId, idleTicks, typicalTicks));
+            if (ServerOptionsRuntime.coreOwnership() && Boolean.getBoolean("ae2ct.timeDriverProbe"))
+                org.slf4j.LoggerFactory.getLogger("ae2craftingtime").info(
+                        "TIME_ENGINE private_warning recipient={} online={} output={} idle_ticks={}",
+                        player.getUUID(), player.level().getServer().getPlayerList().getPlayerCount(),
+                        key.outputId(), idleTicks);
         }
     }
 

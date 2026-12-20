@@ -7,7 +7,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-@Mod.EventBusSubscriber(modid = Ae2CraftingTime.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
 public final class Ae2CraftingTimeClientInput {
     @SubscribeEvent
     public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {

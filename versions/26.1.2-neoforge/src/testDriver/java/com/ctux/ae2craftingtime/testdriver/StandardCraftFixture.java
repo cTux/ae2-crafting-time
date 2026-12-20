@@ -846,6 +846,25 @@ final class StandardCraftFixture {
 
     void configureSuspension() { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void enableSuspension(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
+    void updateCoreServerFeature(ServerPlayer player,
+            com.ctux.ae2craftingtime.core.OptionFeature feature, boolean enabled) {
+        if (!com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()
+                || !player.level().getServer().isSameThread())
+            throw new IllegalStateException("Split Core fixture update requires the server thread");
+        var values = new java.util.LinkedHashMap<>(
+                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreValues());
+        values.put(com.ctux.ae2craftingtime.core.SplitSettingsRegistry.CORE + ":" + feature.key(),
+                Boolean.toString(enabled));
+        int revision = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision();
+        var update = new com.ctux.ae2craftingtime.core.CoreSettingsWire.Message(
+                com.ctux.ae2craftingtime.core.CoreSettingsWire.Action.UPDATE,
+                revision, false, 0, values);
+        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreMessage(player,
+                com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(update));
+        if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision() != revision + 1
+                || com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(feature) != enabled)
+            throw new IllegalStateException("Split Core rejected fixture setting " + feature.key());
+    }
     void beginSuspensionCase(ServerPlayer player, int amount) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     boolean submitSuspensionLarge(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     boolean submitSuspensionSmall(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }

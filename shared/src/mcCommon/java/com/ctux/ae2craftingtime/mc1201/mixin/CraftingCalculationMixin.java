@@ -20,12 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CraftingCalculationMixin implements com.ctux.ae2craftingtime.mc1201.RecurrentCalculation {
     @Unique private final Set<AEKey> ae2craftingtime$observed = new HashSet<>();
 
-    @Inject(method = "runCraftAttempt", at = @At("HEAD"), remap = false)
+    @Inject(method = "runCraftAttempt", at = @At("HEAD"), remap = false, require = 1)
     private void ae2craftingtime$reset(boolean simulation, long amount, CallbackInfoReturnable<CraftingPlan> cir) {
         ae2craftingtime$observed.clear();
     }
 
-    @Inject(method = "runCraftAttempt", at = @At("RETURN"), remap = false)
+    @Inject(method = "runCraftAttempt", at = @At("RETURN"), remap = false, require = 1)
     private void ae2craftingtime$attach(boolean simulation, long amount, CallbackInfoReturnable<CraftingPlan> cir) {
         var plan = cir.getReturnValue();
         if (plan == null || !com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(

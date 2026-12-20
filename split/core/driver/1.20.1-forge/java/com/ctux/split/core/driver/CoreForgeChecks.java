@@ -11,6 +11,8 @@ import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.mc1201.CoreMenuAccess;
 import com.ctux.ae2craftingtime.mc1201.CoreSuspensionOperation;
 import com.ctux.ae2craftingtime.mc1201.CraftingSuspensionAccess;
+import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +32,28 @@ public final class CoreForgeChecks {
             throw new IllegalStateException("Forge accepted stale suspension job");
         var current = new CraftingSuspension.Request(context.menuId(),
                 CoreMenuAccess.cpuContext(player.containerMenu), logic.ae2craftingtime$jobId(), true);
+        var wrongContext = new CraftingSuspension.Request(context.menuId(),
+                current.cpuContext() ^ 1L, current.jobId(), true);
+        if (CoreSuspensionOperation.request(player, wrongContext))
+            throw new IllegalStateException("Forge accepted another selected CPU context");
+        int otherMenu = context.menuId() + 1;
+        var wrongContainer = new CraftingSuspension.Request(otherMenu,
+                ((long) otherMenu << 32) | Integer.toUnsignedLong((int) current.cpuContext()),
+                current.jobId(), true);
+        if (CoreSuspensionOperation.request(player, wrongContainer))
+            throw new IllegalStateException("Forge accepted another container");
+        if (!CoreSuspensionOperation.standardCpuLogic(cpu, cpu.craftingLogic)
+                || CoreSuspensionOperation.standardCpuLogic(new Object(), cpu.craftingLogic)
+                || CoreSuspensionOperation.standardCpuLogic(cpu, new Object()))
+            throw new IllegalStateException("Forge custom CPU or logic entered standard operation");
+        var features = ServerOptionsRuntime.current().features();
+        var originallyEnabled = features.enabled(OptionFeature.CRAFTING_SUSPENSION);
+        if (!originallyEnabled) throw new IllegalStateException("Forge native suspension fixture is disabled");
+        try {
+            features.setEnabled(OptionFeature.CRAFTING_SUSPENSION, false);
+            if (CoreSuspensionOperation.request(player, current))
+                throw new IllegalStateException("Forge accepted disabled suspension");
+        } finally { features.setEnabled(OptionFeature.CRAFTING_SUSPENSION, originallyEnabled); }
         if (!CoreSuspensionOperation.request(player, current) || !logic.ae2craftingtime$suspended())
             throw new IllegalStateException("Forge authorized suspension failed");
         var resume = new CraftingSuspension.Request(context.menuId(),

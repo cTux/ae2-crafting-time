@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 /** Only the contract-selected optional client hooks call this adapter. */
 public final class AelisTtc {
     public static boolean enabled() {
-        return AelisPlanTtc.ready() && IntegrationLog.available("appliedenhancements")
+        return AelisPlanTtc.ready() && TimeIntegrationLog.available("appliedenhancements")
                 && (ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS)
                     || ClientOptionsRuntime.enabled(OptionFeature.PLAN_TOTAL));
     }
@@ -99,7 +99,7 @@ public final class AelisTtc {
                             AelisPlanTtc.rowBackground(missing, hover, i));
                     drawCell(graphics, label(row), left, y + (22 - font.lineHeight) / 2);
                 }
-                IntegrationLog.observe("appliedenhancements", "row");
+                TimeIntegrationLog.observe("appliedenhancements", "row");
             }
             if (ClientOptionsRuntime.enabled(OptionFeature.PLAN_TOTAL)) {
                 incomplete |= estimates.stream().anyMatch(Optional::isEmpty);
@@ -111,10 +111,10 @@ public final class AelisTtc {
                 int color = RowTextColor.planTotalColor(ClientOptionsRuntime.current());
                 text = text.copy().withStyle(style -> style.withColor(color));
                 if (!estimates.isEmpty()) drawText(graphics, text, 18, 63, width - 36);
-                IntegrationLog.observe("appliedenhancements", "total");
+                TimeIntegrationLog.observe("appliedenhancements", "total");
             }
         } catch (IntegrationRead.Failure failure) {
-            IntegrationLog.disable("appliedenhancements", failure);
+            TimeIntegrationLog.disable("appliedenhancements", failure);
         }
     }
 
@@ -142,10 +142,10 @@ public final class AelisTtc {
             if (row == null || amount(row, "craft").signum() <= 0) return original;
             var lines = new ArrayList<>(original);
             lines.add(label(row));
-            IntegrationLog.observe("appliedenhancements", "tooltip");
+            TimeIntegrationLog.observe("appliedenhancements", "tooltip");
             return lines;
         } catch (IntegrationRead.Failure failure) {
-            IntegrationLog.disable("appliedenhancements", failure);
+            TimeIntegrationLog.disable("appliedenhancements", failure);
             return original;
         }
     }

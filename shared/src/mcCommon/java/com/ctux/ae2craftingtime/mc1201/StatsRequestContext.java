@@ -35,13 +35,13 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
 
     private static Object optionalAdvancedCpu(CraftingCPUMenu menu) {
         if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ADVANCED_AE)
-                || !IntegrationLog.available("advanced_ae") || IntegrationLog.disabled("advanced_ae", "selected-cpu")) return null;
+                || !TimeIntegrationLog.available("advanced_ae") || TimeIntegrationLog.disabled("advanced_ae", "selected-cpu")) return null;
         try {
             var cpu = IntegrationRead.field(menu, CraftingCPUMenu.class, "advancedAE$advCpu", Object.class);
-            IntegrationLog.observe("advanced_ae", "selected-cpu");
+            TimeIntegrationLog.observe("advanced_ae", "selected-cpu");
             return cpu;
         } catch (IntegrationRead.Failure failure) {
-            IntegrationLog.fail("advanced_ae", "selected-cpu", failure.getMessage()
+            TimeIntegrationLog.fail("advanced_ae", "selected-cpu", failure.getMessage()
                     + ";retained=network_aggregates,cpu_profiling", false, failure.getCause());
             return null;
         }

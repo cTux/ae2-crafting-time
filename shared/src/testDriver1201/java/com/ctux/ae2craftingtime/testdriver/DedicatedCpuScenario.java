@@ -158,8 +158,8 @@ public final class DedicatedCpuScenario {
             if (!Set.of("advancedae-cpu", "advancedae-read-recovery", "lightningtech-cpu", "neoeco-cpu", "neoeco-fastpath-cpu").contains(scenario)) {
                 throw new IllegalArgumentException("Unsupported dedicated scenario: " + scenario);
             }
-            AdapterSmokePolicy.verify(target, scenario.equals("advancedae-read-recovery") ? "advancedae-cpu" : scenario,
-                    "en_us", IntegrationMixinPlugin.snapshot());
+            AdapterSmokePolicy.verifyRuntime(target,
+                    scenario.equals("advancedae-read-recovery") ? "advancedae-cpu" : scenario, "en_us");
             String loader = target.endsWith("-forge") ? "minecraftforge" : "neoforged.neoforge";
             player = (ServerPlayer) Class.forName("net." + loader + ".common.util.FakePlayerFactory")
                     .getMethod("get", ServerLevel.class, GameProfile.class).invoke(null, level,
@@ -188,7 +188,7 @@ public final class DedicatedCpuScenario {
                     for (int attempt = 0; attempt < 2; attempt++) {
                         var context = com.ctux.ae2craftingtime.mc1201.StatsRequestContext.current(player);
                         if (context.grid() != grid || context.craftingCpu() != null
-                                || !com.ctux.ae2craftingtime.mc1201.IntegrationLog.disabled("advanced_ae", "selected-cpu")) {
+                                || !com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog.disabled("advanced_ae", "selected-cpu")) {
                             throw new IllegalStateException("Selected-CPU recovery did not retain the real grid");
                         }
                     }
@@ -671,7 +671,7 @@ public final class DedicatedCpuScenario {
             if (recurrentPatterns != null) recurrentPatterns.close();
             var json = new GsonBuilder().setPrettyPrinting().create().toJson(Map.ofEntries(
                     Map.entry("target", target), Map.entry("scenario", scenario), Map.entry("result", result),
-                    Map.entry("error", error), Map.entry("adapters", IntegrationMixinPlugin.snapshot()),
+                    Map.entry("error", error), Map.entry("adapters", AdapterSmokePolicy.selectedAdapters()),
                     Map.entry("dispatch", DispatchObservation.snapshot()), Map.entry("addonRoute",
                             Map.of("enabled", recurrentAddonRoute, "wcwt", recurrentWirelessReady,
                                     "quantumCpu", cpu != null)),

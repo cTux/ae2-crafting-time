@@ -86,6 +86,33 @@ try {
     try { Assert-UiSmokeStatusContinuation -Path $continuationPath -ConfigPath $configPath -World world -CampaignId campaign }
     catch { $refused = $_.Exception.Message -like '*does not match*' }
     if (!$refused) { throw 'Status continuation accepted a changed config' }
+    [IO.File]::WriteAllText($configPath, 'compactStatusAmounts = false')
+    $coreConfigPath = Join-Path $temp 'core-client.toml'
+    [IO.File]::WriteAllText($coreConfigPath, 'core = true')
+    $continuation.configSha256 = '3782828AC8AF034649B9F0E775C7631CFECDBFB68D2EE57EB8C8EAF4D04AD405'
+    $continuation | ConvertTo-Json | Set-Content -LiteralPath $continuationPath
+    Assert-UiSmokeStatusContinuation -Path $continuationPath -ConfigPath $configPath `
+        -CoreConfigPath $coreConfigPath -World world -CampaignId campaign
+    foreach ($changedPath in @($configPath, $coreConfigPath)) {
+        $original = [IO.File]::ReadAllBytes($changedPath)
+        [IO.File]::WriteAllText($changedPath, 'changed')
+        $refused = $false
+        try { Assert-UiSmokeStatusContinuation -Path $continuationPath -ConfigPath $configPath `
+                -CoreConfigPath $coreConfigPath -World world -CampaignId campaign }
+        catch { $refused = $_.Exception.Message -like '*does not match*' }
+        if (!$refused) { throw "Split status continuation accepted changed $changedPath" }
+        [IO.File]::WriteAllBytes($changedPath, $original)
+    }
+    $refused = $false
+    try { Assert-UiSmokeStatusContinuation -Path $continuationPath -ConfigPath $configPath `
+            -CoreConfigPath "$coreConfigPath.missing" -World world -CampaignId campaign }
+    catch { $refused = $_.Exception.Message -like '*does not match*' }
+    if (!$refused) { throw 'Split status continuation accepted a missing Core config' }
+    $refused = $false
+    try { Assert-UiSmokeStatusContinuation -Path $continuationPath -ConfigPath $configPath `
+            -World world -CampaignId campaign }
+    catch { $refused = $_.Exception.Message -like '*does not match*' }
+    if (!$refused) { throw 'Split status continuation accepted a legacy single-file digest' }
     $capturePaths = foreach ($capture in @('status-saved-off','status-relaunch-off','status-relaunch-on','status-relaunch-restored')) {
         foreach ($extension in @('png','json')) {
             $capturePath = Join-Path $temp "$capture.$extension"

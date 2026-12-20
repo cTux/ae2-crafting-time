@@ -1,0 +1,36 @@
+{
+  "required": false,
+  "plugin": "com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin",
+  "minVersion": "0.8",
+  "package": "com.ctux.ae2craftingtime.mc1201.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "RowStatsJobMenuMixin",
+    "RowStatsJobMenuSyncMixin",
+    "CraftingStatusMenuAccessor",
+    "CraftConfirmMenuMixin",
+    "StorageServiceAccessor",
+    "CraftingCalculationMixin",
+    "CraftingPlanMixin",
+    "CraftingPlanSummaryMixin",
+    "CraftingPlanSummaryEntryMixin",
+    "CraftingTreeNodeMixin"
+  ],
+  "client": [
+    "AbstractContainerScreenCpuTtcMixin",
+    "CPUSelectionListOrderMixin",
+    "CPUSelectionListMixin",
+    "AbstractTableRendererMixin",
+    "ChatScreenMixin",
+    "GuiMessageTtcSymbolsMixin",
+    "CraftingCPUScreenMixin",
+    "CraftConfirmScreenMixin",
+    "CraftConfirmTableRendererMixin",
+    "CraftingStatusTableRendererMixin",
+    "CraftingStatusMenuMixin",
+    "WirelessTerminalScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -9,6 +9,20 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class IntegrationDiagnosticsTest {
+    @Test void splitTimeReportOwnsPresentationWithoutClaimingCoreCpuHooks() {
+        var events = new ArrayList<IntegrationDiagnostics.Event>();
+        var report = new IntegrationDiagnostics("1.20.1-forge", true, id -> "1", Map.of(),
+                events::add, "ae2craftingtime", List.of("plan-row", "network-registration"));
+        report.observe("ae2craftingtime", "plan-row");
+        report.summary();
+        assertTrue(events.stream().anyMatch(event -> event.message().contains("phase=entrypoint_checks")));
+        assertTrue(events.stream().anyMatch(event -> event.message().contains("integration=ae2craftingtime ")
+                && event.message().contains("capability=plan-row state=confirmed")));
+        assertTrue(events.stream().noneMatch(event -> event.message().contains("integration=ae2lt ")
+                || event.message().contains("integration=ae2craftingtime ")
+                        && event.message().contains("capability=cpu-")));
+    }
+
     @Test void splitCoreOwnsNativeAndSharedHookDiagnostics() {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", false,

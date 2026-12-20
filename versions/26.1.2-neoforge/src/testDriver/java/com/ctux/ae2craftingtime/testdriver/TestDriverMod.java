@@ -10,6 +10,7 @@ public final class TestDriverMod {
     public static final String MOD_ID = "ae2craftingtime_test_driver";
 
     public TestDriverMod() {
+        if (Boolean.getBoolean("ae2ct.timeEngineNative")) return;
         ConnectionObservation.ready();
         if (Boolean.getBoolean("ae2craftingtime.test.observeConnection")) {
             NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {

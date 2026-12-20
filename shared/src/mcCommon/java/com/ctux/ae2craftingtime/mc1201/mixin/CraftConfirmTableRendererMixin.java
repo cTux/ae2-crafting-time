@@ -11,7 +11,7 @@ import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.TtcText;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.PlanAmountLines;
 import com.ctux.ae2craftingtime.mc1201.TtcColorContext;
 import com.ctux.ae2craftingtime.mc1201.RowTextColor;
@@ -63,7 +63,7 @@ public abstract class CraftConfirmTableRendererMixin {
             var status = lines.size() > beforeTtc ? lines.get(beforeTtc) : null;
             RowTextColor.amounts(amounts, status, ClientOptionsRuntime.current());
         }
-        IntegrationLog.growth("plan-row", before, lines.size());
+        TimeIntegrationLog.growth("plan-row", before, lines.size());
         return lines;
     }
 
@@ -96,7 +96,7 @@ public abstract class CraftConfirmTableRendererMixin {
             if (ClientOptionsRuntime.enabled(OptionFeature.RESET_HISTORY_CLICK))
                 lines.add(TtcText.resetHint().withStyle(ChatFormatting.GRAY));
         }
-        IntegrationLog.observe("ae2craftingtime", "plan-tooltip");
+        TimeIntegrationLog.observe("ae2craftingtime", "plan-tooltip");
         return lines;
     }
 

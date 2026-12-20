@@ -6,6 +6,35 @@ New-Item -ItemType Directory -Path $scripts, $source -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "run-ui-smoke.ps1") -Destination (Join-Path $scripts "run-ui-smoke.ps1")
 $runnerAst = [System.Management.Automation.Language.Parser]::ParseFile(
     (Join-Path $scripts 'run-ui-smoke.ps1'), [ref]$null, [ref]$null)
+$runnerText = Get-Content -LiteralPath (Join-Path $scripts 'run-ui-smoke.ps1') -Raw
+$pauseFunctions = @($runnerAst.FindAll({ param($node)
+    $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+        $node.Name -in @('Test-UiSmokePause','Assert-UiSmokeNotPaused')
+}, $true))
+if ($pauseFunctions.Count -ne 2 -or
+        $runnerText -notmatch '\[string\]\$PauseFile' -or
+        $runnerText -notmatch '(?s)do \{\s*Assert-UiSmokeNotPaused\s*\$launch = \$null' -or
+        $runnerText -notmatch '(?s)\$phaseArguments = \$launch\.arguments\s*\}\s*Assert-UiSmokeNotPaused\s*\$workingDirectory' -or
+        $runnerText -notmatch '(?s)while \(\[DateTime\]::UtcNow -lt \$deadline\) \{\s*if \(Test-UiSmokePause\)' -or
+        $runnerText -notmatch '(?s)if \(\$pauseRequested -or \(\$null -eq \$scheduledExitCode -and !\$process\.HasExited\)\).*?\$process\.CloseMainWindow\(\).*?taskkill\.exe /PID \$process\.Id /T /F' -or
+        $runnerText -notmatch "Write-Status \`$\(if \(\`$pauseRequested\) \{ 'paused' \} else \{ 'failed' \}\s*\)" -or
+        $runnerText -notmatch '\$preservePreparedWorld = \$true') {
+    throw 'Prepared UI smoke lost pause guards, owned process shutdown, or distinct paused status'
+}
+foreach ($definition in $pauseFunctions) { . ([scriptblock]::Create($definition.Extent.Text)) }
+$PauseFile = Join-Path $temp 'pause.marker'
+$pauseRequested = $false; $preservePreparedWorld = $false
+if (Test-UiSmokePause) { throw 'Absent pause marker blocked the launch' }
+[IO.File]::WriteAllText($PauseFile, '', [Text.UTF8Encoding]::new($false))
+if (!(Test-UiSmokePause)) { throw 'Present pause marker was ignored' }
+$pauseCaught = $false
+try { Assert-UiSmokeNotPaused } catch { $pauseCaught = $_.Exception.Message -like '*paused by*' }
+if (!$pauseCaught -or !$pauseRequested -or !$preservePreparedWorld) {
+    throw 'Pause did not stop a prepared launch and preserve its checkpoint'
+}
+Remove-Item -LiteralPath $PauseFile -Force
+$pauseRequested = $false; $preservePreparedWorld = $false
+Assert-UiSmokeNotPaused
 $statusWriters = @($runnerAst.FindAll({ param($node)
     $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Write-Status'
 }, $true))

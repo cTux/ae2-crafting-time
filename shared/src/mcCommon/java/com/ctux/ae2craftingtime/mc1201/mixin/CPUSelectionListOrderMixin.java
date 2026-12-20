@@ -80,38 +80,41 @@ public abstract class CPUSelectionListOrderMixin {
     }
 
     @WrapOperation(method = "drawBackgroundLayer", at = @At(value = "INVOKE", target = AE2CRAFTINGTIME_CPUS,
-            remap = false), remap = false, require = 3)
+            remap = false), remap = false, require = 0)
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$drawList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
-        return ae2craftingtime$displayed;
+        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+                ? ae2craftingtime$displayed : original.call(instance);
     }
 
     @WrapOperation(method = "hitTestCpu", at = @At(value = "INVOKE", target = AE2CRAFTINGTIME_CPUS,
-            remap = false), remap = false, require = 2)
+            remap = false), remap = false, require = 0)
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$hitList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
+        if (!com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()) return original.call(instance);
         return ae2craftingtime$drawnScroll < 0 ? List.of() : ae2craftingtime$drawnList;
     }
 
     @WrapOperation(method = "updateBeforeRender", at = @At(value = "INVOKE", target = AE2CRAFTINGTIME_CPUS,
-            remap = false), remap = false, require = 1)
+            remap = false), remap = false, require = 0)
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$rangeList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
-        return ae2craftingtime$displayed;
+        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+                ? ae2craftingtime$displayed : original.call(instance);
     }
 
     @WrapOperation(method = "drawBackgroundLayer", at = @At(value = "INVOKE",
             target = "Lappeng/client/gui/widgets/Scrollbar;getCurrentScroll()I", remap = false),
-            remap = false, require = 2)
+            remap = false, require = 0)
     private int ae2craftingtime$captureScroll(Scrollbar instance, Operation<Integer> original) {
         ae2craftingtime$drawnScroll = original.call(instance);
         return ae2craftingtime$drawnScroll;
     }
 
-    @ModifyVariable(method = "drawBackgroundLayer", at = @At("STORE"), ordinal = 0, require = 1, remap = false)
+    @ModifyVariable(method = "drawBackgroundLayer", at = @At("STORE"), ordinal = 0, require = 0, remap = false)
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$sliceTtcFrame(
             List<CraftingStatusMenu.CraftingCpuListEntry> original) {
         if (!CpuTtcClient.ttcOrderActive(menu)) return original;
@@ -121,15 +124,16 @@ public abstract class CPUSelectionListOrderMixin {
 
     @WrapOperation(method = "hitTestCpu", at = @At(value = "INVOKE",
             target = "Lappeng/client/gui/widgets/Scrollbar;getCurrentScroll()I", remap = false),
-            remap = false, require = 1)
+            remap = false, require = 0)
     private int ae2craftingtime$useDrawnScroll(Scrollbar instance, Operation<Integer> original) {
-        return CpuTtcDisplayOrder.inputScroll(ae2craftingtime$drawnScroll);
+        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+                ? CpuTtcDisplayOrder.inputScroll(ae2craftingtime$drawnScroll) : original.call(instance);
     }
 
     @WrapOperation(method = { "getTooltip", "onMouseUp" }, at = @At(value = "INVOKE",
             target = "Lappeng/client/gui/widgets/CPUSelectionList;hitTestCpu(Lappeng/client/Point;)"
                     + "Lappeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuListEntry;",
-            remap = false), remap = false, require = 2)
+            remap = false), remap = false, require = 0)
     private CraftingStatusMenu.CraftingCpuListEntry ae2craftingtime$hitTtcFrame(
             CPUSelectionList instance, Point mousePos,
             Operation<CraftingStatusMenu.CraftingCpuListEntry> original) {

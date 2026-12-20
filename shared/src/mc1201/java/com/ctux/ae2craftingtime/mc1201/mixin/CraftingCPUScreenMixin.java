@@ -25,7 +25,7 @@ import com.ctux.ae2craftingtime.mc1201.CpuTtcClient;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.ProviderLocateClick;
 import com.ctux.ae2craftingtime.mc1201.StatsChatMessages;
-import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.StatsClickHandler;
 import com.ctux.ae2craftingtime.mc1201.TtcComponents;
 import com.ctux.ae2craftingtime.mc1201.TtcDetailsClick;
@@ -123,7 +123,7 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
 
         var sorted = TtcSort.copySorted(entries, CraftingCPUScreenMixin::ae2craftingtime$estimate,
                 Comparator.naturalOrder(), ae2craftingtime$ttcSortMode == 2);
-        IntegrationLog.observe("ae2craftingtime", "status-sort");
+        TimeIntegrationLog.observe("ae2craftingtime", "status-sort");
         return sorted;
     }
 
@@ -159,7 +159,7 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
         if (eta.isPresent()) {
             display = TtcComponents.rowSymbolsInTextColor(TtcText.totalTtc(eta.get(), !cantStoreItems)
                     .withStyle(style -> style.withColor(0x404040)), 0x404040);
-            IntegrationLog.observe("ae2craftingtime", "status-total");
+            TimeIntegrationLog.observe("ae2craftingtime", "status-total");
         }
         if (cantStoreItems) {
             display = display.copy().append(" - ")
@@ -201,13 +201,13 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
         if (TtcDetailsKeyMapping.matchesResetMouse(button)) {
             if (!ClientOptionsRuntime.enabled(OptionFeature.RESET_HISTORY_CLICK)) return false;
             StatsChatMessages.reset(key, entry.getWhat().getDisplayName().getString());
-            IntegrationLog.observe("ae2craftingtime", "status-reset");
+            TimeIntegrationLog.observe("ae2craftingtime", "status-reset");
             return true;
         }
         if (!ClientOptionsRuntime.enabled(OptionFeature.TTC_DETAILS_CLICK)) return false;
         StatsChatMessages.show(key, entry.getWhat().getDisplayName().getString(),
                 AeKeyAmounts.normalize(entry.getWhat(), amount));
-        IntegrationLog.observe("ae2craftingtime", "status-details");
+        TimeIntegrationLog.observe("ae2craftingtime", "status-details");
         return true;
     }
 

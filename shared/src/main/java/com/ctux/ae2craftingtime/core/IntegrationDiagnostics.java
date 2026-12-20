@@ -90,15 +90,33 @@ public final class IntegrationDiagnostics {
 
     public IntegrationDiagnostics(String target, boolean client, Function<String, String> versions,
             Map<String, IntegrationSelection.Decision> selections, Consumer<Event> log, String coreId) {
+        this(target, client, versions, selections, log, coreId, null);
+    }
+
+    /** Split consumers report only capabilities they own; Core reports data hooks separately. */
+    public IntegrationDiagnostics(String target, boolean client, Function<String, String> versions,
+            Map<String, IntegrationSelection.Decision> selections, Consumer<Event> log, String coreId,
+            List<String> ownedCapabilities) {
         this.log = log;
         this.coreId = coreId;
-        var coreCapabilities = coreId.equals("ae2craftingcore") ?
+        var coreCapabilities = ownedCapabilities != null ? List.copyOf(ownedCapabilities) : coreId.equals("ae2craftingcore") ?
                 plus(CPU, List.of("key-normalization", "mana-normalization")) :
                 plus(plus(CPU, UI), List.of("config-registration", "network-registration",
                         "client-network-registration", "key-registration", "key-normalization", "mana-normalization"));
         var core = entry(coreId, ALL, false, "core", coreCapabilities);
         var entries = new ArrayList<>(List.of(core));
-        entries.addAll(CATALOG);
+        if (ownedCapabilities == null) entries.addAll(CATALOG);
+        else for (var addon : CATALOG) {
+            if (addon.clientOnly() || addon.mode().equals("compatibility-only")) {
+                entries.add(addon);
+                continue;
+            }
+            var presentation = addon.capabilities().stream()
+                    .filter(capability -> UI.contains(capability) || capability.equals("selected-cpu"))
+                    .toList();
+            if (!presentation.isEmpty()) entries.add(new Entry(addon.id(), addon.targets(), false,
+                    addon.mode(), presentation, addon.aliases()));
+        }
         for (var entry : entries) {
             var mod = entry.id();
             String version = null;
@@ -257,7 +275,8 @@ public final class IntegrationDiagnostics {
         if (summarized) return;
         summarized = true;
         var counts = new int[Outcome.values().length];
-        CATALOG.forEach(entry -> counts[outcome(entry.id()).ordinal()]++);
+        integrations.keySet().stream().filter(id -> !id.equals(coreId))
+                .forEach(id -> counts[outcome(id).ordinal()]++);
         log.accept(new Event("INFO", "phase=entrypoint_checks initialized=" + counts[0] + " skipped=" + counts[1]
                 + " pending=" + counts[2] + " partial=" + counts[3] + " failed=" + counts[4], null));
     }

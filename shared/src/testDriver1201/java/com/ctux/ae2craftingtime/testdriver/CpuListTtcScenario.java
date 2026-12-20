@@ -789,15 +789,23 @@ final class CpuListTtcScenario {
             BiConsumer<Integer, Integer> moveMouse) {
         if (amountOptionStep == 2) return true;
         if (TestDriverRuntime.renderedFrames < amountOptionFrame) return false;
-        var snapshot = com.ctux.ae2craftingtime.mc1201.ClientServerOptions.snapshot();
-        if (snapshot == null) return false;
-        if (snapshot.editable()) throw new IllegalStateException("Compact option check requires a real non-operator connection");
-        var encoded = com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot);
+        byte[] encoded;
+        if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()) {
+            var snapshot = com.ctux.ae2craftingtime.mc1201.TimeClientSettingsBridge.snapshot();
+            if (snapshot == null) return false;
+            if (snapshot.editable()) throw new IllegalStateException("Compact option check requires a real non-operator connection");
+            encoded = com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(snapshot);
+        } else {
+            var snapshot = com.ctux.ae2craftingtime.mc1201.ClientServerOptions.snapshot();
+            if (snapshot == null) return false;
+            if (snapshot.editable()) throw new IllegalStateException("Compact option check requires a real non-operator connection");
+            encoded = com.ctux.ae2craftingtime.core.ServerOptionsWire.encode(snapshot);
+        }
         if (amountOptionServerSnapshot == null) amountOptionServerSnapshot = encoded;
         if (!java.util.Arrays.equals(encoded, amountOptionServerSnapshot))
             throw new IllegalStateException("Client compact option changed the server options");
         boolean expected = amountOptionStep == 1;
-        if (!(minecraft.screen instanceof com.ctux.ae2craftingtime.mc1201.OptionsScreen)) {
+        if (!(TimeDriverConfigure.open(minecraft.screen))) {
             if (amountOptionSaving) {
                 if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
                         .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS) != expected)
@@ -821,17 +829,22 @@ final class CpuListTtcScenario {
                     return true;
                 }
             }
-            minecraft.setScreen(new com.ctux.ae2craftingtime.mc1201.OptionsScreen(minecraft.screen));
+            minecraft.setScreen(TimeDriverConfigure.screen(minecraft.screen));
             amountOptionFrame = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
         if (TestDriverRuntime.renderedFrames < amountOptionFrame) return false;
-        var label = net.minecraft.client.resources.language.I18n.get("config.ae2craftingtime.compactStatusAmounts") + ": ";
+        var label = TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts") + ": ";
         var buttons = minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast).toList();
-        var toggle = buttons.stream().filter(button -> button.getMessage().getString().startsWith(label)).findFirst().orElse(null);
+        var toggle = TimeDriverConfigure.split()
+                ? TimeDriverConfigure.seekBoolean(minecraft, "compactStatusAmounts")
+                : buttons.stream().filter(button -> button.getMessage().getString().startsWith(label)).findFirst().orElse(null);
         String action;
-        if (toggle == null) action = ">";
+        if (toggle == null) {
+            if (TimeDriverConfigure.split()) { amountOptionFrame = TestDriverRuntime.renderedFrames + 3; return false; }
+            action = ">";
+        }
         else {
             if (!toggle.active) throw new IllegalStateException("Non-operator compact option is disabled");
             boolean enabled = toggle.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on"));

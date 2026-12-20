@@ -26,6 +26,7 @@ import org.spongepowered.asm.service.MixinService;
 
 /** Lives outside Mixin's reserved package; shared by every config in this process. */
 public class IntegrationMixinPlugin implements IMixinConfigPlugin {
+    private boolean cpuOrderTargetReady;
     private static final class Startup {
         private static final IntegrationSelection SELECTION = new IntegrationSelection(IntegrationCatalog.CANDIDATES,
                 IntegrationPlatform.TARGET, IntegrationPlatform.isClient(), IntegrationPlatform::version,
@@ -91,7 +92,10 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override public void acceptTargets(Set<String> mine, Set<String> others) {}
     @Override public List<String> getMixins() { return null; }
-    @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+    @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {
+        if (mixin.endsWith(".CPUSelectionListOrderMixin"))
+            cpuOrderTargetReady = cpuOrderTargetReady(node);
+    }
     @Override
     public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
         if (mixin.endsWith(".AelisPlanScreenMixin")) {
@@ -111,6 +115,22 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
             PresentationHooks.planInput(inputReady(node));
         } else if (mixin.endsWith(".CraftingCPUScreenMixin")) {
             PresentationHooks.statusInput(inputReady(node));
+        } else if (mixin.endsWith(".CPUSelectionListOrderMixin")) {
+            // MixinExtras applies WrapOperation call replacements after postApply. Check
+            // the original AE2 call sites in preApply, then the eager Mixin hooks here.
+            boolean ready = cpuOrderTargetReady && cpuOrderReady(node);
+            PresentationHooks.cpuOrder(ready);
+            if (!ready) {
+                var draw = method(node, "drawBackgroundLayer");
+                var update = method(node, "updateBeforeRender");
+                LoggerFactory.getLogger("ae2craftingtime/integrations").warn(
+                        "cpu_order_unavailable target={} open={} prepare={} refresh={} begin={} slice={}",
+                        cpuOrderTargetReady,
+                        node.methods.stream().filter(m -> m.name.equals("<init>"))
+                                .mapToInt(m -> calls(m, "open")).sum(),
+                        calls(update, "prepareDisplay"), calls(update, "refresh"),
+                        calls(draw, "beginDraw"), calls(draw, "sliceTtcFrame"));
+            }
         } else if (mixin.endsWith(".CPUSelectionListMixin")) {
             PresentationHooks.cpuCard(cpuReady(node));
         }
@@ -149,6 +169,48 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
         return calls(method, "of") == 1 && calls(method, "entryAt") == 1
                 && calls(method(node, "ae2craftingtime$clickedEntry"), "clickedTableIndex") == 1
                 && calls(method(node, "ae2craftingtime$handleClickedStats"), "clickedEntry") == 1;
+    }
+
+    static boolean cpuOrderReady(ClassNode node) {
+        var update = method(node, "updateBeforeRender");
+        var draw = method(node, "drawBackgroundLayer");
+        return node.methods.stream().filter(m -> m.name.equals("<init>"))
+                        .mapToInt(m -> calls(m, "open")).sum() >= 1
+                && calls(update, "prepareDisplay") == 1 && calls(update, "refresh") == 1
+                && calls(draw, "beginDraw") == 1 && calls(draw, "sliceTtcFrame") == 1;
+    }
+
+    static boolean cpuOrderTargetReady(ClassNode node) {
+        var draw = method(node, "drawBackgroundLayer");
+        var update = method(node, "updateBeforeRender");
+        var hit = method(node, "hitTestCpu");
+        var tooltip = method(node, "getTooltip");
+        var mouse = method(node, "onMouseUp");
+        if (node.methods.stream().noneMatch(m -> m.name.equals("<init>")) ||
+                draw == null || update == null || hit == null || tooltip == null || mouse == null)
+            return false;
+        String cpus = "appeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuList";
+        String scrollbar = "appeng/client/gui/widgets/Scrollbar";
+        String list = "appeng/client/gui/widgets/CPUSelectionList";
+        String cpuEntry = "(Lappeng/client/Point;)Lappeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuListEntry;";
+        return calls(update, cpus, "cpus", "()Ljava/util/List;") == 1
+                && calls(draw, cpus, "cpus", "()Ljava/util/List;") == 3
+                && calls(hit, cpus, "cpus", "()Ljava/util/List;") == 2
+                && calls(draw, scrollbar, "getCurrentScroll", "()I") == 2
+                && calls(hit, scrollbar, "getCurrentScroll", "()I") == 1
+                && calls(draw, "java/util/List", "subList", "(II)Ljava/util/List;") == 1
+                && calls(tooltip, list, "hitTestCpu", cpuEntry) == 1
+                && calls(mouse, list, "hitTestCpu", cpuEntry) == 1;
+    }
+
+    private static int calls(MethodNode method, String owner, String name, String descriptor) {
+        if (method == null) return 0;
+        int found = 0;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(owner)
+                    && call.name.equals(name) && call.desc.equals(descriptor)) found++;
+        }
+        return found;
     }
 
     static boolean cpuReady(ClassNode node) {

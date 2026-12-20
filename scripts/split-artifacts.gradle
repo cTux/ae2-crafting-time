@@ -1,4 +1,95 @@
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm-commons:9.9.1' }
+}
+
 import groovy.json.JsonOutput
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
+
+// Core and Time intentionally compile from neighboring legacy packages. A loader treats
+// their final jars as separate modules, so move only Time-owned classes in packages
+// that Core also exports. Exact class mapping keeps references to Core-owned peers intact.
+def splitClassNames = { sourceSet ->
+    sourceSet.output.classesDirs.files.findAll { it.exists() }.collectMany { dir ->
+        def root = dir.toPath()
+        def names = []
+        dir.eachFileRecurse { file ->
+            if (file.isFile() && file.name.endsWith('.class'))
+                names << root.relativize(file.toPath()).toString().replace('\\', '/').replace('.class', '')
+        }
+        names
+    } as Set
+}
+def timeRelocation = {
+    def corePackages = splitClassNames(sourceSets.splitCore).collect { it.substring(0, it.lastIndexOf('/')) } as Set
+    splitClassNames(sourceSets.splitTime).findAll { name ->
+        name.startsWith('com/ctux/ae2craftingtime/') &&
+                corePackages.contains(name.substring(0, name.lastIndexOf('/')))
+    }.collectEntries { name ->
+        [(name): 'com/ctux/split/time/internal/' + name.substring('com/ctux/ae2craftingtime/'.length())]
+    }
+}
+def relocateTimeArchive = { File archive, Map<String, String> names ->
+    def remapper = new Remapper() {
+        @Override String map(String internalName) { names.getOrDefault(internalName, internalName) }
+    }
+    def temp = new File(archive.parentFile, archive.name + '.relocating')
+    try {
+        new java.util.zip.ZipFile(archive).withCloseable { source ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(temp)).withCloseable { output ->
+                def written = [] as Set
+                source.entries().each { entry ->
+                    def oldPath = entry.name
+                    def path = oldPath.endsWith('.class') ?
+                            names.getOrDefault(oldPath.substring(0, oldPath.length() - 6),
+                                    oldPath.substring(0, oldPath.length() - 6)) + '.class' : oldPath
+                    if (!entry.isDirectory() && !written.add(path))
+                        throw new GradleException("Time relocation collision: ${path}")
+                    if (entry.isDirectory()) return
+                    byte[] bytes = source.getInputStream(entry).bytes
+                    if (path.endsWith('.class')) {
+                        def before = oldPath.substring(0, oldPath.length() - 6)
+                        def readable = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)
+                        if (names.containsKey(before) || names.keySet().any { owned ->
+                            readable.contains(owned) || readable.contains(owned.replace('/', '.'))
+                        }) {
+                            def reader = new ClassReader(bytes)
+                            def writer = new ClassWriter(0)
+                            reader.accept(new ClassRemapper(writer, remapper), 0)
+                            bytes = writer.toByteArray()
+                        }
+                    } else if (path.endsWith('.mixins.json') || path.endsWith('.refmap.json')) {
+                        def content = new String(bytes, 'UTF-8')
+                        names.each { before, after ->
+                            content = content.replace(before, after)
+                                    .replace(before.replace('/', '.'), after.replace('/', '.'))
+                        }
+                        // Refmap keys may use annotation-processor suffixes such as MixinSrg.
+                        if (path.endsWith('.refmap.json'))
+                            content = content.replace('com/ctux/ae2craftingtime/mc1201/mixin/',
+                                    'com/ctux/split/time/internal/mc1201/mixin/')
+                        if (path.endsWith('.mixins.json'))
+                            content = content.replace('"package": "com.ctux.ae2craftingtime.mc1201.mixin"',
+                                    '"package": "com.ctux.split.time.internal.mc1201.mixin"')
+                        bytes = content.getBytes('UTF-8')
+                    }
+                    def target = new java.util.zip.ZipEntry(path)
+                    target.time = entry.time
+                    output.putNextEntry(target)
+                    output.write(bytes)
+                    output.closeEntry()
+                }
+            }
+        }
+        java.nio.file.Files.move(temp.toPath(), archive.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        temp.delete()
+    }
+}
 
 def target = project.projectDir.name
 def loader = target.split('-').last()
@@ -29,6 +120,7 @@ if (loader == 'forge') {
     // Forge reobfuscators inspect the shared mixin mapping directory, including Core's output.
     tasks.matching { it.name.startsWith('reobf') }.configureEach {
         dependsOn tasks.named('compileSplitCoreJava')
+        dependsOn tasks.named('compileSplitTimeJava')
     }
 }
 
@@ -44,14 +136,17 @@ modules.each { key, info ->
         doLast {
             // Replacing the M2 generated bootstrap must also work without clean.
             project.delete(dir.get().asFile)
-            if (key == 'core') {
+            if (key in ['core', 'time']) {
                 def versionSource = new File(dir.get().asFile,
-                        'production/com/ctux/split/core/CoreVersion.java')
+                        "production/com/ctux/split/${key}/${key.capitalize()}Version.java")
                 versionSource.parentFile.mkdirs()
-                versionSource.text = "package com.ctux.split.core;\nfinal class CoreVersion { static final String VALUE = \"${modVersion}\"; }\n"
+                versionSource.text = "package com.ctux.split.${key};\nfinal class ${key.capitalize()}Version { static final String VALUE = \"${modVersion}\"; }\n"
             }
             [false, true].each { driver ->
-                if (key == 'core' && !driver) return
+                if ((key == 'core' || key == 'time') && !driver) return
+                if (key == 'time' && driver) {
+                    return
+                }
                 def modId = driver ? "${info.id}driver" : info.id
                 def pkg = "com.ctux.split.${key}${driver ? '.driver' : ''}"
                 def cls = driver ? 'DriverBootstrap' : 'Bootstrap'
@@ -83,7 +178,7 @@ modules.each { key, info ->
     sourceSets.create(driverSet) {
         java.srcDir sourceTask.map { new File(it.outputs.files.singleFile, 'driver') }
         compileClasspath += sourceSets.main.compileClasspath
-        if (key == 'core') compileClasspath += configurations.testDriverCompileClasspath
+        if (key in ['core', 'time']) compileClasspath += configurations.testDriverCompileClasspath
         runtimeClasspath += output + compileClasspath
     }
     if (key == 'core') {
@@ -100,14 +195,35 @@ modules.each { key, info ->
             sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/lightning/java')
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
     }
-    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask }
+    if (key == 'time') {
+        sourceSets[productionSet].java.srcDir rootProject.file('split/time/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file('split/time/client/shared/java')
+        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('split/time/neo/java')
+        sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
+        def owned = rootProject.file('split/time/source-ownership.txt').readLines('UTF-8')
+                .findAll { it && !it.startsWith('#') }
+        owned.each { sourceSets[productionSet].java.include(it.replace('.', '/') + '.java') }
+        sourceSets[productionSet].java.srcDir rootProject.file("split/time/${target}/java")
+        sourceSets[productionSet].java.include('com/ctux/split/time/**')
+        sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
+        sourceSets[productionSet].resources.srcDir rootProject.file('split/time/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("split/time/${target}/resources")
+        if (loader == 'fabric') loom.mixin.add sourceSets[productionSet], 'ae2craftingtime-split.refmap.json'
+        else if (loader == 'forge') {
+            configurations.splitTimeAnnotationProcessor.extendsFrom configurations.annotationProcessor
+            mixin.add sourceSets[productionSet], 'ae2craftingtime-split.refmap.json'
+        }
+        sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
+        sourceSets[driverSet].compileClasspath += sourceSets.testDriver.output
+    }
+    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key == 'time') dependsOn tasks.named('compileSplitCoreJava') }
     tasks.named("compileSplit${cap}DriverJava") { dependsOn sourceTask }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
         def coreNames = [
                 'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
                 'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
-                'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi',
+                'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi', 'CoreTimeQueries', 'CoreTimeCommands',
                 'CoreMenuAccess', 'CoreLocateOperation', 'CoreSuspensionOperation',
                 'CraftingSuspensionAccess', 'CraftingCPUMenuAccessor', 'CraftingSuspensionLogicMixin',
                 'IssueService', 'IssueStorage', 'NoSpaceProbe', 'GridNetworkIds',
@@ -140,7 +256,7 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
+        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
@@ -163,7 +279,7 @@ modules.each { key, info ->
     }
     ['Production': productionSet, 'Driver': driverSet].each { kind, setName ->
         def driver = kind == 'Driver'
-        def modId = driver ? "${info.id}driver" : info.id
+        def modId = driver ? (key == 'time' ? 'ae2craftingtime_test_driver' : "${info.id}driver") : info.id
         def outputName = "${info.stem}-${modVersion}-${loader}-${game}${driver ? '-test-driver' : ''}.jar"
         def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
             def dir = layout.buildDirectory.dir("generated/split/${setName}")
@@ -179,6 +295,7 @@ modules.each { key, info ->
                     dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
                 }
                 if (driver) dependencies << [id: info.id, range: "[${modVersion}]"]
+                if (driver && key == 'time') dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
                 if (loader == 'fabric') {
                     def entrypoint = "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
                     def depends = [fabricloader: '>=0.14.21', minecraft: game, java: '>=17']
@@ -190,9 +307,20 @@ modules.each { key, info ->
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
+                    if (key == 'time' && driver) {
+                        body.entrypoints.main = ['com.ctux.ae2craftingtime.testdriver.TestDriverConnectionServer']
+                        body.entrypoints.client = ['com.ctux.ae2craftingtime.testdriver.TestDriverMod']
+                        body.mixins = ['ae2craftingtime_test_driver.mixins.json',
+                                'ae2craftingtime_test_driver-fabric.mixins.json']
+                    }
                     if (key == 'core' && !driver) body.mixins = loader == 'fabric' ?
                             ['ae2craftingcore.mixins.json'] :
                             ['ae2craftingcore.mixins.json', 'ae2craftingcore-integrations.mixins.json']
+                    if (key == 'time' && !driver) {
+                        body.mixins = ['ae2craftingtime-split.mixins.json']
+                        body.entrypoints.client = ['com.ctux.split.time.client.FabricClientEntrypoint']
+                        body.entrypoints.modmenu = ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu']
+                    }
                     if (key == 'core' && !driver && loader == 'fabric') {
                         body.entrypoints.client = ['com.ctux.split.core.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.core.client.CoreModMenu']
@@ -226,6 +354,10 @@ modules.each { key, info ->
                     if (key == 'core' && !driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingcore.mixins.json"',
                             '[[mixins]]', 'config="ae2craftingcore-integrations.mixins.json"']
+                    if (key == 'time' && !driver && !forge) lines += [
+                            '[[mixins]]', 'config="ae2craftingtime-split.mixins.json"']
+                    if (key == 'time' && driver && !forge) lines += [
+                            '[[mixins]]', 'config="ae2craftingtime_test_driver.mixins.json"']
                     def meta = new File(dest, forge ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
                     meta.parentFile.mkdirs()
                     meta.text = lines.join('\n') + '\n'
@@ -252,17 +384,38 @@ modules.each { key, info ->
         def raw = tasks.register("split${cap}${kind}UnmappedJar", Jar) {
             dependsOn metadataTask
             from sourceSets[setName].output
+            if (key == 'time' && driver) {
+                dependsOn tasks.named('testDriverUnmappedJar')
+                from({ zipTree(tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile) }) {
+                    exclude 'fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml',
+                            'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta'
+                    if (loader == 'forge') exclude 'ae2craftingtime_test_driver.refmap.json'
+                }
+            }
             from metadataTask
             archiveFileName = outputName
             destinationDirectory = layout.buildDirectory.dir('split-unmapped')
+            if (key == 'time') {
+                inputs.property('timeRelocationRevision', 1)
+                doLast { relocateTimeArchive(archiveFile.get().asFile, timeRelocation()) }
+            }
             if (key == 'core' && !driver && loader == 'forge') {
                 manifest.attributes('MixinConfigs': 'ae2craftingcore.mixins.json,ae2craftingcore-integrations.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingcore.refmap.json')
             }
+            if (key == 'time' && !driver && loader == 'forge') {
+                manifest.attributes('MixinConfigs': 'ae2craftingtime-split.mixins.json,ae2craftingtime-neoeco-status-split.mixins.json')
+                from layout.buildDirectory.file('mixin/ae2craftingtime-split.refmap.json')
+            }
+            if (key == 'time' && driver && loader == 'forge') {
+                manifest.attributes('MixinConfigs': 'ae2craftingtime_test_driver.mixins.json,ae2craftingtime_test_driver_neoeco.mixins.json')
+                from layout.buildDirectory.file('mixin/ae2craftingtime_test_driver.refmap.json')
+            }
         }
         def finalTask
         if (loader == 'forge') {
-            finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw, sourceSets.main) {
+            finalTask = project.extensions.getByName('obfuscation').reobfuscate(raw,
+                    key == 'time' && driver ? sourceSets.testDriver : sourceSets.main) {
                 dependsOn tasks.named('compileJava'), tasks.named('compileSplitCoreJava')
                 dependsOn tasks.named('compileTestDriverJava')
                 archiveFileName = outputName
@@ -278,9 +431,16 @@ modules.each { key, info ->
             }
         } else {
             finalTask = tasks.register("split${cap}${kind}Jar", Jar) {
-                dependsOn metadataTask
-                from sourceSets[setName].output
-                from metadataTask
+                if (key == 'time') {
+                    dependsOn raw
+                    from({ zipTree(raw.get().archiveFile.get().asFile) }) {
+                        exclude 'META-INF/LICENSE_ae2-crafting-time'
+                    }
+                } else {
+                    dependsOn metadataTask
+                    from sourceSets[setName].output
+                    from metadataTask
+                }
                 archiveFileName = outputName
                 destinationDirectory = rootProject.layout.buildDirectory.dir("split-${driver ? 'drivers' : 'artifacts'}/${target}")
             }
@@ -294,6 +454,7 @@ modules.each { key, info ->
 tasks.register('checkSplitDrivers') {
     group = 'verification'
     dependsOn tasks.named('splitDrivers')
+    dependsOn productionJars.core, productionJars.time
     doLast {
         driverJars.each { key, archiveTask ->
             def artifact = archiveTask.get().archiveFile.get().asFile
@@ -303,26 +464,59 @@ tasks.register('checkSplitDrivers') {
                 def names = jar.entries()*.name
                 def info = modules[key]
                 def version = versions.getProperty("${key}Version")
+                def timeDriver = key == 'time'
+                def allowedDriverResources = [metadata, 'META-INF/MANIFEST.MF',
+                        'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']
+                if (timeDriver) {
+                    def original = tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile
+                    new java.util.jar.JarFile(original).withCloseable { source ->
+                        def sourceNames = source.entries()*.name
+                        def relocated = timeRelocation()
+                        def expectedClasses = sourceNames.findAll { it.endsWith('.class') }
+                                .collect { name -> relocated.getOrDefault(name.substring(0, name.length() - 6),
+                                        name.substring(0, name.length() - 6)) + '.class' } as Set
+                        if ((names.findAll { it.endsWith('.class') } as Set) != expectedClasses)
+                            throw new GradleException("Time driver class ownership changed: ${artifact}")
+                        allowedDriverResources += sourceNames.findAll { !it.endsWith('.class') && !it.endsWith('/') }
+                    }
+                    def driverPackages = names.findAll { it.endsWith('.class') }
+                            .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                    ['core', 'time'].each { module ->
+                        new java.util.jar.JarFile(productionJars[module].get().archiveFile.get().asFile).withCloseable { production ->
+                            def packages = production.entries()*.name.findAll { it.endsWith('.class') }
+                                    .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                            def overlap = driverPackages.intersect(packages)
+                            if (overlap)
+                                throw new GradleException("Time driver and ${module} export the same packages ${overlap}: ${artifact}")
+                        }
+                    }
+                }
                 if (!names.contains(metadata) ||
-                        !names.contains("com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
-                        names.any { it == "com/ctux/split/${key}/Bootstrap.class" || it.startsWith('com/ctux/ae2craftingtime/') } ||
-                        names.count { it.endsWith('.class') } < (key == 'core' ? 2 : 1) ||
-                        (key != 'core' && names.count { it.endsWith('.class') } != 1) ||
-                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time', 'pack.mcmeta']) }) {
+                        !names.contains(timeDriver ? 'com/ctux/ae2craftingtime/testdriver/TestDriverMod.class' :
+                                "com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
+                        names.any { it == "com/ctux/split/${key}/Bootstrap.class" ||
+                                (!timeDriver && it.startsWith('com/ctux/ae2craftingtime/')) } ||
+                        names.count { it.endsWith('.class') } < (key in ['core', 'time'] ? 2 : 1) ||
+                        (key !in ['core', 'time'] && names.count { it.endsWith('.class') } != 1) ||
+                        names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedDriverResources) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
                 }
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
-                    if (parsed.id != "${info.id}driver" || parsed.version != version ||
-                            parsed.depends[info.id] != version)
+                    if (parsed.id != (timeDriver ? 'ae2craftingtime_test_driver' : "${info.id}driver") || parsed.version != version ||
+                            parsed.depends[info.id] != version ||
+                            (timeDriver && (parsed.depends.ae2craftingcore != '>=1.0.0 <2' ||
+                                    parsed.entrypoints.client != ['com.ctux.ae2craftingtime.testdriver.TestDriverMod'] ||
+                                    parsed.entrypoints.main != ['com.ctux.ae2craftingtime.testdriver.TestDriverConnectionServer'])))
                         throw new GradleException("Wrong exact split driver dependency: ${artifact}")
                 } else {
                     def ranges = (meta =~ /versionRange="([^"]+)"/).collect { it[1] }
                     if (ranges.any { range ->
                         def bounds = range.substring(1, range.length() - 1).split(',', -1)
                         bounds.length == 2 && bounds[0] && bounds[0] == bounds[1]
-                    } || !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
+                    } || (timeDriver && !meta.contains('modId="ae2craftingcore"')) ||
+                            !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
                             !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString()))
                         throw new GradleException("Wrong exact split driver dependency: ${artifact}")
                 }
@@ -347,6 +541,11 @@ tasks.register('checkSplitArtifacts') {
                 def names = jar.entries()*.name
                 def bootstrap = "com/ctux/split/${key}/Bootstrap.class".toString()
                 def core = key == 'core'
+                def time = key == 'time'
+                def relocation = time ? timeRelocation() : [:]
+                def timeOwners = time ? rootProject.file('split/time/source-ownership.txt').readLines('UTF-8')
+                        .findAll { it && !it.startsWith('#') }
+                        .collect { name -> relocation.getOrDefault(name.replace('.', '/'), name.replace('.', '/')) } as Set : [] as Set
                 def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
                         'pack.mcmeta']
                 if (core) allowedResources += ['ae2craftingcore.mixins.json', 'ae2craftingcore.refmap.json']
@@ -355,13 +554,77 @@ tasks.register('checkSplitArtifacts') {
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
+                if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
+                        'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
+                if (time && loader in ['forge', 'fabric']) allowedResources += ['ae2craftingtime-split.refmap.json']
+                if (time && loader == 'forge') allowedResources += ['ae2craftingtime-neoeco-status-split.mixins.json']
                 if (!names.contains(metadata) || !names.contains(bootstrap) ||
-                        names.any { it.contains('DriverBootstrap') || (!core && it.startsWith('com/ctux/ae2craftingtime/')) ||
+                        names.any { it.contains('DriverBootstrap') ||
+                                (!core && !time && it.startsWith('com/ctux/ae2craftingtime/')) ||
+                                (time && it.endsWith('.class') && !it.startsWith('com/ctux/split/time/') &&
+                                        !(timeOwners.contains(it.replaceAll(/\$.*(?=\.class$)/, '').replace('.class', '')))) ||
                                 (core && it.contains('DriverBootstrap')) } ||
-                        names.count { it.endsWith('.class') } < (core ? 2 : 1) ||
-                        (!core && names.count { it.endsWith('.class') } != 1) ||
+                        names.count { it.endsWith('.class') } < (core || time ? 2 : 1) ||
+                        (!core && !time && names.count { it.endsWith('.class') } != 1) ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedResources) }) {
                     throw new GradleException("Invalid split artifact: ${artifact}")
+                }
+                if (time) {
+                    new java.util.jar.JarFile(productionJars.core.get().archiveFile.get().asFile).withCloseable { coreJar ->
+                        def coreClasses = coreJar.entries()*.name.findAll { it.endsWith('.class') } as Set
+                        if (names.any { it.endsWith('.class') && coreClasses.contains(it) })
+                            throw new GradleException("Time duplicates Core-owned bytecode: ${artifact}")
+                        def corePackages = coreClasses.collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                        def timePackages = names.findAll { it.endsWith('.class') }
+                                .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                        def overlap = corePackages.intersect(timePackages)
+                        if (overlap)
+                            throw new GradleException("Core and Time export the same packages ${overlap}: ${artifact}")
+                    }
+                    if (loader in ['forge', 'fabric'] &&
+                            !names.contains('ae2craftingtime-split.refmap.json'))
+                        throw new GradleException("Time production refmap missing: ${artifact}")
+                    if (loader == 'forge') {
+                        if (jar.manifest?.mainAttributes?.getValue('MixinConfigs') !=
+                                'ae2craftingtime-split.mixins.json,ae2craftingtime-neoeco-status-split.mixins.json' ||
+                                !names.contains('ae2craftingtime-neoeco-status-split.mixins.json'))
+                            throw new GradleException("Forge Time mixin registration missing: ${artifact}")
+                        def ecoConfig = new groovy.json.JsonSlurper().parse(jar.getInputStream(
+                                jar.getJarEntry('ae2craftingtime-neoeco-status-split.mixins.json')))
+                        if (ecoConfig.required != false || ecoConfig.injectors.defaultRequire != 0 ||
+                                ecoConfig.plugin != 'com.ctux.split.time.internal.integration.NeoEcoStatusMixinPlugin' ||
+                                ecoConfig.refmap != 'ae2craftingtime-split.refmap.json' ||
+                                (ecoConfig.client + ecoConfig.mixins).any {
+                                    !names.contains("${ecoConfig.package.replace('.', '/')}/${it}.class".toString()) })
+                            throw new GradleException("Unsafe or incomplete NeoEco Time mixins: ${artifact}")
+                    }
+                    if (!names.contains('ae2craftingtime-split.mixins.json') ||
+                            !names.contains('assets/ae2craftingtime/lang/en_us.json') ||
+                            !names.contains('assets/ae2craftingtime/lang/uk_ua.json'))
+                        throw new GradleException("Time presentation resources missing: ${artifact}")
+                    def expectedSources = sourceSets.splitTime.allJava.files.collect { source ->
+                        def match = source.getText('UTF-8') =~ /(?m)^package\s+([a-zA-Z0-9_.]+);/
+                        if (!match.find()) throw new GradleException("Time source has no package: ${source}")
+                        def oldName = "${match.group(1).replace('.', '/')}/${source.name.replace('.java', '')}".toString()
+                        relocation.getOrDefault(oldName, oldName) + '.class'
+                    }
+                    if (expectedSources.any { !names.contains(it) })
+                        throw new GradleException("Time artifact omitted declared source: ${artifact}")
+                    def config = new groovy.json.JsonSlurper().parse(jar.getInputStream(
+                            jar.getJarEntry('ae2craftingtime-split.mixins.json')))
+                    if (config.required != false || config.injectors.defaultRequire != 0 || !config.client ||
+                            config.plugin != 'com.ctux.split.time.internal.integration.IntegrationMixinPlugin' ||
+                            (loader in ['forge', 'fabric'] && config.refmap != 'ae2craftingtime-split.refmap.json') ||
+                            !config.mixins.containsAll(['CraftingCalculationMixin', 'CraftingTreeNodeMixin']) ||
+                            config.client.any { !names.contains("${config.package.replace('.', '/')}/${it}.class".toString()) } ||
+                            config.mixins.any { !names.contains("${config.package.replace('.', '/')}/${it}.class".toString()) })
+                        throw new GradleException("Unsafe or incomplete Time mixin config: ${artifact}")
+                    def calculationMixin = jar.getJarEntry(
+                            'com/ctux/split/time/internal/mc1201/mixin/CraftingCalculationMixin.class')
+                    if (calculationMixin == null || !new String(jar.getInputStream(calculationMixin).bytes,
+                            java.nio.charset.StandardCharsets.ISO_8859_1).contains(
+                            'com/ctux/split/time/internal/mc1201/RecurrentCalculation'))
+                        throw new GradleException("Time recurrent calculation interface is not attached: ${artifact}")
                 }
                 if (core) {
                     def configEntry = jar.getJarEntry('ae2craftingcore.mixins.json')
@@ -413,8 +676,11 @@ tasks.register('checkSplitArtifacts') {
                             parsed.entrypoints.main != ["com.ctux.split.${key}.Bootstrap".toString()] ||
                             (core && (parsed.entrypoints.client != ['com.ctux.split.core.client.FabricClientEntrypoint'] ||
                                     parsed.entrypoints.modmenu != ['com.ctux.split.core.client.CoreModMenu'])) ||
+                            (time && (parsed.entrypoints.client != ['com.ctux.split.time.client.FabricClientEntrypoint'] ||
+                                    parsed.entrypoints.modmenu != ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu'])) ||
                             parsed.depends.size() != (key == 'core' ? 4 : 5) ||
-                            parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] : null) ||
+                            parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] :
+                                    time ? ['ae2craftingtime-split.mixins.json'] : null) ||
                             parsed.jars != (core ? [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']] : null)) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
@@ -436,6 +702,8 @@ tasks.register('checkSplitArtifacts') {
                             throw new GradleException("Wrong dependency ${id}: ${artifact}")
                         }
                     }
+                    if (time && loader != 'forge' && !meta.contains('config="ae2craftingtime-split.mixins.json"'))
+                        throw new GradleException("NeoForge Time mixin registration missing: ${artifact}")
                     if (core && loader == 'forge') {
                         def nestedMeta = names.contains('META-INF/jarjar/metadata.json') ?
                                 new groovy.json.JsonSlurper().parse(jar.getInputStream(jar.getEntry('META-INF/jarjar/metadata.json'))) : null

@@ -75,6 +75,54 @@ class PresentationHookBoundaryTest {
         assertFalse(IntegrationMixinPlugin.cpuReady(new ClassNode()));
     }
 
+    @Test void cpuOrderingRequiresOriginalCallSitesAndEagerHooks() {
+        var node = new ClassNode();
+        var init = add(node, "<init>", "()V");
+        var update = add(node, "updateBeforeRender", "()V");
+        var draw = add(node, "drawBackgroundLayer", "()V");
+        var hit = add(node, "hitTestCpu", "()V");
+        var tooltip = add(node, "getTooltip", "()V");
+        var mouse = add(node, "onMouseUp", "()V");
+        var cpus = "appeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuList";
+        var scroll = "appeng/client/gui/widgets/Scrollbar";
+        var list = "appeng/client/gui/widgets/CPUSelectionList";
+        var cpuEntry = "(Lappeng/client/Point;)Lappeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuListEntry;";
+        assertFalse(IntegrationMixinPlugin.cpuOrderTargetReady(node));
+        call(update, cpus, "cpus", "()Ljava/util/List;");
+        for (int i = 0; i < 3; i++) call(draw, cpus, "cpus", "()Ljava/util/List;");
+        for (int i = 0; i < 2; i++) call(hit, cpus, "cpus", "()Ljava/util/List;");
+        for (int i = 0; i < 2; i++) call(draw, scroll, "getCurrentScroll", "()I");
+        call(hit, scroll, "getCurrentScroll", "()I");
+        call(draw, "java/util/List", "subList", "(II)Ljava/util/List;");
+        call(tooltip, list, "hitTestCpu", cpuEntry);
+        call(mouse, list, "hitTestCpu", cpuEntry);
+        assertTrue(IntegrationMixinPlugin.cpuOrderTargetReady(node));
+        for (var method : node.methods) {
+            for (var instruction : method.instructions.toArray()) {
+                var replacement = new org.objectweb.asm.tree.InsnNode(Opcodes.NOP);
+                method.instructions.set(instruction, replacement);
+                assertFalse(IntegrationMixinPlugin.cpuOrderTargetReady(node), method.name);
+                method.instructions.set(replacement, instruction);
+            }
+        }
+        call(init, "ae2craftingtime$open");
+        for (var name : new String[] {"prepareDisplay", "refresh"})
+            call(update, "ae2craftingtime$" + name);
+        for (var name : new String[] {"beginDraw", "sliceTtcFrame"}) call(draw, "ae2craftingtime$" + name);
+        assertTrue(IntegrationMixinPlugin.cpuOrderReady(node));
+        for (var method : new MethodNode[] {init, update, draw}) {
+            for (var instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call) ||
+                        !call.name.startsWith("ae2craftingtime$")) continue;
+                var replacement = new org.objectweb.asm.tree.InsnNode(Opcodes.NOP);
+                method.instructions.set(instruction, replacement);
+                assertFalse(IntegrationMixinPlugin.cpuOrderReady(node), method.name);
+                method.instructions.set(replacement, instruction);
+            }
+        }
+        assertTrue(IntegrationMixinPlugin.cpuOrderReady(node));
+    }
+
     private static ClassNode renderer(boolean newest) {
         var node = new ClassNode();
         var render = add(node, "render", newest ? "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
@@ -106,5 +154,9 @@ class PresentationHookBoundaryTest {
 
     private static void call(MethodNode method, String name) {
         method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "example/Target", name, "()V", false));
+    }
+
+    private static void call(MethodNode method, String owner, String name, String descriptor) {
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, name, descriptor, false));
     }
 }

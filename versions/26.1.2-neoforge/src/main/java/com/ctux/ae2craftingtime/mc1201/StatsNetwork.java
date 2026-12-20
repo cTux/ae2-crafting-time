@@ -24,11 +24,11 @@ public final class StatsNetwork {
     public static boolean supportsCraftingSuspension() { return false; }
     public static boolean selectedSuspended() { return false; }
     public static void register(RegisterPayloadHandlersEvent event) {
-        IntegrationLog.required("network-registration", () -> registerPayloads(event));
+        TimeIntegrationLog.required("network-registration", () -> registerPayloads(event));
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("28").optional();
+        var registrar = event.registrar(ServerOptionsRuntime.coreOwnership() ? "29" : "28").optional();
         registrar.playToClient(RowStatsJobS2C.TYPE, RowStatsJobS2C.STREAM_CODEC, RowStatsJobS2C::handle);
         registrar.playToServer(StatsRequestC2S.TYPE, StatsRequestC2S.STREAM_CODEC, StatsRequestC2S::handle);
         registrar.playToServer(StatsChatC2S.TYPE, StatsChatC2S.STREAM_CODEC, StatsChatC2S::handle);
@@ -41,8 +41,10 @@ public final class StatsNetwork {
         registrar.playToClient(PlanRecurrenceS2C.TYPE, PlanRecurrenceS2C.STREAM_CODEC, PlanRecurrenceS2C::handle);
         registrar.playToClient(PlanStoredVariantsS2C.TYPE, PlanStoredVariantsS2C.STREAM_CODEC, PlanStoredVariantsS2C::handle);
         registrar.playToServer(WarningPreferenceC2S.TYPE, WarningPreferenceC2S.STREAM_CODEC, WarningPreferenceC2S::handle);
-        registrar.playToClient(ServerOptionsSnapshotS2C.TYPE, ServerOptionsSnapshotS2C.STREAM_CODEC, ServerOptionsSnapshotS2C::handle);
-        registrar.playToServer(ServerOptionsUpdateC2S.TYPE, ServerOptionsUpdateC2S.STREAM_CODEC, ServerOptionsUpdateC2S::handle);
+        if (!ServerOptionsRuntime.coreOwnership()) {
+            registrar.playToClient(ServerOptionsSnapshotS2C.TYPE, ServerOptionsSnapshotS2C.STREAM_CODEC, ServerOptionsSnapshotS2C::handle);
+            registrar.playToServer(ServerOptionsUpdateC2S.TYPE, ServerOptionsUpdateC2S.STREAM_CODEC, ServerOptionsUpdateC2S::handle);
+        }
     }
 
     public static void sendTo(ServerPlayer player, RowStatsJobS2C packet) {
@@ -77,7 +79,10 @@ public final class StatsNetwork {
     public static void sendToServer(WarningPreferenceC2S packet) {
         if (canSend(WarningPreferenceC2S.TYPE.id())) ClientPacketDistributor.sendToServer(packet);
     }
-    public static void sendToServer(ServerOptionsUpdateC2S packet) { if (canSend(ServerOptionsUpdateC2S.TYPE.id())) ClientPacketDistributor.sendToServer(packet); }
+    public static void sendToServer(ServerOptionsUpdateC2S packet) {
+        if (!ServerOptionsRuntime.coreOwnership() && canSend(ServerOptionsUpdateC2S.TYPE.id()))
+            ClientPacketDistributor.sendToServer(packet);
+    }
     public static void sendToServer(StatsRequestC2S packet) { if (canSend(StatsRequestC2S.TYPE.id())) ClientPacketDistributor.sendToServer(packet); }
     public static void sendToServer(CpuTtcRequestC2S packet) { if (canSend(CpuTtcRequestC2S.TYPE.id())) ClientPacketDistributor.sendToServer(packet); }
 
