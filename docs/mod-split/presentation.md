@@ -57,6 +57,9 @@ visible only to the requesting player.
 
 ## One book for the installation
 
+The [M7 Guide plan](m7-guide.md) defines stack preservation, capability-based
+content and the upstream framework limits for this extraction.
+
 Guide owns the book, discovery hooks, recipes, translations and navigation.
 Our modules can contribute chapters through an internal content contract.
 Guide resolves installed capabilities before building the index and cross-links.
