@@ -23,6 +23,9 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M9 follows the [Debug diagnostics plan](m9-debug.md), with actual connected
+production traces and separate writer/privacy failure checks.
+
 M8 follows the [Monitor extraction plan](m8-monitor.md), including the independent
 recipe, intact old-grid restoration and recipient-only highlight evidence.
 
