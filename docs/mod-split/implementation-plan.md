@@ -61,6 +61,9 @@ Do not publish intermediate combinations.
 
 ## Verification matrix
 
+The [M10 plan](m10-upgrade.md) enumerates all six addon pairs and defines
+current-run versus prior-SHA evidence reuse for each contract.
+
 Repeat the following on Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1 and
 NeoForge 26.1.2. Include the target's guide framework whenever Guide is present.
 
