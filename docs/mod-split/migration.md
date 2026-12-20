@@ -30,6 +30,9 @@ book stack on each target before choosing a migration strategy.
 
 ## Upgrade checks
 
+Use the [M10 execution and evidence plan](m10-upgrade.md) for combinations,
+owner preflight, two-start comparisons and actual backup restoration.
+
 1. Stop the instance cleanly. Copy the baseline and install the matching split set for the features already in use. Never test against the only save.
 2. Read existing data before writing replacements. Preserve old files, validate converted values and avoid partial writes. Never replace unreadable data with empty defaults. Surface the failure and leave the original recoverable.
 3. Start twice. Compare the table above after each start. Edit a migrated setting between starts and verify that importing old data cannot overwrite it.
