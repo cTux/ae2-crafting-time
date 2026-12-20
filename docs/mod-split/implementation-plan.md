@@ -23,6 +23,9 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M7 follows the [Guide extraction plan](m7-guide.md). Its contribution contract
+does not substitute for M8 Monitor or M9 Debug feature qualification.
+
 M6 follows the [Time extraction plan](m6-time.md), including compatible UI
 graphs, production remapping and no-Time collection comparisons.
 
