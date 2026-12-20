@@ -5,6 +5,11 @@ Guide 1.0.0 owns the existing `ae2craftingtime:guide` book identity,
 NeoForge JEI discovery. Legacy sources remain available to legacy builds;
 split Time and Core do not package these files.
 
+On 1.21.1 NeoForge, the split Guide's JEI fallback also covers the exact
+GuideME 21.1.19 pin: its JAR has no JEI plugin or JEI API references. The
+legacy version guard remains unchanged, and other newer versions are not
+assumed to need the fallback.
+
 Core's `GuideChapterRegistry` is the independent contribution contract;
 contributors register IDs, order, capability and English/Ukrainian page
 references without loading Guide. `GuideChapters` renders the selected index
