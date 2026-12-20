@@ -117,7 +117,7 @@ public final class CoreClientSettings {
             if (!connected()) return;
             var permitted = new java.util.HashSet<>(owners());
             permitted.add(SplitSettingsRegistry.TIME);
-            var received = CoreSettingsWire.decode(bytes, CoreSettingsWire.Action.SNAPSHOT,
+            var received = CoreSettingsWire.decodeClientSnapshot(bytes,
                     CoreSettingsValues.REGISTRY, permitted);
             if (snapshot == null || received.revision() >= snapshot.revision()) {
                 snapshot = received;

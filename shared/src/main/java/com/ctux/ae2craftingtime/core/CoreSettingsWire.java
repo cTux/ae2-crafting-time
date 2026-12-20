@@ -52,6 +52,21 @@ public final class CoreSettingsWire {
 
     public static Message decode(byte[] bytes, Action expected, SplitSettingsRegistry registry,
             java.util.Set<String> installedOwners) {
+        return decode(bytes, expected, registry, installedOwners, false);
+    }
+
+    /**
+     * A client may lack an optional server owner. Keep its bounded values unchanged so
+     * an authorized edit of Core settings can round-trip the server's complete update.
+     * The server still decodes UPDATE strictly against its own installed schema.
+     */
+    public static Message decodeClientSnapshot(byte[] bytes, SplitSettingsRegistry registry,
+            java.util.Set<String> installedOwners) {
+        return decode(bytes, Action.SNAPSHOT, registry, installedOwners, true);
+    }
+
+    private static Message decode(byte[] bytes, Action expected, SplitSettingsRegistry registry,
+            java.util.Set<String> installedOwners, boolean opaqueUnknownOwners) {
         if (bytes == null || bytes.length > MAX_BYTES) throw new IllegalArgumentException("settings packet size");
         try {
             var in = new DataInputStream(new ByteArrayInputStream(bytes));
@@ -75,6 +90,14 @@ public final class CoreSettingsWire {
                 String value = in.readUTF();
                 if (id.length() > 64 || value.length() > 32 || values.containsKey(id))
                     throw new IllegalArgumentException("duplicate or oversized setting");
+                if (opaqueUnknownOwners && !registryHasOwner(registry, owner(id))
+                        && !installedOwners.contains(owner(id))) {
+                    if (!id.matches("[a-z0-9_]+:[a-zA-Z][a-zA-Z0-9]*")
+                            || value.chars().anyMatch(Character::isISOControl))
+                        throw new IllegalArgumentException("invalid opaque setting");
+                    values.put(id, value);
+                    continue;
+                }
                 var entry = registry.require(id, SplitSettingsRegistry.Scope.SERVER);
                 if (!installedOwners.contains(entry.owner()))
                     throw new IllegalArgumentException("unregistered server owner");
@@ -85,16 +108,31 @@ public final class CoreSettingsWire {
                 throw new IllegalArgumentException("incomplete Core settings update");
             if (expected == Action.SNAPSHOT) {
                 var presentOwners = new java.util.HashSet<String>();
-                for (var id : values.keySet()) presentOwners.add(registry.require(id,
-                        SplitSettingsRegistry.Scope.SERVER).owner());
+                int knownCount = 0;
+                for (var id : values.keySet()) {
+                    if (opaqueUnknownOwners && !registryHasOwner(registry, owner(id))) continue;
+                    presentOwners.add(registry.require(id, SplitSettingsRegistry.Scope.SERVER).owner());
+                    knownCount++;
+                }
                 if (!presentOwners.contains(SplitSettingsRegistry.CORE)
-                        || values.size() != registry.visible(presentOwners,
+                        || knownCount != registry.visible(presentOwners,
                         SplitSettingsRegistry.Scope.SERVER).size())
                     throw new IllegalArgumentException("incomplete Core settings snapshot");
             }
             if (in.available() != 0) throw new IllegalArgumentException("trailing settings bytes");
             return new Message(expected, revision, editable, requestId, Map.copyOf(values));
         } catch (IOException error) { throw new IllegalArgumentException("invalid Core settings packet", error); }
+    }
+
+    private static String owner(String id) {
+        int separator = id.indexOf(':');
+        return separator < 0 ? id : id.substring(0, separator);
+    }
+
+    private static boolean registryHasOwner(SplitSettingsRegistry registry, String owner) {
+        var owners = java.util.Set.of(owner);
+        return !registry.visible(owners, SplitSettingsRegistry.Scope.SERVER).isEmpty()
+                || !registry.visible(owners, SplitSettingsRegistry.Scope.CLIENT).isEmpty();
     }
 
     /** Only a response correlation hint; it carries no authority or accepted values. */
