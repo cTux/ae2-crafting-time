@@ -41,7 +41,8 @@ param(
     [ValidatePattern('^[a-f0-9]{32}$')][string]$GuideWorldId,
     [ValidateSet('minimal','guide','migration-first','migration-restart','privacy')][string]$MonitorCase,
     [string]$MonitorServerOutput,
-    [ValidateSet('debug','full','removed','client','server','rotate','failed','core')][string]$DebugCase,
+    [ValidateSet('debug','full','removed','client','server','rotate','failed','core',
+        'time','time-guide','time-monitor','time-debug','guide-debug','monitor-debug')][string]$DebugCase,
     [ValidateSet('advanced_ae')][string]$DebugContract
 )
 $ErrorActionPreference = 'Stop'

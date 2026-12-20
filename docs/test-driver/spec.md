@@ -1454,6 +1454,24 @@ at `logs/ae2-crafting` before launch; its receipts still require the native
 job and optional consumers to work. The `rotate` case uses a 4 KiB server
 limit and a bounded number of actual Core settings requests.
 
+M10 reuses the same driver and held native job for six additional graph cases:
+`time`, `time-guide`, `time-monitor`, `time-debug`, `guide-debug`, and
+`monitor-debug`. Pass one name as `-DebugCase` to
+`scripts/prepare-ui-smoke-launch.ps1` on the marked dedicated profile. Both
+Core and Debug *driver* artifacts remain installed in every graph; the Debug
+production artifact is installed only for pair names ending in `-debug`.
+The client and server reject any extra or missing Time, Guide, Monitor or Debug
+production mod. Time uses its real CPU menu and snapshot path, Monitor its
+real block/menu and private provider packet, and Guide its loaded chapter
+selection plus a missing-chapter diagnostic projection. The server releases
+the held job after acknowledgements from exactly the installed consumers.
+Receipts expose `timeAcknowledged`, `monitorAcknowledged`,
+`guideAcknowledged`, the matching mod-side flags and `sameJobStalled`.
+`time-debug` also requires the same opaque Time reply token on both sides.
+`debug-finish` still controls the client exit. Guide's full book UI and search
+remain covered by the `guide-engine` scenario; the pair probe checks the
+actual chapter availability boundary without requiring another driver mod.
+
 The optional `-DebugContract advanced_ae` input is restricted to `debug` on
 1.21.1 NeoForge with real AdvancedAE installed. The driver projects one
 missing required member from the installed bytecode through the M4 selector

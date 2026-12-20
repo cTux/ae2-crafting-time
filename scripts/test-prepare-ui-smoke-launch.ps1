@@ -196,6 +196,15 @@ try {
             !$debugArgs.Contains('ae2craftingcore.test.deferredConnect=127.0.0.1:25930') -or
             $debugArgs.Contains('--quickPlayMultiplayer'))
         { throw 'Forge Debug case lost its bounded deferred loopback launch' }
+    foreach ($pair in @('time','time-guide','time-monitor','time-debug','guide-debug','monitor-debug')) {
+        & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @debugRole -DebugCase $pair | Out-Null
+        $pairArgs = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+        if (!$pairArgs.Contains("ae2craftingdebug.test.case=$pair") -or
+                !$pairArgs.Contains('ae2craftingcore.test.deferredConnect=127.0.0.1:25930') -or
+                $pairArgs.Contains('--quickPlayMultiplayer')) {
+            throw "M10 Debug pair $pair lost its exact bounded launch"
+        }
+    }
     $parameters.World = 'wrong-world'
     $rejectedDebug = $false
     try { & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters @debugRole -DebugCase full | Out-Null }

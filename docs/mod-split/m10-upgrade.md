@@ -53,6 +53,40 @@ run missing or invalidated cases through existing harnesses.
    edited value. Separate new observations from baseline sample counts; pending
    crafts remain transient and active incidents follow documented restart closure.
 
+For the four exact M1 archives, run the tracked read-only preboot guard before
+every marked descendant launch. Supply loader mod IDs from the sealed installed
+JAR set, not filenames or expected graph labels:
+
+```powershell
+scripts/assert-mod-split-m1-owners.ps1 -Target 1.20.1-forge `
+  -M1ArchiveDirectory E:\path\to\m1\archive `
+  -CandidateWorldDirectory E:\path\to\saves\monitor-2e10a818f001 `
+  -GraphModId @('ae2','ae2craftingcore','ae2issuesmonitor','guideme') `
+  -RequireOriginalCopy `
+  -ReceiptPath E:\path\to\evidence\m1-owners.json
+```
+
+The guard pins the archived complete `SHA256SUMS` digest by target, checks each
+source file against that manifest, checks the candidate's exact M1 name and
+disposable marker, and rejects missing `ae2craftingcore` or
+`ae2issuesmonitor`. Forge/NeoForge also require `guideme` for the historical
+book stack; Fabric's AE2 guide does not. Its receipt is a source/owner
+preflight, not proof that migrated content survived runtime loading. Use
+`-RequireOriginalCopy` on the initial untouched copy to hash every candidate
+world file against the M1 manifest; omit it only after a recorded clean stop
+and copied descendant. A changed
+manifest or non-M1 world needs a separate reviewed owner inventory.
+The candidate must be outside the source archive, without filesystem links;
+receipts must be outside both protected trees.
+
+For an original-binary recovery boot, add `-OriginalRecovery` and
+`-RequireOriginalCopy` to the same command and provide the original loader mod
+IDs. This mode requires `ae2craftingtime`, `ae2issuesmonitor`, AE2 and the
+target's historical book framework; it rejects split Core, Guide and Debug.
+It still checks every original world byte. Independently verify the complete
+original JAR and configuration set before launch: this guard checks content
+ownership and world provenance, not binary versions or runtime recovery.
+
 Use M8 `monitor-engine` cases `migration-first` and `migration-restart` as the
 existing full-grid seam. Extend receipts only as needed. A profiler-only or book
 stack transplant is not complete-world evidence. Incidents live in AE2 grid
@@ -92,6 +126,12 @@ Keep loader-required dependency negatives and incompatible legacy/split release
 checks explicit. Require genuine diagnostics and protocol capability rejection,
 not assumptions that an old client understands a new payload. Reuse unchanged
 qualified negatives where justified below.
+
+Core's loader metadata rejects a legacy Time release below `2.0.0` or a
+legacy Monitor release below `1.1.0` on the same side. Forge and NeoForge use
+optional dependency version constraints with no ordering edge; Fabric uses
+`breaks`. Test actual old artifacts for each target. The metadata check does
+not establish protocol compatibility for a separate remote peer.
 
 ## Evidence ledger and reuse
 

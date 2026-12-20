@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.LoggerFactory;
@@ -16,8 +15,7 @@ import org.slf4j.LoggerFactory;
 /** Observes the M3 native job and exercises optional consumers on the same held job. */
 public final class DebugDriverScenario {
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger("ae2craftingdebugdriver");
-    private static final Set<String> CASES = Set.of("debug", "full", "removed", "client", "server",
-            "rotate", "failed", "core");
+    private static DebugGraphSpec graph;
     private static MinecraftServer active;
     private static String world;
     private static String selected;
@@ -25,7 +23,6 @@ public final class DebugDriverScenario {
     private static int started;
     private static int joinedAt;
     private static int heldAt;
-    private static int stage;
     private static boolean timeOpened;
     private static boolean monitorPage;
     private static boolean highlight;
@@ -33,6 +30,7 @@ public final class DebugDriverScenario {
     private static boolean timeAcknowledged;
     private static boolean monitorAcknowledged;
     private static boolean contractProjection;
+    private static boolean guideAcknowledged;
 
     private DebugDriverScenario() { }
 
@@ -56,10 +54,10 @@ public final class DebugDriverScenario {
             if (phase.equals("FAILED")) throw new IllegalStateException("Core native job failed");
             if (CoreDriverScenario.debugIncidentActive()) exerciseHeldJob(server);
             if (phase.equals("DONE")) {
-                boolean optional = !selected.equals("debug") && !selected.equals("core");
-                if (optional && (!timeOpened || !timeAcknowledged || !monitorPage ||
-                        !highlight || !monitorAcknowledged))
-                    throw new IllegalStateException("Full optional consumer path was not exercised");
+                if ((graph.time() && (!timeOpened || !timeAcknowledged)) ||
+                        (graph.guide() && !guideAcknowledged) ||
+                        (graph.monitor() && (!monitorPage || !highlight || !monitorAcknowledged)))
+                    throw new IllegalStateException("Installed optional consumer path was not exercised");
                 status = "PASS";
                 receipt("PASS", null);
                 LOG.info("DEBUG_DRIVER SERVER_PASS case={} world={} same_job=true time={} monitor={} highlight={}",
@@ -68,7 +66,7 @@ public final class DebugDriverScenario {
         } catch (Exception error) {
             status = "FAIL";
             receipt("FAIL", error.getClass().getSimpleName());
-            LOG.error("DEBUG_DRIVER SERVER_FAIL stage={}", stage, error);
+            LOG.error("DEBUG_DRIVER SERVER_FAIL case={}", selected, error);
         }
     }
 
@@ -76,7 +74,8 @@ public final class DebugDriverScenario {
         var root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
         world = root.getFileName().toString();
         selected = System.getProperty("ae2craftingdebug.test.case", "");
-        if (!world.matches("debug-[a-f0-9]{12}") || !CASES.contains(selected) ||
+        graph = DebugGraphSpec.forCase(selected);
+        if (!world.matches("debug-[a-f0-9]{12}") ||
                 !Files.isRegularFile(root.resolve(".debug-disposable")) ||
                 !world.equals(Files.readString(root.resolve(".debug-disposable"), StandardCharsets.US_ASCII).trim()) ||
                 !Files.isRegularFile(root.resolve(".ae2-crafting-core-fixture.json")))
@@ -86,22 +85,16 @@ public final class DebugDriverScenario {
         if (!"ae2-crafting-core".equals(coreMarker.get("sourceFixtureId").getAsString()) ||
                 !"debug".equals(coreMarker.get("mode").getAsString()))
             throw new IllegalStateException("Debug scenario requires a native same-job Core marker");
-        boolean expected = !Set.of("removed", "client", "core", "failed").contains(selected);
-        boolean installed = !Set.of("removed", "client", "core").contains(selected);
-        if (DebugDriverPlatform.loaded("ae2craftingdebug") != installed)
+        if (DebugDriverPlatform.loaded("ae2craftingdebug") != graph.serverDebugMod())
             throw new IllegalStateException("Server Debug mod graph differs from case");
-        if (expected && !DebugHub.enabled(DebugEvent.Side.SERVER) &&
+        if (graph.serverLog() && !DebugHub.enabled(DebugEvent.Side.SERVER) &&
                 server.getTickCount() - started < 100) return;
-        if (DebugHub.enabled(DebugEvent.Side.SERVER) != expected)
+        if (DebugHub.enabled(DebugEvent.Side.SERVER) != graph.serverLog())
             throw new IllegalStateException("Server Debug installation differs from case");
-        if (Set.of("core", "debug").contains(selected) && (DebugDriverPlatform.loaded("ae2craftingtime") ||
-                DebugDriverPlatform.loaded("ae2issuesmonitor") || DebugDriverPlatform.loaded("ae2craftingguide")))
-            throw new IllegalStateException("Core/Debug case has optional feature mods");
-        if (!selected.equals("core") && !selected.equals("debug") &&
-                (!DebugDriverPlatform.loaded("ae2craftingtime") ||
-                        !DebugDriverPlatform.loaded("ae2issuesmonitor") ||
-                        !DebugDriverPlatform.loaded("ae2craftingguide")))
-            throw new IllegalStateException("Full case lacks Time, Monitor or Guide");
+        if (DebugDriverPlatform.loaded("ae2craftingtime") != graph.time() ||
+                DebugDriverPlatform.loaded("ae2issuesmonitor") != graph.monitor() ||
+                DebugDriverPlatform.loaded("ae2craftingguide") != graph.guide())
+            throw new IllegalStateException("Server optional feature graph differs from case");
         var contract = System.getProperty("ae2craftingdebug.test.contract", "");
         if (!contract.isEmpty() && !contract.equals("advanced_ae"))
             throw new IllegalStateException("Unreviewed Debug contract projection");
@@ -122,7 +115,8 @@ public final class DebugDriverScenario {
                     "lost_capability=cpu_dispatch projection_only=true", contract, live.installedVersion());
         }
         status = "RUN";
-        LOG.info("DEBUG_DRIVER SERVER_READY case={} world={} server_debug={}", selected, world, expected);
+        LOG.info("DEBUG_DRIVER SERVER_READY case={} world={} server_debug={}", selected, world,
+                graph.serverLog());
     }
 
     private static void exerciseHeldJob(MinecraftServer server) {
@@ -133,36 +127,39 @@ public final class DebugDriverScenario {
                 throw new IllegalStateException("Active native job has no Debug correlation");
             writeControl("debug-held.json", token == null ? "" : token);
         }
-        if (selected.equals("core") || selected.equals("debug")) {
+        if (!graph.time() && !graph.guide() && !graph.monitor()) {
             if (server.getTickCount() - heldAt >= 100) CoreDriverScenario.allowDebugRecovery();
             return;
         }
-        if (stage == 0) {
+        if (graph.time() && !timeOpened) {
             DebugDriverOptionalTime.open(CoreDriverScenario.debugPlayer(), CoreDriverScenario.debugTerminal());
             timeOpened = true;
-            stage = 1;
             return;
         }
-        if (stage == 1 && readAcknowledgement("debug-time-ack.json")) {
-            if (DebugHub.enabled(DebugEvent.Side.SERVER) &&
-                    !DebugHub.observed(DebugEvent.Side.SERVER, token, DebugEvent.Kind.NOTIFICATION)) return;
+        if (graph.time() && !timeAcknowledged) {
+            if (!readAcknowledgement("debug-time-ack.json") ||
+                    (graph.serverLog() && !DebugHub.observed(DebugEvent.Side.SERVER, token,
+                            DebugEvent.Kind.NOTIFICATION))) return;
             timeAcknowledged = true;
-            stage = 2;
         }
-        if (stage >= 2 && !highlight) {
+        if (graph.guide() && !guideAcknowledged) {
+            if (!readAcknowledgement("debug-guide-ack.json")) return;
+            guideAcknowledged = true;
+        }
+        if (graph.monitor() && !highlight) {
             var result = DebugDriverOptionalMonitor.tick(CoreDriverScenario.debugPlayer(),
                     CoreDriverScenario.debugGrid(), CoreDriverScenario.debugTerminal(),
                     readAcknowledgement("debug-monitor-screen.json"));
             monitorPage |= result.page();
             highlight |= result.highlight();
         }
-        if (highlight && readAcknowledgement("debug-monitor-ack.json")) {
-            if (DebugHub.enabled(DebugEvent.Side.SERVER) &&
-                    !DebugHub.observed(DebugEvent.Side.SERVER, token,
-                            DebugEvent.Kind.MONITOR_HIGHLIGHT)) return;
+        if (graph.monitor() && highlight && !monitorAcknowledged) {
+            if (!readAcknowledgement("debug-monitor-ack.json") ||
+                    (graph.serverLog() && !DebugHub.observed(DebugEvent.Side.SERVER, token,
+                            DebugEvent.Kind.MONITOR_HIGHLIGHT))) return;
             monitorAcknowledged = true;
-            CoreDriverScenario.allowDebugRecovery();
         }
+        if (!graph.monitor() || monitorAcknowledged) CoreDriverScenario.allowDebugRecovery();
     }
 
     private static Path control() {
@@ -200,7 +197,7 @@ public final class DebugDriverScenario {
             var data = com.google.gson.JsonParser.parseString(Files.readString(path)).getAsJsonObject();
             if (!world.equals(data.get("world").getAsString())) return false;
             String clientToken = data.get("token").getAsString();
-            boolean both = (selected.equals("full") || selected.equals("rotate"));
+            boolean both = graph.correlateTime();
             return both ? token != null && token.equals(clientToken) : clientToken.isEmpty();
         } catch (RuntimeException | java.io.IOException error) { return false; }
     }
@@ -218,6 +215,7 @@ public final class DebugDriverScenario {
                     Map.entry("timeAcknowledged", timeAcknowledged),
                     Map.entry("monitorPage", monitorPage), Map.entry("monitorHighlight", highlight),
                     Map.entry("monitorAcknowledged", monitorAcknowledged),
+                    Map.entry("guideAcknowledged", guideAcknowledged),
                     Map.entry("contractProjection", contractProjection),
                     Map.entry("serverDebug", DebugHub.enabled(DebugEvent.Side.SERVER)),
                     Map.entry("jobToken", token == null ? "" : token),
@@ -227,10 +225,11 @@ public final class DebugDriverScenario {
     }
 
     private static void reset(MinecraftServer server) {
-        active = server; world = null; selected = null; status = "INIT"; started = 0; joinedAt = 0;
-        heldAt = 0; stage = 0; timeOpened = false; timeAcknowledged = false;
+        active = server; world = null; selected = null; graph = null; status = "INIT";
+        started = 0; joinedAt = 0;
+        heldAt = 0; timeOpened = false; timeAcknowledged = false;
         monitorPage = false; highlight = false; monitorAcknowledged = false;
-        contractProjection = false; token = null;
+        contractProjection = false; guideAcknowledged = false; token = null;
         if (DebugDriverPlatform.loaded("ae2issuesmonitor")) DebugDriverOptionalMonitor.reset();
     }
 }
