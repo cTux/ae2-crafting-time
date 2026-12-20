@@ -56,4 +56,3 @@ public final class GuideMeJeiPlugin implements IModPlugin {
                 .orElse(false);
     }
 }
-

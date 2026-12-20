@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.world.InteractionHand;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +27,7 @@ public final class GuideDriverClient {
     private static final java.util.List<String> VISITED = new java.util.ArrayList<>();
     private static boolean ordinaryBookVerified;
     private static boolean linkClickVerified;
+    private static boolean searchQueryEntered;
 
     private GuideDriverClient() { }
 
@@ -217,23 +219,52 @@ public final class GuideDriverClient {
             }
             if (step == 11) {
                 if (navSearchSupported()) {
-                    boolean expected = GuideDriverModState.loaded("ae2craftingtime");
-                    String query = locale.equals("uk_ua") ? "Призупинення" : "suspension";
-                    boolean visible = navTimeSearchVisible(query);
-                    if (visible != expected) {
-                        if (expected && ++stepTicks < 100) return;
-                        throw new IllegalStateException("Guide search leaked or omitted Time chapter");
-                    }
-                    client.setScreen(navSearch(query));
+                    client.setScreen(navSearch(null));
                     step = 12;
                     stepTicks = 0;
                 } else step = 30;
                 return;
             }
             if (step == 12) {
-                if (++stepTicks < 10) return;
                 if (client.screen == null || !client.screen.getClass().getName().contains("Search"))
                     throw new IllegalStateException("Guide search screen did not open");
+                String query = locale.equals("uk_ua") ? "Призупинення" : "suspension";
+                var fields = client.screen.children().stream().filter(EditBox.class::isInstance)
+                        .map(EditBox.class::cast).toList();
+                if (fields.size() != 1)
+                    throw new IllegalStateException("Guide search screen has no unique query field");
+                var field = fields.get(0);
+                boolean expected = GuideDriverModState.loaded("ae2craftingtime");
+                if (!searchQueryEntered) {
+                    if (++stepTicks < 5) return;
+                    if (!field.getValue().isEmpty())
+                        throw new IllegalStateException("Guide search did not open with an empty query");
+                    // GuideME indexes asynchronously. Enter only after its own search API can see
+                    // the chapter, so the EditBox responder builds the rendered result list.
+                    if (expected && !navTimeSearchVisible(query)) {
+                        if (stepTicks < 100) return;
+                        throw new IllegalStateException("Guide search did not index the Time chapter");
+                    }
+                    field.setValue(query);
+                    searchQueryEntered = true;
+                    stepTicks = 0;
+                    return;
+                }
+                if (!query.equals(field.getValue()))
+                    throw new IllegalStateException("Guide search query was lost after entry");
+                if (++stepTicks < 10) return;
+                if (navTimeSearchVisible(query) != expected) {
+                    if (expected && stepTicks < 100) return;
+                    throw new IllegalStateException("Guide search leaked or omitted Time chapter");
+                }
+                var resultsField = client.screen.getClass().getDeclaredField("searchResults");
+                resultsField.setAccessible(true);
+                int visibleResults = ((java.util.List<?>) resultsField.get(client.screen)).size();
+                if ((visibleResults > 0) != expected) {
+                    if (expected && stepTicks < 100) return;
+                    throw new IllegalStateException("Guide rendered search results disagree with installed Time: " +
+                            visibleResults);
+                }
                 capture = GuideDriverClientPlatform.capture(client, OUTPUT.resolve("guide-search.png"));
                 SCREENSHOTS.add("guide-search.png");
                 step = 30;
