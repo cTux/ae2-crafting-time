@@ -54,5 +54,6 @@ public final class Bootstrap {
             TimeRuntime.commandRegistered();
         });
         com.ctux.ae2craftingtime.mc1201.TimeIntegrationLog.summary();
+        com.ctux.ae2craftingtime.core.SplitCapabilities.functional("ae2craftingtime");
     }
 }

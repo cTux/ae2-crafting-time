@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.ctux.split.guide.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GuidePagesMixin"],
+  "injectors": {"defaultRequire": 1}
+}

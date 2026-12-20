@@ -48,6 +48,12 @@ resolving actual installed capabilities. Filter search/discovery as well as
 visible navigation. No dangling link or hidden feature page should advertise
 an unavailable capability through another entry point.
 
+Core owns the registration record; Guide resolves it only while installed.
+For each enabled chapter, both the actual loaded English page and the declared
+Ukrainian resource must exist. Guide parses the selected localized content
+under the stable English page ID, then validates links before indexing. This
+permits distinct localized resource paths without dangling navigation.
+
 Core+Guide explains collection and Configure. Functional Time enables its
 chapters. Monitor/Debug bootstrap IDs alone do not establish feature availability.
 Use development-only capability contributors to test those contract branches;
@@ -122,3 +128,9 @@ Keep focused static link/resource checks and stack codec tests separate from
 native opening and visual evidence. Bind results to tested SHA and JAR hashes;
 report local checks separately from CI in #824/#817. M7 completion does not
 complete full-world migration, Monitor crafting or Debug operation.
+
+The compatible Fabric AE2 15.1.0 bundled guide has contents navigation but no
+search screen or search index UI (also true of the development pin 15.4.12).
+Its M7 native gate covers the filtered page set, visible navigation, links and
+recipe. Search UI and search-result checks apply to Forge/NeoForge GuideME
+targets; do not report a Fabric search screenshot or infer search support.

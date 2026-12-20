@@ -1,4 +1,22 @@
 # AE2 Crafting Time Test Driver Technical Design
+
+## M7 Guide driver boundary
+
+The Guide driver has its own package and Core as its only split-addon dependency in loader
+metadata. Fabric also requires the API used by its tick callbacks. Server code uses the target's NBT and ItemStack codecs to compare
+the saved item structurally to the exact M1 stack on each phase. It refuses
+an occupied import slot, an unresolved registry item or changed components
+before mutating inventory or allowing a clean save. A real recipe assembly
+checks the result identity when Guide is installed. Client-only navigation
+adapters are loaded after confirming Guide is present, so removal can still
+load the driver. The integrated server and client share one evidence directory;
+receipts are written separately to avoid concurrent writes.
+
+Guide content is filtered before GuideME or AE2 builds navigation and search
+indices. The driver asserts Core pages and conditional Time pages on the
+renderer itself. GuideME search uses its own index and screen; Fabric AE2's
+pinned renderer does not expose a search UI.
+
 ## M5 Core settings driver boundary
 
 Core settings cases use the existing connected dedicated launcher and isolated
