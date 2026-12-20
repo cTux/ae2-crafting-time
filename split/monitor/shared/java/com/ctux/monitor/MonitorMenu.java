@@ -62,6 +62,14 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
 
     private void show(ServerPlayer viewer, int index) {
         shown = CoreMonitorDiagnostics.page(viewer, filter, index);
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                new com.ctux.ae2craftingtime.core.DebugEvent(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.MONITOR,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.MONITOR_PAGE, null,
+                        "ae2issuesmonitor:page", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED,
+                        Math.min(shown.rows().size(), 1_000_000), null, java.util.List.of()));
         data.set(UNAVAILABLE, 0);
         data.set(0, shown.index());
         data.set(1, shown.total());
@@ -82,7 +90,16 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
-        if (!(player instanceof ServerPlayer viewer) || authorizedGrid(viewer) == null || shown == null) return false;
+        if (!(player instanceof ServerPlayer viewer) || authorizedGrid(viewer) == null || shown == null) {
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.MONITOR,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.MONITOR_DENIED,
+                            null, "ae2issuesmonitor:page", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
+            return false;
+        }
         if (button >= 100 && button <= 102) {
             filter = Filter.values()[button - 100];
             show(viewer, 0);
@@ -92,8 +109,28 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
             int index = button - shown.index() * 10;
             if (index < 0 || index >= shown.rows().size() || !shown.rows().get(index).located()) return false;
             var target = CoreMonitorDiagnostics.locate(viewer, shown.rows().get(index).id());
-            if (target != null && MonitorHighlightNetwork.send(viewer, target)) viewer.closeContainer();
-            else data.set(UNAVAILABLE, 1);
+            if (target != null && MonitorHighlightNetwork.send(viewer, target)) {
+                com.ctux.ae2craftingtime.core.DebugHub.emit(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                        com.ctux.ae2craftingtime.core.DebugEvent.of(
+                                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Module.MONITOR,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.MONITOR_HIGHLIGHT,
+                                com.ctux.ae2craftingtime.core.DebugHub.incident(shown.rows().get(index).id()),
+                                "ae2issuesmonitor:highlight",
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
+                viewer.closeContainer();
+            } else {
+                data.set(UNAVAILABLE, 1);
+                com.ctux.ae2craftingtime.core.DebugHub.emit(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                        com.ctux.ae2craftingtime.core.DebugEvent.of(
+                                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Module.MONITOR,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.MONITOR_UNAVAILABLE,
+                                null, "ae2issuesmonitor:highlight",
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.MISSING));
+            }
         }
         return true;
     }

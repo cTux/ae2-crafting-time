@@ -175,6 +175,8 @@ public abstract class CraftingStatusTableRendererMixin {
         if (waiting) {
             if (ClientOptionsRuntime.enabled(OptionFeature.WAITING_STATUS)) {
                 lines.add(RowTextColor.neutral(TtcText.waiting(), ClientOptionsRuntime.current()));
+                com.ctux.ae2craftingtime.core.DebugHub.displayDecision(com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.debugToken(), key.outputId(),
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STALLED);
                 return;
             }
         }
@@ -187,11 +189,18 @@ public abstract class CraftingStatusTableRendererMixin {
             var stall = ClientStats.CACHE.stall(key);
             if (stall.isPresent() && ClientOptionsRuntime.enabled(OptionFeature.DELAYED_STATUS)) {
                 lines.add(delayedTtcLine());
+                com.ctux.ae2craftingtime.core.DebugHub.displayDecision(com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.debugToken(), key.outputId(),
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STALLED);
                 return;
             }
             TimeEstimate.milliseconds(AeKeyAmounts.normalize(entry.getWhat(), amount), stats)
-                    .ifPresentOrElse(eta -> lines.add(ttcLine(key, eta, CraftingRowState.canShowInstant(
-                                    reason != null, waiting, stall.isPresent(), ClientStats.chanceOutput(key).isPresent()))),
+                    .ifPresentOrElse(eta -> {
+                                lines.add(ttcLine(key, eta, CraftingRowState.canShowInstant(
+                                        reason != null, waiting, stall.isPresent(),
+                                        ClientStats.chanceOutput(key).isPresent())));
+                                com.ctux.ae2craftingtime.core.DebugHub.displayDecision(com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.debugToken(), key.outputId(),
+                                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.AVAILABLE);
+                            },
                             () -> { if (ClientOptionsRuntime.enabled(OptionFeature.COLLECTING_STATUS))
                                 lines.add(RowTextColor.neutral(TtcText.ttcCollectingData(),
                                         ClientOptionsRuntime.current())); });

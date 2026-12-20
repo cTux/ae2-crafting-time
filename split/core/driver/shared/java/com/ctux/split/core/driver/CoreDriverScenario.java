@@ -69,6 +69,9 @@ public final class CoreDriverScenario {
     private static boolean stocked;
     private static boolean forgeChecked;
     private static int timeProbeUntil;
+    private static int debugHoldUntil;
+    private static boolean debugIncident;
+    private static boolean debugRecoveryAllowed;
     private static appeng.api.networking.IGridConnection providerConnection;
     private static com.ctux.ae2craftingtime.core.IssueHistory oldHistory;
     private static String oldNetworkId;
@@ -93,6 +96,9 @@ public final class CoreDriverScenario {
             stocked = false;
             forgeChecked = false;
             timeProbeUntil = 0;
+            debugHoldUntil = 0;
+            debugIncident = false;
+            debugRecoveryAllowed = false;
             providerConnection = null;
             oldHistory = null;
             oldNetworkId = null;
@@ -254,7 +260,7 @@ public final class CoreDriverScenario {
                 key = ProfilerBridge.key(ProfilerBridge.networkId(grid), AEItemKey.of(Items.SMOOTH_STONE));
                 before = ProfilerBridge.stats(key).map(value -> value.sampleCount()).orElse(0);
                 var mode = marker.mode() == null ? "native" : marker.mode();
-                if (!java.util.Set.of("native", "profiling-disabled", "history-disabled").contains(mode))
+                if (!java.util.Set.of("native", "profiling-disabled", "history-disabled", "debug").contains(mode))
                     throw new IllegalStateException("unknown Core fixture mode: " + mode);
                 if (mode.equals("profiling-disabled") == ServerOptionsRuntime.enabled(OptionFeature.PROFILING)
                         || mode.equals("history-disabled") == ServerOptionsRuntime.enabled(OptionFeature.SAVE_HISTORY))
@@ -347,7 +353,8 @@ public final class CoreDriverScenario {
                 var craftingHost = (CraftingBlockEntity) CoreDriverPlatform.level(player).getBlockEntity(
                         new BlockPos(marker.x() - 2, marker.y(), marker.z()));
                 plan = grid.getCraftingService().beginCraftingCalculation(CoreDriverPlatform.level(player),
-                        () -> IActionSource.ofMachine(craftingHost), AEItemKey.of(Items.SMOOTH_STONE), 64,
+                        () -> IActionSource.ofMachine(craftingHost), AEItemKey.of(Items.SMOOTH_STONE),
+                        "debug".equals(marker.mode()) ? 1 : 64,
                         CalculationStrategy.REPORT_MISSING_ITEMS);
                 cancelCalculationAttempts++;
                 phase = "CALCULATING_CANCEL";
@@ -367,7 +374,31 @@ public final class CoreDriverScenario {
                 var result = grid.getCraftingService().submitJob(calculated, null, cpu, false,
                         IActionSource.ofPlayer(player));
                 if (!result.successful()) throw new IllegalStateException("cancel job rejected: " + result);
-                phase = "WAIT_INCIDENT";
+                phase = "debug".equals(marker.mode()) ? "DEBUG_STALL" : "WAIT_INCIDENT";
+            }
+            if (phase.equals("DEBUG_STALL") && IssueService.history(grid).snapshot().stream()
+                    .anyMatch(entry -> entry.active() && entry.fault().output().equals(key.outputId()))) {
+                debugIncident = true;
+                debugHoldUntil = server.getTickCount() + 900;
+                phase = "DEBUG_HOLD";
+                LOG.info("CORE_DRIVER debug same_job_stalled=true hold_deadline={}", debugHoldUntil);
+            }
+            if (phase.equals("DEBUG_HOLD")) {
+                if (server.getTickCount() >= debugHoldUntil)
+                    throw new IllegalStateException("Debug held job was not acknowledged before deadline");
+                if (debugRecoveryAllowed) phase = "DEBUG_RECOVER";
+            }
+            if (phase.equals("DEBUG_RECOVER")) {
+                pumpOutput(player, grid, new BlockPos(marker.x() + 4, marker.y() - 1, marker.z()));
+                var stats = ProfilerBridge.stats(key);
+                if (!cpu.isBusy() && stats.isPresent() && stats.get().sampleCount() == before + 1) {
+                    if (IssueService.history(grid).snapshot().stream().anyMatch(entry -> entry.active()
+                            && entry.fault().output().equals(key.outputId())))
+                        throw new IllegalStateException("Recovered Debug job left an active incident");
+                    phase = "DONE";
+                    LOG.info("CORE_DRIVER PASS debug_same_job_stall_recover_complete=true sample_count={}",
+                            stats.get().sampleCount());
+                }
             }
             if (phase.equals("WAIT_INCIDENT") && IssueService.history(grid).snapshot().stream()
                     .anyMatch(entry -> entry.active() && entry.fault().output().equals(key.outputId()))) {
@@ -488,6 +519,20 @@ public final class CoreDriverScenario {
             phase = "FAILED";
             LOG.error("CORE_DRIVER FAIL phase={}", failedPhase, error);
         }
+    }
+
+    /** Test-driver observation only; never used by production. */
+    public static String debugPhase() { return phase; }
+    public static boolean debugIncidentActive() { return debugIncident && phase.equals("DEBUG_HOLD"); }
+    public static void allowDebugRecovery() {
+        if (marker != null && "debug".equals(marker.mode()) && phase.equals("DEBUG_HOLD"))
+            debugRecoveryAllowed = true;
+    }
+    public static ServerPlayer debugPlayer() { return player; }
+    public static IGrid debugGrid() { return grid; }
+    public static ICraftingCPU debugCpu() { return cpu; }
+    public static BlockPos debugTerminal() {
+        return marker == null ? null : new BlockPos(marker.x(), marker.y(), marker.z());
     }
 
     private static appeng.api.networking.IGridNode node(net.minecraft.server.level.ServerLevel level, BlockPos pos) {

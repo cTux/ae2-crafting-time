@@ -35,7 +35,19 @@ public final class IntegrationLog {
 
     public static void observe(String id, String capability) {
         var report = diagnostics;
-        if (report != null) report.observe(id, capability);
+        if (report != null) {
+            report.observe(id, capability);
+            if (com.ctux.ae2craftingtime.core.DebugHub.firstIntegrationHook(id, capability))
+                com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.INTEGRATION_HOOK,
+                            null, com.ctux.ae2craftingtime.core.DebugEvent.safeResource(
+                                    "ae2craftingcore:" + id + "/" + capability),
+                            com.ctux.ae2craftingtime.core.DebugEvent.Outcome.OBSERVED));
+        }
     }
 
     public static void required(String capability, Runnable registration) {
@@ -44,7 +56,23 @@ public final class IntegrationLog {
 
     public static void fail(String id, String capability, String reason, boolean fatal, Throwable failure) {
         var report = diagnostics;
-        if (report != null) report.fail(id, capability, reason, fatal, failure);
+        if (report != null) {
+            report.fail(id, capability, reason, fatal, failure);
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.INTEGRATION_INCOMPATIBLE,
+                            null, com.ctux.ae2craftingtime.core.DebugEvent.safeResource(
+                                    "ae2craftingcore:" + id + "/" + capability),
+                            com.ctux.ae2craftingtime.core.DebugEvent.Outcome.FAILED));
+            if (failure != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.failure(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE, failure));
+        }
     }
 
     public static boolean disabled(String id, String capability) {

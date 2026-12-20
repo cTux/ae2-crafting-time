@@ -34,15 +34,18 @@ public final class CoreClientSettings {
     /** Register an owner's complete schema together before importing its first file. */
     public static synchronized void registerContributors(java.util.Collection<SplitSettingsRegistry.Entry> entries) {
         var owners = new java.util.LinkedHashSet<String>();
-        for (var entry : entries) {
-            CoreSettingsValues.REGISTRY.register(entry);
+        var batch = java.util.List.copyOf(entries);
+        CoreSettingsValues.REGISTRY.registerAll(batch);
+        for (var entry : batch) {
             OWNERS.add(entry.owner());
             owners.add(entry.owner());
         }
         if (directory != null) for (var owner : owners) loadOwner(owner);
     }
-    public static java.util.Set<String> owners() { return java.util.Set.copyOf(OWNERS); }
-    public static java.util.Set<String> serverOwners() {
+    public static synchronized java.util.Set<String> owners() {
+        return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(OWNERS));
+    }
+    public static synchronized java.util.Set<String> serverOwners() {
         if (snapshot == null) return java.util.Set.of(SplitSettingsRegistry.CORE);
         var result = new java.util.HashSet<String>();
         for (var id : snapshot.values().keySet()) {
@@ -112,15 +115,24 @@ public final class CoreClientSettings {
     public static void receive(byte[] bytes) {
         try {
             if (!connected()) return;
-            var permitted = new java.util.HashSet<>(OWNERS);
+            var permitted = new java.util.HashSet<>(owners());
             permitted.add(SplitSettingsRegistry.TIME);
-            var received = CoreSettingsWire.decode(bytes, CoreSettingsWire.Action.SNAPSHOT,
+            var received = CoreSettingsWire.decodeClientSnapshot(bytes,
                     CoreSettingsValues.REGISTRY, permitted);
             if (snapshot == null || received.revision() >= snapshot.revision()) {
                 snapshot = received;
                 snapshotSequence++;
             }
-        } catch (IllegalArgumentException error) { LOG.warn("Ignored invalid Core settings snapshot", error); }
+        } catch (IllegalArgumentException error) {
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.SYNC_FAILED,
+                            null, "ae2craftingcore:settings", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.REJECTED));
+            LOG.warn("Ignored invalid Core settings snapshot", error);
+        }
     }
     public static void receiveFrom(Object sourceConnection, byte[] bytes) {
         var listener = Minecraft.getInstance().getConnection();
@@ -139,10 +151,11 @@ public final class CoreClientSettings {
     }
 
     public static void saveLocal(Map<String, String> values) throws IOException {
-        for (var entry : CoreSettingsValues.REGISTRY.visible(OWNERS, SplitSettingsRegistry.Scope.CLIENT))
+        var installed = owners();
+        for (var entry : CoreSettingsValues.REGISTRY.visible(installed, SplitSettingsRegistry.Scope.CLIENT))
             entry.validate(values.getOrDefault(entry.id(), entry.defaultValue()));
         var destinations = new LinkedHashMap<String, Path>();
-        for (var owner : OWNERS) destinations.put(owner, directory.resolve(owner + "-client.toml"));
+        for (var owner : installed) destinations.put(owner, directory.resolve(owner + "-client.toml"));
         SplitSettingsStore.saveAll(destinations, values, SplitSettingsRegistry.Scope.CLIENT,
                 CoreSettingsValues.REGISTRY);
         local = Map.copyOf(new LinkedHashMap<>(values));

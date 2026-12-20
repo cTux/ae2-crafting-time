@@ -8,8 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 
 /** Driver-only missing-member projection over live addon bytecode; production selection is untouched. */
-final class CoreMissingContractProjection {
-    static IntegrationSelection.Decision check(String dependency, String variant, String missingMember,
+public final class CoreMissingContractProjection {
+    public static IntegrationSelection.Decision check(String dependency, String variant, String missingMember,
             String installedVersion) {
         var candidate = CoreIntegrationCatalog.CANDIDATES.stream()
                 .filter(value -> value.dependency().equals(dependency) && value.variant().equals(variant) &&

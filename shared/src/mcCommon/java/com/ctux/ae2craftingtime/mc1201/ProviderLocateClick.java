@@ -30,6 +30,15 @@ public final class ProviderLocateClick {
             return false;
         }
         StatsNetwork.sendToServer(new ProviderLocateC2S(outputId));
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.TIME,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.CONTROL,
+                ClientStatsRequests.debugToken(),
+                com.ctux.ae2craftingtime.core.DebugEvent.safeResource(outputId),
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
         return true;
     }
 

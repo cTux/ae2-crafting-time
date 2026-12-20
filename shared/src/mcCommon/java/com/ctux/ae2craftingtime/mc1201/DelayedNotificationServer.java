@@ -220,6 +220,15 @@ public final class DelayedNotificationServer {
             player.sendSystemMessage(chance.isPresent()
                     ? DelayedChatText.chanceMessage(name, recordId, idleTicks, chance.getAsInt())
                     : DelayedChatText.delayedMessage(name, recordId, idleTicks, typicalTicks));
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.TIME,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.NOTIFICATION,
+                            com.ctux.ae2craftingtime.core.DebugHub.job(scope),
+                            com.ctux.ae2craftingtime.core.DebugEvent.safeResource(key.outputId()),
+                            com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
             if (ServerOptionsRuntime.coreOwnership() && Boolean.getBoolean("ae2ct.timeDriverProbe"))
                 org.slf4j.LoggerFactory.getLogger("ae2craftingtime").info(
                         "TIME_ENGINE private_warning recipient={} online={} output={} idle_ticks={}",

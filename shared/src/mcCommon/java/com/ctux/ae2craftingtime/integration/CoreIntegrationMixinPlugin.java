@@ -47,6 +47,12 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
 
     public static Map<String, IntegrationSelection.Decision> snapshot() { return SELECTION.snapshot(); }
 
+    /** One sanitized diagnostic translation for both live selection and a driver-only ABI projection. */
+    public static void reportDiagnosticDecision(com.ctux.ae2craftingtime.core.DebugEvent.Side side,
+            IntegrationSelection.Decision decision, boolean projection) {
+        com.ctux.ae2craftingtime.core.DebugIntegrationDecision.report(side, decision, projection);
+    }
+
 
     private static boolean selectNeoEcoBridge() {
         if (!IntegrationPlatform.TARGET.equals("1.20.1-forge")) return false;

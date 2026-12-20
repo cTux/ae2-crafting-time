@@ -1,0 +1,19 @@
+# Optional Debug module
+
+`ae2craftingdebug` 1.0.0 owns only diagnostic lifecycle, settings, optional
+context transport and local JSONL writing. Core owns the typed lazy event
+boundary and the native profiling data. The separate
+`ae2craftingdebugdriver` requires Core's test driver, so it remains loadable
+when Debug production is removed. No feature module requires Debug.
+
+The four loader adapters register an optional `context_v1` S2C capability.
+It sends a bounded opaque token only for an already authorized Time request
+and only to peers advertising the Debug channel. The writer is local to a
+logical side and session; `logs/ae2-crafting` contains no automatic uploads.
+
+The native `debug-engine` driver waits at a real active incident. A marked
+control directory carries a held-job marker and client acknowledgements for
+the accepted Time reply, rendered Time decision, Monitor menu, and received
+private highlight packet. The server checks its own warning and highlight
+transitions before releasing the same job to recover. These control files are
+test-driver evidence only; production Debug uses no control directory.

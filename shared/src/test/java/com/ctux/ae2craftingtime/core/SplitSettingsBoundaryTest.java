@@ -371,4 +371,62 @@ class SplitSettingsBoundaryTest {
                 registry).values());
         assertTrue(CoreSettingsWire.decode(full, CoreSettingsWire.Action.SNAPSHOT, registry).editable());
     }
+
+    @Test void clientKeepsAbsentOptionalServerOwnerOpaqueForAuthorizedRoundTrip() {
+        var serverRegistry = new SplitSettingsRegistry();
+        var debug = new SplitSettingsRegistry.Entry("ae2craftingdebug:maxFileKiB",
+                "ae2craftingdebug:storage", SplitSettingsRegistry.Scope.SERVER,
+                SplitSettingsRegistry.Kind.INTEGER, "512", 1000, 64, 8192);
+        serverRegistry.register(debug);
+        var core = CoreSettingsValues.server(new ServerConfig());
+        var all = new LinkedHashMap<>(core);
+        all.put(debug.id(), "1024");
+        var snapshot = CoreSettingsWire.encode(new CoreSettingsWire.Message(
+                CoreSettingsWire.Action.SNAPSHOT, 7, true, 3, all));
+        var received = CoreSettingsWire.decodeClientSnapshot(snapshot, registry,
+                Set.of(SplitSettingsRegistry.CORE));
+        assertEquals(all, received.values());
+        assertEquals(7, received.revision());
+        assertTrue(received.editable());
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decode(snapshot,
+                CoreSettingsWire.Action.SNAPSHOT, registry));
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decodeClientSnapshot(
+                snapshot, registry, Set.of(SplitSettingsRegistry.CORE, "ae2craftingdebug")));
+
+        var edited = new LinkedHashMap<>(received.values());
+        edited.put(SplitSettingsRegistry.CORE + ":maxSamples", "23");
+        var update = CoreSettingsWire.encode(new CoreSettingsWire.Message(
+                CoreSettingsWire.Action.UPDATE, received.revision(), false, 4, edited));
+        assertEquals(edited, CoreSettingsWire.decode(update, CoreSettingsWire.Action.UPDATE,
+                serverRegistry, Set.of(SplitSettingsRegistry.CORE, "ae2craftingdebug")).values());
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decode(update,
+                CoreSettingsWire.Action.UPDATE, registry));
+
+        var incomplete = new LinkedHashMap<>(all);
+        incomplete.remove(SplitSettingsRegistry.CORE + ":maxSamples");
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decodeClientSnapshot(
+                CoreSettingsWire.encode(new CoreSettingsWire.Message(CoreSettingsWire.Action.SNAPSHOT,
+                        7, true, 3, incomplete)), registry, Set.of(SplitSettingsRegistry.CORE)));
+        for (var invalid : new String[] {"ae2craftingcore:unknown", "bad owner:key",
+                "ae2craftingdebug:bad-key", "ae2craftingdebugmissingcolon"}) {
+            var bad = new LinkedHashMap<>(core);
+            bad.put(invalid, "1");
+            assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decodeClientSnapshot(
+                    CoreSettingsWire.encode(new CoreSettingsWire.Message(CoreSettingsWire.Action.SNAPSHOT,
+                            7, true, 3, bad)), registry, Set.of(SplitSettingsRegistry.CORE)));
+        }
+        var badValue = new LinkedHashMap<>(all);
+        badValue.put(debug.id(), "1\n2");
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decodeClientSnapshot(
+                CoreSettingsWire.encode(new CoreSettingsWire.Message(CoreSettingsWire.Action.SNAPSHOT,
+                        7, true, 3, badValue)), registry, Set.of(SplitSettingsRegistry.CORE)));
+        registry.register(new SplitSettingsRegistry.Entry("clientonly:enabled", "clientonly:appearance",
+                SplitSettingsRegistry.Scope.CLIENT, SplitSettingsRegistry.Kind.BOOLEAN,
+                "true", 1001, 0, 0));
+        var clientOnly = new LinkedHashMap<>(core);
+        clientOnly.put("clientonly:enabled", "true");
+        assertThrows(IllegalArgumentException.class, () -> CoreSettingsWire.decodeClientSnapshot(
+                CoreSettingsWire.encode(new CoreSettingsWire.Message(CoreSettingsWire.Action.SNAPSHOT,
+                        7, true, 3, clientOnly)), registry, Set.of(SplitSettingsRegistry.CORE)));
+    }
 }

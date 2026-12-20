@@ -54,6 +54,15 @@ public record StatsSnapshotS2C(List<String> requestedKeys, List<StatsEntry> entr
     public static void handle(StatsSnapshotS2C packet, IPayloadContext context) {
         context.enqueueWork(com.ctux.ae2craftingtime.mc1201.ClientConnectionSession.guard(context.connection(), () -> {
             if (!com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.acceptSnapshot(packet.requestId, packet.cpuContext)) return;
+            com.ctux.ae2craftingtime.core.DebugHub.emit(
+                    com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                    com.ctux.ae2craftingtime.core.DebugEvent.of(
+                            com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Module.TIME,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.REPLY_RECEIVED,
+                            com.ctux.ae2craftingtime.core.DebugHub.consumeContext(context.connection(),
+                                    packet.requestId.session(), packet.requestId.sequence()),
+                            "ae2craftingtime:rows", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
             ClientStats.CACHE.replace(packet.requestedKeys.stream().map(ProfileKey::new).toList(), packet.entries);
             ProviderHighlightClient.prunePlates(packet.requestedKeys);
             ClientStats.replaceNetworkAmounts(packet.requestedKeys, packet.networkAmounts);

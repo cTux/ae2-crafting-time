@@ -136,7 +136,7 @@ modules.each { key, info ->
         doLast {
             // Replacing the M2 generated bootstrap must also work without clean.
             project.delete(dir.get().asFile)
-            if (key in ['core', 'time', 'guide', 'monitor']) {
+            if (key in ['core', 'time', 'guide', 'monitor', 'debug']) {
                 def versionSource = new File(dir.get().asFile,
                         "production/com/ctux/split/${key}/${key.capitalize()}Version.java")
                 versionSource.parentFile.mkdirs()
@@ -156,7 +156,9 @@ modules.each { key, info ->
                 def imports = loader == 'fabric' ? 'import net.fabricmc.api.ModInitializer;\n' :
                         "import ${loader == 'forge' ? 'net.minecraftforge' : 'net.neoforged'}.fml.common.Mod;\n"
                 def declaration = loader == 'fabric' ? 'implements ModInitializer ' : ''
-                def method = loader == 'fabric' ? '@Override public void onInitialize()' : "public ${cls}()"
+                def method = loader == 'fabric' ? '@Override public void onInitialize()' :
+                        (key == 'debug' && !driver && loader == 'neoforge' ?
+                                "public ${cls}(net.neoforged.bus.api.IEventBus bus)" : "public ${cls}()")
                 def driverRegistration = ''
                 if (key == 'core' && driver) {
                     driverRegistration = loader == 'fabric' ?
@@ -179,6 +181,15 @@ modules.each { key, info ->
                             'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) MonitorDriverScenario.tick(event.getServer()); }); if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) MonitorDriverClient.initialize();' :
                             "net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> MonitorDriverScenario.tick(event.getServer())); if (${game == '26.1.2' ? 'net.neoforged.fml.loading.FMLLoader.getCurrent().getDist()' : 'net.neoforged.fml.loading.FMLEnvironment.dist'}.isClient()) MonitorDriverClient.initialize();"
                 }
+                if (key == 'debug' && driver) {
+                    driverRegistration = loader == 'fabric' ?
+                            'net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(DebugDriverScenario::tick); if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) DebugDriverClient.initialize();' :
+                            loader == 'forge' ?
+                            'net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) DebugDriverScenario.tick(event.getServer()); }); if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) DebugDriverClient.initialize();' :
+                            "net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> DebugDriverScenario.tick(event.getServer())); if (${game == '26.1.2' ? 'net.neoforged.fml.loading.FMLLoader.getCurrent().getDist()' : 'net.neoforged.fml.loading.FMLEnvironment.dist'}.isClient()) DebugDriverClient.initialize();"
+                }
+                if (key == 'debug' && !driver) driverRegistration = loader == 'neoforge' ?
+                        'DebugEntrypoint.initialize(bus);' : 'DebugEntrypoint.initialize();'
                 def body = "package ${pkg};\n\n${imports}import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n${annotation}public final class ${cls} ${declaration}{\n    private static final Logger LOGGER = LoggerFactory.getLogger(\"${modId}\");\n    ${method} {\n        LOGGER.info(\"AE2 split bootstrap: ${modId} ${modVersion}\");\n        ${driverRegistration}\n    }\n}\n"
                 def file = new File(dir.get().asFile, "${driver ? 'driver/' : 'production/'}${pkg.replace('.', '/')}/${cls}.java")
                 file.parentFile.mkdirs()
@@ -286,8 +297,29 @@ modules.each { key, info ->
         sourceSets.test.compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
         sourceSets.test.runtimeClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
     }
-    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key in ['time', 'guide', 'monitor']) dependsOn tasks.named('compileSplitCoreJava') }
-    tasks.named("compileSplit${cap}DriverJava") { dependsOn sourceTask; if (key == 'monitor') dependsOn tasks.named('compileSplitGuideJava') }
+    if (key == 'debug') {
+        sourceSets[productionSet].java.srcDir rootProject.file('split/debug/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("split/debug/${target}/java")
+        sourceSets[productionSet].resources.srcDir rootProject.file('split/debug/resources')
+        sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
+        sourceSets[driverSet].java.srcDir rootProject.file('split/debug/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("split/debug/driver/${target}/java")
+        sourceSets[driverSet].compileClasspath += sourceSets.splitCore.output
+        sourceSets[driverSet].compileClasspath += sourceSets.splitCoreDriver.output
+        sourceSets[driverSet].compileClasspath += sourceSets.splitTime.output +
+                sourceSets.splitMonitor.output + sourceSets.splitGuide.output
+        sourceSets.test.java.srcDir rootProject.file('split/debug/test/java')
+        sourceSets.test.compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
+        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
+    }
+    tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key in ['time', 'guide', 'monitor', 'debug']) dependsOn tasks.named('compileSplitCoreJava') }
+    tasks.named("compileSplit${cap}DriverJava") {
+        dependsOn sourceTask
+        if (key == 'monitor') dependsOn tasks.named('compileSplitGuideJava')
+        if (key == 'debug') dependsOn tasks.named('compileSplitCoreDriverJava'),
+                tasks.named('compileSplitTimeJava'), tasks.named('compileSplitMonitorJava'),
+                tasks.named('compileSplitGuideJava')
+    }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
         sourceSets[productionSet].java.srcDir rootProject.file('split/core/shared/java')
@@ -327,7 +359,7 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
+        def pureCore = 'DebugEvent DebugHub DebugIntegrationDecision ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
@@ -362,16 +394,18 @@ modules.each { key, info ->
                 dest.mkdirs()
                 def dependencies = [[id: 'ae2', range: ae2Range]]
                 if (key != 'core' && !driver) dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
-                if (key in ['guide', 'monitor'] && loader == 'fabric')
+                if (key in ['guide', 'monitor', 'debug'] && loader == 'fabric')
                     dependencies << [id: 'fabric-api', range: '[0.83.1,)']
                 if (key == 'guide' && loader != 'fabric' && !driver) {
                     dependencies << [id: 'guideme', range: game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)']
                 }
-                if (driver) dependencies << [id: key == 'guide' ? 'ae2craftingcore' : info.id,
-                        range: key == 'guide' ? '[1.0.0,2)' : "[${modVersion}]"]
-                if (driver && key == 'monitor' && loader == 'fabric')
+                if (driver) dependencies << [id: key in ['guide', 'debug'] ? 'ae2craftingcore' : info.id,
+                        range: key in ['guide', 'debug'] ? '[1.0.0,2)' : "[${modVersion}]"]
+                if (driver && key in ['monitor', 'debug'] && loader == 'fabric')
                     dependencies << [id: 'fabric-api', range: '[0.83.1,)']
                 if (driver && key == 'time') dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
+                if (driver && key == 'debug') dependencies << [id: 'ae2craftingcoredriver',
+                        range: "[${versions.getProperty('coreVersion')}]"]
                 if (loader == 'fabric') {
                     def entrypoint = key == 'monitor' && !driver ? 'com.ctux.monitor.MonitorMod' :
                             "com.ctux.split.${key}${driver ? '.driver.DriverBootstrap' : '.Bootstrap'}"
@@ -406,6 +440,8 @@ modules.each { key, info ->
                         body.entrypoints.client = ['com.ctux.split.core.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.core.client.CoreModMenu']
                     }
+                    if (key == 'debug' && !driver && loader == 'fabric')
+                        body.entrypoints.client = ['com.ctux.split.debug.client.FabricClientEntrypoint']
                     if (key == 'core' && !driver) {
                         def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
@@ -478,7 +514,7 @@ modules.each { key, info ->
             from metadataTask
             archiveFileName = outputName
             destinationDirectory = layout.buildDirectory.dir('split-unmapped')
-            if (key == 'time') {
+            if (key == 'time' || (key == 'debug' && driver)) {
                 inputs.property('timeRelocationRevision', 1)
                 doLast { relocateTimeArchive(archiveFile.get().asFile, timeRelocation()) }
             }
@@ -517,7 +553,7 @@ modules.each { key, info ->
             }
         } else {
             finalTask = tasks.register("split${cap}${kind}Jar", Jar) {
-                if (key == 'time') {
+                if (key == 'time' || (key == 'debug' && driver)) {
                     dependsOn raw
                     from({ zipTree(raw.get().archiveFile.get().asFile) }) {
                         exclude 'META-INF/LICENSE_ae2-crafting-time'
@@ -540,7 +576,8 @@ modules.each { key, info ->
 tasks.register('checkSplitDrivers') {
     group = 'verification'
     dependsOn tasks.named('splitDrivers')
-    dependsOn productionJars.core, productionJars.time, productionJars.guide, productionJars.monitor
+    dependsOn productionJars.core, productionJars.time, productionJars.guide,
+            productionJars.monitor, productionJars.debug
     doLast {
         driverJars.each { key, archiveTask ->
             def artifact = archiveTask.get().archiveFile.get().asFile
@@ -577,10 +614,12 @@ tasks.register('checkSplitDrivers') {
                         }
                     }
                 }
-                if (key in ['guide', 'monitor']) {
+                if (key in ['guide', 'monitor', 'debug']) {
                     def packages = names.findAll { it.endsWith('.class') }
                             .collect { it.substring(0, it.lastIndexOf('/')) } as Set
-                    (key == 'guide' ? ['core', 'time', 'guide'] : ['core', 'time', 'guide', 'monitor']).each { module ->
+                    (key == 'guide' ? ['core', 'time', 'guide'] :
+                            key == 'debug' ? ['core', 'time', 'guide', 'monitor', 'debug'] :
+                            ['core', 'time', 'guide', 'monitor']).each { module ->
                         new java.util.jar.JarFile(productionJars[module].get().archiveFile.get().asFile).withCloseable { production ->
                             def other = production.entries()*.name.findAll { it.endsWith('.class') }
                                     .collect { it.substring(0, it.lastIndexOf('/')) } as Set
@@ -594,17 +633,25 @@ tasks.register('checkSplitDrivers') {
                                 "com/ctux/split/${key}/driver/DriverBootstrap.class".toString()) ||
                         names.any { it == "com/ctux/split/${key}/Bootstrap.class" ||
                                 (!timeDriver && it.startsWith('com/ctux/ae2craftingtime/')) } ||
-                        names.count { it.endsWith('.class') } < (key in ['core', 'time', 'guide', 'monitor'] ? 2 : 1) ||
-                        (key !in ['core', 'time', 'guide', 'monitor'] && names.count { it.endsWith('.class') } != 1) ||
+                        names.count { it.endsWith('.class') } < 2 ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedDriverResources) }) {
                     throw new GradleException("Invalid split driver: ${artifact}")
                 }
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (key == 'debug') {
+                    def relocated = timeRelocation()
+                    names.findAll { it.endsWith('.class') }.each { name ->
+                        def bytecode = new String(jar.getInputStream(jar.getEntry(name)).bytes,
+                                java.nio.charset.StandardCharsets.ISO_8859_1)
+                        if (relocated.keySet().any { bytecode.contains(it) })
+                            throw new GradleException("Debug driver retains an unrelocated Time reference: ${artifact} ${name}")
+                    }
+                }
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
                     if (parsed.id != (timeDriver ? 'ae2craftingtime_test_driver' : "${info.id}driver") || parsed.version != version ||
-                            (key == 'guide' ? (parsed.depends.ae2craftingcore != '>=1.0.0 <2' ||
-                                    parsed.depends['fabric-api'] != '>=0.83.1' ||
+                            (key in ['guide', 'debug'] ? (parsed.depends.ae2craftingcore != '>=1.0.0 <2' ||
+                                    (parsed.depends['fabric-api'] != '>=0.83.1') ||
                                     parsed.depends.containsKey(info.id)) :
                                     key == 'monitor' ? parsed.depends[info.id] != version :
                                     parsed.depends[info.id] != version) ||
@@ -618,9 +665,9 @@ tasks.register('checkSplitDrivers') {
                         def bounds = range.substring(1, range.length() - 1).split(',', -1)
                         bounds.length == 2 && bounds[0] && bounds[0] == bounds[1]
                     } || (timeDriver && !meta.contains('modId="ae2craftingcore"')) ||
-                            (key == 'guide' ? (!meta.contains('modId="ae2craftingcore"') ||
-                                    meta.contains('modId="ae2craftingguide"\nmandatory=true') ||
-                                    meta.contains('modId="ae2craftingguide"\ntype="REQUIRED"')) :
+                            (key in ['guide', 'debug'] ? (!meta.contains('modId="ae2craftingcore"') ||
+                                    meta.contains("modId=\"${info.id}\"\nmandatory=true".toString()) ||
+                                    meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"".toString())) :
                                     !meta.contains("modId=\"${info.id}\"\nmandatory=true\nversionRange=\"[${version}]\"".toString()) &&
                                     !meta.contains("modId=\"${info.id}\"\ntype=\"REQUIRED\"\nversionRange=\"[${version}]\"".toString())))
                         throw new GradleException("Wrong exact split driver dependency: ${artifact}")
@@ -661,6 +708,8 @@ tasks.register('checkSplitArtifacts') {
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
+                if (key == 'debug') allowedResources += [
+                        'assets/ae2craftingdebug/lang/en_us.json', 'assets/ae2craftingdebug/lang/uk_ua.json']
                 if (key == 'guide') {
                     allowedResources += ['ae2craftingguide.mixins.json']
                     allowedResources += [
@@ -719,6 +768,25 @@ tasks.register('checkSplitArtifacts') {
                                     .collect { it.substring(0, it.lastIndexOf('/')) } as Set
                             if (monitorPackages.intersect(packages))
                                 throw new GradleException("Monitor and ${module} share packages: ${artifact}")
+                        }
+                    }
+                }
+                if (key == 'debug') {
+                    def expectedSources = sourceSets.splitDebug.allJava.files.collect { source ->
+                        def match = source.getText('UTF-8') =~ /(?m)^package\s+([a-zA-Z0-9_.]+);/
+                        if (!match.find()) throw new GradleException("Debug source has no package: ${source}")
+                        match.group(1).replace('.', '/') + '/' + source.name.replace('.java', '.class')
+                    } as Set
+                    if (expectedSources.any { !names.contains(it) })
+                        throw new GradleException("Debug production class missing: ${artifact}")
+                    def packages = names.findAll { it.endsWith('.class') }
+                            .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                    ['core', 'time', 'guide', 'monitor'].each { module ->
+                        new java.util.jar.JarFile(productionJars[module].get().archiveFile.get().asFile).withCloseable { other ->
+                            def otherPackages = other.entries()*.name.findAll { it.endsWith('.class') }
+                                    .collect { it.substring(0, it.lastIndexOf('/')) } as Set
+                            if (packages.intersect(otherPackages))
+                                throw new GradleException("Debug and ${module} export the same packages: ${artifact}")
                         }
                     }
                 }
@@ -799,8 +867,7 @@ tasks.register('checkSplitArtifacts') {
                                 (time && it.endsWith('.class') && !it.startsWith('com/ctux/split/time/') &&
                                         !(timeOwners.contains(it.replaceAll(/\$.*(?=\.class$)/, '').replace('.class', '')))) ||
                                 (core && it.contains('DriverBootstrap')) } ||
-                        names.count { it.endsWith('.class') } < (core || time || key in ['guide', 'monitor'] ? 2 : 1) ||
-                        (!core && !time && !(key in ['guide', 'monitor']) && names.count { it.endsWith('.class') } != 1) ||
+                        names.count { it.endsWith('.class') } < 2 ||
                         names.any { !it.endsWith('/') && !it.endsWith('.class') && !(it in allowedResources) }) {
                     throw new GradleException("Invalid split artifact: ${artifact}")
                 }
@@ -914,9 +981,10 @@ tasks.register('checkSplitArtifacts') {
                                     parsed.entrypoints.modmenu != ['com.ctux.split.core.client.CoreModMenu'])) ||
                             (time && (parsed.entrypoints.client != ['com.ctux.split.time.client.FabricClientEntrypoint'] ||
                                     parsed.entrypoints.modmenu != ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu'])) ||
-                            (key in ['guide', 'monitor'] && parsed.depends['fabric-api'] != '>=0.83.1') ||
+                            (key in ['guide', 'monitor', 'debug'] && parsed.depends['fabric-api'] != '>=0.83.1') ||
                             (key == 'monitor' && parsed.entrypoints.client != ['com.ctux.monitor.MonitorClient']) ||
-                            parsed.depends.size() != (key == 'core' ? 4 : key in ['guide', 'monitor'] ? 6 : 5) ||
+                            (key == 'debug' && parsed.entrypoints.client != ['com.ctux.split.debug.client.FabricClientEntrypoint']) ||
+                            parsed.depends.size() != (key == 'core' ? 4 : key in ['guide', 'monitor', 'debug'] ? 6 : 5) ||
                             parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] :
                                     time ? ['ae2craftingtime-split.mixins.json'] :
                                     key == 'guide' ? ['ae2craftingguide.mixins.json'] : null) ||

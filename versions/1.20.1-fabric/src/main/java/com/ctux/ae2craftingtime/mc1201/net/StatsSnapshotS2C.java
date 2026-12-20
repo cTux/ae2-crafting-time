@@ -36,6 +36,16 @@ public record StatsSnapshotS2C(List<String> requestedKeys, List<StatsEntry> entr
 
     public void handle() {
         if (!com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.acceptSnapshot(requestId, cpuContext)) return;
+        com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.CLIENT,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.TIME,
+                            com.ctux.ae2craftingtime.core.DebugEvent.Kind.REPLY_RECEIVED,
+                        com.ctux.ae2craftingtime.core.DebugHub.consumeContext(
+                                net.minecraft.client.Minecraft.getInstance().getConnection().getConnection(),
+                                requestId.session(), requestId.sequence()),
+                        "ae2craftingtime:rows", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
         ClientStats.CACHE.replace(requestedKeys.stream().map(ProfileKey::new).toList(), entries);
         ProviderHighlightClient.prunePlates(requestedKeys);
         ClientStats.replaceNetworkAmounts(requestedKeys, networkAmounts);

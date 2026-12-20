@@ -1,6 +1,7 @@
 package com.ctux.ae2craftingtime.core;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -101,7 +102,19 @@ public final class SplitSettingsRegistry {
         };
     }
 
-    public void register(Entry entry) {
+    public synchronized void register(Entry entry) {
+        addValidated(entries, entry);
+    }
+
+    /** Publish a contributor's complete schema as one snapshot to concurrent readers. */
+    public synchronized void registerAll(Collection<Entry> additions) {
+        var staged = new LinkedHashMap<>(entries);
+        for (var entry : additions) addValidated(staged, entry);
+        entries.clear();
+        entries.putAll(staged);
+    }
+
+    private static void addValidated(Map<String, Entry> entries, Entry entry) {
         if (entry == null || entry.id() == null || entry.category() == null
                 || entry.scope() == null || entry.kind() == null || !entry.id().matches("[a-z0-9_]+:[a-zA-Z][a-zA-Z0-9]*")
                 || !entry.category().matches("[a-z0-9_]+:[a-z_]+")
@@ -120,19 +133,19 @@ public final class SplitSettingsRegistry {
         entries.put(entry.id(), entry);
     }
 
-    public Entry require(String id, Scope scope) {
+    public synchronized Entry require(String id, Scope scope) {
         var entry = entries.get(id);
         if (entry == null || entry.scope() != scope) throw new IllegalArgumentException("unknown setting " + id);
         return entry;
     }
 
-    public List<Entry> visible(Set<String> installedOwners, Scope scope) {
+    public synchronized List<Entry> visible(Set<String> installedOwners, Scope scope) {
         return entries.values().stream().filter(entry -> entry.scope() == scope
                 && installedOwners.contains(entry.owner())).sorted(Comparator.comparingInt(Entry::order)
                 .thenComparing(Entry::id)).toList();
     }
 
-    public List<String> categories(Set<String> installedOwners, Scope scope) {
+    public synchronized List<String> categories(Set<String> installedOwners, Scope scope) {
         var result = new ArrayList<String>();
         for (var entry : visible(installedOwners, scope)) if (!result.contains(entry.category()))
             result.add(entry.category());

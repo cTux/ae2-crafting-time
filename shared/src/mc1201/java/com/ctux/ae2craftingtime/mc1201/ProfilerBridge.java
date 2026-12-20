@@ -283,6 +283,16 @@ public final class ProfilerBridge {
         } else if (!PROFILER.complete(profileKey, scope, normalizedAmount, tick)) {
             PROFILER.completeUniquePending(profileKey, normalizedAmount, tick);
         }
+        String debugOutputJob = com.ctux.ae2craftingtime.core.DebugHub.job(scope);
+        if (debugOutputJob != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.OUTPUT_ACCEPTED,
+                        debugOutputJob,
+                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(what.getId().toString()),
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
         // A reloaded CPU can accept its final output without invoking finishJob.
         // The last completed output must still clear its persistent plate.
         var owner = PROFILER.jobOwner(scope).orElse(null);
@@ -367,6 +377,15 @@ public final class ProfilerBridge {
         } else {
             PROFILER.setJobEstimate(scope, jobEstimate);
         }
+        String debugJob = com.ctux.ae2craftingtime.core.DebugHub.beginJob(scope);
+        if (debugJob != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.JOB_STARTED, debugJob,
+                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(plan.finalOutput().what().getId().toString()),
+                        com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STARTED));
         ProviderStartTracker.clear(scope);
         CHANCE.plan(scope, plan.patternTimes().keySet().stream().map(pattern -> {
             Set<ProfileKey> keys = new HashSet<>();
@@ -609,6 +628,7 @@ public final class ProfilerBridge {
 
     public static void finishJob(Object scope, boolean success, long tick, long nanoTime,
             net.minecraft.server.MinecraftServer server) {
+        String debugJob = com.ctux.ae2craftingtime.core.DebugHub.job(scope);
         var highlightKeys = scope == null ? Set.<ProfileKey>of() : PROFILER.scopedKeys(scope);
         var owner = PROFILER.jobOwner(scope).orElse(null);
         ACCURACY.finish(scope, success && isEnabled()
@@ -632,6 +652,17 @@ public final class ProfilerBridge {
             if (owner == null) ProviderLocateRecords.removeRecordsForKeys(releasable);
             else ProviderLocateRecords.removeRecordsForKeys(releasable, owner);
         }
+        if (debugJob != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
+                com.ctux.ae2craftingtime.core.DebugEvent.of(
+                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                        success ? com.ctux.ae2craftingtime.core.DebugEvent.Kind.JOB_FINISHED :
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.JOB_CANCELLED,
+                        debugJob, null, success ?
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.COMPLETED :
+                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.CANCELLED));
+        com.ctux.ae2craftingtime.core.DebugHub.endJob(scope);
     }
 
     /** Ends tracking when the addon has no active world; failure drops the accuracy sample. */
