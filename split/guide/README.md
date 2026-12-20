@@ -16,9 +16,9 @@ references without loading Guide. `GuideChapters` renders the selected index
 and validates loaded pages and links before they enter navigation or search.
 Time marks functional
 registration in Core only after required Time hooks finish. Guide filters the
-renderer page map before navigation/search indexing. Monitor and Debug
-bootstrap IDs do not mark functionality; only development tests exercise
-those contribution branches until later milestones implement them.
+renderer page map before navigation/search indexing. Monitor registers its
+independent chapter and marks capability after native setup. Debug remains a
+later milestone and does not mark functionality here.
 
 `ae2craftingguidedriver` has a Core dependency and no Guide dependency.
 Its Fabric artifact also requires Fabric API for tick callbacks during removal.

@@ -1,5 +1,22 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## M8 Monitor driver boundary
+
+Monitor production owns its original registered block/entity/menu IDs and a
+private highlight transport. Core's `CoreMonitorDiagnostics` resolves incident
+pages and loaded provider positions only for the open, live, original-grid
+Monitor menu. Target adapters assemble actual loader recipes and render only
+on the client. No Monitor production class imports Time or Guide.
+
+The isolated driver registers a server tick and client tick only for the exact
+`monitor-engine` scenario and marker. It does not replace the Monitor transport.
+For the concurrent privacy control, it adds a bounded second server player with
+an in-memory connection. Channel outbound handlers inspect the actual outgoing
+packet, count the Monitor payload for the requester and fixture separately,
+then remove that player and handlers. The later genuine Beta session is a
+separate client process on the same dedicated server. Receipts and screenshot
+paths are explicit so the host can retain a stopped world at each boundary.
+
 ## M7 Guide driver boundary
 
 The Guide driver has its own package and Core as its only split-addon dependency in loader

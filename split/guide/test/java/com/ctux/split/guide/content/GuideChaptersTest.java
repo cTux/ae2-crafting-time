@@ -3,17 +3,44 @@ package com.ctux.split.guide.content;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.ctux.ae2craftingtime.core.GuideChapterRegistry;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class GuideChaptersTest {
+    @Test
+    void monitorContributionHasReadableLabelsInBothLocales() {
+        var monitor = new GuideChapterRegistry.Chapter("monitor:issues", 40,
+                "ae2issuesmonitor", "monitor.md", "_uk_ua/monitor.md");
+        var available = Set.of("ae2craftingcore", "ae2issuesmonitor");
+        assertTrue(GuideChapters.index(available, List.of(monitor), false)
+                .contains("[Issues Monitor](monitor.md)"));
+        assertTrue(GuideChapters.index(available, List.of(monitor), true)
+                .contains("[Монітор проблем](monitor.md)"));
+    }
+
     private static LinkedHashMap<String, String> pages() {
         var pages = new LinkedHashMap<String, String>();
+        try {
+            var root = Path.of(GuideChaptersTest.class.getClassLoader().getResource(
+                    "assets/ae2craftingtime/guides/ae2craftingtime/guide/index.md").toURI())
+                    .getParent();
+            try (var files = Files.walk(root)) {
+                files.filter(path -> path.toString().endsWith(".md"))
+                        .map(root::relativize)
+                        .map(path -> path.toString().replace('\\', '/'))
+                        .forEach(path -> pages.put("ae2craftingtime:" + path, "loaded"));
+            }
+        } catch (Exception error) {
+            throw new IllegalStateException("Could not enumerate test guide pages", error);
+        }
         for (var path : List.of("index.md", "core-collection.md", "core-configure.md",
-                "book-recipe.md", "getting-started.md", "features/index.md", "statuses/index.md",
-                "dev-monitor.md", "dev-debug.md"))
+                "book-recipe.md", "getting-started.md", "features/index.md", "statuses/index.md"))
+            pages.put("ae2craftingtime:" + path, "loaded");
+        for (var path : List.of("dev-monitor.md", "dev-debug.md", "monitor.md"))
             pages.put("ae2craftingtime:" + path, "loaded");
         pages.put("ae2:unrelated.md", "AE2");
         pages.put("ae2:index.md", "AE2 index");
@@ -35,6 +62,17 @@ class GuideChaptersTest {
         assertTrue(withTime.stream().anyMatch(chapter -> chapter.id().equals("time:statuses")));
         assertTrue(GuideChapters.index(Set.of("ae2craftingcore", "ae2craftingtime"),
                 List.of(), false).contains("getting-started.md"));
+        var timeOnly = GuidePageSelection.select(pages(),
+                Set.of("ae2craftingcore", "ae2craftingtime"), List.of(),
+                (id, markdown) -> markdown);
+        assertFalse(timeOnly.containsKey("ae2craftingtime:monitor.md"));
+        var monitor = new GuideChapterRegistry.Chapter("monitor:issues", 40,
+                "ae2issuesmonitor", "monitor.md", "_uk_ua/monitor.md");
+        var withMonitor = GuidePageSelection.select(pages(),
+                Set.of("ae2craftingcore", "ae2craftingtime", "ae2issuesmonitor"),
+                List.of(monitor), (id, markdown) -> markdown);
+        assertTrue(withMonitor.containsKey("ae2craftingtime:monitor.md"));
+        assertTrue(withMonitor.get("ae2craftingtime:index.md").contains("monitor.md"));
     }
 
     @Test

@@ -1,0 +1,17 @@
+{
+  "block.ae2issuesmonitor.monitor": "ME Crafting Issues Monitor",
+  "monitor.tab0": "Latest issues",
+  "monitor.tab1": "Active issues",
+  "monitor.tab2": "Resolved issues",
+  "monitor.empty": "No crafting issues",
+  "monitor.resource": "Resource",
+  "monitor.unavailable": "Related provider unavailable",
+  "monitor.DELAYED": "Delayed",
+  "monitor.NO_SPACE": "No space",
+  "monitor.NO_CHANNEL": "No channel",
+  "monitor.NO_TARGET": "No target",
+  "monitor.NO_PROVIDER": "No provider",
+  "monitor.NO_POWER": "No power",
+  "monitor.LOCKED": "Locked",
+  "monitor.INPUT_BLOCKED": "Input blocked"
+}

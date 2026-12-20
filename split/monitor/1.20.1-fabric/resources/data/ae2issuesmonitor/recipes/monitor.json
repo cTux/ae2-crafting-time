@@ -1,0 +1,27 @@
+{"fabric:load_conditions": [{"condition":"fabric:all_mods_loaded","values":["ae2craftingguide"]}],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QFQ",
+    "FBF",
+    "QFQ"
+  ],
+  "key": {
+    "Q": {
+      "tag": "ae2:all_certus_quartz"
+    },
+    "F": {
+      "tag": "c:fluix_dusts"
+    },
+    "B": {
+      "fabric:type": "fabric:nbt",
+      "base": {
+        "item": "minecraft:book"
+      },
+      "nbt": "{\"ae2craftingtime:guide\":1b}"
+    }
+  },
+  "result": {
+    "item": "ae2issuesmonitor:monitor",
+    "count": 1
+  }
+}

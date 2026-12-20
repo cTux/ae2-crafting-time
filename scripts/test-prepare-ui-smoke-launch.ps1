@@ -56,6 +56,27 @@ try {
         & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -GuidePhase import -GuideBook $book -GuideLocale en_us | Out-Null
     } catch { $rejectedGuide = $_.Exception.Message -like '*Guide launch options require*' }
     if (!$rejectedGuide) { throw 'Ordinary scenario accepted Guide launch options' }
+    $parameters.Scenario = 'monitor-engine'
+    $parameters.World = 'monitor-abcdef123456'
+    & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -MonitorCase minimal | Out-Null
+    $monitorArgs = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+    if (!$monitorArgs.Contains('ae2issuesmonitor.test.case=minimal') -or
+            !$monitorArgs.Contains('--quickPlaySingleplayer'))
+        { throw 'Isolated Monitor case was not prepared' }
+    & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -MonitorCase privacy `
+        -Role beta -OfflineName Ae2ctBeta -OfflineUuid fb410ed6b38c4d06b76d47ec97aaaadd `
+        -DedicatedAddress '127.0.0.1:25930' -ControlDirectory (Join-Path $temp 'monitor-control') `
+        -MonitorServerOutput (Join-Path $temp 'monitor-server') | Out-Null
+    $monitorArgs = Get-Content (Join-Path $runtime 'ui-smoke-java.args') -Raw
+    if (!$monitorArgs.Contains('--quickPlayMultiplayer') -or !$monitorArgs.Contains('127.0.0.1:25930') -or
+            !$monitorArgs.Contains('ae2issuesmonitor.test.serverOutput='))
+        { throw 'Connected Monitor role lost its private server identity' }
+    $parameters.Scenario = 'delayed-status'
+    $parameters.World = ('ae2ct-'+'a'*32)
+    $rejectedMonitor = $false
+    try { & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -MonitorCase minimal | Out-Null }
+    catch { $rejectedMonitor = $_.Exception.Message -like '*Monitor options require*' }
+    if (!$rejectedMonitor) { throw 'Unrelated scenario accepted Monitor options' }
     $parameters.Scenario = 'recurrent-plan'
     & (Join-Path $scripts 'prepare-ui-smoke-launch.ps1') @parameters -Role alpha -OfflineName Ae2ctAlpha `
         -OfflineUuid 446b6d0ccadd3e57baf699d70f01a628 -DedicatedAddress '127.0.0.1:25565' `
