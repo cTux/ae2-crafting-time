@@ -14,7 +14,7 @@ class DebugGraphSpecTest {
                 "time-monitor", new DebugGraphSpec(true, false, true, false, false, false, false),
                 "time-debug", new DebugGraphSpec(true, false, false, true, true, true, true),
                 "guide-debug", new DebugGraphSpec(false, true, false, true, true, true, true),
-                "monitor-debug", new DebugGraphSpec(false, false, true, true, true, true));
+                "monitor-debug", new DebugGraphSpec(false, false, true, true, true, true, true));
         expected.forEach((name, graph) -> assertEquals(graph, DebugGraphSpec.forCase(name)));
         assertTrue(DebugGraphSpec.forCase("time-debug").correlateTime());
         assertFalse(DebugGraphSpec.forCase("guide-debug").correlateTime());
