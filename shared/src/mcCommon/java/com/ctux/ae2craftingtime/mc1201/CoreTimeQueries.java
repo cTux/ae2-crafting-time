@@ -18,13 +18,17 @@ import net.minecraft.server.level.ServerPlayer;
 public final class CoreTimeQueries {
     public record Rows(List<StatsEntry> entries, Map<String, Long> amounts, Map<String, Long> waiting,
             Map<String, CraftingBlockReason> reasons, Map<String, Integer> chance,
-            Optional<TtcEstimate> remaining) {
+            Optional<TtcEstimate> remaining, boolean selectedCpuListed) {
         public Rows {
             entries = List.copyOf(entries);
             amounts = Map.copyOf(amounts);
             waiting = Map.copyOf(waiting);
             reasons = Map.copyOf(reasons);
             chance = Map.copyOf(chance);
+        }
+
+        static Rows unlistedCpu() {
+            return new Rows(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Optional.empty(), false);
         }
     }
 
@@ -54,8 +58,11 @@ public final class CoreTimeQueries {
                 return Optional.empty();
             }
         }
-        if (selectedCpu instanceof ICraftingCPU cpu && !grid.getCraftingService().getCpus().contains(cpu))
-            return Optional.empty();
+        if (selectedCpu instanceof ICraftingCPU cpu && !grid.getCraftingService().getCpus().contains(cpu)) {
+            // The still-open native menu remains authoritative, but an unpowered CPU can
+            // leave the service list. Send only an empty row response to clear old badges.
+            return Optional.of(Rows.unlistedCpu());
+        }
         var entries = new ArrayList<StatsEntry>();
         var waiting = new HashMap<String, Long>();
         var reasons = new HashMap<String, CraftingBlockReason>();
@@ -74,7 +81,7 @@ public final class CoreTimeQueries {
                 () -> grid.getStorageService().getInventory().getAvailableStacks(),
                 entry -> entry.getKey().getId().toString(), entry -> entry.getLongValue());
         return Optional.of(new Rows(entries, amounts, waiting, reasons, chance,
-                ProfilerBridge.remainingJobEstimate(selectedCpu, grid, tick)));
+                ProfilerBridge.remainingJobEstimate(selectedCpu, grid, tick), true));
     }
 
     /** Whole-list estimates are still bounded by the caller's decoded request. */

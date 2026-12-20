@@ -848,7 +848,6 @@ final class StandardCraftFixture {
     void enableSuspension(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void updateCoreServerFeature(ServerPlayer player,
             com.ctux.ae2craftingtime.core.OptionFeature feature, boolean enabled) {
-        var runtime = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
         if (!com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()
                 || !player.level().getServer().isSameThread())
             throw new IllegalStateException("Split Core fixture update requires the server thread");
@@ -863,7 +862,7 @@ final class StandardCraftFixture {
         com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreMessage(player,
                 com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(update));
         if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision() != revision + 1
-                || runtime.features().enabled(feature) != enabled)
+                || com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(feature) != enabled)
             throw new IllegalStateException("Split Core rejected fixture setting " + feature.key());
     }
     void beginSuspensionCase(ServerPlayer player, int amount) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }

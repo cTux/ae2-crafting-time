@@ -32,7 +32,7 @@ public final class StatsRequestHandler {
                 RowStatsCollection.needsInventory(player.containerMenu.getClass().getName())).orElse(null);
         if (rows == null) return null;
         var gameTick = player.level().getGameTime();
-        if (context.craftingCpu() != null) {
+        if (shouldNotify(context.craftingCpu(), rows)) {
             // Backup path: tick notifications already cover closed screens, but a status
             // request must never duplicate them and must only notify the job owner.
             DelayedNotificationServer.maybeNotify(context.craftingCpu(), context.grid(), gameTick,
@@ -48,6 +48,10 @@ public final class StatsRequestHandler {
     public static void clear() { RATE_LIMIT.clear(); }
 
     public static void clear(java.util.UUID playerId) { RATE_LIMIT.clear(playerId); }
+
+    static boolean shouldNotify(Object selectedCpu, CoreTimeQueries.Rows rows) {
+        return selectedCpu != null && rows.selectedCpuListed();
+    }
 
     public record Response(List<StatsEntry> entries, Map<String, Long> networkAmounts,
             Map<String, Long> waitingTicks, Map<String, CraftingBlockReason> blockReasons,

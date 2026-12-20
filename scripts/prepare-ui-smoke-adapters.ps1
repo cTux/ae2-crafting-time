@@ -57,12 +57,14 @@ $major = if ($Target -like '1.20.1-*') { 17 } elseif ($Target -eq '1.21.1-neofor
 $javaHome = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $major
 $classPath = if ($split) { "$($driver[0].FullName);$($production[0].FullName);$($core[0].FullName)" }
     else { "$($driver[0].FullName);$($production[0].FullName)" }
-$lines = & (Join-Path $javaHome 'bin/java.exe') -cp $classPath com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog $Target
+$catalogArgs = @($Target)
+if ($split) { $catalogArgs += '--split-core' }
+$lines = & (Join-Path $javaHome 'bin/java.exe') -cp $classPath com.ctux.ae2craftingtime.testdriver.SmokeAdapterCatalog @catalogArgs
 if ($LASTEXITCODE -ne 0) { throw 'Packaged adapter catalogue could not be read' }
 $expected = [ordered]@{}
 if (!$BaseOnly) {
     foreach ($line in $lines) {
-        if ($line -cnotmatch '^([a-z0-9_]+)\t([a-z0-9-]+)$' -or $expected.Contains($Matches[1])) { throw "Invalid packaged adapter entry: $line" }
+        if ($line -cnotmatch '^([a-z0-9_]+)\t([a-z0-9.-]+)$' -or $expected.Contains($Matches[1])) { throw "Invalid packaged adapter entry: $line" }
         $expected[$Matches[1]] = $Matches[2]
     }
     if (!$expected.Count) { throw 'No adapter catalogue entries for target' }
