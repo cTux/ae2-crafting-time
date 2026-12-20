@@ -358,7 +358,7 @@ final class StandardAe2Scenario {
             var closedMenu = variantMenu.containerId;
             if (!server(minecraft, player -> {
                 if (!StoredVariantObservation.closed(closedMenu)) return false;
-                recurrenceFixture.restoreDetection(player);
+                recurrenceFixture.restoreAppliedDetection(player);
                 return true;
             })) return false;
             mark(checks, "watcher-cleanup", true);
@@ -433,7 +433,7 @@ final class StandardAe2Scenario {
             }
             if (server(minecraft, player -> {
                 if (fixture.storedVariantPlan && !connectedDedicated)
-                    recurrenceFixture.enableDetection(player);
+                    recurrenceFixture.applyDetection(player);
                 return fixture.prepare(player, marker)
                         && (!fixture.cpuListScenario || fixture.prepareCpuListJobs(player))
                         && (!leaf.equals("recurrent-plan") || recurrenceFixture.prepare(player,
