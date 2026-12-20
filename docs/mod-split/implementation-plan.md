@@ -23,6 +23,9 @@ their implementation holds are removed. The table shows technical prerequisites.
 
 ## Sequence
 
+M8 follows the [Monitor extraction plan](m8-monitor.md), including the independent
+recipe, intact old-grid restoration and recipient-only highlight evidence.
+
 M7 follows the [Guide extraction plan](m7-guide.md). Its contribution contract
 does not substitute for M8 Monitor or M9 Debug feature qualification.
 
