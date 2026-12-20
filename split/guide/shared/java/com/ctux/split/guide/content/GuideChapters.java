@@ -64,6 +64,7 @@ public final class GuideChapters {
                 case "time:estimates" -> ukrainian ? "Перший прогноз" : "Your first estimate";
                 case "time:features" -> ukrainian ? "Можливості Time" : "Time features";
                 case "time:statuses" -> ukrainian ? "Стани Time" : "Time statuses";
+                case "monitor:issues" -> ukrainian ? "Монітор проблем" : "Issues Monitor";
                 default -> chapter.id();
             };
             text.append("- [").append(label).append("](")

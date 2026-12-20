@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QFQ",
+    "FBF",
+    "QFQ"
+  ],
+  "key": {
+    "Q": {
+      "tag": "ae2:all_certus_quartz"
+    },
+    "F": {
+      "tag": "c:dusts/fluix"
+    },
+    "B": {
+      "item": "minecraft:comparator"
+    }
+  },
+  "result": {
+    "id": "ae2issuesmonitor:monitor",
+    "count": 1
+  }
+}

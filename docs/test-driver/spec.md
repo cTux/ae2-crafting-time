@@ -1,5 +1,45 @@
 # AE2 Crafting Time Test Driver Spec
 
+## M8 isolated Monitor preservation and privacy
+
+The development-only `ae2issuesmonitordriver` has an exact Monitor dependency
+and loads without Time, Guide or Debug. Set
+`ae2craftingtime.test.scenario=monitor-engine`,
+`ae2craftingtime.test.world=monitor-<12 lowercase hex>`,
+`ae2craftingtime.test.output=<server or integrated evidence directory>`, and
+`ae2issuesmonitor.test.case=minimal|guide|migration-first|migration-restart|privacy`.
+The copied world must contain `.monitor-disposable` with its exact world name.
+Connected privacy clients also set `ae2issuesmonitor.test.serverOutput` and
+`ae2craftingtime.test.control` to the shared evidence/control directories.
+Alpha and Beta use distinct offline identities and connect sequentially to
+one persistent dedicated server; only one graphical client runs at a time.
+
+The server verifies the actual comparator or guide recipe assembly, keeps the
+crafted Monitor item, builds a real AE2 grid and job for the fresh cases, and
+distinguishes the real incident from 99 bounded seeded rows. It checks positive
+menu access and moved, detached, removed and stale denials. Migration inspects
+the complete copied M1 grid, block, item, guide stack and 100 incidents before
+allowing save, then verifies the expected old active incident resolution after
+restart. The server writes `monitor-server-<player UUID>.json` or a failure
+receipt. The client clicks the actual Monitor filters, pages and locate rows,
+captures latest/oldest/active/resolved/unavailable/highlight PNGs, and writes
+`monitor-client.json`. With Guide installed it opens the book and navigates to
+the Monitor chapter; supported GuideME targets also check search.
+
+Privacy Alpha waits at its authorized locate click for a driver-only second
+`ServerPlayer`, `ServerGamePacketListenerImpl` and Netty `EmbeddedChannel`
+registered in the same server PlayerList and level. The fixture inherits
+Alpha's negotiated Monitor channel and uses the production sender to prove
+that its play connection accepts the exact target payload. After the probe is
+cleared and both outbound queues settle, observers require Alpha's authorized
+highlight with its expected network, dimension, output and positions, and
+zero highlights to the fixture, including stale/denied controls.
+`monitor-privacy-boundary.json` records both recipients and payload details.
+The fixture is removed before genuine Beta connects; Beta verifies no replay,
+then requests and sees its own highlight. A failed integrated migration receipt
+halts only the verified disposable world before saving; ordinary worlds are
+not affected.
+
 ## M7 isolated Guide preservation
 
 The development-only `ae2craftingguidedriver` depends on Core but not Guide,

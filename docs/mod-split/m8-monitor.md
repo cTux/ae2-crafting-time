@@ -117,3 +117,18 @@ legacy Monitor distributions separate from split artifacts sharing the same ID.
 Report tested SHA, artifact/world hashes, timings and limits in #825/#817;
 separate local evidence from CI. Do not claim simulated or sequential checks as
 simultaneous two-client gameplay proof.
+
+## Implemented driver contract
+
+The split Monitor driver is `ae2issuesmonitordriver` 1.1.0. Its `monitor-engine`
+scenario takes `ae2issuesmonitor.test.case` with `minimal`, `guide`,
+`migration-first`, `migration-restart`, or `privacy`; the world name is
+`monitor-<12 lowercase hex>` and its `.monitor-disposable` text must equal that
+name. Guide is present for the guide and historical migration cases, and is
+absent for minimal. Connected privacy uses one persistent server, sequential
+Alpha/Beta identities, a shared control directory and explicit server output
+path. The driver writes per-player server receipts, a client receipt, PNGs, and
+`monitor-privacy-boundary.json` for the concurrent in-memory recipient. It
+checks the actual outgoing packet on both recipient channels after a positive
+observer probe. These are development-only protocols; no driver marker or
+second-player fixture is packaged in Monitor production.

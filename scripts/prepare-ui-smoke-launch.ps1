@@ -38,7 +38,9 @@ param(
     [ValidateSet('import','restart','removed','removed-restart','reinstall','reinstall-restart','time')][string]$GuidePhase,
     [string]$GuideBook,
     [ValidateSet('en_us','uk_ua')][string]$GuideLocale,
-    [ValidatePattern('^[a-f0-9]{32}$')][string]$GuideWorldId
+    [ValidatePattern('^[a-f0-9]{32}$')][string]$GuideWorldId,
+    [ValidateSet('minimal','guide','migration-first','migration-restart','privacy')][string]$MonitorCase,
+    [string]$MonitorServerOutput
 )
 $ErrorActionPreference = 'Stop'
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
@@ -52,6 +54,13 @@ if ($Scenario -eq 'guide-engine') {
 } elseif ($GuidePhase -or $GuideBook -or $GuideLocale -or $GuideWorldId) {
     throw 'Guide launch options require guide-engine'
 }
+if ($Scenario -eq 'monitor-engine') {
+    if ($World -cnotmatch '^monitor-[a-f0-9]{12}$' -or !$MonitorCase -or
+            ($DedicatedAddress -and !$Role) -or ($Role -and $MonitorCase -ne 'privacy') -or
+            ($MonitorServerOutput -and !([IO.Path]::IsPathRooted($MonitorServerOutput)))) {
+        throw 'Monitor engine requires a marked world, case and bounded connected role'
+    }
+} elseif ($MonitorCase -or $MonitorServerOutput) { throw 'Monitor options require monitor-engine' }
 if ($Prewarm -and (!$resourceScenario -or !$DedicatedAddress -or $PrewarmDeadline -le 0 -or
         $PrewarmHead -cnotmatch '^[a-f0-9]{40}$' -or $PrewarmBundle -cnotmatch '^[a-fA-F0-9]{64}$')) {
     throw 'Prewarm requires a connected resource launch and complete immutable identity'
@@ -142,6 +151,11 @@ if ($Scenario -eq 'guide-engine') {
     $arguments.Insert(0, "-Dae2craftingtime.test.guideLocale=$GuideLocale")
     $arguments.Insert(0, "-Dae2craftingtime.test.guideWorldId=$GuideWorldId")
 }
+if ($Scenario -eq 'monitor-engine') {
+    $arguments.Insert(0, "-Dae2issuesmonitor.test.case=$MonitorCase")
+    if ($MonitorServerOutput)
+        { $arguments.Insert(0, "-Dae2issuesmonitor.test.serverOutput=$([IO.Path]::GetFullPath($MonitorServerOutput))") }
+}
 if ($ObservationMode -and $ClientInstalled) {
     if (!$ObservationFile -or !$ConnectionEpoch -or $ProductionSha256 -notmatch '^[A-Fa-f0-9]{64}$' -or
         $DriverSha256 -notmatch '^[A-Fa-f0-9]{64}$') { throw 'Incomplete client observation identity' }
@@ -167,8 +181,8 @@ if ($SuspensionReload) {
 if ($Role) {
     $expectedName = if ($Role -eq 'beta') { 'Ae2ctBeta' } else { 'Ae2ctAlpha' }
     $expectedUuid = if ($Role -eq 'beta') { 'fb410ed6b38c4d06b76d47ec97aaaadd' } else { '446b6d0ccadd3e57baf699d70f01a628' }
-    if (($Role -eq 'beta' -and $Scenario -ne 'crafting-suspension') -or
-            $Scenario -notin @('recurrent-plan','stored-variant-plan','crafting-suspension') -or
+    if (($Role -eq 'beta' -and $Scenario -notin @('crafting-suspension','monitor-engine')) -or
+            $Scenario -notin @('recurrent-plan','stored-variant-plan','crafting-suspension','monitor-engine') -or
             $DedicatedAddress -notmatch '^(127\.0\.0\.1|localhost):[0-9]{1,5}$' -or
             $OfflineName -cne $expectedName -or $OfflineUuid -cne $expectedUuid) {
         throw 'Connected role requires its bounded offline identity'
@@ -219,6 +233,7 @@ if ($ObservationMode) {
     if ($DedicatedAddress -notmatch '^(127\.0\.0\.1|localhost):[0-9]{1,5}$') { throw 'Observation requires a loopback dedicated address' }
     if (!$CoreDeferredConnect) { $arguments.Add('--quickPlayMultiplayer'); $arguments.Add($DedicatedAddress) }
 } elseif (-not $DedicatedAddress) { $arguments.Add('--quickPlaySingleplayer'); $arguments.Add($World) }
+elseif ($Scenario -eq 'monitor-engine') { $arguments.Add('--quickPlayMultiplayer'); $arguments.Add($DedicatedAddress) }
 $argsFile = Join-Path $runtime 'ui-smoke-java.args'
 $quoted = @($arguments | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' })
 [IO.File]::WriteAllLines($argsFile, $quoted, [Text.UTF8Encoding]::new($false))

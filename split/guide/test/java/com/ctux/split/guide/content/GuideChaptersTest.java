@@ -9,6 +9,17 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class GuideChaptersTest {
+    @Test
+    void monitorContributionHasReadableLabelsInBothLocales() {
+        var monitor = new GuideChapterRegistry.Chapter("monitor:issues", 40,
+                "ae2issuesmonitor", "monitor.md", "_uk_ua/monitor.md");
+        var available = Set.of("ae2craftingcore", "ae2issuesmonitor");
+        assertTrue(GuideChapters.index(available, List.of(monitor), false)
+                .contains("[Issues Monitor](monitor.md)"));
+        assertTrue(GuideChapters.index(available, List.of(monitor), true)
+                .contains("[Монітор проблем](monitor.md)"));
+    }
+
     private static LinkedHashMap<String, String> pages() {
         var pages = new LinkedHashMap<String, String>();
         for (var path : List.of("index.md", "core-collection.md", "core-configure.md",

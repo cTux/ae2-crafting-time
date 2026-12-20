@@ -1,0 +1,30 @@
+package com.ctux.split.monitor.driver;
+
+import java.nio.file.Path;
+import net.minecraft.client.Minecraft;
+
+final class MonitorDriverPlatform {
+    static boolean click(Minecraft client, int x, int y) {
+        boolean handled = client.screen.mouseClicked(x, y, 0);
+        client.screen.mouseReleased(x, y, 0);
+        return handled;
+    }
+    static void hoverFirst(Minecraft client) {
+        var screen = client.screen;
+        double scale = client.getWindow().getGuiScale();
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getWindow(),
+                ((screen.width - 292) / 2.0 + 20) * scale,
+                ((screen.height - 230) / 2.0 + 43) * scale);
+    }
+    static void selectGuide(net.minecraft.client.player.LocalPlayer player) { player.getInventory().selected = 1; }
+    static void register() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
+                client -> MonitorDriverClient.tick());
+    }
+    static java.util.concurrent.CompletableFuture<Void> capture(Minecraft client, Path path) throws Exception {
+        try (var image = net.minecraft.client.Screenshot.takeScreenshot(client.getMainRenderTarget())) {
+            image.writeToFile(path);
+        }
+        return java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
+}

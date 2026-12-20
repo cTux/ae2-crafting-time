@@ -9,6 +9,14 @@ On Forge and NeoForge, the [monitor recipe](../ae2-crafting-issues-monitor/READM
 requires GuideME for the TTC guide. The monitor still loads without GuideME.
 Fabric uses AE2's bundled guide. TTC has no dependency on the monitor or Flux Networks.
 
+The independent Monitor 1.1.0 build requires AE2 and split Core directly, with
+Fabric API on Fabric. It does not require the split Time or Guide addon. Its
+comparator recipe works without Guide; the original matching-guide recipe is
+enabled when Guide is present. Compatible AE2 pins may still require GuideME
+as an upstream dependency. The split Monitor test driver requires the exact
+Monitor version and is only for marked disposable development worlds. See
+[split Monitor ownership](../split/monitor/README.md).
+
 The split Core bootstrap has a separate development driver on all four targets.
 It builds a native AE2 CPU, drive, provider and furnace in a marked disposable
 world, then checks a real smooth-stone craft and cancellation without the
