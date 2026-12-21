@@ -8,13 +8,13 @@ Issue: [Migration tracker #817](https://github.com/cTux/ae2-crafting-time/issues
 
 Planning: [Milestones and acceptance checks](implementation-plan.md)
 
-The full milestone sequence is authorized. [M1 is complete](https://github.com/cTux/ae2-crafting-time/issues/818#issuecomment-7854769198), with its audit and baseline capture retained separately from later extraction. M2's artifact boundaries are merged at `101395cce3c8e328a483b732fa5c2133013e7097`; they establish bootstrap modules, not extracted gameplay. [M3](https://github.com/cTux/ae2-crafting-time/issues/820) follows the [Core extraction plan](m3-core.md). Runtime extraction, migration verification and release remain outstanding. Review each milestone's evidence before starting its dependent milestone; remove its implementation hold only after its prerequisites pass.
+M1 through M10 are complete; their milestone records retain the reviewed baseline and upgrade evidence. M10 merged at `9bfdc721c29da7d8bf40d68defcce5d63b269da3`. The remaining scope is [M11 release execution](m11-release.md): compare all twenty artifacts, stage only Core, Guide and Debug on unlisted CurseForge projects, and keep Time and Issues Monitor held until those three are deployed and approved. Release approvals and final download checks remain outstanding.
 
 ## What players install
 
 M3's Core engine is merged at `7f103688b6f2461c3c746b3ec0bfc92c33bc2dc9`.
 M4 and M5 are complete through `ca8ef03581c3235bc449e3693066dd706d31e65d`.
-The active next scope is [M6 Time presentation](m6-time.md).
+M6 through M10 are complete; see the [migration tracker](https://github.com/cTux/ae2-crafting-time/issues/817) for per-target evidence.
 M3 native-engine evidence does not qualify optional addon paths.
 
 Core collects the approved crafting data even when installed alone with AE2.
