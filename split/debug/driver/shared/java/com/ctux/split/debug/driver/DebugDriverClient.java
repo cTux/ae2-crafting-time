@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.Minecraft;
 import org.slf4j.LoggerFactory;
 
@@ -18,8 +17,7 @@ public final class DebugDriverClient {
     private static final boolean ACTIVE = "debug-engine".equals(
             System.getProperty("ae2craftingtime.test.scenario", ""));
     private static final String CASE = System.getProperty("ae2craftingdebug.test.case", "");
-    private static final Set<String> CASES = Set.of("debug", "full", "removed", "client", "server",
-            "rotate", "failed", "core");
+    private static DebugGraphSpec graph;
     private static int ticks;
     private static int connectedTicks;
     private static boolean timeScreen;
@@ -37,6 +35,8 @@ public final class DebugDriverClient {
     private static Object connection;
     private static int rotateRequests;
     private static boolean guideFailureProbed;
+    private static boolean guideAvailable;
+    private static boolean guideAcknowledged;
 
     private DebugDriverClient() { }
     public static void initialize() { if (ACTIVE) DebugDriverClientPlatform.register(); }
@@ -46,7 +46,7 @@ public final class DebugDriverClient {
         var client = Minecraft.getInstance();
         try {
             if (++ticks > 3600) throw new IllegalStateException("Debug client deadline exceeded");
-            if (!CASES.contains(CASE)) throw new IllegalStateException("Unrecognized Debug case");
+            if (graph == null) graph = DebugGraphSpec.forCase(CASE);
             var current = client.getConnection();
             if (current == null || client.player == null || !CoreClientSettings.connected()) return;
             if (connection != current) {
@@ -55,34 +55,31 @@ public final class DebugDriverClient {
                 connection = current; connectedTicks = 0;
             }
             connectedTicks++;
-            boolean expectedClient = !Set.of("removed", "server", "core", "failed").contains(CASE);
-            boolean installedClient = !Set.of("removed", "server", "core").contains(CASE);
-            if (DebugDriverPlatform.loaded("ae2craftingdebug") != installedClient)
+            if (DebugDriverPlatform.loaded("ae2craftingdebug") != graph.clientDebugMod())
                 throw new IllegalStateException("Client Debug mod graph differs from case");
-            if (expectedClient && !DebugHub.enabled(DebugEvent.Side.CLIENT) && connectedTicks < 100) return;
-            if (DebugHub.enabled(DebugEvent.Side.CLIENT) != expectedClient)
+            if (graph.clientLog() && !DebugHub.enabled(DebugEvent.Side.CLIENT) && connectedTicks < 100) return;
+            if (DebugHub.enabled(DebugEvent.Side.CLIENT) != graph.clientLog())
                 throw new IllegalStateException("Client Debug installation differs from case");
             if (CASE.equals("rotate") && rotateRequests < 64 && connectedTicks % 3 == 0) {
                 CoreClientSettings.request();
                 rotateRequests++;
             }
-            boolean optional = !CASE.equals("core") && !CASE.equals("debug");
-            boolean graphOptional = DebugDriverPlatform.loaded("ae2craftingtime") &&
-                    DebugDriverPlatform.loaded("ae2issuesmonitor") &&
-                    DebugDriverPlatform.loaded("ae2craftingguide");
-            if (graphOptional != optional)
+            boolean optional = graph.time() || graph.monitor() || graph.guide();
+            if (DebugDriverPlatform.loaded("ae2craftingtime") != graph.time() ||
+                    DebugDriverPlatform.loaded("ae2issuesmonitor") != graph.monitor() ||
+                    DebugDriverPlatform.loaded("ae2craftingguide") != graph.guide())
                 throw new IllegalStateException("Client optional feature graph differs from case");
             if (optional) {
                 if (heldToken == null) heldToken = held();
                 if (heldToken == null) return;
-                var seen = DebugDriverOptionalClient.tick(client, connectedTicks,
-                        expectedProvider, expectedDimension);
-                timeScreen |= seen.time();
-                monitorScreen |= seen.monitor();
-                monitorPacket |= seen.packet();
-                if (!timeAcknowledged && timeScreen &&
-                        com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.get(
-                                new com.ctux.ae2craftingtime.core.ProfileKey("minecraft:smooth_stone")).isPresent()) {
+                if (graph.time()) timeScreen |= DebugDriverOptionalTimeClient.tick(client, connectedTicks);
+                if (graph.monitor()) {
+                    var seen = DebugDriverOptionalMonitorClient.tick(client, expectedProvider, expectedDimension);
+                    monitorScreen |= seen.screen();
+                    monitorPacket |= seen.packet();
+                }
+                if (graph.time() && !timeAcknowledged && timeScreen &&
+                        DebugDriverOptionalTimeClient.hasSnapshot()) {
                     if (!bothDebug() || (heldToken.equals(DebugHub.lastConsumedToken()) &&
                             DebugHub.observed(DebugEvent.Side.CLIENT, heldToken,
                                     DebugEvent.Kind.REPLY_RECEIVED) &&
@@ -92,27 +89,31 @@ public final class DebugDriverClient {
                         timeAcknowledged = true;
                     }
                 }
-                if (timeAcknowledged && !controlSent && timeScreen) {
-                    controlSent = com.ctux.ae2craftingtime.mc1201.ProviderLocateClick
-                            .requestLocate("minecraft:smooth_stone");
+                if (graph.time() && timeAcknowledged && !controlSent && timeScreen) {
+                    controlSent = DebugDriverOptionalTimeClient.requestLocate();
                 }
-                if (timeAcknowledged && monitorScreen && !monitorScreenAcknowledged) {
+                if (graph.guide() && !guideAcknowledged) {
+                    guideAvailable = DebugDriverOptionalGuide.availableChapters(graph.time(), graph.monitor());
+                    guideFailureProbed = DebugDriverOptionalGuide.missingLoadedChapter();
+                    if (!guideAvailable || !guideFailureProbed)
+                        throw new IllegalStateException("Installed Guide chapter probe failed");
+                    acknowledgement("debug-guide-ack.json", bothDebug() ? heldToken : "");
+                    guideAcknowledged = true;
+                }
+                if (graph.monitor() && monitorScreen && !monitorScreenAcknowledged) {
                     acknowledgement("debug-monitor-screen.json", bothDebug() ? heldToken : "");
                     monitorScreenAcknowledged = true;
                 }
-                if (monitorScreenAcknowledged && !monitorAcknowledged && monitorPacket) {
+                if (graph.monitor() && monitorScreenAcknowledged && !monitorAcknowledged && monitorPacket) {
                     acknowledgement("debug-monitor-ack.json", bothDebug() ? heldToken : "");
                     monitorAcknowledged = true;
-                }
-                if (!guideFailureProbed && CASE.equals("full")) {
-                    guideFailureProbed = DebugDriverOptionalGuide.missingLoadedChapter();
-                    if (!guideFailureProbed)
-                        throw new IllegalStateException("Guide missing-loaded-chapter contract did not reject");
                 }
             }
             if (!receipt && connectedTicks > (CASE.equals("rotate") ? 240 : 100) &&
                     (!CASE.equals("rotate") || rotateRequests == 64) &&
-                    (!optional || (timeAcknowledged && controlSent && monitorAcknowledged)) &&
+                    (!graph.time() || (timeAcknowledged && controlSent)) &&
+                    (!graph.guide() || guideAcknowledged) &&
+                    (!graph.monitor() || monitorAcknowledged) &&
                     (!bothDebug() || heldToken.equals(DebugHub.lastConsumedToken()))) {
                 receipt = true;
                 write("PASS", "");
@@ -137,7 +138,7 @@ public final class DebugDriverClient {
         }
     }
 
-    private static boolean bothDebug() { return CASE.equals("full") || CASE.equals("rotate"); }
+    private static boolean bothDebug() { return graph.correlateTime(); }
 
     private static Path control() {
         var directory = Path.of(System.getProperty("ae2craftingtime.test.control", ""));
@@ -193,6 +194,8 @@ public final class DebugDriverClient {
                     Map.entry("correlatedSnapshots", DebugHub.consumedContexts()),
                     Map.entry("rotateRequests", rotateRequests),
                     Map.entry("guideFailureProbed", guideFailureProbed),
+                    Map.entry("guideAvailable", guideAvailable),
+                    Map.entry("guideAcknowledged", guideAcknowledged),
                     Map.entry("failureType", failure))),
                     StandardCharsets.UTF_8);
         } catch (Exception error) { LOG.error("DEBUG_DRIVER client receipt failure", error); }

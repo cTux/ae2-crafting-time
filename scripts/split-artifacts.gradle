@@ -309,8 +309,10 @@ modules.each { key, info ->
         sourceSets[driverSet].compileClasspath += sourceSets.splitTime.output +
                 sourceSets.splitMonitor.output + sourceSets.splitGuide.output
         sourceSets.test.java.srcDir rootProject.file('split/debug/test/java')
-        sourceSets.test.compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
-        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
+        sourceSets.test.compileClasspath += sourceSets[productionSet].output +
+                sourceSets[driverSet].output + sourceSets.splitCore.output
+        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output +
+                sourceSets[driverSet].output + sourceSets.splitCore.output
     }
     tasks.named("compileSplit${cap}Java") { dependsOn sourceTask; if (key in ['time', 'guide', 'monitor', 'debug']) dependsOn tasks.named('compileSplitCoreJava') }
     tasks.named("compileSplit${cap}DriverJava") {
@@ -418,6 +420,8 @@ modules.each { key, info ->
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
+                    if (key == 'core' && !driver)
+                        body.breaks = [ae2craftingtime: '<2.0.0', ae2issuesmonitor: '<1.1.0']
                     if (key == 'time' && driver) {
                         body.entrypoints.main = ['com.ctux.ae2craftingtime.testdriver.TestDriverConnectionServer']
                         body.entrypoints.client = ['com.ctux.ae2craftingtime.testdriver.TestDriverMod']
@@ -467,6 +471,14 @@ modules.each { key, info ->
                     allDeps.each { dep ->
                         lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"", "${type}=${required}",
                                 "versionRange=\"${dep.range}\"", 'ordering="AFTER"', 'side="BOTH"']
+                    }
+                    if (key == 'core' && !driver) {
+                        [[id: 'ae2craftingtime', range: '[2.0.0,)'],
+                                [id: 'ae2issuesmonitor', range: '[1.1.0,)']].each { dep ->
+                            lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"",
+                                    forge ? 'mandatory=false' : 'type="OPTIONAL"',
+                                    "versionRange=\"${dep.range}\"", 'ordering="NONE"', 'side="BOTH"']
+                        }
                     }
                     if (key == 'core' && !driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingcore.mixins.json"',
@@ -985,6 +997,8 @@ tasks.register('checkSplitArtifacts') {
                             (key == 'monitor' && parsed.entrypoints.client != ['com.ctux.monitor.MonitorClient']) ||
                             (key == 'debug' && parsed.entrypoints.client != ['com.ctux.split.debug.client.FabricClientEntrypoint']) ||
                             parsed.depends.size() != (key == 'core' ? 4 : key in ['guide', 'monitor', 'debug'] ? 6 : 5) ||
+                            (core && parsed.breaks != [ae2craftingtime: '<2.0.0', ae2issuesmonitor: '<1.1.0']) ||
+                            (!core && parsed.containsKey('breaks')) ||
                             parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] :
                                     time ? ['ae2craftingtime-split.mixins.json'] :
                                     key == 'guide' ? ['ae2craftingguide.mixins.json'] : null) ||
@@ -998,8 +1012,9 @@ tasks.register('checkSplitArtifacts') {
                             minecraft: mcRange, ae2: ae2Range]
                     if (key != 'core') expectedDeps.ae2craftingcore = '[1.0.0,2)'
                     if (key == 'guide') expectedDeps.guideme = game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)'
+                    def expectedOptional = core ? [ae2craftingtime: '[2.0.0,)', ae2issuesmonitor: '[1.1.0,)'] : [:]
                     def sections = meta.split(/\[\[dependencies\./)
-                    if (!sections[0].contains("modId=\"${info.id}\"") || !sections[0].contains("version=\"${version}\"") || sections.length != expectedDeps.size() + 1) {
+                    if (!sections[0].contains("modId=\"${info.id}\"") || !sections[0].contains("version=\"${version}\"") || sections.length != expectedDeps.size() + expectedOptional.size() + 1) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
                     expectedDeps.each { id, range ->
@@ -1008,6 +1023,14 @@ tasks.register('checkSplitArtifacts') {
                                 !matches[0].contains(loader == 'forge' ? 'mandatory=true\n' : 'type="REQUIRED"\n')) {
                             throw new GradleException("Wrong dependency ${id}: ${artifact}")
                         }
+                    }
+                    expectedOptional.each { id, range ->
+                        def matches = sections.drop(1).findAll { it.startsWith("${info.id}]]\n") &&
+                                it.contains("modId=\"${id}\"\n") }
+                        if (matches.size() != 1 || !matches[0].contains("versionRange=\"${range}\"\n") ||
+                                !matches[0].contains(loader == 'forge' ? 'mandatory=false\n' : 'type="OPTIONAL"\n') ||
+                                !matches[0].contains('ordering="NONE"\n'))
+                            throw new GradleException("Wrong legacy conflict ${id}: ${artifact}")
                     }
                     if (time && loader != 'forge' && !meta.contains('config="ae2craftingtime-split.mixins.json"'))
                         throw new GradleException("NeoForge Time mixin registration missing: ${artifact}")

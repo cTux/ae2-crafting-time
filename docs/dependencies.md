@@ -28,6 +28,11 @@ Forge 1.20.1 (Forge JarJar metadata) and Fabric 1.20.1 (Fabric nested JAR
 metadata). These are the exact libraries already used by the legacy builds;
 the Forge 47.1.3 and Fabric Loader 0.14.21 floors remain supported. The split
 artifact check rejects unexpected nested files.
+Core rejects same-side legacy Time below 2.0.0 and legacy Monitor below 1.1.0
+at the loader boundary. Fabric declares `breaks`; Forge and NeoForge declare
+optional version constraints with no ordering edge. Matching split releases
+remain independently optional. The artifact check verifies these exact ranges;
+M10 runs old binaries to verify loader rejection.
 
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A
