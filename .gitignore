@@ -19,3 +19,4 @@ dist/
 **/logs/
 *.class
 *.log
+.split-release/
