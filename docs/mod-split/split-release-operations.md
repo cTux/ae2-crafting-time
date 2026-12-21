@@ -1,0 +1,59 @@
+# Split release staging
+
+`scripts/split-release.ps1` is separate from the legacy Time and Monitor deploy
+paths. It never calls the GitHub release, Discord or Modrinth publishers and does
+not change `split/version.properties` or legacy release state. It compares all
+twenty production JARs in `build/split-artifacts`; only Core, Guide and Debug
+enter its twelve-file CurseForge preview.
+
+Build on the host with the required Java 17, 21 and 25 installations and run
+the Gradle split artifact checks before previewing. Keep a copy of the build
+outputs and receipts. The preview source SHA identifies the checked-out source;
+the JAR hashes identify the exact host build. Rebuild if the runtime sources
+change after the M10 build and preview again.
+
+```powershell
+.\scripts\split-release.ps1 -Mode Compare
+.\scripts\split-release.ps1 -Mode Preview > split-preview.txt
+```
+
+The comparison records parsed dependency ranges from every archive, proposed
+CurseForge and Modrinth required relations, and unresolved optional or unknown
+Modrinth mappings. Confirm the loader declarations, game versions,
+dependencies and no-driver condition for every archive. Check the live
+CurseForge project and file metadata, and resolve unknown Modrinth project IDs
+before claiming those comparisons passed. Check the three CurseForge author
+pages for project identity, unlisted visibility, MIT license and enabled
+third-party distribution. Keep those settings unchanged.
+
+Review the exact twelve filenames, hashes, dependency relations and changelogs
+in the preview. The maintainer must approve that exact text and JAR set. After
+approval, load the user-scoped CurseForge token without printing it. Stage sends
+the token to curl on standard input, keeping it out of the process arguments. Run Stage
+with PowerShell 7.3 or newer from a clean PR branch with the digest printed by
+Preview:
+
+```powershell
+$env:CURSEFORGE_TOKEN = [Environment]::GetEnvironmentVariable('CURSEFORGE_TOKEN', 'User')
+if ([string]::IsNullOrWhiteSpace($env:CURSEFORGE_TOKEN)) { throw 'Missing CurseForge token' }
+.\scripts\split-release.ps1 -Mode Stage -ApprovalDigest '<approved digest>' -AuthorSettingsVerified -AuthorFileListVerified
+```
+
+Stage uploads Core's four targets, then Guide's four, then Debug's four. It
+places a local uncertain receipt before each request and changes it to accepted
+only after the author upload response contains a file ID. Keep `.split-release` backed up outside the
+instance. If a request or readback fails, inspect CurseForge and reconcile the
+file ID and metadata manually. Do not delete or edit an uncertain receipt and
+rerun blindly. Read every accepted file ID back in the CurseForge Authors UI;
+the author upload token is not a `api.curseforge.com` API key. Before staging or
+resuming, confirm the exact author-side file lists and every existing receipt.
+A product's `completed.json` is written only after all four
+targets have accepted receipts; this is **staging completion**, not moderator
+approval, downloadable files or public release. Stop if an already uploaded
+file has no receipt. Any changed JAR, metadata, note or source revision needs a
+new preview and approval.
+
+After moderation, verify each download and a clean launcher resolution and
+manual install for each target. Record the downloaded hash, dependencies and
+two-start upgrade results in #828 and #817. Keep both issues open until the
+held Time and Monitor products and all target checks are complete.

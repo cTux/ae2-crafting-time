@@ -1,0 +1,226 @@
+param(
+    [ValidateSet('Compare', 'Preview', 'Stage')][string]$Mode = 'Compare',
+    [string]$ApprovalDigest,
+    [switch]$AuthorSettingsVerified,
+    [switch]$AuthorFileListVerified,
+    [string]$ReceiptDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.split-release')
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$config = Get-Content (Join-Path $PSScriptRoot 'split-release.json') -Raw | ConvertFrom-Json
+$targets = @(Get-Content (Join-Path $PSScriptRoot 'release-matrix.json') -Raw | ConvertFrom-Json)
+$versions = @{}
+Get-Content (Join-Path $root 'split/version.properties') | ForEach-Object {
+    if ($_ -match '^([a-z]+)Version=(\d+\.\d+\.\d+)$') { $versions[$Matches[1]] = $Matches[2] }
+}
+
+function Write-Json([string]$path, $value) {
+    $parent = Split-Path -Parent $path
+    if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Force $parent | Out-Null }
+    $temp = "$path.tmp"
+    [IO.File]::WriteAllText($temp, ($value | ConvertTo-Json -Depth 12), (New-Object Text.UTF8Encoding($false)))
+    Move-Item -LiteralPath $temp -Destination $path -Force
+}
+
+function Safe-Diagnostic([string]$value) {
+    $safe = $value -replace [regex]::Escape($env:CURSEFORGE_TOKEN), '[redacted]'
+    $safe = $safe -replace '(?i)(token|authorization|api.key)\s*[=:]\s*[^\s,}\"]+', '$1=[redacted]'
+    if ($safe.Length -gt 1000) { $safe = $safe.Substring(0, 1000) }
+    return $safe
+}
+
+function Read-ZipText($archive, [string]$name) {
+    $entry = $archive.GetEntry($name)
+    if (-not $entry) { throw "Missing $name" }
+    $reader = New-Object IO.StreamReader($entry.Open(), [Text.Encoding]::UTF8)
+    try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
+}
+
+function Assert-Artifact($item, $target, [string]$path) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $names = @($zip.Entries | ForEach-Object FullName)
+        if (@($names | Where-Object { $_ -match '(?i)(test.driver|driverbootstrap|testdriver)' }).Count) {
+            throw "Driver content found in $path"
+        }
+        $expected = @('ae2')
+        if ($item.id -ne 'core') { $expected += 'ae2craftingcore' }
+        if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') { $expected += 'guideme' }
+        $dependencies = @()
+        if ($target.loader -eq 'fabric') {
+            $meta = Read-ZipText $zip 'fabric.mod.json' | ConvertFrom-Json
+            if ($meta.id -ne $item.modId -or $meta.version -ne $item.version -or $meta.depends.minecraft -ne $target.minecraftVersion) {
+                throw "Fabric identity or game mismatch: $path"
+            }
+            if ($item.id -in @('guide', 'monitor', 'debug')) { $expected += 'fabric-api' }
+            foreach ($dep in @('fabricloader', 'java') + $expected) {
+                if (-not $meta.depends.PSObject.Properties[$dep]) { throw "Missing Fabric dependency $dep in $path" }
+            }
+            if ($item.id -eq 'guide' -and $meta.depends.PSObject.Properties['guideme']) { throw "Fabric Guide must use AE2's native guide" }
+            if ($item.id -eq 'core' -and ($meta.breaks.ae2craftingtime -ne '<2.0.0' -or $meta.breaks.ae2issuesmonitor -ne '<1.1.0')) {
+                throw "Core compatibility boundary missing in $path"
+            }
+            foreach ($property in $meta.depends.PSObject.Properties) {
+                $dependencies += [ordered]@{ id = $property.Name; range = [string]$property.Value; relation = 'required' }
+            }
+            if ($meta.breaks) {
+                foreach ($property in $meta.breaks.PSObject.Properties) {
+                    $dependencies += [ordered]@{ id = $property.Name; range = [string]$property.Value; relation = 'incompatible' }
+                }
+            }
+        } else {
+            $metaPath = if ($target.loader -eq 'forge') { 'META-INF/mods.toml' } else { 'META-INF/neoforge.mods.toml' }
+            $meta = Read-ZipText $zip $metaPath
+            if ($meta -notmatch [regex]::Escape("modId=`"$($item.modId)`"") -or
+                $meta -notmatch [regex]::Escape("version=`"$($item.version)`"") -or
+                $meta -notmatch [regex]::Escape("versionRange=`"[$($target.minecraftVersion)]`"") ) {
+                throw "Loader identity or game mismatch: $path"
+            }
+            foreach ($dep in @($target.loader) + $expected) {
+                $section = @($meta -split '\[\[dependencies\.' | Where-Object { $_ -match [regex]::Escape("modId=`"$dep`"") })
+                if ($section.Count -ne 1 -or $section[0] -notmatch $(if ($target.loader -eq 'forge') { 'mandatory=true' } else { 'type="REQUIRED"' })) {
+                    throw "Missing required loader dependency $dep in $path"
+                }
+            }
+            foreach ($section in @($meta -split '\[\[dependencies\.' | Select-Object -Skip 1)) {
+                if ($section -notmatch 'modId="([^"]+)"' -or $section -notmatch 'versionRange="([^"]+)"') { throw "Unparseable loader dependency in $path" }
+                $depId = [regex]::Match($section, 'modId="([^"]+)"').Groups[1].Value
+                $range = [regex]::Match($section, 'versionRange="([^"]+)"').Groups[1].Value
+                $relation = if ($section -match 'mandatory=false|type="OPTIONAL"') { 'optional' } else { 'required' }
+                $dependencies += [ordered]@{ id = $depId; range = $range; relation = $relation }
+            }
+        }
+        return $dependencies
+    } finally { $zip.Dispose() }
+}
+
+function Get-Relations($item, $target) {
+    $slugs = @('applied-energistics-2')
+    if ($item.id -ne 'core') { $slugs += 'ae2-crafting-core' }
+    if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') { $slugs += 'guideme' }
+    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug')) { $slugs += 'fabric-api' }
+    return @($slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } })
+}
+
+function Get-ModrinthRelations($item, $target) {
+    $relations = @([ordered]@{ slug = 'applied-energistics-2'; projectId = 'XxWD5pD3'; type = 'required' })
+    if ($item.id -ne 'core') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
+    if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') {
+        $relations += [ordered]@{ slug = 'guideme'; projectId = 'Ck4E7v7R'; type = 'required' }
+    }
+    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug')) {
+        $relations += [ordered]@{ slug = 'fabric-api'; projectId = 'P7dR8mSH'; type = 'required' }
+    }
+    return $relations
+}
+
+if ($targets.Count -ne 4 -or $config.products.Count -ne 5 -or
+    (@($config.stageOrder) -join ',') -ne 'core,guide,debug') { throw 'Unexpected split selection or target matrix' }
+foreach ($pair in @(@('core', 1891504), @('guide', 1891508), @('debug', 1891511))) {
+    if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
+        throw "Unexpected CurseForge destination for $($pair[0])"
+    }
+}
+$source = (git rev-parse HEAD).Trim()
+if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
+$rows = @()
+foreach ($item in $config.products) {
+    if ($item.version -ne $versions[$item.id]) { throw "Version mismatch for $($item.id)" }
+    foreach ($target in $targets) {
+        $fileName = "$($item.stem)-$($item.version)-$($target.loader)-$($target.minecraftVersion).jar"
+        $path = Join-Path $root "build/split-artifacts/$($target.id)/$fileName"
+        if (-not (Test-Path -LiteralPath $path)) { throw "Missing production artifact: $path" }
+        $archiveDependencies = @(Assert-Artifact $item $target $path)
+        $rows += [ordered]@{
+            product = $item.id; target = $target.id; version = $item.version
+            sourceRevision = $source; fileName = $fileName
+            sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            archiveDependencies = $archiveDependencies
+            optionalComparison = 'pending: optional loader relationships are archive facts, platform mappings need author review'
+            curseProjectId = $item.curseProjectId; curseRelations = @(Get-Relations $item $target)
+            modrinthProjectId = $item.modrinthProjectId
+            modrinthRelations = @(Get-ModrinthRelations $item $target)
+            modrinthComparison = 'pending: no verified split dependency model or destination'
+            changelog = if ($item.id -in @('core', 'guide', 'debug')) { $config.changelogs.($item.id) } else { $null }
+            uploadMetadata = if ($item.id -in @('core', 'guide', 'debug')) {
+                [ordered]@{
+                    changelog = $config.changelogs.($item.id); changelogType = 'markdown'
+                    displayName = [IO.Path]::GetFileNameWithoutExtension($fileName)
+                    gameVersionNames = @($target.minecraftVersion, $target.loaderName, 'Client', 'Server')
+                    releaseType = 'release'; isMarkedForManualRelease = $false
+                    relations = [ordered]@{ projects = @(Get-Relations $item $target) }
+                }
+            } else { $null }
+        }
+    }
+}
+$selected = @($rows | Where-Object { $_.product -in @('core', 'guide', 'debug') } |
+    Sort-Object @{ Expression = { [array]::IndexOf(@($config.stageOrder), $_.product) } },
+        @{ Expression = { [array]::IndexOf(@($targets.id), $_.target) } })
+if (@($selected | Where-Object { $_.version -ne '1.0.0' }).Count) { throw 'Only Core, Guide and Debug 1.0.0 are authorized for staging' }
+if ($rows.Count -ne 20 -or $selected.Count -ne 12 -or @($selected | Where-Object { $_.curseProjectId -notin @(1891504,1891508,1891511) }).Count) {
+    throw 'Split selection guard failed'
+}
+$preview = [ordered]@{ sourceRevision = $source; stageOrder = @($config.stageOrder); files = $selected }
+$json = $preview | ConvertTo-Json -Depth 12 -Compress
+$sha = [Security.Cryptography.SHA256]::Create()
+try { $digest = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($json))) -replace '-', '').ToLowerInvariant() }
+finally { $sha.Dispose() }
+
+if ($Mode -eq 'Compare') {
+    $rows | ForEach-Object { $_ | ConvertTo-Json -Depth 12 -Compress }
+    Write-Host 'CurseForge relations are proposed metadata; verify live files and author-side project settings separately.'
+} elseif ($Mode -eq 'Preview') {
+    $preview | ConvertTo-Json -Depth 12
+    Write-Host "Approval digest: $digest"
+} else {
+    if ($ApprovalDigest -ne $digest) { throw 'Approval digest does not match the current source, files, metadata and changelogs' }
+    if (-not $AuthorSettingsVerified) { throw 'Confirm author-side project identity, unlisted visibility, MIT license, and third-party distribution for all three projects first' }
+    if (-not $AuthorFileListVerified) { throw 'Confirm author-side file lists contain no selected filename and accepted receipts match their file IDs before staging' }
+    if (-not $env:CURSEFORGE_TOKEN) { throw 'CURSEFORGE_TOKEN is required for staging' }
+    if ($PSVersionTable.PSVersion -lt [version]'7.3') { throw 'Stage requires PowerShell 7.3+ for exact curl multipart argument passing' }
+    $PSNativeCommandArgumentPassing = 'Standard'
+    $PSNativeCommandUseErrorActionPreference = $false
+    if ((git status --porcelain)) { throw 'Stage requires a clean worktree' }
+    foreach ($id in $config.stageOrder) {
+        $item = @($config.products | Where-Object id -eq $id)[0]
+        foreach ($row in @($selected | Where-Object product -eq $id)) {
+            $receiptPath = Join-Path $ReceiptDirectory "$id/$($row.version)/$($row.target).json"
+            if (Test-Path $receiptPath) {
+                $receipt = Get-Content $receiptPath -Raw | ConvertFrom-Json
+                if ($receipt.approvalDigest -ne $digest -or $receipt.sha256 -ne $row.sha256 -or $receipt.fileName -ne $row.fileName) { throw "Receipt mismatch: $receiptPath" }
+                if ($receipt.status -ne 'accepted' -or -not $receipt.fileId) { throw "Uncertain receipt: $receiptPath; reconcile manually" }
+                continue
+            }
+            $metadataPath = [IO.Path]::GetTempFileName()
+            try {
+                Write-Json $metadataPath $row.uploadMetadata
+                $jar = Join-Path $root "build/split-artifacts/$($row.target)/$($row.fileName)"
+                Write-Json $receiptPath ([ordered]@{ product = $id; target = $row.target; version = $row.version
+                    sourceRevision = $source; sha256 = $row.sha256; destination = "curseforge:$($item.curseProjectId)"
+                    fileName = $row.fileName; fileId = 0; moderationState = 'unknown'; approvalDigest = $digest; status = 'uncertain' })
+                $metadataJson = Get-Content -LiteralPath $metadataPath -Raw
+                $response = "X-Api-Token: $env:CURSEFORGE_TOKEN" | & curl.exe -sS --fail-with-body -H '@-' --form-string "metadata=$metadataJson" -F "file=@$jar;type=application/java-archive" "https://minecraft.curseforge.com/api/projects/$($item.curseProjectId)/upload-file" 2>&1
+                if ($LASTEXITCODE) {
+                    $diagnostic = Safe-Diagnostic ([string]::Join("`n", @($response)))
+                    $failed = Get-Content $receiptPath -Raw | ConvertFrom-Json
+                    $failed | Add-Member -NotePropertyName error -NotePropertyValue $diagnostic -Force
+                    Write-Json $receiptPath $failed
+                    throw "Upload failed for $($row.fileName): $diagnostic. Inspect CurseForge before retry"
+                }
+                $uploaded = $response | ConvertFrom-Json
+                $fileId = if ($uploaded.id) { [int]$uploaded.id } elseif ($uploaded.data.id) { [int]$uploaded.data.id } else { 0 }
+                $receipt = [ordered]@{ product = $id; target = $row.target; version = $row.version; sourceRevision = $source
+                    sha256 = $row.sha256; destination = "curseforge:$($item.curseProjectId)"; fileName = $row.fileName
+                    fileId = $fileId; moderationState = 'unknown'; approvalDigest = $digest; status = 'uncertain' }
+                Write-Json $receiptPath $receipt
+                if (-not $fileId) { throw "Upload response lacks file ID: $receiptPath; reconcile manually" }
+                $receipt.status = 'accepted'
+                Write-Json $receiptPath $receipt
+            } finally { Remove-Item -LiteralPath $metadataPath -Force -ErrorAction SilentlyContinue }
+        }
+        Write-Json (Join-Path $ReceiptDirectory "$id/$($item.version)/completed.json") ([ordered]@{ product = $id; version = $item.version; approvalDigest = $digest; targets = @($targets.id) })
+    }
+}
