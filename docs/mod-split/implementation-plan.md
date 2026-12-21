@@ -87,3 +87,5 @@ matrix, separate version histories, dependency metadata, player instructions
 and dry runs. Obtain release approvals before publishing Core, then the four
 addons including Debug. Verify downloads and dependency resolution on each
 platform. Close #817 only when every milestone has evidence.
+
+The current staged release scope and implementation checks are in [M11 release execution](m11-release.md). Its explicit holds apply before the full publication sequence above.
