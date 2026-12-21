@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $script = Join-Path $PSScriptRoot 'split-release.ps1'
 $receipts = Join-Path $root '.split-release'
-$before = @(Get-ChildItem $receipts -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object FullName)
+$before = if (Test-Path -LiteralPath $receipts) {
+    @(Get-ChildItem -LiteralPath $receipts -Recurse -File | ForEach-Object FullName)
+} else { @() }
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
@@ -18,7 +20,9 @@ $errorText = $null
 try { & $script -Mode Stage -ApprovalDigest ('0' * 64) -AuthorSettingsVerified 2>&1 | Out-Null }
 catch { $errorText = $_.Exception.Message }
 if ($errorText -notmatch 'Approval digest') { throw 'Wrong digest did not block staging' }
-$after = @(Get-ChildItem $receipts -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object FullName)
+$after = if (Test-Path -LiteralPath $receipts) {
+    @(Get-ChildItem -LiteralPath $receipts -Recurse -File | ForEach-Object FullName)
+} else { @() }
 if (($before -join "`n") -ne ($after -join "`n")) { throw 'Comparison or rejected stage wrote receipts' }
 
 # The function shadows curl.exe. Refuse to exercise Stage if command resolution
