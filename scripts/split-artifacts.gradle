@@ -796,10 +796,8 @@ tasks.register('checkSplitArtifacts') {
                         if (!match.find()) throw new GradleException("Debug source has no package: ${source}")
                         match.group(1).replace('.', '/') + '/' + source.name.replace('.java', '.class')
                     } as Set
-                    if (!names.contains('ae2craftingdebug.mixins.json') ||
-                            !(loader == 'forge' ? jar.manifest.mainAttributes.getValue('MixinConfigs') :
-                                    jar.getInputStream(jar.getJarEntry(metadata)).getText('UTF-8'))
-                                    .contains('ae2craftingdebug.mixins.json'))
+                    def hook = jar.getJarEntry('ae2craftingdebug.mixins.json')
+                    if (!hook || new groovy.json.JsonSlurper().parse(jar.getInputStream(hook)).mixins != ['CrashReportMixin'])
                         throw new GradleException("Missing Debug crash hook: ${artifact}")
                     if (expectedSources.any { !names.contains(it) })
                         throw new GradleException("Debug production class missing: ${artifact}")
@@ -1013,7 +1011,8 @@ tasks.register('checkSplitArtifacts') {
                             (!core && parsed.containsKey('breaks')) ||
                             parsed.mixins != (core ? ['ae2craftingcore.mixins.json'] :
                                     time ? ['ae2craftingtime-split.mixins.json'] :
-                                    key == 'guide' ? ['ae2craftingguide.mixins.json'] : null) ||
+                                    key == 'guide' ? ['ae2craftingguide.mixins.json'] :
+                                    key == 'debug' ? ['ae2craftingdebug.mixins.json'] : null) ||
                             parsed.jars != (core ? [[file: 'META-INF/jars/mixinextras-fabric-0.5.5.jar']] : null)) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
@@ -1046,6 +1045,10 @@ tasks.register('checkSplitArtifacts') {
                     }
                     if (time && loader != 'forge' && !meta.contains('config="ae2craftingtime-split.mixins.json"'))
                         throw new GradleException("NeoForge Time mixin registration missing: ${artifact}")
+                    if (key == 'debug' && (loader == 'forge' ?
+                            jar.manifest?.mainAttributes?.getValue('MixinConfigs') != 'ae2craftingdebug.mixins.json' :
+                            !meta.contains('config="ae2craftingdebug.mixins.json"')))
+                        throw new GradleException("Debug mixin registration missing: ${artifact}")
                     if (key == 'guide' && loader != 'forge' &&
                             !meta.contains('config="ae2craftingguide.mixins.json"'))
                         throw new GradleException("NeoForge Guide mixin registration missing: ${artifact}")
