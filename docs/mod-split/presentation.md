@@ -47,7 +47,7 @@ The [M8 Monitor plan](m8-monitor.md) defines the guide book recipe,
 preserved grid storage and two-player highlight checks.
 
 Core supplies reusable components for our own screens. Start with the
-monitor's panel, icon tabs, rows, paging, tooltips and hit testing. Keep
+monitor's panel, text tabs, rows, paging, tooltips and hit testing. Keep
 client classes off the dedicated server. Only Monitor uses this custom
 presentation during the split. The monitor-style settings mockup is a future
 design reference. Preserve the existing configuration screen and Time UI.

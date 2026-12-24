@@ -1,5 +1,8 @@
 {
   "block.ae2issuesmonitor.monitor": "МЕ-монітор проблем крафту",
+  "monitor.label0": "Історія",
+  "monitor.label1": "Поточні",
+  "monitor.label2": "Вирішені",
   "monitor.tab0": "Останні проблеми",
   "monitor.tab1": "Активні проблеми",
   "monitor.tab2": "Вирішені проблеми",

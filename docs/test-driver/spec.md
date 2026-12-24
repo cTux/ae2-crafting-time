@@ -22,7 +22,7 @@ the complete copied M1 grid, block, item, guide stack and 100 incidents before
 allowing save, then verifies the expected old active incident resolution after
 restart. The server writes `monitor-server-<player UUID>.json` or a failure
 receipt. The client clicks the actual Monitor filters, pages and locate rows,
-captures latest/oldest/active/resolved/unavailable/highlight PNGs, and writes
+checks that Current opens first, captures latest/oldest/active/resolved/unavailable/highlight PNGs, and writes
 `monitor-client.json`. With Guide installed it opens the book and navigates to
 the Monitor chapter; supported GuideME targets also check search.
 

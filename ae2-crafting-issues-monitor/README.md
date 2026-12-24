@@ -4,6 +4,10 @@ For Monitor 1.1.0, install the monitor, AE2 and AE2 Crafting Core on both
 sides. Fabric also requires Fabric API. Time and Guide are optional.
 See [the upgrade instructions](../docs/mod-split/upgrade.md) for existing worlds.
 
+Connect the monitor to an ME cable. **Current** opens first and shows active
+issues. **Resolved** shows issues that have ended. **History** shows the latest
+100 issues from both groups, newest first.
+
 The instructions below cover the legacy Monitor 1.0.x with Time 1.4.x. Connect
 the block to an ME cable. The hourglass shows the latest 100 issues, the
 warning triangle shows active issues and the check mark shows resolved ones.

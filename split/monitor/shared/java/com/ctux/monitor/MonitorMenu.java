@@ -22,7 +22,7 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
     private final IGrid grid;
     private final Player owner;
     private CoreMonitorDiagnostics.Page shown;
-    private Filter filter = Filter.ALL;
+    private Filter filter = MonitorLayout.TABS.get(0);
 
     public MonitorMenu(int id, Inventory inv) {
         this(id, inv, null);
