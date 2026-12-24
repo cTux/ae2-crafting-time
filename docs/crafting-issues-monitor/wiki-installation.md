@@ -2,7 +2,7 @@
 
 With AE2 Crafting Issues Monitor installed, connect the monitor to an ME
 cable and use it to check the last 100 crafting issues on that network.
-Each page shows up to ten issues. The tabs show all, active or resolved
+Scroll with the wheel or drag the scrollbar. The tabs show all, active or resolved
 issues. Anyone who can use the monitor can see the network's issues.
 Each tab lists issues by start time, newest first.
 Click anywhere on a row marked **+** to highlight related providers for 15 seconds.

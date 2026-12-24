@@ -4,6 +4,7 @@ import java.util.function.IntPredicate;
 
 /** Shared GUI-unit geometry and small canvas primitives for settings and monitor. */
 public final class UiPrimitives {
+    public static final int WINDOW_OVERLAY = 0x99070b11;
     public interface Canvas { void box(int x, int y, int width, int height, int color); }
     public static int centeredLeft(int screenWidth, int preferredWidth) {
         return Math.max(4, (screenWidth - preferredWidth) / 2);
@@ -75,6 +76,13 @@ public final class UiPrimitives {
     public record Scroll(int x, int y, int width, int capacity, int count, int stride) {
         public int max() { return Math.max(0, count - capacity); }
         public int clamp(int offset) { return Math.max(0, Math.min(max(), offset)); }
+        public int wheel(int offset, double delta) {
+            return clamp(offset - (int) Math.copySign(Math.ceil(Math.abs(delta)), delta));
+        }
+        public int grab(int offset, int mouseY) {
+            int distance = mouseY - top(offset);
+            return distance < 0 || distance >= thumb() ? thumb() / 2 : distance;
+        }
         public int height() { return capacity * stride - 4; }
         public int contentWidth() { return width - (max() > 0 ? 10 : 0); }
         public boolean over(int mx, int my) { return contains(mx, my, x, y, width, height()); }

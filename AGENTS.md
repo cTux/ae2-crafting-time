@@ -19,6 +19,14 @@
 - Let the discovered repository skills own development, writing, release, issue,
   and Prism workflows. Do not duplicate their detailed rules here.
 
+## Window defaults
+
+Use Core's UiPrimitives for every window we own. Draw WINDOW_OVERLAY over the
+current scene. Draw text tabs after the panel with the shared tab colors. Keep
+the bottom edge under inactive tabs and join the active tab to the panel.
+Keep tabs and actions fixed. Use Scroll with wheel and draggable thumb for
+overflowing lists. Omit page controls. Preserve host styling on external screens.
+
 ## Issue Labels
 
 - Give each new issue exactly one `priority/<low|medium|high>` label and one

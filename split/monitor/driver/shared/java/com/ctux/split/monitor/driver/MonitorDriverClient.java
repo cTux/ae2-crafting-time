@@ -29,7 +29,7 @@ public final class MonitorDriverClient {
     private static final List<java.util.concurrent.CompletableFuture<Void>> CAPTURES = new ArrayList<>();
     private static int stage;
     private static int ticks;
-    private static int expectedPage = 1;
+    private static int expectedOffset = 1;
     private static int observedStage = -1;
     private static int stageFrames;
     private static boolean stopped;
@@ -93,20 +93,22 @@ public final class MonitorDriverClient {
                         "0023ed57-716f-3ea0-9c42-9f2240aeac6e") &&
                         !MonitorHighlightClient.liveEdges().isEmpty())
                     throw new IllegalStateException("Beta received an Alpha highlight before requesting one");
-                if (hoverFrames++ == 0) { MonitorDriverPlatform.hoverFirst(client); return; }
+                if (hoverFrames++ == 0) { MonitorDriverPlatform.hoverFirst(client, true); return; }
                 if (hoverFrames < 9) return;
                 capture(client, "monitor-latest.png");
-                click(client, menu, 275, 220);
+                MonitorDriverPlatform.hoverFirst(client, false);
+                if (!MonitorDriverPlatform.wheel(client)) throw new IllegalStateException("Wheel ignored");
                 stage = 1;
                 return;
             }
             if (stage == 1) {
                 if (!(client.screen instanceof MonitorScreen) ||
                         !(client.player.containerMenu instanceof MonitorMenu menu) ||
-                        menu.data.get(0) != expectedPage) return;
-                if (expectedPage < 9) {
-                    expectedPage++;
-                    click(client, menu, 275, 220);
+                        menu.data.get(0) != expectedOffset) return;
+                if (expectedOffset == 1) {
+                    capture(client, "monitor-scrolled.png");
+                    expectedOffset = menu.data.get(1) - 10;
+                    if (!MonitorDriverPlatform.dragToEnd(client)) throw new IllegalStateException("Drag ignored");
                     return;
                 }
                 capture(client, "monitor-oldest.png");
@@ -291,7 +293,7 @@ public final class MonitorDriverClient {
                 result.addProperty("player", client.player.getUUID().toString());
                 result.addProperty("locale", client.getLanguageManager().getSelected());
                 result.addProperty("latestCount", receipt.get("incidentCount").getAsInt());
-                result.addProperty("oldestPage", 9);
+                result.addProperty("oldestOffset", expectedOffset);
                 result.addProperty("privateHighlightReceived", receivedHighlight);
                 result.addProperty("chapterNavigated", chapterNavigated);
                 result.addProperty("chapterSearchVisible", chapterSearchVisible);

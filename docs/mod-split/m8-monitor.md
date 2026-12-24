@@ -33,7 +33,7 @@ highlight transport and client registration. Reuse suitable shared rendering
 primitives without importing Time's client/network bootstrap. Preserve the
 historical diagnostic boundary for compatible callers where necessary.
 
-`MonitorMenu` captures the original grid. Every filter, page and locate action
+`MonitorMenu` captures the original grid. Every filter, scroll and locate action
 must verify owner identity, currently open menu, valid monitor and original grid.
 Preserve `MonitorHost.canUse`: same dimension, nonspectator, distance under eight
 blocks, same live block entity, permitted block interaction, ready/active node.
@@ -70,7 +70,7 @@ binaries before retrying. Keep source hashes unchanged.
 
 Adapt the existing `ae2-crafting-issues-monitor/driver/.../MonitorScenario.java`
 and target adapters to split Core/Monitor. Reuse its marked fixture, real craft,
-latest-100/paging, unavailable-location and reload checks. Driver-only seeded
+latest-100/scrolling, unavailable-location and reload checks. Driver-only seeded
 incidents can test capacity/UI deterministically; distinguish those from actual
 craft-generated incidents and preserved historical records.
 
@@ -100,11 +100,11 @@ at a time plus the dedicated server is the required lifecycle.
 | --- | --- |
 | Minimal installation | AE2 + Core + Monitor and upstream libraries, no Time/Guide/Debug: place an existing Monitor, open and operate |
 | Guide route | Guide-present old recipe plus actual Monitor chapter in English/Ukrainian; safe loading without Guide |
-| History UI | Newest 100, all/active/resolved, ten-row pages, empty and oldest/newest boundaries, unavailable target |
+| History UI | Newest 100, all/active/resolved, ten visible rows, empty and oldest/newest boundaries, unavailable target |
 | Reauthorization | After opening: grid replacement, monitor removal/inactivation, player movement and stale action rejection |
 | Privacy | Sequential genuine A/B sessions on one persistent server plus concurrent controlled second-player outbound evidence as specified |
 | Migration | Hash-verified M1 copied world, old block/item/grid incidents and two clean starts |
-| Visual behavior | English/Ukrainian labels, icons, tooltips, paging and actual hit testing; review screenshots |
+| Visual behavior | English/Ukrainian labels, icons, tooltips, scrolling and actual hit testing; review screenshots |
 | Dedicated/packaging | Side-safe startup, no Time/Guide class linkage, correct metadata/IDs, no duplicate Core storage or bundled driver |
 
 Use existing Forge/Fabric remapping and NeoForge production pipelines. Keep

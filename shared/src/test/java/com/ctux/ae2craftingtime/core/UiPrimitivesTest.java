@@ -10,6 +10,12 @@ class UiPrimitivesTest {
         UiPrimitives.Canvas canvas = (x,y,w,h,c) -> boxes.add(new Box(x,y,w,h,c));
         var list = new UiPrimitives.Scroll(20, 30, 100, 8, 14, 24);
         assertEquals(90, list.contentWidth());
+        assertEquals(1, list.wheel(0, -0.1));
+        assertEquals(0, list.wheel(1, 2));
+        assertEquals(6, list.wheel(5, -4));
+        assertEquals(3, list.grab(1, list.top(1) + 3));
+        assertEquals(list.thumb() / 2, list.grab(6, 30));
+        assertEquals(list.thumb() / 2, list.grab(0, 30 + list.thumb()));
         assertTrue(list.over(20, 30));
         assertFalse(list.over(120, 30));
         assertFalse(list.track(112, 30));

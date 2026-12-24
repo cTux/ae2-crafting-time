@@ -15,10 +15,10 @@ and normal warning detection records any ongoing fault again.
 
 ## Public API and packets
 
-TTC exposes server queries for a filtered page and highlight by incident ID. Resolve a live monitor session on the server, including player, range, block, permission and original grid. Never trust client grid IDs or positions. Validate again on click. Require a loaded related provider on the same grid in the player's dimension. Reuse the highlight sender and keep ProviderLocateServer's owner checks. Fail closed on invalid requests.
+TTC exposes server queries for a filtered row window and highlight by incident ID. Resolve a live monitor session on the server, including player, range, block, permission and original grid. Never trust client grid IDs or positions. Validate again on click. Require a loaded related provider on the same grid in the player's dimension. Reuse the highlight sender and keep ProviderLocateServer's owner checks. Fail closed on invalid requests.
 
-Separate Gradle modules own the block, grid node, screen, input and driver. Send only bounded rows and pagination metadata. Draw up to ten rows below the hourglass, warning and check tabs. Only rows with a saved location respond to hover and clicks. Reject clicks on information rows on the server too. Localize labels in English and Ukrainian.
+Separate Gradle modules own the block, grid node, screen, input and driver. Send only bounded rows and scroll offsets. Draw up to ten rows below the hourglass, warning and check tabs. Only rows with a saved location respond to hover and clicks. Reject clicks on information rows on the server too. Localize labels in English and Ukrainian.
 
 ## Evidence
 
-StandardAe2Scenario already observes rendered highlight edges and beams. It doesn't open this block or verify page contents. A separate driver must exercise the actual monitor menu in a disposable world. Use server assertions for persistence and authorization and screenshots for visible UI.
+StandardAe2Scenario already observes rendered highlight edges and beams. It doesn't open this block or verify visible rows. A separate driver must exercise the actual monitor menu in a disposable world. Use server assertions for persistence and authorization and screenshots for visible UI.

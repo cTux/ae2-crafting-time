@@ -61,7 +61,7 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
     }
 
     private void show(ServerPlayer viewer, int index) {
-        shown = CoreMonitorDiagnostics.page(viewer, filter, index);
+        shown = CoreMonitorDiagnostics.window(viewer, filter, index);
         com.ctux.ae2craftingtime.core.DebugHub.emit(
                 com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
                 new com.ctux.ae2craftingtime.core.DebugEvent(
@@ -100,13 +100,15 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
                             null, "ae2issuesmonitor:page", com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
             return false;
         }
+        // Older vanilla packets decode the button as a signed byte.
+        if (button >= -128 && button < 0) button += 256;
         if (button >= 100 && button <= 102) {
             filter = Filter.values()[button - 100];
             show(viewer, 0);
-        } else if (button == 103 || button == 104) {
-            show(viewer, shown.index() + (button == 103 ? -1 : 1));
+        } else if (button >= MonitorLayout.SCROLL && button <= MonitorLayout.SCROLL + MonitorLayout.scroll(shown.total()).max()) {
+            show(viewer, button - MonitorLayout.SCROLL);
         } else {
-            int index = button - shown.index() * 10;
+            int index = button - shown.index();
             if (index < 0 || index >= shown.rows().size() || !shown.rows().get(index).located()) return false;
             var target = CoreMonitorDiagnostics.locate(viewer, shown.rows().get(index).id());
             if (target != null && MonitorHighlightNetwork.send(viewer, target)) {

@@ -8,12 +8,21 @@ import net.minecraft.world.item.ItemStack;
 public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> implements MonitorView.Canvas {
     private net.minecraft.client.gui.GuiGraphicsExtractor graphics;
 
+    private final MonitorView view;
+
     public MonitorScreen(MonitorMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, MonitorView.WIDTH, MonitorView.HEIGHT);
+        view = new MonitorView(menu);
+    }
+
+    // Screen extracts the vanilla background separately before the Core overlay.
+    @Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, float delta) {
+        minecraft.gui.extractDeferredSubtitles();
     }
 
     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, float delta) {
         graphics = g;
+        g.fill(0, 0, width, height, com.ctux.ae2craftingtime.core.UiPrimitives.WINDOW_OVERLAY);
         MonitorView.draw(this, menu, x - leftPos, y - topPos);
         graphics = null;
     }
@@ -36,10 +45,18 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
     }
 
     public boolean press(int x, int y) {
-        int action = MonitorView.hit(menu, x, y);
-        if (action < 0) return false;
-        var client = net.minecraft.client.Minecraft.getInstance();
-        client.gameMode.handleInventoryButtonClick(client.player.containerMenu.containerId, action);
-        return true;
+        return view.press(x, y);
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
+        return view.wheel((int) x - leftPos, (int) y - topPos, delta);
+    }
+
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        return event.button() == 0 && view.drag((int) event.y() - topPos);
+    }
+
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        return event.button() == 0 && view.release();
     }
 }

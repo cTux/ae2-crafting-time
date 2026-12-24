@@ -4,26 +4,27 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MonitorLayoutTest {
-    private static int hit(int page, int total, int rows, int x, int y) {
-        return MonitorLayout.hit(page, total, rows, x, y, row -> true);
+    private static int hit(int offset, int total, int rows, int x, int y) {
+        return MonitorLayout.hit(offset, total, rows, x, y, row -> true);
     }
 
     @Test void onlyLocatedRowsAcceptClicksAcrossTheirEntireWidth() {
-        for (int x = 6; x < 286; x++) {
-            assertEquals(85, hit(8, 100, 10, x, 35 + 5 * 18));
-            assertEquals(-1, MonitorLayout.hit(8, 100, 10, x, 35 + 5 * 18, row -> row != 5));
+        for (int x = 6; x < 276; x++) {
+            assertEquals(85, hit(80, 100, 10, x, 35 + 5 * 18));
+            assertEquals(-1, MonitorLayout.hit(80, 100, 10, x, 35 + 5 * 18, row -> row != 5));
         }
-        assertEquals(86, MonitorLayout.hit(8, 100, 10, 274, 35 + 6 * 18, row -> row != 5));
+        assertEquals(86, MonitorLayout.hit(80, 100, 10, 274, 35 + 6 * 18, row -> row != 5));
     }
 
     @Test void everyRowMapsToItsDisplayedIndex() {
-        for (int page = 0; page < 10; page++) {
+        for (int offset = 0; offset <= 90; offset++) {
             for (int row = 0; row < 10; row++) {
-                assertEquals(10 * page + row, hit(page, 100, 10, 12, 35 + row * 18));
-                assertEquals(10 * page + row, hit(page, 100, 10, 281, 52 + row * 18));
+                assertEquals(offset + row, hit(offset, 100, 10, 12, 35 + row * 18));
+                assertEquals(offset + row, hit(offset, 100, 10, 275, 52 + row * 18));
             }
-            assertEquals(page == 0 ? -1 : 103, hit(page, 100, 10, 12, 220));
-            assertEquals(page == 9 ? -1 : 104, hit(page, 100, 10, 278, 220));
+            assertEquals(-1, hit(offset, 100, 10, 282, 42));
+            assertEquals(-1, hit(offset, 100, 10, 12, 220));
+            assertEquals(-1, hit(offset, 100, 10, 278, 220));
         }
         assertEquals(-1, hit(0, 0, 0, 12, 35));
         assertEquals(-1, hit(1, 11, 1, 12, 53));

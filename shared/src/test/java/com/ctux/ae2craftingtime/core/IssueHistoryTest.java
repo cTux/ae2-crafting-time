@@ -14,6 +14,17 @@ class IssueHistoryTest {
         history.poll(scope, tick, List.of(faults), f -> new Detail(f.output(), "world", List.of(tick)));
     }
 
+    @Test void scrollByRowAndClampAfterFiltering() {
+        assertTrue(history.window(Filter.ALL, 99).rows().isEmpty());
+        for (int tick = 1; tick <= 100; tick++) poll(new Object(), tick, fault);
+        assertEquals(100, history.window(Filter.ALL, -1).rows().get(0).tick());
+        assertEquals(99, history.window(Filter.ACTIVE, 1).rows().get(0).tick());
+        var end = history.window(Filter.ALL, 200);
+        assertEquals(90, end.index());
+        assertEquals(1, end.rows().get(9).tick());
+        assertEquals(0, history.window(Filter.RESOLVED, 90).index());
+    }
+
     @Test void lateArrivalsKeepEveryTabNewestFirst() {
         poll(cpu, 30, fault);
         poll(new Object(), 10, fault);

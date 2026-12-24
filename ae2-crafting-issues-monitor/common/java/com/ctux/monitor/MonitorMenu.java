@@ -61,7 +61,7 @@ public final class MonitorMenu extends AbstractContainerMenu implements NetworkD
     }
 
     private void show(ServerPlayer viewer, int index) {
-        shown = NetworkDiagnostics.page(viewer, filter, index);
+        shown = NetworkDiagnostics.window(viewer, filter, index);
         data.set(UNAVAILABLE, 0);
         data.set(0, shown.index());
         data.set(1, shown.total());
@@ -83,13 +83,15 @@ public final class MonitorMenu extends AbstractContainerMenu implements NetworkD
 
     @Override public boolean clickMenuButton(Player player, int button) {
         if (!(player instanceof ServerPlayer viewer) || authorizedGrid(viewer) == null || shown == null) return false;
+        // Older vanilla packets decode the button as a signed byte.
+        if (button >= -128 && button < 0) button += 256;
         if (button >= 100 && button <= 102) {
             filter = Filter.values()[button - 100];
             show(viewer, 0);
-        } else if (button == 103 || button == 104) {
-            show(viewer, shown.index() + (button == 103 ? -1 : 1));
+        } else if (button >= MonitorLayout.SCROLL && button <= MonitorLayout.SCROLL + MonitorLayout.scroll(shown.total()).max()) {
+            show(viewer, button - MonitorLayout.SCROLL);
         } else {
-            int index = button - shown.index() * 10;
+            int index = button - shown.index();
             if (index < 0 || index >= shown.rows().size() || !shown.rows().get(index).located()) return false;
             if (NetworkDiagnostics.highlight(viewer, shown.rows().get(index).id())) viewer.closeContainer();
             else data.set(UNAVAILABLE, 1);

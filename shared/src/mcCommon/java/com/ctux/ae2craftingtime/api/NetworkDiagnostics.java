@@ -32,7 +32,16 @@ public final class NetworkDiagnostics {
     public static Page page(ServerPlayer viewer, IssueHistory.Filter filter, int page) {
         var grid = current(viewer);
         if (grid == null) return new Page(0, 0, List.of());
-        var result = IssueService.history(grid).page(filter, page);
+        return map(IssueService.history(grid).page(filter, page));
+    }
+
+    public static Page window(ServerPlayer viewer, IssueHistory.Filter filter, int offset) {
+        var grid = current(viewer);
+        if (grid == null) return new Page(0, 0, List.of());
+        return map(IssueService.history(grid).window(filter, offset));
+    }
+
+    private static Page map(IssueHistory.Page result) {
         return new Page(result.index(), result.total(), result.rows().stream().map(e ->
                 new Row(e.id(), e.fault().output(), e.detail().name(), e.fault().reason(),
                         e.tick(), e.active(), !e.detail().positions().isEmpty())).toList());

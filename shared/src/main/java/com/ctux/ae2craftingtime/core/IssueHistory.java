@@ -85,12 +85,23 @@ public final class IssueHistory {
         return false;
     }
 
-    public Page page(Filter filter, int requested) {
-        var matching = entries.stream().filter(e -> switch (filter) {
+    private List<Entry> matching(Filter filter) {
+        return entries.stream().filter(e -> switch (filter) {
             case ALL -> true;
             case ACTIVE -> e.active();
             case RESOLVED -> !e.active();
         }).toList();
+    }
+
+    /** Like page, but index is the first visible row in the filtered history. */
+    public Page window(Filter filter, int requested) {
+        var matching = matching(filter);
+        int start = Math.max(0, Math.min(requested, matching.size() - PAGE_SIZE));
+        return new Page(start, matching.size(), matching.subList(start, Math.min(start + PAGE_SIZE, matching.size())));
+    }
+
+    public Page page(Filter filter, int requested) {
+        var matching = matching(filter);
         int index = Math.max(0, Math.min(requested, (matching.size() - 1) / PAGE_SIZE));
         int start = index * PAGE_SIZE;
         return new Page(index, matching.size(), matching.subList(start, Math.min(start + PAGE_SIZE, matching.size())));

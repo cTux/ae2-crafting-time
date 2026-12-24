@@ -11,11 +11,26 @@ final class MonitorDriverPlatform {
         client.screen.mouseReleased(event);
         return handled;
     }
-    static void hoverFirst(Minecraft client) {
+    static boolean wheel(Minecraft client) {
+        var screen = client.screen;
+        return screen.mouseScrolled(screen.width / 2, screen.height / 2, 0, -1);
+    }
+
+    static boolean dragToEnd(Minecraft client) {
+        var screen = client.screen;
+        int x = (screen.width - 292) / 2 + 282, y = (screen.height - 230) / 2 + 43;
+        var button = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+        var start = new net.minecraft.client.input.MouseButtonEvent(x, y, button);
+        var end = new net.minecraft.client.input.MouseButtonEvent(x, y + 170, button);
+        return screen.mouseClicked(start, false) && screen.mouseDragged(end, 0, 170)
+                && screen.mouseReleased(end);
+    }
+
+    static void hoverFirst(Minecraft client, boolean hover) {
         var screen = client.screen;
         double scale = client.getWindow().getGuiScale();
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(),
-                ((screen.width - 292) / 2.0 + 20) * scale,
+                ((screen.width - 292) / 2.0 + (hover ? 20 : 283)) * scale,
                 ((screen.height - 230) / 2.0 + 43) * scale);
     }
     static void selectGuide(net.minecraft.client.player.LocalPlayer player) { player.getInventory().setSelectedSlot(1); }
