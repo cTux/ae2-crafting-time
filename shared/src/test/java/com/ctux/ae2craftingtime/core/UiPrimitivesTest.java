@@ -47,6 +47,28 @@ class UiPrimitivesTest {
         assertEquals(0, UiPrimitives.pageAt(150, 218, 292, 230, 0, 30, 10));
     }
 
+    @Test void onlySelectedTabsCoverThePanelBorder() {
+        int[][] pixels = new int[22][32];
+        UiPrimitives.Canvas canvas = (x, y, w, h, color) -> {
+            for (int line = y; line < y + h; line++)
+                java.util.Arrays.fill(pixels[line], x, x + w, color);
+        };
+        for (int edge : new int[] {17, 19}) {
+            UiPrimitives.panel(canvas, 0, edge, 32, 3, 0xff63ddff, 0xff080b10);
+            UiPrimitives.tab(canvas, 1, 0, 8, edge, true, true);
+            UiPrimitives.tab(canvas, 11, 0, 8, edge, false, false);
+            UiPrimitives.tab(canvas, 21, 0, 8, edge, false, true);
+            assertEquals(0xff63ddff, pixels[0][1]);
+            assertEquals(0xff475668, pixels[0][11]);
+            assertEquals(0xfff4faff, pixels[0][21]);
+            assertEquals(0xff0b121a, pixels[edge - 1][14]);
+            assertEquals(0xff182735, pixels[edge - 1][24]);
+            for (int x = 0; x < 32; x++)
+                assertEquals(x > 1 && x < 8 ? 0xff123345 : 0xff63ddff, pixels[edge][x]);
+            assertEquals(0xff080b10, pixels[edge + 1][4]);
+        }
+    }
+
     @Test void monitorPanelTabRowAndSpriteKeepTheirPixels() {
         var boxes = new ArrayList<Box>();
         UiPrimitives.Canvas canvas = (x, y, width, height, color) ->

@@ -45,7 +45,7 @@ final class SettingsButton extends CoreButton {
             x += w - valueWidth;
             w = valueWidth;
         }
-        if (style == Style.TAB) UiPrimitives.tab(canvas, x, y, w, 20, border, fill);
+        if (style == Style.TAB) UiPrimitives.tab(canvas, x, y, w, getHeight() - 1, selected, hover);
         else UiPrimitives.panel(canvas, x, y, w, 20, border, fill);
         String value = style == Style.ROW ? Component.translatable(selected ? "options.on" : "options.off").getString()
                 : getMessage().getString();

@@ -41,18 +41,17 @@ public final class MonitorView {
         var data = menu.data;
         int action = hit(menu, x, y);
         int page = data.get(0), total = data.get(1), filter = data.get(2);
+        UiPrimitives.panel(c, 0, 17, WIDTH, HEIGHT - 17, BLUE, 0xff080b10);
         for (int i = 0; i < MonitorLayout.TABS.size(); i++) {
             int left = 10 + i * MonitorLayout.TAB_STRIDE;
             int id = MonitorLayout.TABS.get(i).ordinal();
             boolean current = filter == id;
-            UiPrimitives.tab(c, left, 0, MonitorLayout.TAB_WIDTH, 17, current ? BLUE : action == 100 + id ? MUTED : 0xff475668,
-                    current ? 0xff123345 : 0xff0b121a);
+            UiPrimitives.tab(c, left, 0, MonitorLayout.TAB_WIDTH, 17, current, action == 100 + id);
             String label = tr("label" + id);
             int width = net.minecraft.client.Minecraft.getInstance().font.width(label);
             c.text(label, left + Math.max(4, (MonitorLayout.TAB_WIDTH - width) / 2), 5,
                     current ? BLUE : WHITE, MonitorLayout.TAB_WIDTH - 8);
         }
-        UiPrimitives.panel(c, 0, 17, WIDTH, HEIGHT - 17, BLUE, 0xff080b10);
         c.text(tr("tab" + filter), 11, 23, WHITE, 147);
         c.text("ME  /  " + total, WIDTH - 60, 23, BLUE, 57);
         if (total == 0) c.text(tr("empty"), 22, 118, MUTED, 210);

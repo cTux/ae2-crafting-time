@@ -36,6 +36,14 @@ public final class UiPrimitives {
         canvas.box(x, y, width, height, border);
         canvas.box(x + 1, y + 1, width - 2, height - 2, fill);
     }
+    /** Paint after the panel. Only the selected tab covers its top border. */
+    public static void tab(Canvas canvas, int x, int y, int width, int heightAbovePanel,
+            boolean selected, boolean hovered) {
+        int border = selected ? 0xff63ddff : hovered ? 0xfff4faff : 0xff475668;
+        int fill = selected ? 0xff123345 : hovered ? 0xff182735 : 0xff0b121a;
+        tab(canvas, x, y, width, heightAbovePanel + (selected ? 1 : 0), border, fill);
+    }
+
     public static void tab(Canvas canvas, int x, int y, int width, int height,
             int border, int fill) {
         canvas.box(x, y, width, height, border);

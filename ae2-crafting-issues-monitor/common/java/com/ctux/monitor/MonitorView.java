@@ -28,14 +28,13 @@ public final class MonitorView {
         var data = menu.data;
         int action = hit(menu, x, y);
         int page = data.get(0), total = data.get(1), filter = data.get(2);
+        UiPrimitives.panel(c, 0, 17, WIDTH, HEIGHT - 17, BLUE, 0xff080b10);
         for (int i = 0; i < 3; i++) {
             int left = 10 + i * 25;
             boolean current = filter == i;
-            UiPrimitives.tab(c, left, 0, 23, 17, current ? BLUE : action == 100 + i ? MUTED : 0xff475668,
-                    current ? 0xff123345 : 0xff0b121a);
+            UiPrimitives.tab(c, left, 0, 23, 17, current, action == 100 + i);
             MonitorIcons.tab(c, i, left + 5, 2);
         }
-        UiPrimitives.panel(c, 0, 17, WIDTH, HEIGHT - 17, BLUE, 0xff080b10);
         c.text(tr("tab" + filter), 11, 23, WHITE, 147);
         c.text("ME  /  " + total, WIDTH - 60, 23, BLUE, 57);
         if (total == 0) c.text(tr("empty"), 22, 118, MUTED, 210);
