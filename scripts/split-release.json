@@ -8,7 +8,7 @@
   ],
   "stageOrder": ["core", "monitor"],
   "changelogs": {
-    "core": "### IMPROVED\n\n- Switch settings with text tabs and scroll with the wheel or scrollbar. Save and Cancel stay in view. ([#860](https://github.com/cTux/ae2-crafting-time/issues/860))\n- The background dims while settings are open. ([#862](https://github.com/cTux/ae2-crafting-time/issues/862))\n- The active tab connects to the panel. ([#864](https://github.com/cTux/ae2-crafting-time/issues/864))\n- Toggles and input fields line up in one column. ([#868](https://github.com/cTux/ae2-crafting-time/issues/868))",
+    "core": "### IMPROVED\n\n- Switch between Client and Server tabs and scroll with the wheel or scrollbar. Done and Cancel stay in view. ([#860](https://github.com/cTux/ae2-crafting-time/issues/860))\n- The background dims while settings are open. ([#862](https://github.com/cTux/ae2-crafting-time/issues/862))\n- The active tab connects to the panel. ([#864](https://github.com/cTux/ae2-crafting-time/issues/864))\n- Toggles and input fields line up in one column. ([#868](https://github.com/cTux/ae2-crafting-time/issues/868))",
     "monitor": "### CHANGED\n\n- Crafting a new monitor requires the book from AE2 Crafting Guide. Existing monitors still work without Guide. Tabs now read Current, Resolved and History. ([#857](https://github.com/cTux/ae2-crafting-time/issues/857))\n\n### IMPROVED\n\n- Scroll through up to 100 issues with the wheel or scrollbar. Update Core to 1.0.1 or later in the 1.x series. ([#866](https://github.com/cTux/ae2-crafting-time/issues/866))\n- The active tab connects to the panel. ([#864](https://github.com/cTux/ae2-crafting-time/issues/864))"
   }
 }
