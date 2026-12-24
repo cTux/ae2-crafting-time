@@ -210,6 +210,7 @@ modules.each { key, info ->
     }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file('split/core/client/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("split/core/client/${game}/java")
         sourceSets[productionSet].java.srcDir rootProject.file("split/core/client/${game == '26.1.2' ? 'modern' : 'legacy'}/java")
         if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('split/core/neo/java')
         sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/shared/java')
