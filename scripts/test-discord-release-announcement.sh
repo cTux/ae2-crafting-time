@@ -74,6 +74,21 @@ curl() {
 export DISCORD_WEBHOOK_URL=https://discord.example/webhook
 export GH_TOKEN=test-token
 export RELEASE_ID=1
+export RELEASE_PRODUCT=time RELEASE_TAG=release-1.1.1
+cd "$root"
+check_route() {
+  local route
+  route="$(bash scripts/discord-release-route.sh "$1")"
+  [[ "$route" == "product=$2"$'\n'"webhook=$3" ]]
+}
+check_route release-1.1.1 time DISCORD_RELEASE_WEBHOOK_URL
+check_route monitor-release-1.0.0 monitor DISCORD_MONITOR_RELEASE_WEBHOOK_URL
+check_route core-release-1.0.0 core DISCORD_CORE_RELEASE_WEBHOOK_URL
+check_route guide-release-1.0.0 guide DISCORD_GUIDE_RELEASE_WEBHOOK_URL
+check_route debug-release-1.0.0 debug DISCORD_DEBUG_RELEASE_WEBHOOK_URL
+for tag in other-release-1.0.0 core-release-x release-1.0.0-extra; do
+  [[ -z "$(bash scripts/discord-release-route.sh "$tag")" ]]
+done
 export REPOSITORY=cTux/ae2-crafting-time
 export MATRIX_PATH="$test_dir/matrix.json"
 
@@ -82,7 +97,7 @@ for case_name in short multiline image empty null exact skipped; do
 import json, pathlib, sys
 path, case = pathlib.Path(sys.argv[1]), sys.argv[2]
 release = {
-    "name": "1.1.1", "html_url": "https://example/release",
+    "tag_name": "release-1.1.1", "name": "1.1.1", "html_url": "https://example/release",
     "assets": [
         {"name": "ae2-crafting-time-1.1.1-forge-1.20.1.jar", "browser_download_url": "https://example/forge.jar"},
         {"name": "ae2-crafting-time-1.1.1-fabric-1.20.1.jar", "browser_download_url": "https://example/fabric.jar"},
@@ -154,7 +169,7 @@ for case_name in over unicode long multiimage; do
 import json, pathlib, sys
 path, case = pathlib.Path(sys.argv[1]), sys.argv[2]
 release = {
-    "name": "1.1.1", "html_url": "https://example/release",
+    "tag_name": "release-1.1.1", "name": "1.1.1", "html_url": "https://example/release",
     "assets": [
         {"name": "ae2-crafting-time-1.1.1-forge-1.20.1.jar", "browser_download_url": "https://example/forge.jar"},
         {"name": "ae2-crafting-time-1.1.1-fabric-1.20.1.jar", "browser_download_url": "https://example/fabric.jar"},
@@ -187,7 +202,7 @@ for failure in failed unconfirmed; do
 import json, pathlib, sys
 path = pathlib.Path(sys.argv[1])
 release = {
-    "name": "1.1.1", "html_url": "https://example/release", "body": "### FIXED\n\n- Clearer status.",
+    "tag_name": "release-1.1.1", "name": "1.1.1", "html_url": "https://example/release", "body": "### FIXED\n\n- Clearer status.",
     "assets": [
         {"name": "ae2-crafting-time-1.1.1-forge-1.20.1.jar", "browser_download_url": "https://example/forge.jar"},
         {"name": "ae2-crafting-time-1.1.1-fabric-1.20.1.jar", "browser_download_url": "https://example/fabric.jar"},
@@ -214,47 +229,17 @@ if (source "$root/scripts/announce-discord-release.sh" >/dev/null 2>&1); then
 fi
 [[ ! -s "$test_dir/payloads.jsonl" ]]
 
-# A JAR with no release-matrix entry still announces with its GitHub link and warns.
-python3 - "$test_dir" <<'PY'
-import json, pathlib, sys
-path = pathlib.Path(sys.argv[1])
-release = {
-    "name": "1.1.1", "html_url": "https://example/release",
-    "body": "### FIXED\n\n- Clearer status.",
-    "assets": [
-        {"name": "ae2-crafting-time-1.1.1-forge-1.20.1.jar", "browser_download_url": "https://example/forge.jar"},
-        {"name": "ae2-crafting-time-1.1.1-fabric-1.20.1.jar", "browser_download_url": "https://example/fabric.jar"},
-        {"name": "mystery-9.9.9.jar", "browser_download_url": "https://example/mystery.jar"},
-    ],
-}
-(path / "release.json").write_text(json.dumps(release), encoding="utf-8")
-matrix = json.loads((path / "matrix.json").read_text(encoding="utf-8"))
-matrix.append({"id": "test-bare"})
-(path / "matrix.json").write_text(json.dumps(matrix), encoding="utf-8")
-PY
-: >"$test_dir/payloads.jsonl"
-(source "$root/scripts/announce-discord-release.sh") >"$test_dir/output.log" 2>"$test_dir/stderr.log"
-python3 - "$test_dir" <<'PY'
-import json, pathlib, sys
-path = pathlib.Path(sys.argv[1])
-payloads = [json.loads(line) for line in (path / "payloads.jsonl").read_text().splitlines()]
-assert all(0 < len(p["content"].encode("utf-16-le")) // 2 <= 2000 for p in payloads)
-assert len(payloads) == 1
-assert all(p["allowed_mentions"] == {"parse": []} for p in payloads)
-assert all(p["flags"] == 4 for p in payloads)
-joined = "".join(p["content"] for p in payloads)
-assert "[mystery-9.9.9.jar](https://example/mystery.jar)" in joined
-mystery_row = [line for line in joined.splitlines() if "mystery-9.9.9.jar" in line][0]
-assert "[CF]" not in mystery_row and "[MR]" not in mystery_row
-assert joined.count("https://example/mystery.jar") == 1
-assert joined.count("https://example/forge.jar") == joined.count("https://example/fabric.jar") == 1
-assert "mystery-9.9.9.jar" in (path / "stderr.log").read_text(encoding="utf-8")
-output = (path / "output.log").read_text()
-assert output.count("announcement complete: message 1") == 1
-PY
+# Even a complete count must not allow another product or duplicate target.
+cp "$test_dir/release.json" "$test_dir/partial-fixture.json"
+for wrong in ae2-crafting-core-1.1.1-fabric-1.20.1.jar ae2-crafting-time-1.1.1-forge-1.20.1.jar; do
+  jq --arg wrong "$wrong" '.assets += [.assets[0]] | .assets[1].name=$wrong' \
+    "$test_dir/partial-fixture.json" >"$test_dir/release.json"
+  if (source "$root/scripts/announce-discord-release.sh"); then exit 1; fi
+  [[ ! -s "$test_dir/payloads.jsonl" ]]
+done
 
 # Monitor releases use the same formatter with an isolated matrix and channel.
-export MONITOR_RELEASE=true
+export RELEASE_PRODUCT=monitor RELEASE_TAG=monitor-release-1.0.0
 jq 'map(.curseProjectId="1234567")' \
   "$root/scripts/monitor-release-matrix.json" >"$MATRIX_PATH"
 python3 - "$test_dir" <<'PY'
@@ -275,9 +260,29 @@ PY
 jq -s -e 'length == 1 and (.[0].content | startswith("**AE2 Crafting Issues Monitor 1.0.0**") and
   (contains("[MR]") | not) and (split("[CF]") | length == 5))' "$test_dir/payloads.jsonl"
 : >"$test_dir/payloads.jsonl"
-if (export MONITOR_RELEASE=false; source "$root/scripts/announce-discord-release.sh"); then
+if (export RELEASE_PRODUCT=time RELEASE_TAG=release-1.0.0; source "$root/scripts/announce-discord-release.sh"); then
   echo "Monitor announcement crossed into the TTC route" >&2
   exit 1
 fi
 [[ ! -s "$test_dir/payloads.jsonl" ]]
+unset MATRIX_PATH
+for product in core guide debug; do
+  export RELEASE_PRODUCT="$product" RELEASE_TAG="$product-release-1.0.0"
+  jq --arg id "$product" --arg tag "$RELEASE_TAG" --slurpfile split scripts/split-release.json '
+    ($split[0].products[] | select(.id == $id)) as $mod |
+    ("https://github.com/cTux/ae2-crafting-time/releases/") as $base |
+    {tag_name:$tag, html_url:($base+"tag/"+$tag), body:$split[0].changelogs[$id],
+     assets:map(($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |
+       {name:$jar, browser_download_url:($base+"download/"+$tag+"/"+$jar)})}
+  ' scripts/release-matrix.json >"$test_dir/release.json"
+  echo '{}' >"$test_dir/cfwidget.json"
+  : >"$test_dir/payloads.jsonl"
+  (source "$root/scripts/announce-discord-release.sh")
+  jq -se --arg mod "$product" --arg title "${product^}" --slurpfile release "$test_dir/release.json" '
+    length == 1 and (.[0].content |
+      startswith("**AE2 Crafting "+$title+" 1.0.0**") and contains($release[0].body) and
+      (split("/download/") | length == 5) and
+      (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == 5) and
+      (contains("[MR]") | not))' "$test_dir/payloads.jsonl"
+done
 echo "Discord release announcement tests passed."

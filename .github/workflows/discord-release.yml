@@ -9,17 +9,22 @@ permissions:
 
 jobs:
   announce:
-    if: startsWith(github.event.release.tag_name, 'release-') || startsWith(github.event.release.tag_name, 'monitor-release-')
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - name: Select the mod's Discord channel
+        id: route
+        run: bash ./scripts/discord-release-route.sh "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
       - name: Post release and JAR links
+        if: steps.route.outputs.webhook != ''
         env:
-          MONITOR_RELEASE: ${{ startsWith(github.event.release.tag_name, 'monitor-release-') }}
-          DISCORD_WEBHOOK_URL: ${{ secrets[startsWith(github.event.release.tag_name, 'monitor-release-') && 'DISCORD_MONITOR_RELEASE_WEBHOOK_URL' || 'DISCORD_RELEASE_WEBHOOK_URL'] }}
+          RELEASE_PRODUCT: ${{ steps.route.outputs.product }}
+          DISCORD_WEBHOOK_URL: ${{ secrets[steps.route.outputs.webhook] }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}
           REPOSITORY: ${{ github.repository }}

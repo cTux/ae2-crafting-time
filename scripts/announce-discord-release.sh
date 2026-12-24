@@ -6,11 +6,23 @@ set -euo pipefail
 : "${RELEASE_ID:?RELEASE_ID is required}"
 : "${REPOSITORY:?REPOSITORY is required}"
 
-if [[ "${MONITOR_RELEASE:-false}" == true ]]; then
-  matrix_path="${MATRIX_PATH:-scripts/monitor-release-matrix.json}"
-else
-  matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}"
-fi
+: "${RELEASE_TAG:?RELEASE_TAG is required}"
+: "${RELEASE_PRODUCT:?RELEASE_PRODUCT is required}"
+cf_dir="$(mktemp -d)"
+trap 'rm -rf "$cf_dir"' EXIT
+case "$RELEASE_PRODUCT" in
+  time) matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}" ;;
+  monitor) matrix_path="${MATRIX_PATH:-scripts/monitor-release-matrix.json}" ;;
+  core|guide|debug)
+    matrix_path="$cf_dir/targets"
+    jq -e --arg id "$RELEASE_PRODUCT" --slurpfile split scripts/split-release.json '
+      ($split[0].products[] | select(.id == $id)) as $mod |
+      map({id, loader, minecraftVersion, modName: $mod.stem,
+           curseProjectId: $mod.curseProjectId, curseSlug: $mod.curseSlug,
+           modrinthProjectId: $mod.modrinthProjectId})
+    ' scripts/release-matrix.json >"$matrix_path" || exit 1 ;;
+  *) exit 1 ;;
+esac
 expected_jars="$(jq length "$matrix_path")"
 release_json=
 jar_count=0
@@ -29,15 +41,11 @@ if ((jar_count != expected_jars)); then
   exit 1
 fi
 
-if [[ "${MONITOR_RELEASE:-false}" == true ]]; then
-  jq -e '.tag_name | startswith("monitor-release-")' <<<"$release_json" >/dev/null || exit 1
-elif jq -e '(.tag_name // "") | startswith("monitor-release-")' <<<"$release_json" >/dev/null; then
-  echo "Monitor release on the TTC route; announcement not sent." >&2
+if [[ "$(jq -r '.tag_name' <<<"$release_json")" != "$RELEASE_TAG" ]]; then
+  echo "Release tag changed; announcement not sent." >&2
   exit 1
 fi
 
-cf_dir="$(mktemp -d)"
-trap 'rm -rf "$cf_dir"' EXIT
 while IFS= read -r pid; do
   [[ -z "$pid" ]] && continue
   if ! cf_resp="$(curl --silent --show-error --fail-with-body "https://api.cfwidget.com/minecraft/mc-mods/$pid")"; then
@@ -68,6 +76,8 @@ if not isinstance(matrix, list):
 cf_files, cf_projects = {}, {}
 if cf_dir and os.path.isdir(cf_dir):
     for fn in os.listdir(cf_dir):
+        if not fn.endswith(".json"):
+            continue
         try:
             with open(os.path.join(cf_dir, fn), encoding="utf-8") as fh:
                 data = json.load(fh)
@@ -99,7 +109,8 @@ def match_entry(asset_name):
                 return entry, version, loader, mc
     return None, None, None, None
 
-monitor = os.environ.get("MONITOR_RELEASE") == "true"
+product = os.environ["RELEASE_PRODUCT"]
+tag_version = release["tag_name"].rsplit("-", 1)[-1]
 targets = set()
 rows = []
 modrinth_skipped = "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in (release.get("body") or "")
@@ -109,24 +120,16 @@ for asset in release["assets"]:
         continue
     row = "[" + asset_name + "](" + asset.get("browser_download_url", "") + ")"
     entry, version, loader, mc = match_entry(asset_name)
-    if monitor:
-        if not entry or entry.get("modName") != "ae2-crafting-issues-monitor" or entry["id"] in targets:
-            raise SystemExit("Unexpected or duplicate monitor JAR; announcement not sent.")
-        targets.add(entry["id"])
+    if not entry or entry["id"] in targets or (product != "time" and version != tag_version):
+        raise SystemExit("Unexpected or duplicate JAR: " + asset_name + "; announcement not sent.")
+    targets.add(entry["id"])
     cf_url, mr_url = None, None
-    if entry is None:
-        print("warning: no release-matrix entry matches JAR " + asset_name + "; posting GitHub link only", file=sys.stderr)
-    else:
-        mr_id = entry.get("modrinthProjectId")
-        if not modrinth_skipped and mr_id and version and loader and mc:
-            mr_url = "https://modrinth.com/mod/" + str(mr_id) + "/version/" + version + "-" + loader + "-" + mc
-        cf_url = cf_files.get(asset_name)
-        if cf_url is None:
-            pid = entry.get("curseProjectId")
-            if pid is not None:
-                cf_url = cf_projects.get(str(pid))
-    if monitor and not cf_url:
-        cf_url = "https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-issues-monitor/files/all"
+    mr_id = entry.get("modrinthProjectId")
+    if not modrinth_skipped and mr_id:
+        mr_url = "https://modrinth.com/mod/" + str(mr_id) + "/version/" + version + "-" + loader + "-" + mc
+    cf_url = cf_files.get(asset_name) or cf_projects.get(str(entry.get("curseProjectId")))
+    if not cf_url:
+        cf_url = "https://www.curseforge.com/minecraft/mc-mods/" + entry.get("curseSlug", entry["modName"]) + "/files/all"
     links = []
     if cf_url:
         links.append("[CF](" + cf_url + ")")
@@ -137,7 +140,8 @@ for asset in release["assets"]:
     rows.append(row)
 
 name = release.get("name") or release["tag_name"]
-heading = "AE2 Crafting Issues Monitor " + release["tag_name"][len("monitor-release-"):] if monitor else "AE2 Crafting Time " + name
+label = "Issues Monitor" if product == "monitor" else product.title()
+heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)
 content = "**" + heading + "**\n" + release["html_url"] + "\n\n"
 body = release.get("body") or ""
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
