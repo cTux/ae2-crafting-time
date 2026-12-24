@@ -74,7 +74,8 @@ $skipModrinthDryRun = & powershell -NoProfile -ExecutionPolicy Bypass -File "$PS
 if ($LASTEXITCODE -ne 0 -or ($skipModrinthDryRun -join "`n") -notmatch 'dry-run Modrinth: skipped' -or
     ($skipModrinthDryRun -join "`n") -match 'dry-run Modrinth version:' -or
     ($skipModrinthDryRun -join "`n") -notmatch 'dry-run CurseForge versions:' -or
-    ($skipModrinthDryRun -join "`n") -notmatch 'Modrinth was skipped\.') {
+    ($skipModrinthDryRun -join "`n") -match '## Availability|Modrinth was skipped' -or
+    ($skipModrinthDryRun -join "`n") -notmatch '<!-- skip-modrinth -->') {
     throw "CurseForge-only dry run did not skip Modrinth"
 }
 $releaseOutput = $releaseDryRun -join "`n"
