@@ -749,7 +749,7 @@ tasks.register('checkSplitArtifacts') {
                     def recipeRoot = loader == 'forge' || loader == 'fabric' ?
                             'data/ae2issuesmonitor/recipes/' : 'data/ae2issuesmonitor/recipe/'
                     if (!names.contains(recipeRoot + 'monitor.json') ||
-                            !names.contains(recipeRoot + 'monitor_without_guide.json') ||
+                            names.count { it.startsWith(recipeRoot) && it.endsWith('.json') } != 1 ||
                             !names.contains('com/ctux/monitor/MonitorMod.class') ||
                             !names.contains('com/ctux/monitor/MonitorMenu.class') ||
                             !names.contains('com/ctux/monitor/MonitorHighlightNetwork.class') ||

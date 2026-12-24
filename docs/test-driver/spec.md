@@ -14,8 +14,8 @@ Connected privacy clients also set `ae2issuesmonitor.test.serverOutput` and
 Alpha and Beta use distinct offline identities and connect sequentially to
 one persistent dedicated server; only one graphical client runs at a time.
 
-The server verifies the actual comparator or guide recipe assembly, keeps the
-crafted Monitor item, builds a real AE2 grid and job for the fresh cases, and
+The guide case crafts the Monitor with the actual guide book. Other fresh cases
+start with an existing Monitor item. The server builds a real AE2 grid and job for the fresh cases, and
 distinguishes the real incident from 99 bounded seeded rows. It checks positive
 menu access and moved, detached, removed and stale denials. Migration inspects
 the complete copied M1 grid, block, item, guide stack and 100 incidents before

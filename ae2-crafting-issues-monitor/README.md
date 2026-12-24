@@ -18,11 +18,8 @@ same job is still blocked, TTC records the new warning as another incident.
 Search for **ME Crafting Issues Monitor** or look under **Functional Blocks**
 in the creative inventory.
 
-In Monitor 1.1.0, place Certus Quartz in the corners, Fluix Dust along the
-edges and a comparator in the center. With Guide installed, you can also use
-the original recipe below.
-
-For the original recipe, use AE2's Energy Cell recipe with the guide in place of
+In Monitor 1.1.0, install AE2 Crafting Guide to craft the monitor.
+To make one, use AE2's Energy Cell recipe with the guide in place of
 the Quartz Glass. Put Certus Quartz in the corners, Fluix Dust along the
 edges and the guide in the center. This consumes the guide and makes one
 ME Crafting Issues Monitor.

@@ -13,8 +13,7 @@ active, or resolved entries. Click a row with a provider hint to highlight its
 current provider. If the provider moved or is no longer available, the Monitor
 reports that the location is unavailable.
 
-Craft it with certus quartz crystals in the corners, fluix dust on the edges,
-and a vanilla comparator in the center. When the Guide addon is installed,
-you can also use the marked AE2 Crafting Time guide book in the center.
+Place certus quartz crystals in the corners, fluix dust along the edges,
+and the book from AE2 Crafting Guide in the center.
 
 [Back to the guide](index.md)

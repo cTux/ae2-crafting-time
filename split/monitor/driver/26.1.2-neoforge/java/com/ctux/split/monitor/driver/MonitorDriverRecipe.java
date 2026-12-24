@@ -11,9 +11,9 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 
 final class MonitorDriverRecipe {
-    static ItemStack verify(ServerPlayer player, boolean guide) {
-        String id = "ae2issuesmonitor:" + (guide ? "monitor" : "monitor_without_guide");
-        var input = input(guide ? guideBook(player) : new ItemStack(Items.COMPARATOR));
+    static ItemStack verify(ServerPlayer player) {
+        String id = "ae2issuesmonitor:monitor";
+        var input = input(guideBook(player));
         var holder = player.level().getServer().getRecipeManager()
                 .getRecipeFor(RecipeType.CRAFTING, input, player.level())
                 .orElseThrow(() -> new IllegalStateException("Monitor route absent: " + id));

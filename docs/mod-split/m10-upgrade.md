@@ -19,7 +19,7 @@ integration exclusions and exact sealed dependency graphs.
 | None | Configure, actual collection and restart; no addon gameplay UI |
 | Time | Displays, warnings and supported controls |
 | Guide | Core book content, opening and navigation |
-| Monitor | Comparator crafting, placement and incidents/highlight |
+| Monitor | Guide book crafting, placement and incidents/highlight |
 | Debug | Native job trace |
 | Time + Guide | Time chapters and actual display |
 | Time + Monitor | Same job/history in display and incident views |

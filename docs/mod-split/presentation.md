@@ -43,7 +43,7 @@ overwrite another operator's changes.
 
 ## Screen ownership
 
-The [M8 Monitor plan](m8-monitor.md) defines the independent comparator recipe,
+The [M8 Monitor plan](m8-monitor.md) defines the guide book recipe,
 preserved grid storage and two-player highlight checks.
 
 Core supplies reusable components for our own screens. Start with the
@@ -75,7 +75,5 @@ trace when those addons are present. Check English and Ukrainian navigation,
 search, recipes and links with and without each contributor.
 
 Use AE2's native guide on Fabric and GuideME on Forge and NeoForge. Keep
-GuideME out of the monitor's minimal dependency set. Preserve the existing
-guide-based recipe where available and verify an independent crafting route
-without Guide. Choose the exact alternate ingredient during recipe design
-and document it in the book and wiki before release.
+GuideME out of the monitor's minimal dependency set. Verify the guide book recipe and check that existing
+monitors work without Guide before release.

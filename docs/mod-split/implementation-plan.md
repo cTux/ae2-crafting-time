@@ -16,7 +16,7 @@ their implementation holds are removed. The table shows technical prerequisites.
 | [M5 · Share configuration and custom UI components through Core](https://github.com/cTux/ae2-crafting-time/issues/822) | M3 | Configure works alone. Existing UI, migrated values and server permissions survive |
 | [M6 · Move TTC presentation and suspension controls to Time 2.0.0](https://github.com/cTux/ae2-crafting-time/issues/823) | M4, M5 | Baseline screens and warning behavior match. Unauthorized suspension fails |
 | [M7 · Extract the independent ecosystem Guide 1.0.0](https://github.com/cTux/ae2-crafting-time/issues/824) | M5 | Legacy books open. Chapters follow the installed set on both guide systems |
-| [M8 · Decouple Issues Monitor 1.1.0 from Time and Guide](https://github.com/cTux/ae2-crafting-time/issues/825) | M5 | Craftable without Guide. Old blocks, filters and private highlights work |
+| [M8 · Decouple Issues Monitor 1.1.0 from Time and Guide](https://github.com/cTux/ae2-crafting-time/issues/825) | M5 | Usable without Guide. Old blocks, filters and private highlights work |
 | [M9 · Include Debug 1.0.0 and dedicated diagnostic logs in the split](https://github.com/cTux/ae2-crafting-time/issues/826) | M4, M5 | Correlated sanitized traces, rotation and failure handling. No gameplay change |
 | [M10 · Verify upgrades and addon combinations across all supported targets](https://github.com/cTux/ae2-crafting-time/issues/827) | M6, M7, M8, M9 | Two-start upgrade comparisons, multiplayer checks and recovery rehearsal |
 | [M11 · Prepare and release all five mods in dependency order](https://github.com/cTux/ae2-crafting-time/issues/828) | M10 | Approved files, independent histories and clean install checks for each target |

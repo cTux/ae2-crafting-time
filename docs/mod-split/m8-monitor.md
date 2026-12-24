@@ -15,12 +15,7 @@ Enable that route only when Guide's capability and applicable framework are
 available, retaining native Fabric tagged-book matching. Evaluate availability
 without linking Monitor classes to Guide classes.
 
-Add `ae2issuesmonitor:monitor_without_guide` with the same corners/edges and a
-vanilla `minecraft:comparator` center. A comparator avoids overlapping Fabric's
-tagged vanilla guide book with a plain-book ingredient. Both routes yield one
-existing Monitor item. Preserve loader/version ingredient and recipe syntax.
-Document the comparator and guide routes in English/Ukrainian Guide content and
-the Monitor recipe documentation before release.
+Without Guide, existing monitors remain usable but have no crafting recipe.
 
 Register actual Monitor capability/content through M7's internal contribution
 contract without loading Guide classes. Verify navigation, search, recipes and
@@ -103,8 +98,8 @@ at a time plus the dedicated server is the required lifecycle.
 
 | Case | Required evidence |
 | --- | --- |
-| Minimal installation | AE2 + Core + Monitor and upstream libraries, no Time/Guide/Debug: actually craft comparator recipe, place, open and operate |
-| Guide route | Guide-present old recipe plus actual Monitor chapter in English/Ukrainian; Guide-absent independent route and safe loading |
+| Minimal installation | AE2 + Core + Monitor and upstream libraries, no Time/Guide/Debug: place an existing Monitor, open and operate |
+| Guide route | Guide-present old recipe plus actual Monitor chapter in English/Ukrainian; safe loading without Guide |
 | History UI | Newest 100, all/active/resolved, ten-row pages, empty and oldest/newest boundaries, unavailable target |
 | Reauthorization | After opening: grid replacement, monitor removal/inactivation, player movement and stale action rejection |
 | Privacy | Sequential genuine A/B sessions on one persistent server plus concurrent controlled second-player outbound evidence as specified |
