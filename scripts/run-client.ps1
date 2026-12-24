@@ -5,6 +5,7 @@ param(
     [switch]$Latest,
     [switch]$ResolveOnly,
     [switch]$Packaged,
+    [switch]$PublishedOnly,
     [string]$Root,
     [string]$VersionMatrix,
     [string]$RuntimeDirectory,
@@ -19,6 +20,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($PublishedOnly -and (-not $ResolveOnly -or -not $Packaged -or -not $RuntimeDirectory -or
+        (Test-Path -LiteralPath $RuntimeDirectory) -or -not $ProjectId -or $DriverScenario)) {
+    throw 'PublishedOnly requires ResolveOnly, Packaged, ProjectId and a new RuntimeDirectory without a driver scenario'
+}
 if ($ProjectId) {
     $ProjectId = @($ProjectId | ForEach-Object { $_ -split ',' } | ForEach-Object {
         if ($_ -cnotmatch '^[A-Za-z0-9]+$') { throw 'Invalid ProjectId' }
@@ -214,8 +219,8 @@ foreach ($dependency in @($matrixEntry.curseforge | Where-Object { [string]$_.pr
     foreach ($projectId in @($dependency.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
     $file = if ($Latest) { $dependency.latest } else { $dependency.compatible }
     $fileId = [string]$file.file_id
-    $group = $fileId.Substring(0, 4)
-    $rest = $fileId.Substring(4)
+    $group = $fileId.Substring(0, $fileId.Length - 3)
+    $rest = $fileId.Substring($fileId.Length - 3)
     Install-File ([pscustomobject]@{
         filename = $file.filename
         hashes = [pscustomobject]@{ sha512 = $file.sha512 }
@@ -287,6 +292,10 @@ if ($Packaged) {
         loader = $loaderVersion; ae2 = $ae2Version.version_number; java = $clientJava
         dependencyMode = $(if ($BaseOnly) { 'base' } else { 'catalogue' })
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'profile.json') -Encoding UTF8
+    if ($PublishedOnly) {
+        [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $managed.ToArray()), [Text.UTF8Encoding]::new($false))
+        return
+    }
 }
 
 if ($Target -eq "1.20.1-forge" -and -not $Packaged) {

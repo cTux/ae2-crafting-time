@@ -230,7 +230,7 @@ while IFS= read -r dependency; do
   if [ "$Latest" -eq 1 ]; then file="$(echo "$dependency" | jq -c '.latest')"; else file="$(echo "$dependency" | jq -c '.compatible')"; fi
   file_id="$(echo "$file" | jq -r '.file_id')"
   filename="$(echo "$file" | jq -r '.filename')"
-  group="${file_id:0:4}"; rest="${file_id:4}"
+  group="${file_id%???}"; rest="${file_id: -3}"
   file="$(echo "$file" | jq -c --arg url "https://mediafilez.forgecdn.net/files/$group/$rest/$filename" '. + {url:$url, hashes:{sha512:.sha512}}')"
   install_file "$file"
 done < <(jq -c --arg target "$Target" --argjson latest "$Latest" '.[] | select(.id==$target) | .curseforge[]? | select($latest == 1 or (.compatible != false and .compatible_full_profile != false))' "$matrix")

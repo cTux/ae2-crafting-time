@@ -42,6 +42,8 @@ cat > "$bin_dir/curl" <<'CURL_EOF'
 set -euo pipefail
 if [ "${2:-}" = "-o" ]; then
   case "$4" in
+    https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.1.4-forge.jar) ;;
+    */appliedenhancements-1.1.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
     https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;
   esac
@@ -95,6 +97,7 @@ export AE2CT_TEST_SHA512="$sha" PATH="$bin_dir:$PATH"
 test_matrix="$temp/run-client-versions.json"
 jq --arg hash "$sha" 'walk(if type == "object" and has("sha512") then .sha512 = $hash else . end) |
   map(if .id == "1.20.1-forge" then
+    .curseforge |= map(if .project_id == 1665696 then .compatible.file_id = 10500483 | .latest.file_id = 10500483 else . end) |
     .projects |= map(if .project_id == "E6BFl96N" then .modrinth_dependencies = ["matrix-extra", "matrix-extra", "XxWD5pD3"] else . end) |
     .projects += [{project_id: "matrix-extra", compatible: false, modrinth_dependencies: ["E6BFl96N"]}] |
     .compatible.versions += [{project_id: "matrix-extra", version_id: "matrix-extra", version: "test"}]

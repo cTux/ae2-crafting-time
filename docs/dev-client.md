@@ -1,5 +1,12 @@
 # Running a Development Client
 
+For a clean release download check, use `scripts/run-client.ps1` with
+`-ResolveOnly -Packaged -PublishedOnly`, a new `-RuntimeDirectory`, the
+`-Target`, a release `-VersionMatrix` and the selected `-ProjectId` values.
+The resolver downloads the pinned files and dependencies, checks their hashes
+and writes the profile and mod manifest. It skips the local mod and test
+driver builds. This checks installation only. It does not start Minecraft.
+
 For the reviewed VMware MCP options and why CodexVM keeps its existing SSH,
 `vmrun`, and VNC paths, see the [CodexVM VMware MCP evaluation](codexvm-mcp-evaluation/results.md).
 

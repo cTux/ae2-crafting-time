@@ -68,6 +68,9 @@ foreach ($entry in $matrix) {
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile)
     if ($OutFile) {
+        if ($Uri -like '*/core.jar' -and $Uri -ne 'https://mediafilez.forgecdn.net/files/10500/483/core.jar') {
+            throw "Wrong CurseForge download URL: $Uri"
+        }
         [IO.File]::WriteAllBytes($OutFile, $(if ($global:Ae2CtBadDownload) { [byte[]](0) } else { $bytes }))
         return
     }
@@ -384,6 +387,18 @@ try {
             if ($packagedProfile.dependencyMode -ne 'catalogue') { throw 'Catalogue profile omitted its dependency mode' }
         }
     }
+    $published = Join-Path $temp 'published'
+    $forge.curseforge = @([pscustomobject]@{ project_id = 1891504
+        compatible = @{ file_id = 10500483; filename = 'core.jar'; sha512 = $hash } })
+    $forge | ConvertTo-Json -Depth 20 | Set-Content $testMatrix
+    $options = @{ Target = '1.20.1-forge'; Root = $temp; VersionMatrix = $testMatrix; RuntimeDirectory = $published
+        ResolveOnly = $true; Packaged = $true; PublishedOnly = $true; ProjectId = '1891504' }
+    & $script @options
+    $installed = Get-ChildItem "$published/mods" -Filter '*.jar'
+    if ('core.jar' -notin $installed.Name -or 'XxWD5pD3.jar' -notin $installed.Name -or
+        ($installed.Name -like 'ae2-crafting-time-*')) { throw 'Wrong published mod set' }
+    try { & $script @options; throw 'Reused a populated runtime' }
+    catch { if ($_.Exception.Message -notlike 'PublishedOnly requires*') { throw } }
     Write-Host "run-client checks passed"
 } finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
