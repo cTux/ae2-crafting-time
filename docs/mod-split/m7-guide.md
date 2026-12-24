@@ -70,9 +70,8 @@ must gain no additional direct GuideME requirement from this extraction.
 
 Verify Core/Time operate with the Guide addon absent while upstream-required
 libraries remain installed. Verify Guide declares its own direct requirement.
-Fabric keeps its native AE2 guide path without a GuideME dependency. Actual
-Monitor crafting without Guide is an M8 gate, including its independent recipe;
-M7 must not claim that future recipe already works.
+Fabric keeps its native AE2 guide path without a GuideME dependency. Install
+Guide to craft a Monitor. Existing monitors still work without Guide.
 
 ## Preservation runs
 

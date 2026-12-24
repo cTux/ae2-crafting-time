@@ -71,7 +71,7 @@ NeoForge 26.1.2. Include the target's guide framework whenever Guide is present.
 | --- | --- |
 | AE2 and Core | Configure, approved collection and restart. No addon gameplay UI |
 | Core with each addon separately, always with AE2 | Time displays, Guide navigation, Monitor crafting and Debug logs work independently |
-| Core and pairs of addons with AE2 | Chapters appear correctly, monitor recipes resolve, consumers agree on one history |
+| Core and pairs of addons with AE2 | Chapters appear correctly, the monitor recipe works with Guide, consumers agree on one history |
 | Complete set | Compare the same job across displays, incidents and logs. Remove and restore optional consumers on copies |
 | Missing or incompatible requirements | Clear loader errors for hard dependencies. Optional hooks fail locally |
 | Integrated and dedicated servers | Side-safe startup, authorized requests, two viewers, stale edits, grid changes and reconnects |
