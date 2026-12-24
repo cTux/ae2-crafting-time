@@ -22,7 +22,7 @@ belong to the client; profiling and shared behavior remain server-authoritative.
   still loads and its config files still work when Mod Menu is absent.
 - The root has **Client** and **Server** tabs. Client groups are Displays,
   Warnings, Appearance, and Controls. Server groups are General, Diagnostics,
-  Notifications, Integrations, and Advanced. Each group has its own page or scroll region.
+  Notifications, Integrations, and Advanced. Each group remembers its scroll position. Core renders text tabs, a scrollable category list and up to eight visible rows with fixed actions.
   Every row shows its current value, default, valid range or choices, and a
   short English or Ukrainian explanation. The Server tab is read-only for
   players without edit permission, with the effective server value still shown.

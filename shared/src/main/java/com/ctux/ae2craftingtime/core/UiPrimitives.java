@@ -63,5 +63,26 @@ public final class UiPrimitives {
             }
         }
     }
+    /** Row-aligned viewport. Drawing, wheel and thumb dragging use identical bounds. */
+    public record Scroll(int x, int y, int width, int capacity, int count, int stride) {
+        public int max() { return Math.max(0, count - capacity); }
+        public int clamp(int offset) { return Math.max(0, Math.min(max(), offset)); }
+        public int height() { return capacity * stride - 4; }
+        public int contentWidth() { return width - (max() > 0 ? 10 : 0); }
+        public boolean over(int mx, int my) { return contains(mx, my, x, y, width, height()); }
+        public boolean track(int mx, int my) {
+            return max() > 0 && contains(mx, my, x + width - 7, y, 7, height());
+        }
+        public int thumb() { return Math.max(10, height() * capacity / Math.max(capacity, count)); }
+        public int top(int offset) { return y + (height() - thumb()) * clamp(offset) / Math.max(1, max()); }
+        public int drag(int top) {
+            return clamp(Math.round((float) (top - y) * max() / Math.max(1, height() - thumb())));
+        }
+        public void draw(Canvas canvas, int offset) {
+            if (max() == 0) return;
+            canvas.box(x + width - 7, y, 7, height(), 0xff172330);
+            canvas.box(x + width - 6, top(offset), 5, thumb(), 0xff63ddff);
+        }
+    }
     private UiPrimitives() { }
 }

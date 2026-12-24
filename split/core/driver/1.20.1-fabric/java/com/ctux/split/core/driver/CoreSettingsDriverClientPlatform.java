@@ -34,6 +34,14 @@ final class CoreSettingsDriverClientPlatform {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getWindow(),
                 client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
     }
+    static boolean wheel(net.minecraft.client.gui.screens.Screen screen, int x, int y, int delta) {
+        return screen.mouseScrolled(x, y, delta);
+    }
+    static void drag(net.minecraft.client.gui.screens.Screen screen, int x, int y, int end) {
+        screen.mouseClicked(x, y, 0);
+        screen.mouseDragged(x, end, 0, 0, end - y);
+        screen.mouseReleased(x, end, 0);
+    }
     static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         return screen.mouseClicked(x, y, 0);
     }

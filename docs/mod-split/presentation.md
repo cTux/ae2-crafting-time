@@ -14,7 +14,7 @@ preferences local and server settings per world. Store each mod's settings
 separately by scope, creating files only where settings exist. Preserve legacy
 values through the [upgrade procedure](migration.md).
 
-Keep the existing screen and Client and Server navigation for this release.
+Keep Client and Server as text tabs above the settings panel.
 Treat categories as functions. Time can supply most rows without forcing a
 player through a mod picker. Our addons can add a row or section to a shared
 category or register a new tab. Use stable namespaced identifiers and explicit
@@ -48,9 +48,11 @@ preserved grid storage and two-player highlight checks.
 
 Core supplies reusable components for our own screens. Start with the
 monitor's panel, text tabs, rows, paging, tooltips and hit testing. Keep
-client classes off the dedicated server. Only Monitor uses this custom
-presentation during the split. The monitor-style settings mockup is a future
-design reference. Preserve the existing configuration screen and Time UI.
+client classes off the dedicated server. Core renders Configure with the same panel and text tabs. Addons register
+settings through Core's contribution API. The category list and settings rows
+scroll independently by wheel or draggable thumb. Keep the scope tabs and
+actions fixed, remember positions during the session and omit the visible
+screen heading. Preserve the screen title for narration.
 
 Time integrates with existing AE2 and third-party screens, including controls
 that call Core suspension operations. Monitor owns its block interaction,

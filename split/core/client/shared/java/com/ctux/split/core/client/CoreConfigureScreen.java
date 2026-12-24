@@ -19,19 +19,25 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Core-owned Configure surface; one draft survives Client/Server navigation. */
-public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.OptionsBaseScreen {
-    private static final int ROW_HEIGHT = 28;
+public final class CoreConfigureScreen extends ScrollingScreen {
+    private static final int ROW_HEIGHT = 24;
     private static int nextRequestId = 1;
     private final Screen parent;
     private final Working working;
     private final SplitSettingsRegistry.Scope scope;
     private final String category;
-    private final int page;
+    private UiPrimitives.Scroll groups, rows;
+    private boolean draggingGroups, dragging;
+    private int grab, footer, left, right;
+    private String rowKey;
+    private final String groupKey;
     private final Map<SplitSettingsRegistry.Entry, EditBox> inputs = new LinkedHashMap<>();
     private Button statusLine;
     private Button done;
 
     private static final class Working {
+        final Map<String, Integer> offsets = new LinkedHashMap<>();
+        final Map<SplitSettingsRegistry.Scope, String> selected = new LinkedHashMap<>();
         String status;
         boolean waiting;
         boolean refreshRequired;
@@ -46,17 +52,18 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
     }
 
     public CoreConfigureScreen(Screen parent) {
-        this(parent, new Working(), SplitSettingsRegistry.Scope.CLIENT, null, 0);
+        this(parent, new Working(), SplitSettingsRegistry.Scope.CLIENT, null);
     }
 
     private CoreConfigureScreen(Screen parent, Working working, SplitSettingsRegistry.Scope scope,
-            String category, int page) {
+            String category) {
         super(Component.translatable("config.ae2craftingcore.title"));
         this.parent = parent;
         this.working = working;
         this.scope = scope;
-        this.category = category;
-        this.page = page;
+        if (category != null) working.selected.put(scope, category);
+        this.category = working.selected.get(scope);
+        this.groupKey = scope.name();
     }
 
     private static List<SplitSettingsRegistry.Entry> entries(SplitSettingsRegistry.Scope scope) {
@@ -78,67 +85,76 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
         if (!inputs.isEmpty()) commitInputs();
         inputs.clear();
         statusLine = null;
-        int left = UiPrimitives.centeredLeft(width, 430);
-        int right = Math.min(width - 4, left + 430);
-        int sidebar = 104;
-        int rows = UiPrimitives.rowsPerPage(height, 145, ROW_HEIGHT);
-        var clientTab = addRenderableWidget(Button.builder(Component.translatable("config.ae2craftingcore.client"),
-                button -> navigate(SplitSettingsRegistry.Scope.CLIENT, null, 0))
-                .bounds(left, 30, 100, 20).build());
-        clientTab.active = !working.waiting && scope != SplitSettingsRegistry.Scope.CLIENT;
-        var serverTab = addRenderableWidget(Button.builder(Component.translatable("config.ae2craftingcore.server"),
-                button -> navigate(SplitSettingsRegistry.Scope.SERVER, null, 0))
-                .bounds(left + 105, 30, 100, 20).build());
-        serverTab.active = !working.waiting && scope != SplitSettingsRegistry.Scope.SERVER;
-        if (working.status != null) {
-            statusLine = addRenderableWidget(Button.builder(Component.translatable(working.status), ignored -> { })
-                    .bounds(left + 112, height - 79, right - left - 180, 20).build());
-            statusLine.active = false;
-            statusLine.setTooltip(Tooltip.create(Component.translatable(working.status)));
-        }
-        var groups = categories();
+        int panelWidth = Math.min(width - 8, 430);
+        int frame = (width - panelWidth) / 2;
+        left = frame + 8;
+        right = frame + panelWidth - 8;
+        int sidebar = Math.min(100, panelWidth / 4);
+        int capacity = Math.min(8, Math.max(1, (height - 86) / ROW_HEIGHT));
+        int top = (height - capacity * ROW_HEIGHT - 74) / 2;
+        int start = top + 28;
+        footer = start + capacity * ROW_HEIGHT + 17;
+        var categories = categories();
         String selected = currentCategory();
-        int groupRows = Math.max(1, (height - 165) / 25);
-        int selectedIndex = Math.max(0, groups.indexOf(selected));
-        int groupStart = (selectedIndex / groupRows) * groupRows;
-        for (int index = groupStart; index < Math.min(groups.size(), groupStart + groupRows); index++) {
-            String group = groups.get(index);
-            var tab = addRenderableWidget(Button.builder(Component.translatable("config." + (group.startsWith(SplitSettingsRegistry.TIME + ":")
-                            ? SplitSettingsRegistry.CORE : group.substring(0, group.indexOf(':'))) + ".group."
-                            + group.substring(group.indexOf(':') + 1)), button -> navigate(scope, group, 0))
-                    .bounds(left, 61 + (index - groupStart) * 25, sidebar, 20).build());
-            tab.active = !working.waiting && !group.equals(selected);
-        }
-        if (groupStart > 0) addRenderableWidget(Button.builder(Component.literal("<"), button ->
-                navigate(scope, groups.get(groupStart - 1), 0))
-                .bounds(left, height - 84, 24, 20).build());
-        if (groupStart + groupRows < groups.size()) addRenderableWidget(Button.builder(Component.literal(">"), button ->
-                navigate(scope, groups.get(groupStart + groupRows), 0))
-                .bounds(left + 28, height - 84, 24, 20).build());
         var visible = entries(scope).stream().filter(entry -> entry.category().equals(selected)).toList();
-        for (int index = page * rows; index < Math.min(visible.size(), (page + 1) * rows); index++) {
+        rowKey = scope + "/" + selected;
+        groups = new UiPrimitives.Scroll(left, start, sidebar, capacity, categories.size(), ROW_HEIGHT);
+        rows = new UiPrimitives.Scroll(left + sidebar + 8, start, right - left - sidebar - 8,
+                capacity, visible.size(), ROW_HEIGHT);
+        int firstGroup = offset(groups);
+        int firstRow = offset(rows);
+        addRenderableOnly((graphics, mx, my, delta) -> {
+            UiPrimitives.Canvas canvas = (x, y, w, h, color) -> graphics.fill(x, y, x + w, y + h, color);
+            UiPrimitives.panel(canvas, frame, top + 19, panelWidth, footer + 29 - top - 19,
+                    0xff63ddff, 0xff080b10);
+            canvas.box(left, footer - 17, right - left, 1, 0xff475668);
+            groups.draw(canvas, firstGroup);
+            rows.draw(canvas, firstRow);
+        });
+        int tabX = left;
+        for (var target : SplitSettingsRegistry.Scope.values()) {
+            var tab = addRenderableWidget(new SettingsButton(tabX, top, 84, Component.translatable(
+                    "config.ae2craftingcore." + target.name().toLowerCase(java.util.Locale.ROOT)),
+                    button -> navigate(target, null), SettingsButton.Style.TAB, scope == target, null));
+            tab.active = !working.waiting && scope != target;
+            tabX += 88;
+        }
+        for (int index = firstGroup; index < Math.min(categories.size(), firstGroup + capacity); index++) {
+            String group = categories.get(index);
+            var name = Component.translatable("config." + (group.startsWith(SplitSettingsRegistry.TIME + ":")
+                    ? SplitSettingsRegistry.CORE : group.substring(0, group.indexOf(':'))) + ".group."
+                    + group.substring(group.indexOf(':') + 1));
+            var tab = addRenderableWidget(new SettingsButton(left, start + (index - firstGroup) * ROW_HEIGHT,
+                    groups.contentWidth(), name, button -> navigate(scope, group), SettingsButton.Style.BUTTON,
+                    group.equals(selected), null));
+            tab.active = !working.waiting && !group.equals(selected);
+            if (font.width(name) > tab.getWidth() - 4) tab.setTooltip(Tooltip.create(name));
+        }
+        for (int index = firstRow; index < Math.min(visible.size(), firstRow + capacity); index++) {
             var entry = visible.get(index);
-            int x = left + sidebar + 8;
-            int y = 61 + (index - page * rows) * ROW_HEIGHT;
-            int rowWidth = right - x;
+            int x = rows.x();
+            int y = start + (index - firstRow) * ROW_HEIGHT;
+            int rowWidth = rows.contentWidth();
             String value = workingValue(entry);
             if (entry.kind() == SplitSettingsRegistry.Kind.BOOLEAN) {
-                var button = addRenderableWidget(Button.builder(label(entry).copy().append(": ")
-                        .append(Component.translatable(Boolean.parseBoolean(value) ? "options.on" : "options.off")),
-                        pressed -> {
-                            values().put(entry.id(), Boolean.toString(!Boolean.parseBoolean(workingValue(entry))));
-                            navigate(scope, selected, page);
-                        }).bounds(x, y, rowWidth, 23).build());
+                boolean enabled = Boolean.parseBoolean(value);
+                var button = addRenderableWidget(new SettingsButton(x, y, rowWidth, label(entry).copy().append(": ")
+                        .append(Component.translatable(enabled ? "options.on" : "options.off")), pressed -> {
+                            if (!commitInputs()) return;
+                            values().put(entry.id(), Boolean.toString(!enabled));
+                            rebuildWidgets();
+                        }, SettingsButton.Style.ROW, enabled, label(entry)));
                 button.active = editable();
                 button.setTooltip(Tooltip.create(Component.translatable(
                         scope == SplitSettingsRegistry.Scope.CLIENT
                                 ? "config.ae2craftingcore.client_help" : "config.ae2craftingcore.server_help",
                         label(entry), entry.defaultValue())));
             } else {
-                var caption = addRenderableWidget(Button.builder(label(entry), ignored -> { })
-                        .bounds(x, y, rowWidth - 84, 23).build());
+                var caption = addRenderableWidget(new SettingsButton(x, y, rowWidth - 66, label(entry),
+                        ignored -> { }, SettingsButton.Style.CAPTION, false, label(entry)));
                 caption.active = false;
-                var input = new EditBox(font, x + rowWidth - 80, y, 80, 23, label(entry));
+                caption.setTooltip(Tooltip.create(label(entry)));
+                var input = new EditBox(font, x + rowWidth - 64, y, 64, 20, label(entry));
                 input.setMaxLength(32);
                 input.setValue(value);
                 input.setEditable(editable());
@@ -154,26 +170,18 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
                 inputs.put(entry, input);
             }
         }
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), button ->
-                navigate(scope, selected, page - 1)).bounds(right - 56, height - 84, 24, 20).build());
-        if ((page + 1) * rows < visible.size()) addRenderableWidget(Button.builder(Component.literal(">"), button ->
-                navigate(scope, selected, page + 1)).bounds(right - 28, height - 84, 24, 20).build());
-        if (scope == SplitSettingsRegistry.Scope.SERVER && !working.waiting
-                && (working.source == null || !working.source.editable()) && working.status == null) {
-            var unavailable = addRenderableWidget(Button.builder(Component.translatable(
-                    working.source == null ? "config.ae2craftingcore.unavailable" : "config.ae2craftingcore.read_only"),
-                    ignored -> { }).bounds(left + 112, height - 79, right - left - 180, 20).build());
-            unavailable.active = false;
-        }
-        var reset = addRenderableWidget(Button.builder(Component.translatable("config.ae2craftingcore.reset_group"),
-                button -> {
+        if (working.status != null) showStatus();
+        else if (scope == SplitSettingsRegistry.Scope.SERVER && (working.source == null || !working.source.editable()))
+            status(working.source == null ? "config.ae2craftingcore.unavailable" : "config.ae2craftingcore.read_only");
+        int unit = (right - left - 12) / 4;
+        var reset = action(left, unit + 10, "config.ae2craftingcore.reset_group", button -> {
                     if (working.waiting || !commitInputs()) return;
                     for (var entry : entries(scope))
                         if (entry.category().equals(selected)) values().put(entry.id(), entry.defaultValue());
-                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected, 0));
-                }).bounds(left, height - 54, 100, 20).build());
+                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected));
+                });
         reset.active = editable();
-        var resetAll = addRenderableWidget(Button.builder(Component.translatable("config.ae2craftingcore.reset_all"),
+        var resetAll = action(left + unit + 14, unit, "config.ae2craftingcore.reset_all",
                 button -> {
                     if (working.waiting || !commitInputs()) return;
                     for (var entry : entries(SplitSettingsRegistry.Scope.CLIENT))
@@ -181,13 +189,11 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
                     if (working.source != null && working.source.editable())
                         for (var entry : entries(SplitSettingsRegistry.Scope.SERVER))
                             working.server.put(entry.id(), entry.defaultValue());
-                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected, 0));
-                }).bounds(left + 104, height - 54, 84, 20).build());
+                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected));
+                });
         resetAll.active = !working.waiting && !working.refreshRequired;
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                .bounds(right - 158, height - 54, 76, 20).build());
-        done = addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> save())
-                .bounds(right - 78, height - 54, 76, 20).build());
+        action(right - 2 * unit + 6, unit - 5, "gui.cancel", button -> onClose());
+        done = action(right - unit + 5, unit - 5, "gui.done", button -> save());
         if (working.refreshRequired) done.setMessage(Component.translatable("config.ae2craftingcore.refresh"));
         if (working.waiting) done.active = false;
     }
@@ -223,10 +229,10 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
             return false;
         }
     }
-    private void navigate(SplitSettingsRegistry.Scope nextScope, String nextCategory, int nextPage) {
+    private void navigate(SplitSettingsRegistry.Scope nextScope, String nextCategory) {
         if (working.waiting || !commitInputs()) return;
         Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, nextScope,
-                nextCategory, nextPage));
+                nextCategory));
     }
     private void save() {
         if (working.waiting) return;
@@ -324,15 +330,69 @@ public final class CoreConfigureScreen extends com.ctux.ae2craftingtime.mc1201.O
     @Override public void onClose() {
         if (!working.waiting) Minecraft.getInstance().setScreen(parent);
     }
-    private void showStatus() {
-        if (statusLine == null) {
-            int left = UiPrimitives.centeredLeft(width, 430);
-            int right = Math.min(width - 4, left + 430);
-            statusLine = addRenderableWidget(Button.builder(Component.translatable(working.status), ignored -> { })
-                    .bounds(left + 112, height - 79, right - left - 180, 20).build());
-            statusLine.active = false;
-            statusLine.setTooltip(Tooltip.create(Component.translatable(working.status)));
-        } else statusLine.setMessage(Component.translatable(working.status));
-        statusLine.setTooltip(Tooltip.create(Component.translatable(working.status)));
+    private Button action(int x, int w, String key, Button.OnPress press) {
+        var name = Component.translatable(key);
+        var button = addRenderableWidget(new SettingsButton(x, footer, w, name, press,
+                SettingsButton.Style.BUTTON, false, null));
+        if (font.width(name) > w - 4) button.setTooltip(Tooltip.create(name));
+        return button;
     }
+
+    private void showStatus() { status(working.status); }
+
+    private void status(String key) {
+        var message = Component.translatable(key);
+        if (statusLine == null) {
+            statusLine = addRenderableWidget(Button.builder(message, ignored -> { })
+                    .bounds(left, footer - 16, right - left, 15).build());
+            statusLine.active = false;
+        } else statusLine.setMessage(message);
+        statusLine.setTooltip(Tooltip.create(message));
+    }
+
+    private int offset(UiPrimitives.Scroll list) {
+        return list.clamp(working.offsets.getOrDefault(list == groups ? groupKey : rowKey, 0));
+    }
+
+    private void scroll(UiPrimitives.Scroll list, int next) {
+        int first = list.clamp(next);
+        if (first == offset(list) || !commitInputs()) return;
+        working.offsets.put(list == groups ? groupKey : rowKey, first);
+        rebuildWidgets();
+    }
+
+    public boolean mouseScrolled(double x, double y, double delta) {
+        return mouseScrolled(x, y, 0, delta);
+    }
+
+    public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
+        if (working.waiting || delta == 0) return false;
+        var list = groups.over((int) x, (int) y) ? groups : rows;
+        if (!list.over((int) x, (int) y) || list.max() == 0) return false;
+        scroll(list, offset(list) - (int) Math.copySign(Math.ceil(Math.abs(delta)), delta));
+        return true;
+    }
+
+    @Override boolean pressTrack(double x, double y, int button) {
+        if (button != 0 || working.waiting) return false;
+        draggingGroups = groups.track((int) x, (int) y);
+        var list = draggingGroups ? groups : rows;
+        if (!list.track((int) x, (int) y)) return false;
+        dragging = true;
+        grab = (int) y - list.top(offset(list));
+        if (grab < 0 || grab >= list.thumb()) {
+            grab = list.thumb() / 2;
+            dragTrack(y);
+        }
+        return true;
+    }
+
+    @Override boolean dragTrack(double y) {
+        if (!dragging) return false;
+        var list = draggingGroups ? groups : rows;
+        scroll(list, list.drag((int) y - grab));
+        return true;
+    }
+
+    @Override void releaseTrack() { dragging = false; }
 }
