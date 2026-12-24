@@ -176,7 +176,7 @@ public final class MonitorDriverScenario {
             MonitorDriverNative.daylight(level);
             player.teleportTo(2.5, 71, 1.5);
             level.setBlockAndUpdate(POS,
-                    net.minecraft.world.level.block.Block.byItem(crafted.getItem()).defaultBlockState());
+                    net.minecraft.world.level.block.Block.byItem(monitorItem.getItem()).defaultBlockState());
             for (int offset : new int[] {-1, 1})
                 PartHelper.setPart(level, POS.east(offset), null, player,
                         AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
