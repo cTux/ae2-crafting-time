@@ -105,6 +105,7 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         int firstRow = offset(rows);
         addRenderableOnly((graphics, mx, my, delta) -> {
             UiPrimitives.Canvas canvas = (x, y, w, h, color) -> graphics.fill(x, y, x + w, y + h, color);
+            canvas.box(0, 0, width, height, 0x99070b11);
             UiPrimitives.panel(canvas, frame, top + 19, panelWidth, footer + 29 - top - 19,
                     0xff63ddff, 0xff080b10);
             canvas.box(left, footer - 17, right - left, 1, 0xff475668);

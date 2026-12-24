@@ -1,9 +1,8 @@
 package com.ctux.split.core.client;
 
-import com.ctux.ae2craftingtime.mc1201.OptionsBaseScreen;
 import net.minecraft.network.chat.Component;
 
-abstract class ScrollingScreen extends OptionsBaseScreen {
+abstract class ScrollingScreen extends SettingsBackground {
     ScrollingScreen(Component title) { super(title); }
     abstract boolean pressTrack(double x, double y, int button);
     abstract boolean dragTrack(double y);
