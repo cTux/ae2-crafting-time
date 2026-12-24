@@ -13,14 +13,23 @@ It uploads the approved release image in that same webhook request so Discord
 shows the file inline instead of relying on its remote Markdown URL. An
 over-limit announcement fails before posting anything.
 
-## Monitor channel
+## Release channels
 
-Create an incoming webhook in **#ae2-crafting-issues-monitor**. Save its URL
-as the repository Actions secret `DISCORD_MONITOR_RELEASE_WEBHOOK_URL`.
-Keep the URL out of logs and source files. The existing TTC secret stays
-on the `release-` route. Only `monitor-release-` tags use the monitor secret
-and `scripts/monitor-release-matrix.json`. A missing secret stops the post.
-The workflow checks out the default branch, so merge this configuration first.
+Create one incoming webhook per channel. Save each URL as the corresponding
+repository Actions secret. Keep URLs out of logs and source files.
+
+| GitHub tag example | Discord channel | Actions secret |
+| --- | --- | --- |
+| `release-2.0.0` | #ae2-crafting-time | `DISCORD_RELEASE_WEBHOOK_URL` |
+| `monitor-release-1.1.0` | #ae2-crafting-issues-monitor | `DISCORD_MONITOR_RELEASE_WEBHOOK_URL` |
+| `core-release-1.0.0` | #ae2-crafting-core | `DISCORD_CORE_RELEASE_WEBHOOK_URL` |
+| `guide-release-1.0.0` | #ae2-crafting-guide | `DISCORD_GUIDE_RELEASE_WEBHOOK_URL` |
+| `debug-release-1.0.0` | #ae2-crafting-debug | `DISCORD_DEBUG_RELEASE_WEBHOOK_URL` |
+
+Publish one GitHub Release per mod with a three-part numeric version.
+Other tags are ignored. A missing secret stops delivery. CurseForge uploads
+alone do not trigger announcements. Merge workflow changes into the default
+branch before publishing.
 
 ## Full release description requirement
 
@@ -76,8 +85,8 @@ release.
 You need permission to manage webhooks in the Discord server.
 
 1. Open **Server Settings**, then **Integrations** and **Webhooks**.
-2. Create a webhook named `AE2 Crafting Time Releases`.
-3. Choose the announcements channel and copy the webhook URL.
+2. Name the webhook after the mod, for example `AE2 Crafting Core Releases`.
+3. Choose the matching channel above and copy the webhook URL.
 
 Treat that URL like a password. Do not put it in this repository, a pull
 request, an issue, or a chat message. If it leaks, delete the webhook and create
@@ -89,7 +98,7 @@ GitHub message formatter; this workflow sends a normal Discord message.
 ## Save the URL in GitHub
 
 In the GitHub repository, open **Settings**, **Secrets and variables**,
-**Actions**, then create a repository secret:
+**Actions**, then use the secret name from the table. For example, for Time:
 
 ```text
 Name: DISCORD_RELEASE_WEBHOOK_URL
@@ -108,14 +117,14 @@ script uses each asset's public `browser_download_url` value for the direct
 download link, resolves the matching CurseForge file URL via the public
 cfwidget API using the matrix `curseProjectId`, and builds the matching
 Modrinth version URL from the matrix `modrinthProjectId` plus the
-`<modVersion>-<loader>-<minecraftVersion>` version number. If the CurseForge
-lookup fails, the announcement still sends with the available links. A JAR
-that matches no matrix entry is posted with its GitHub link only and logged
-as a warning so filename/matrix drift stays visible.
+`<modVersion>-<loader>-<minecraftVersion>` version number. When an exact CurseForge file link is unavailable,
+the script links to that mod's files page. A missing Modrinth project ID
+omits the Modrinth link. A duplicate target or unexpected JAR stops delivery.
 
 GitHub may start the workflow while `gh release create` is still uploading
 assets. The script reads the expected JAR count from
-`scripts/release-matrix.json`, waits for the complete set, and fails instead of
+the Time or Monitor matrix. Core, Guide and Debug use the Time targets with
+product metadata from `scripts/split-release.json`. The workflow waits for the complete set, and fails instead of
 sending a partial announcement.
 
 ## Verify the next release

@@ -43,7 +43,7 @@ A monitor build alone never advances its release state.
 
 1. The monitor publishes only to GitHub and CurseForge project 1884429.
    It requires TTC and ignores TTC's project ID environment overrides.
-2. Set up the [monitor webhook](discord-release-announcements.md#monitor-channel)
+2. Set up the [monitor webhook](discord-release-announcements.md#release-channels)
    and merge the workflow and project ID into master before publishing.
 3. Load the user-scoped CurseForge token described below. Use the
    same release approval and image rules. Supply a fresh changelog for updates.
