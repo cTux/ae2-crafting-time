@@ -397,7 +397,7 @@ modules.each { key, info ->
                 def dest = dir.get().asFile
                 dest.mkdirs()
                 def dependencies = [[id: 'ae2', range: ae2Range]]
-                if (key != 'core' && !driver) dependencies << [id: 'ae2craftingcore', range: '[1.0.0,2)']
+                if (key != 'core' && !driver) dependencies << [id: 'ae2craftingcore', range: key == 'monitor' ? '[1.0.1,2)' : '[1.0.0,2)']
                 if (key in ['guide', 'monitor', 'debug'] && loader == 'fabric')
                     dependencies << [id: 'fabric-api', range: '[0.83.1,)']
                 if (key == 'guide' && loader != 'fabric' && !driver) {
@@ -988,7 +988,7 @@ tasks.register('checkSplitArtifacts') {
                     if (parsed.id != info.id || parsed.version != version ||
                             parsed.depends.ae2 != expectedAe2 || parsed.depends.fabricloader != '>=0.14.21' ||
                             parsed.depends.minecraft != game || parsed.depends.java != '>=17' ||
-                            (key != 'core' && parsed.depends.ae2craftingcore != '>=1.0.0 <2') ||
+                            (key != 'core' && parsed.depends.ae2craftingcore != (key == 'monitor' ? '>=1.0.1 <2' : '>=1.0.0 <2')) ||
                             parsed.entrypoints.main != [key == 'monitor' ? 'com.ctux.monitor.MonitorMod' :
                                     "com.ctux.split.${key}.Bootstrap".toString()] ||
                             (core && (parsed.entrypoints.client != ['com.ctux.split.core.client.FabricClientEntrypoint'] ||
@@ -1012,7 +1012,7 @@ tasks.register('checkSplitArtifacts') {
                 } else {
                     def expectedDeps = [(loader == 'forge' ? 'forge' : 'neoforge'): loader == 'forge' ? '[47.1.3,)' : platformRange,
                             minecraft: mcRange, ae2: ae2Range]
-                    if (key != 'core') expectedDeps.ae2craftingcore = '[1.0.0,2)'
+                    if (key != 'core') expectedDeps.ae2craftingcore = key == 'monitor' ? '[1.0.1,2)' : '[1.0.0,2)'
                     if (key == 'guide') expectedDeps.guideme = game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)'
                     def expectedOptional = core ? [ae2craftingtime: '[2.0.0,)', ae2issuesmonitor: '[1.1.0,)'] : [:]
                     def sections = meta.split(/\[\[dependencies\./)

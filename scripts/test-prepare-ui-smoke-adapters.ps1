@@ -62,7 +62,7 @@ try {
     $split = Join-Path $temp 'split'
     $splitMods = Join-Path $split 'mods'
     New-Item -ItemType Directory -Path $splitMods -Force | Out-Null
-    foreach ($name in @('ae2-crafting-core-1.0.0-forge-1.20.1.jar',
+    foreach ($name in @('ae2-crafting-core-1.0.1-forge-1.20.1.jar',
             'ae2-crafting-time-2.0.0-forge-1.20.1.jar')) {
         Copy-Item -LiteralPath (Join-Path $root "build/split-artifacts/1.20.1-forge/$name") -Destination $splitMods
     }

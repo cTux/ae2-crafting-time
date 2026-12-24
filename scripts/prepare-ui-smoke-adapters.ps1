@@ -41,8 +41,8 @@ if ($core.Count -gt 1) { throw 'Adapter preflight needs one exact Core artifact'
 $split = $core.Count -eq 1
 if ($split) {
     $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
-    if ($core[0].Name -cne "ae2-crafting-core-1.0.0-$suffix.jar") {
-        throw 'Split adapter preflight requires the exact target Core 1.0.0 artifact'
+    if ($core[0].Name -cne "ae2-crafting-core-1.0.1-$suffix.jar") {
+        throw 'Split adapter preflight requires the exact target Core 1.0.1 artifact'
     }
     $versionLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/version.properties') |
         Where-Object { $_ -cmatch '^timeVersion=' })
