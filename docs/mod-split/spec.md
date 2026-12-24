@@ -1,6 +1,6 @@
 # Split AE2 Crafting Time into five mods
 
-Status: in-progress
+Status: finished
 
 Scope: First coordinated release of five independently versioned mods in the existing `ae2-crafting-time` repository.
 
@@ -8,7 +8,13 @@ Issue: [Migration tracker #817](https://github.com/cTux/ae2-crafting-time/issues
 
 Planning: [Milestones and acceptance checks](implementation-plan.md)
 
-M1 through M10 are complete; their milestone records retain the reviewed baseline and upgrade evidence. M10 merged at `9bfdc721c29da7d8bf40d68defcce5d63b269da3`. The remaining scope is [M11 release execution](m11-release.md): compare all twenty artifacts, stage only Core, Guide and Debug on unlisted CurseForge projects, and keep Time and Issues Monitor held until those three are deployed and approved. Release approvals and final download checks remain outstanding.
+The [M10 upgrade checks](https://github.com/cTux/ae2-crafting-time/issues/827#issuecomment-7912175609)
+covered 154 cases across four targets. The [release workflow](https://github.com/cTux/ae2-crafting-time/pull/852),
+[Discord routing](https://github.com/cTux/ae2-crafting-time/pull/854) and
+[launcher fix](https://github.com/cTux/ae2-crafting-time/pull/855) are merged.
+The [M11 release record](https://github.com/cTux/ae2-crafting-time/issues/828#issuecomment-8041794435)
+links all twenty verified downloads on GitHub and CurseForge and the eight clean
+installation checks. Modrinth was outside this release.
 
 ## What players install
 
@@ -26,9 +32,9 @@ installing addons. None requires another addon.
 | --- | --- | --- | --- |
 | `ae2-crafting-core` | 1.0.0 | AE2 | Server engine, data integrations, read-only queries, shared settings and UI |
 | `ae2-crafting-time` | 2.0.0 | AE2, Core | Time to craft (TTC) displays, notifications, controls and integrations with existing screens |
-| `ae2-crafting-guide` | 1.0.0 | AE2, Core, GuideME on Forge and NeoForge | Book, recipes, navigation and chapters for installed mods. Fabric uses AE2's native guide support |
-| `ae2-crafting-issues-monitor` | 1.1.0 | AE2, Core | ME Crafting Issues Monitor block, menu and custom screen |
-| `ae2-crafting-debug` | 1.0.0 | AE2, Core | Optional dedicated diagnostic logs for the whole installation |
+| `ae2-crafting-guide` | 1.0.0 | AE2, Core, GuideME on Forge and NeoForge, Fabric API on Fabric | Book, recipes, navigation and chapters for installed mods. Fabric uses AE2's native guide support |
+| `ae2-crafting-issues-monitor` | 1.1.0 | AE2, Core, Fabric API on Fabric | ME Crafting Issues Monitor block, menu and custom screen |
+| `ae2-crafting-debug` | 1.0.0 | AE2, Core, Fabric API on Fabric | Optional dedicated diagnostic logs for the whole installation |
 
 Publish all five for Forge and Fabric 1.20.1, NeoForge 1.21.1 and NeoForge
 26.1.2. Keep [the release matrix](../../scripts/release-matrix.json) as the

@@ -66,7 +66,11 @@
 
 ## Downloads & compatibility
 
-Choose your Minecraft version and loader on the download page.
+For Time 2.0.0, install AE2 and [AE2 Crafting Core](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-core)
+on each side where you install Time. Choose matching Minecraft and loader versions.
+If you already have a guide book or monitor block, keep its addon installed.
+[Read the upgrade steps and find all five downloads](docs/mod-split/upgrade.md)
+before opening an existing world.
 
 Crafting Time can be installed on the client, server, or both. Install it on both
 sides to see estimates, warnings, and controls while the server records crafts.
