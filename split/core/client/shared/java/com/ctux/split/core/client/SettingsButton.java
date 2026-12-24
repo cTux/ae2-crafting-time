@@ -8,14 +8,14 @@ import net.minecraft.network.chat.Component;
 /** Native focus, narration and tooltips with Core's panel and text-tab appearance. */
 final class SettingsButton extends CoreButton {
     interface Text { void draw(Font font, String text, int x, int y, int color); }
-    enum Style { TAB, BUTTON, ROW, CAPTION }
+    enum Style { TAB, BUTTON, ROW, CAPTION, STATUS }
     private final Style style;
     private final boolean selected;
     private final Component caption;
 
     SettingsButton(int x, int y, int w, Component label, OnPress press, Style style,
             boolean selected, Component caption) {
-        super(x, y, w, 20, label, press);
+        super(x, y, w, style == Style.STATUS ? 15 : 20, label, press);
         this.style = style;
         this.selected = selected;
         this.caption = caption;
@@ -26,6 +26,11 @@ final class SettingsButton extends CoreButton {
         int x = getX(), y = getY(), w = getWidth();
         boolean hover = active && isHoveredOrFocused();
         int blue = 0xff63ddff, white = 0xfff4faff, muted = 0xffafbbca;
+        if (style == Style.STATUS) {
+            String message = font.plainSubstrByWidth(getMessage().getString(), w - 4);
+            text.draw(font, message, x + (w - font.width(message)) / 2, y + 3, muted);
+            return;
+        }
         int border = hover ? white : selected ? blue : 0xff475668;
         int fill = selected ? 0xff123345 : hover ? 0xff182735 : 0xff0b121a;
         int ink = selected ? blue : active ? white : muted;

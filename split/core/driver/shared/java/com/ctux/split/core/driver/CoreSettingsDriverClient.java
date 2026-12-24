@@ -89,6 +89,7 @@ public final class CoreSettingsDriverClient {
                 if (!client.getLanguageManager().getSelected().equals(
                         System.getProperty("ae2ct.coreSettingsLanguage", "en_us")))
                     throw new IllegalStateException("settings screenshot language did not load");
+                CoreSettingsDriverClientPlatform.maximize(client);
                 original = CoreClientSettings.snapshot();
                 if (scenario.equals("migration-first") || scenario.equals("migration-repeat")) {
                     initialOpacity = Integer.parseInt(CoreClientSettings.local().get("ae2craftingcore:badgeOpacity"));
@@ -252,13 +253,20 @@ public final class CoreSettingsDriverClient {
                 screenshot.join();
                 click(client.screen, buttons(client.screen).get(0));
                 click(client.screen, rowButton(client.screen, 0));
-                var input = client.screen.children().stream().filter(EditBox.class::isInstance)
-                        .map(EditBox.class::cast).findFirst()
-                        .orElseThrow(() -> new IllegalStateException("appearance group lacks numeric input"));
-                input.setValue("141");
-                var resetGroup = named(client.screen, "config.ae2craftingcore.reset_group");
-                click(client.screen, resetGroup);
-                click(client.screen, buttons(client.screen).get(buttons(client.screen).size() - 2));
+                firstInput(client.screen).setValue("141");
+                click(client.screen, buttons(client.screen).get(1));
+                click(client.screen, buttons(client.screen).get(0));
+                if (!"141".equals(firstInput(client.screen).getValue()))
+                    throw new IllegalStateException("numeric draft lost across tabs");
+                firstInput(client.screen).setValue("999");
+                var invalid = client.screen;
+                click(client.screen, buttons(client.screen).get(1));
+                if (client.screen != invalid) throw new IllegalStateException("invalid opacity accepted");
+                named(client.screen, "config.ae2craftingcore.invalid");
+                click(client.screen, named(client.screen, "config.ae2craftingcore.reset_group"));
+                if (!"176".equals(firstInput(client.screen).getValue()))
+                    throw new IllegalStateException("group reset did not restore opacity");
+                click(client.screen, named(client.screen, "gui.cancel"));
                 if (!beforeClient.equals(CoreClientSettings.local()))
                     throw new IllegalStateException("group reset or Cancel persisted the draft");
                 pass("scroll-input-group-reset-cancel");
@@ -376,6 +384,10 @@ public final class CoreSettingsDriverClient {
         }
     }
 
+    private static EditBox firstInput(Screen screen) {
+        return screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+                .findFirst().orElseThrow(() -> new IllegalStateException("appearance lacks numeric input"));
+    }
     private static Button named(Screen screen, String key) {
         String label = Component.translatable(key).getString();
         return buttons(screen).stream().filter(b -> b.getMessage().getString().equals(label))

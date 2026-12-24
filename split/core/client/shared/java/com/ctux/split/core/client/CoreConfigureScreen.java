@@ -5,13 +5,10 @@ import com.ctux.ae2craftingtime.core.CoreSettingsWire;
 import com.ctux.ae2craftingtime.core.SplitSettingsRegistry;
 import com.ctux.ae2craftingtime.core.UiPrimitives;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -82,7 +79,10 @@ public final class CoreConfigureScreen extends ScrollingScreen {
     }
 
     @Override protected void init() {
-        if (!inputs.isEmpty()) commitInputs();
+        // Resize can hide rows. Retain valid edits even when the new viewport is shorter.
+        var pending = new LinkedHashMap<String, String>();
+        if (!inputs.isEmpty() && !commitInputs())
+            inputs.forEach((entry, box) -> pending.put(entry.id(), box.getValue()));
         inputs.clear();
         statusLine = null;
         int panelWidth = Math.min(width - 8, 430);
@@ -90,7 +90,7 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         left = frame + 8;
         right = frame + panelWidth - 8;
         int sidebar = Math.min(100, panelWidth / 4);
-        int capacity = Math.min(8, Math.max(1, (height - 86) / ROW_HEIGHT));
+        int capacity = Math.min(8, Math.max(1, (height - 78) / ROW_HEIGHT));
         int top = (height - capacity * ROW_HEIGHT - 74) / 2;
         int start = top + 28;
         footer = start + capacity * ROW_HEIGHT + 17;
@@ -156,7 +156,7 @@ public final class CoreConfigureScreen extends ScrollingScreen {
                 caption.setTooltip(Tooltip.create(label(entry)));
                 var input = new EditBox(font, x + rowWidth - 64, y, 64, 20, label(entry));
                 input.setMaxLength(32);
-                input.setValue(value);
+                input.setValue(pending.getOrDefault(entry.id(), value));
                 input.setEditable(editable());
                 input.setTooltip(Tooltip.create(entry.kind() == SplitSettingsRegistry.Kind.COLOR
                         ? Component.translatable("config.ae2craftingcore.color_help", entry.defaultValue())
@@ -175,22 +175,18 @@ public final class CoreConfigureScreen extends ScrollingScreen {
             status(working.source == null ? "config.ae2craftingcore.unavailable" : "config.ae2craftingcore.read_only");
         int unit = (right - left - 12) / 4;
         var reset = action(left, unit + 10, "config.ae2craftingcore.reset_group", button -> {
-                    if (working.waiting || !commitInputs()) return;
-                    for (var entry : entries(scope))
-                        if (entry.category().equals(selected)) values().put(entry.id(), entry.defaultValue());
-                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected));
-                });
+            for (var entry : visible) values().put(entry.id(), entry.defaultValue());
+            resetDraft(selected);
+        });
         reset.active = editable();
-        var resetAll = action(left + unit + 14, unit, "config.ae2craftingcore.reset_all",
-                button -> {
-                    if (working.waiting || !commitInputs()) return;
-                    for (var entry : entries(SplitSettingsRegistry.Scope.CLIENT))
-                        working.client.put(entry.id(), entry.defaultValue());
-                    if (working.source != null && working.source.editable())
-                        for (var entry : entries(SplitSettingsRegistry.Scope.SERVER))
-                            working.server.put(entry.id(), entry.defaultValue());
-                    Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected));
-                });
+        var resetAll = action(left + unit + 14, unit, "config.ae2craftingcore.reset_all", button -> {
+            for (var entry : entries(SplitSettingsRegistry.Scope.CLIENT))
+                working.client.put(entry.id(), entry.defaultValue());
+            if (working.source != null && working.source.editable())
+                for (var entry : entries(SplitSettingsRegistry.Scope.SERVER))
+                    working.server.put(entry.id(), entry.defaultValue());
+            resetDraft(selected);
+        });
         resetAll.active = !working.waiting && !working.refreshRequired;
         action(right - 2 * unit + 6, unit - 5, "gui.cancel", button -> onClose());
         done = action(right - unit + 5, unit - 5, "gui.done", button -> save());
@@ -198,10 +194,15 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         if (working.waiting) done.active = false;
     }
 
+    private void resetDraft(String selected) {
+        working.status = null;
+        Minecraft.getInstance().setScreen(new CoreConfigureScreen(parent, working, scope, selected));
+    }
+
     private Component label(SplitSettingsRegistry.Entry entry) {
         if (entry.kind() == SplitSettingsRegistry.Kind.COLOR
                 && entry.key().endsWith("Color")
-                && (entry.owner().equals(SplitSettingsRegistry.TIME) || entry.owner().equals(SplitSettingsRegistry.CORE)))
+                && entry.owner().equals(SplitSettingsRegistry.TIME))
             return Component.translatable("config.ae2craftingcore.color."
                     + entry.key().substring(0, entry.key().length() - "Color".length()));
         return Component.translatable("config." + (entry.owner().equals(SplitSettingsRegistry.TIME)
@@ -221,6 +222,11 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         try {
             for (var item : inputs.entrySet()) values().put(item.getKey().id(),
                     item.getKey().validate(item.getValue().getValue()));
+            if ("config.ae2craftingcore.invalid".equals(working.status)) {
+                working.status = null;
+                if (statusLine != null) statusLine.visible = false;
+                if (done != null) done.setTooltip(null);
+            }
             return true;
         } catch (IllegalArgumentException error) {
             working.status = "config.ae2craftingcore.invalid";
@@ -343,10 +349,11 @@ public final class CoreConfigureScreen extends ScrollingScreen {
     private void status(String key) {
         var message = Component.translatable(key);
         if (statusLine == null) {
-            statusLine = addRenderableWidget(Button.builder(message, ignored -> { })
-                    .bounds(left, footer - 16, right - left, 15).build());
+            statusLine = addRenderableWidget(new SettingsButton(left, footer - 16, right - left, message,
+                    ignored -> { }, SettingsButton.Style.STATUS, false, null));
             statusLine.active = false;
         } else statusLine.setMessage(message);
+        statusLine.visible = true;
         statusLine.setTooltip(Tooltip.create(message));
     }
 

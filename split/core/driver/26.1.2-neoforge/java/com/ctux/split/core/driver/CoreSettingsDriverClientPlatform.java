@@ -24,6 +24,9 @@ final class CoreSettingsDriverClientPlatform {
         client.getToastManager().clear();
         client.gui.getChat().clearMessages(true);
     }
+    static void maximize(Minecraft client) {
+        org.lwjgl.glfw.GLFW.glfwMaximizeWindow(client.getWindow().handle());
+    }
     static void parkPointer(Minecraft client) {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(),
                 client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
