@@ -24,9 +24,22 @@ final class CoreSettingsDriverClientPlatform {
         client.getToastManager().clear();
         client.gui.getChat().clearMessages(true);
     }
+    static void maximize(Minecraft client) {
+        org.lwjgl.glfw.GLFW.glfwMaximizeWindow(client.getWindow().handle());
+    }
     static void parkPointer(Minecraft client) {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(),
                 client.getWindow().getWidth() - 2, client.getWindow().getHeight() - 2);
+    }
+    static boolean wheel(net.minecraft.client.gui.screens.Screen screen, int x, int y, int delta) {
+        return screen.mouseScrolled(x, y, 0, delta);
+    }
+    static void drag(net.minecraft.client.gui.screens.Screen screen, int x, int y, int end) {
+        var info = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, info), false);
+        var event = new net.minecraft.client.input.MouseButtonEvent(x, end, info);
+        screen.mouseDragged(event, 0, end - y);
+        screen.mouseReleased(event);
     }
     static boolean click(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         return screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,

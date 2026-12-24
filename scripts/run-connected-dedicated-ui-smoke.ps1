@@ -1032,7 +1032,7 @@ soundCategory_master:0.0
                         $(if ($CoreSettingsCase -eq 'timeout') { @("$CoreSettingsCase-timeout.png") }
                         elseif ($CoreSettingsCase -eq 'no-server') { @("$CoreSettingsCase-no-server.png") } else { @() })
                     if ($CoreSettingsCase -eq 'configure-base') {
-                        $expectedSettingsShots += 'configure-base-client-page2.png'
+                        $expectedSettingsShots += 'configure-base-server-scrolled.png'
                     }
                     foreach ($shot in $expectedSettingsShots) {
                         $file = Join-Path $coreClientRoot "evidence/$shot"

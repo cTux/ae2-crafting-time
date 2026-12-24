@@ -89,6 +89,7 @@ public final class CoreSettingsDriverClient {
                 if (!client.getLanguageManager().getSelected().equals(
                         System.getProperty("ae2ct.coreSettingsLanguage", "en_us")))
                     throw new IllegalStateException("settings screenshot language did not load");
+                CoreSettingsDriverClientPlatform.maximize(client);
                 original = CoreClientSettings.snapshot();
                 if (scenario.equals("migration-first") || scenario.equals("migration-repeat")) {
                     initialOpacity = Integer.parseInt(CoreClientSettings.local().get("ae2craftingcore:badgeOpacity"));
@@ -250,25 +251,30 @@ public final class CoreSettingsDriverClient {
             if (phase == 17) {
                 if (!screenshot.isDone()) return;
                 screenshot.join();
-                var input = client.screen.children().stream().filter(EditBox.class::isInstance)
-                        .map(EditBox.class::cast).findFirst()
-                        .orElseThrow(() -> new IllegalStateException("appearance page lacks numeric input"));
-                input.setValue("141");
-                int left = com.ctux.ae2craftingtime.core.UiPrimitives.centeredLeft(
-                        client.getWindow().getGuiScaledWidth(), 430);
-                var resetGroup = buttons(client.screen).stream().filter(button ->
-                        button.getY() == client.getWindow().getGuiScaledHeight() - 54
-                                && button.getX() == left).findFirst().orElseThrow();
-                click(client.screen, resetGroup);
-                click(client.screen, buttons(client.screen).get(buttons(client.screen).size() - 2));
+                click(client.screen, buttons(client.screen).get(0));
+                click(client.screen, rowButton(client.screen, 0));
+                firstInput(client.screen).setValue("141");
+                click(client.screen, buttons(client.screen).get(1));
+                click(client.screen, buttons(client.screen).get(0));
+                if (!"141".equals(firstInput(client.screen).getValue()))
+                    throw new IllegalStateException("numeric draft lost across tabs");
+                firstInput(client.screen).setValue("999");
+                var invalid = client.screen;
+                click(client.screen, buttons(client.screen).get(1));
+                if (client.screen != invalid) throw new IllegalStateException("invalid opacity accepted");
+                named(client.screen, "config.ae2craftingcore.invalid");
+                click(client.screen, named(client.screen, "config.ae2craftingcore.reset_group"));
+                if (!"176".equals(firstInput(client.screen).getValue()))
+                    throw new IllegalStateException("group reset did not restore opacity");
+                click(client.screen, named(client.screen, "gui.cancel"));
                 if (!beforeClient.equals(CoreClientSettings.local()))
                     throw new IllegalStateException("group reset or Cancel persisted the draft");
-                pass("paging-input-group-reset-cancel");
+                pass("scroll-input-group-reset-cancel");
             }
             if (phase == 18) {
                 if (++phaseAt < 5 || !screenReady(client)) return;
                 assertScreen(client);
-                screenshot = capture(client, "client-page2");
+                screenshot = capture(client, "server-scrolled");
                 phase = 17;
             }
         } catch (Throwable error) {
@@ -289,9 +295,9 @@ public final class CoreSettingsDriverClient {
             case "migration-repeat" -> pass("edit-survived-second-import");
             case "configure-contributor" -> {
                 click(client.screen, buttons(client.screen).get(0));
-                var next = buttons(client.screen).stream().filter(button -> button.getY() == 86).findFirst().orElseThrow();
+                var next = named(client.screen, "config.ae2craftingcoredriver.group.contributed");
                 click(client.screen, next);
-                var row = rowButton(client.screen, 61);
+                var row = rowButton(client.screen, 0);
                 click(client.screen, row);
                 click(client.screen, buttons(client.screen).get(buttons(client.screen).size() - 1));
                 if (!"true".equals(CoreClientSettings.local().get("ae2craftingcoredriver:extra")))
@@ -306,26 +312,34 @@ public final class CoreSettingsDriverClient {
                 pass("contributed-tab-and-persisted-save");
             }
             case "configure-base" -> {
-                click(client.screen, buttons(client.screen).get(0));
                 beforeClient = Map.copyOf(CoreClientSettings.local());
-                var row = rowButton(client.screen, 61);
-                click(client.screen, row);
-                var next = buttons(client.screen).stream().filter(button ->
-                        button.getY() == client.getWindow().getGuiScaledHeight() - 84
-                                && button.getMessage().getString().equals(">")).findFirst().orElseThrow();
-                click(client.screen, next);
+                click(client.screen, named(client.screen, "config.ae2craftingcore.group.diagnostics"));
+                var first = rowButton(client.screen, 0);
+                int x = first.getX() + 5, y = first.getY() + 5;
+                if (!CoreSettingsDriverClientPlatform.wheel(client.screen, x, y, -1)
+                        || first.getMessage().equals(rowButton(client.screen, 0).getMessage()))
+                    throw new IllegalStateException("wheel did not move diagnostics");
+                CoreSettingsDriverClientPlatform.wheel(client.screen, x, y, 1);
+                int track = first.getX() + first.getWidth() + 6;
+                CoreSettingsDriverClientPlatform.drag(client.screen, track, y, footerDone(client.screen).getY());
+                var last = rowButton(client.screen, 0).getMessage();
+                if (first.getMessage().equals(last)) throw new IllegalStateException("thumb did not move");
+                click(client.screen, buttons(client.screen).get(0));
+                click(client.screen, buttons(client.screen).get(1));
+                if (!last.equals(rowButton(client.screen, 0).getMessage()))
+                    throw new IllegalStateException("scroll position lost across scopes");
                 phaseAt = 0;
                 phase = 18;
             }
             case "configure-missing" -> pass("removed-contributor-hidden-and-file-retained");
             case "operator" -> {
-                var row = rowButton(client.screen, 89);
+                var row = rowButton(client.screen, 1);
                 click(client.screen, row);
                 click(client.screen, buttons(client.screen).get(buttons(client.screen).size() - 1));
                 phase = 8;
             }
             case "nonoperator" -> {
-                var row = rowButton(client.screen, 61);
+                var row = rowButton(client.screen, 0);
                 if (row.active) throw new IllegalStateException("nonoperator toggle active");
                 var attempted = new LinkedHashMap<>(original.values());
                 attempted.put("ae2craftingcore:maxSamples", "20");
@@ -352,10 +366,10 @@ public final class CoreSettingsDriverClient {
                 @SuppressWarnings("unchecked") var saved = (Consumer<byte[]>) field.get(null);
                 realSender = saved;
                 field.set(null, (Consumer<byte[]>) bytes -> { });
-                var row = rowButton(client.screen, 89);
+                var row = rowButton(client.screen, 1);
                 click(client.screen, row);
                 click(client.screen, buttons(client.screen).get(buttons(client.screen).size() - 1));
-                int footer = client.getWindow().getGuiScaledHeight() - 54;
+                int footer = footerDone(client.screen).getY();
                 if (buttons(client.screen).stream().anyMatch(button -> button.getY() == footer
                         && button.active && !button.getMessage().getString().equals(Component.translatable("gui.cancel").getString())))
                     throw new IllegalStateException("pending save leaves a mutation or save button active");
@@ -370,23 +384,33 @@ public final class CoreSettingsDriverClient {
         }
     }
 
+    private static EditBox firstInput(Screen screen) {
+        return screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+                .findFirst().orElseThrow(() -> new IllegalStateException("appearance lacks numeric input"));
+    }
+    private static Button named(Screen screen, String key) {
+        String label = Component.translatable(key).getString();
+        return buttons(screen).stream().filter(b -> b.getMessage().getString().equals(label))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing button " + key));
+    }
     private static Button footerDone(Screen screen) {
-        int width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-        int right = Math.min(width - 4, com.ctux.ae2craftingtime.core.UiPrimitives.centeredLeft(width, 430) + 430);
-        int footer = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 54;
-        return buttons(screen).stream().filter(button -> button.getY() == footer
-                && button.getX() == right - 78).findFirst().orElseThrow();
+        var controls = buttons(screen);
+        return controls.stream().max(java.util.Comparator.comparingInt(Button::getY)
+                .thenComparingInt(Button::getX)).orElseThrow();
     }
     private static int categoryButtonCount(Screen screen) {
-        int left = Math.max(4, (Minecraft.getInstance().getWindow().getGuiScaledWidth() - 430) / 2);
-        return (int) buttons(screen).stream().filter(button -> button.getX() == left
-                && button.getY() >= 61 && button.getY() < 180).count();
+        var controls = buttons(screen);
+        var first = controls.get(0);
+        int footer = footerDone(screen).getY();
+        return (int) controls.stream().filter(b -> b.getX() == first.getX()
+                && b.getY() > first.getY() && b.getY() < footer - 16).count();
     }
-    private static Button rowButton(Screen screen, int y) {
-        int left = com.ctux.ae2craftingtime.core.UiPrimitives.centeredLeft(
-                Minecraft.getInstance().getWindow().getGuiScaledWidth(), 430);
-        return buttons(screen).stream().filter(button -> button.getY() == y
-                && button.getX() >= left + 112).findFirst().orElseThrow();
+    private static Button rowButton(Screen screen, int index) {
+        var controls = buttons(screen);
+        var first = controls.get(0);
+        int footer = footerDone(screen).getY();
+        return controls.stream().filter(b -> b.getX() > first.getX()
+                && b.getY() > first.getY() && b.getY() < footer - 16).skip(index).findFirst().orElseThrow();
     }
 
     private static void assertScreen(Minecraft client) {

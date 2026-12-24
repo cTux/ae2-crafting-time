@@ -5,6 +5,29 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 class UiPrimitivesTest {
+    @Test void scrollBoundsAndDragMatchTheDrawnThumb() {
+        var boxes = new ArrayList<Box>();
+        UiPrimitives.Canvas canvas = (x,y,w,h,c) -> boxes.add(new Box(x,y,w,h,c));
+        var list = new UiPrimitives.Scroll(20, 30, 100, 8, 14, 24);
+        assertEquals(90, list.contentWidth());
+        assertTrue(list.over(20, 30));
+        assertFalse(list.over(120, 30));
+        assertFalse(list.track(112, 30));
+        assertTrue(list.track(113, 30));
+        assertEquals(0, list.drag(-100));
+        assertEquals(6, list.drag(400));
+        for (int i = 0; i <= 6; i++) assertEquals(i, list.drag(list.top(i)));
+        list.draw(canvas, 6);
+        assertEquals(new Box(113, 30, 7, 188, 0xff172330), boxes.get(0));
+        assertEquals(218, boxes.get(1).y() + boxes.get(1).height());
+        var empty = new UiPrimitives.Scroll(20, 30, 100, 8, 0, 24);
+        empty.draw(canvas, 1);
+        assertEquals(2, boxes.size());
+        assertFalse(empty.track(113, 30));
+        assertEquals(100, empty.contentWidth());
+        assertEquals(10, new UiPrimitives.Scroll(0, 0, 90, 4, 500, 24).thumb());
+    }
+
     private record Box(int x, int y, int width, int height, int color) { }
 
     @Test void centeredRowsAndHitBoxesShareGuiUnitBounds() {

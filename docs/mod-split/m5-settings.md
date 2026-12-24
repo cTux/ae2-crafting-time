@@ -4,8 +4,8 @@
 
 Core owns Configure, the internal contribution registry, working sessions,
 persistence and authorized synchronization. Preserve the existing Client/Server
-screen layout. Do not replace it with the monitor-style mockup or add another
-custom gameplay screen. Monitor extraction remains M8; Time behavior remains M6.
+screen layout. The [Configure follow-up](https://github.com/cTux/ae2-crafting-time/issues/860)
+uses Core text tabs and scrolling within that layout. Monitor extraction remains M8; Time behavior remains M6.
 
 ## Exact key ownership
 
@@ -106,11 +106,11 @@ Register Configure for Core through Forge `ConfigScreenHandler`, NeoForge
 side-isolated and load safely without Mod Menu. Do not import legacy client
 bootstrap registration wholesale.
 
-Extract reusable layout, panel, icon-tab, row, paging, tooltip and hit-test
+Extract reusable layout, panel, text-tab, row, scrolling, tooltip and hit-test
 primitives from `MonitorView` and its legacy/26.1.2 `MonitorScreen` adapters.
 Keep menu access, incident filtering and network interaction with Monitor.
 Verify the primitives through development fixtures without prematurely shipping
-M8's monitor extraction or changing configuration presentation.
+M8's monitor extraction into the settings dependency graph.
 
 ## Verification gates
 
