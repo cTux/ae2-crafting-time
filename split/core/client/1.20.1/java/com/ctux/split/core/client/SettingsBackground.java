@@ -8,6 +8,9 @@ import net.minecraft.network.chat.Component;
 
 /** Leave the world visible in game. Core applies the same tint over both scenes. */
 abstract class SettingsBackground extends OptionsBaseScreen {
+    // 1.20.1 draws the EditBox border outside its widget bounds.
+    static final int INPUT_OUTSET = 1;
+
     SettingsBackground(Component title) { super(title); }
 
     private static final PanoramaRenderer PANORAMA = new PanoramaRenderer(TitleScreen.CUBE_MAP);

@@ -151,11 +151,13 @@ public final class CoreConfigureScreen extends ScrollingScreen {
                                 ? "config.ae2craftingcore.client_help" : "config.ae2craftingcore.server_help",
                         label(entry), entry.defaultValue())));
             } else {
-                var caption = addRenderableWidget(new SettingsButton(x, y, rowWidth - 66, label(entry),
+                var caption = addRenderableWidget(new SettingsButton(x, y, rowWidth - SettingsButton.VALUE_WIDTH - 2, label(entry),
                         ignored -> { }, SettingsButton.Style.CAPTION, false, label(entry)));
                 caption.active = false;
                 caption.setTooltip(Tooltip.create(label(entry)));
-                var input = new EditBox(font, x + rowWidth - 64, y, 64, 20, label(entry));
+                var input = new EditBox(font, x + rowWidth - SettingsButton.VALUE_WIDTH + INPUT_OUTSET,
+                        y + INPUT_OUTSET, SettingsButton.VALUE_WIDTH - 2 * INPUT_OUTSET,
+                        20 - 2 * INPUT_OUTSET, label(entry));
                 input.setMaxLength(32);
                 input.setValue(pending.getOrDefault(entry.id(), value));
                 input.setEditable(editable());
