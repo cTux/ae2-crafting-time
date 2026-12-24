@@ -39,7 +39,7 @@ final class MonitorScenario {
     private final BlockPos pos = new BlockPos(2, 72, 5);
     private Future<ICraftingPlan> plan;
     private CompletableFuture<Boolean> pending;
-    private int stage, nextPage = 1;
+    private int stage;
     private long deadline, after;
     private boolean stopped, framed, resolved, missing;
     private final boolean m1 = Boolean.getBoolean("ae2issuesmonitor.test.m1");
@@ -109,7 +109,7 @@ final class MonitorScenario {
                         .noneMatch(beam -> beam.position().equals(pos.east(2)))) return;
                 capture(mc, "highlight.png");
             } else if (stage == 13) {
-                Files.writeString(output.resolve("result.json"), "{\"pass\":true,\"realJob\":true,\"seededHistory\":true,\"pages\":10}");
+                Files.writeString(output.resolve("result.json"), "{\"pass\":true,\"realJob\":true,\"seededHistory\":true,\"oldestOffset\":90}");
                 stopped = true;
                 mc.stop();
                 return;
@@ -118,15 +118,9 @@ final class MonitorScenario {
                 if (stage == 8) {
                     if (menu.data.get(1) != 100 || menu.data.get(3) != 10) return;
                     capture(mc, "latest.png");
-                    click(mc, menu, 275, 220);
+                    ((MonitorScreen) mc.screen).press(282, 210);
                 } else if (stage == 9) {
-                    if (menu.data.get(0) != nextPage || menu.data.get(3) != 10) return;
-                    if (nextPage < 9) {
-                        nextPage++;
-                        click(mc, menu, 275, 220);
-                        after = now + 300;
-                        return;
-                    }
+                    if (menu.data.get(0) != 90 || menu.data.get(3) != 10) return;
                     capture(mc, "oldest.png");
                     click(mc, menu, 45, 8);
                 } else if (stage == 10) {

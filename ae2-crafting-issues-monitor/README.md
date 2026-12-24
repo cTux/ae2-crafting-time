@@ -74,7 +74,7 @@ and pass `-Dae2issuesmonitor.test.jei=true`. Check `search.txt` for both results
 
 The driver places a cabled network and a separate controllerless monitor,
 opens the empty screen, fills the history with resolved test records, and
-submits a real processing job without a target. It checks all ten pages,
+submits a real processing job without a target. It checks both ends of the list,
 checks access without an open menu, filters active and resolved incidents,
 checks an unavailable target and requests a location through the screen's button
 mapping. Inspect the PNGs, result.json and latest.log. A missing result,

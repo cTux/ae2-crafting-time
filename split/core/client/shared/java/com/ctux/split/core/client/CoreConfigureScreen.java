@@ -105,7 +105,7 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         int firstRow = offset(rows);
         addRenderableOnly((graphics, mx, my, delta) -> {
             UiPrimitives.Canvas canvas = (x, y, w, h, color) -> graphics.fill(x, y, x + w, y + h, color);
-            canvas.box(0, 0, width, height, 0x99070b11);
+            canvas.box(0, 0, width, height, UiPrimitives.WINDOW_OVERLAY);
             UiPrimitives.panel(canvas, frame, top + 19, panelWidth, footer + 29 - top - 19,
                     0xff63ddff, 0xff080b10);
             canvas.box(left, footer - 17, right - left, 1, 0xff475668);
@@ -377,7 +377,7 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         if (working.waiting || delta == 0) return false;
         var list = groups.over((int) x, (int) y) ? groups : rows;
         if (!list.over((int) x, (int) y) || list.max() == 0) return false;
-        scroll(list, offset(list) - (int) Math.copySign(Math.ceil(Math.abs(delta)), delta));
+        scroll(list, list.wheel(offset(list), delta));
         return true;
     }
 
@@ -387,11 +387,8 @@ public final class CoreConfigureScreen extends ScrollingScreen {
         var list = draggingGroups ? groups : rows;
         if (!list.track((int) x, (int) y)) return false;
         dragging = true;
-        grab = (int) y - list.top(offset(list));
-        if (grab < 0 || grab >= list.thumb()) {
-            grab = list.thumb() / 2;
-            dragTrack(y);
-        }
+        grab = list.grab(offset(list), (int) y);
+        if ((int) y - grab != list.top(offset(list))) dragTrack(y);
         return true;
     }
 

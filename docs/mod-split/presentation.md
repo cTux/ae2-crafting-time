@@ -46,8 +46,12 @@ overwrite another operator's changes.
 The [M8 Monitor plan](m8-monitor.md) defines the guide book recipe,
 preserved grid storage and two-player highlight checks.
 
-Core supplies reusable components for our own screens. Start with the
-monitor's panel, text tabs, rows, paging, tooltips and hit testing. Keep
+Every window we own uses Core's `UiPrimitives`. Draw the translucent dark
+`WINDOW_OVERLAY` over the current scene. Draw text tabs after the panel.
+The selected cyan tab opens into the panel. Inactive tabs keep their bottom
+edge and use the shared muted border, which brightens on hover.
+Keep tabs and actions fixed. Use `Scroll` for each overflowing list with
+wheel input and a draggable thumb. Hide the track when all rows fit. Keep
 client classes off the dedicated server. Core renders Configure with the same panel and text tabs. Addons register
 settings through Core's contribution API. The category list and settings rows
 scroll independently by wheel or draggable thumb. Keep the scope tabs and
