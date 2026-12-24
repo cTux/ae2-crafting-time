@@ -113,7 +113,12 @@ product = os.environ["RELEASE_PRODUCT"]
 tag_version = release["tag_name"].rsplit("-", 1)[-1]
 targets = set()
 rows = []
-modrinth_skipped = "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in (release.get("body") or "")
+body = release.get("body") or ""
+# Older releases used a visible paragraph to signal the same choice.
+skip_marker = "<!-- skip-modrinth -->"
+modrinth_skipped = skip_marker in body or "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in body
+if skip_marker in body:
+    body = body.replace(skip_marker, "").rstrip()
 for asset in release["assets"]:
     asset_name = asset.get("name", "")
     if not asset_name.endswith(".jar"):
@@ -143,7 +148,6 @@ name = release.get("name") or release["tag_name"]
 label = "Issues Monitor" if product == "monitor" else product.title()
 heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)
 content = "**" + heading + "**\n" + release["html_url"] + "\n\n"
-body = release.get("body") or ""
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
 images = image_line.findall(body)
 if len(images) > 1:

@@ -421,7 +421,7 @@ function Publish-GitHubRelease($releases, $jars, [string]$sourceCommit) {
         }) -join "`n`n"
     }
     if ($SkipModrinth -and !$Monitor) {
-        $notes += "`n`n## Availability`n`nThis release is available on GitHub and CurseForge. Modrinth was skipped."
+        $notes += "`n`n<!-- skip-modrinth -->"
     }
 
     if ($DryRun) {
