@@ -15,6 +15,11 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         view = new MonitorView(menu);
     }
 
+    // Screen extracts the vanilla background separately before the Core overlay.
+    @Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, float delta) {
+        minecraft.gui.extractDeferredSubtitles();
+    }
+
     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, float delta) {
         graphics = g;
         g.fill(0, 0, width, height, com.ctux.ae2craftingtime.core.UiPrimitives.WINDOW_OVERLAY);
