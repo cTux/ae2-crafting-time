@@ -14,6 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -34,7 +35,9 @@ public final class DebugWriter implements AutoCloseable {
     private final String process;
     private final String session;
     private final Consumer<String> warning;
-    private final ArrayBlockingQueue<DebugEvent> queue = new ArrayBlockingQueue<>(QUEUE_LIMIT);
+    private final DebugHistory history = new DebugHistory();
+    private record Pending(DebugEvent event, List<DebugEvent> actions) { }
+    private final ArrayBlockingQueue<Pending> queue = new ArrayBlockingQueue<>(QUEUE_LIMIT);
     private final AtomicBoolean admitting = new AtomicBoolean(true);
     private final AtomicLong dropped = new AtomicLong();
     private final Thread worker;
@@ -82,9 +85,13 @@ public final class DebugWriter implements AutoCloseable {
     public boolean ready() { return ready; }
     public boolean failed() { return failed; }
     public long dropped() { return dropped.get(); }
-    public boolean submit(DebugEvent event) {
+    String actions() { return DebugHistory.actions(history.snapshot()); }
+
+    public synchronized boolean submit(DebugEvent event) {
         if (event == null || event.side() != side || !admitting.get() || failed) return false;
-        if (queue.offer(event)) return true;
+        var pending = new Pending(event, DebugHistory.unexpected(event) ? history.snapshot() : null);
+        history.remember(event);
+        if (queue.offer(pending)) return true;
         dropped.updateAndGet(value -> Math.min(1_000_000L, value + 1));
         return false;
     }
@@ -99,13 +106,13 @@ public final class DebugWriter implements AutoCloseable {
                 throw new IOException("Debug destination is unavailable");
             ready = true;
             while (admitting.get() || !queue.isEmpty()) {
-                var event = queue.poll(100, TimeUnit.MILLISECONDS);
-                if (event == null) continue;
+                var pending = queue.poll(100, TimeUnit.MILLISECONDS);
+                if (pending == null) continue;
                 long lost = dropped.getAndSet(0);
                 if (lost > 0) write(new DebugEvent(side, DebugEvent.Module.DEBUG,
                         DebugEvent.Kind.DROPPED, null, null, DebugEvent.Outcome.FAILED,
                         (int) Math.min(lost, 1_000_000L), null, java.util.List.of()));
-                write(event);
+                write(pending.event(), pending.actions());
             }
             long lost = dropped.getAndSet(0);
             if (lost > 0) write(new DebugEvent(side, DebugEvent.Module.DEBUG,
@@ -127,8 +134,12 @@ public final class DebugWriter implements AutoCloseable {
     }
 
     private void write(DebugEvent event) throws IOException {
+        write(event, null);
+    }
+
+    private void write(DebugEvent event, List<DebugEvent> actions) throws IOException {
         String line;
-        try { line = DebugLogCodec.encode(event, process, session, ++sequence, Instant.now()); }
+        try { line = DebugLogCodec.encode(event, process, session, ++sequence, Instant.now(), actions); }
         catch (IllegalArgumentException oversize) {
             dropped.updateAndGet(value -> Math.min(1_000_000L, value + 1));
             return;

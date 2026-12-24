@@ -6,6 +6,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** NeoForge lifecycle adapter for optional Debug. */
 public final class DebugEntrypoint {
+    static String modId(StackTraceElement frame) {
+        String id = frame.getModuleName();
+        return id != null && com.ctux.ae2craftingtime.integration.IntegrationPlatform.version(id) != null
+                ? id : null;
+    }
+
     private DebugEntrypoint() { }
     public static void register(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         com.ctux.split.debug.net.DebugContextNetwork.register(event);
