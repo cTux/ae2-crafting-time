@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 
 /** Native focus, narration and tooltips with Core's panel and text-tab appearance. */
 final class SettingsButton extends CoreButton {
+    static final int VALUE_WIDTH = 66;
+
     interface Text { void draw(Font font, String text, int x, int y, int color); }
     enum Style { TAB, BUTTON, ROW, CAPTION, STATUS }
     private final Style style;
@@ -36,14 +38,13 @@ final class SettingsButton extends CoreButton {
         int ink = selected ? blue : active ? white : muted;
         if (style == Style.ROW || style == Style.CAPTION) {
             UiPrimitives.row(canvas, x, y, w, 20, hover ? 0xff192b39 : 0xff101923, false, blue, 0);
-            int valueWidth = Math.min(56, w / 3);
             String label = caption.getString();
-            int room = w - 10 - (style == Style.ROW ? valueWidth : 0);
+            int room = w - 10 - (style == Style.ROW ? VALUE_WIDTH : 0);
             String fit = font.width(label) <= room ? label : font.plainSubstrByWidth(label, room - 9) + "...";
             text.draw(font, fit, x + 5, y + 6, white);
             if (style == Style.CAPTION) return;
-            x += w - valueWidth;
-            w = valueWidth;
+            x += w - VALUE_WIDTH;
+            w = VALUE_WIDTH;
         }
         if (style == Style.TAB) UiPrimitives.tab(canvas, x, y, w, getHeight() - 1, selected, hover);
         else UiPrimitives.panel(canvas, x, y, w, 20, border, fill);
