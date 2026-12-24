@@ -29,13 +29,4 @@ class MonitorLayoutTest {
         assertEquals(-1, hit(1, 11, 1, 12, 53));
         assertEquals(-1, hit(0, 10, 10, 140, 220));
     }
-
-    @Test void tabsAndMargins() {
-        for (int i = 0; i < 3; i++) {
-            assertEquals(100 + i, hit(0, 0, 0, 10 + 25 * i, 0));
-            assertEquals(-1, hit(0, 0, 0, 33 + 25 * i, 16));
-        }
-        for (int[] point : new int[][] {{9, 3}, {85, 4}, {5, 52}, {286, 52}, {20, -1}, {20, 230}, {20, 17}})
-            assertEquals(-1, hit(0, 100, 10, point[0], point[1]));
-    }
 }

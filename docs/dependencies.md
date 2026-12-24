@@ -15,9 +15,8 @@ requires GuideME for the TTC guide. The monitor still loads without GuideME.
 Fabric uses AE2's bundled guide. TTC has no dependency on the monitor or Flux Networks.
 
 The independent Monitor 1.1.0 build requires AE2 and split Core directly, with
-Fabric API on Fabric. It does not require the split Time or Guide addon. Its
-comparator recipe works without Guide; the original matching-guide recipe is
-enabled when Guide is present. Compatible AE2 pins may still require GuideME
+Fabric API on Fabric. It does not require the split Time or Guide addon. You need
+AE2 Crafting Guide to craft a new Monitor. Compatible AE2 pins may still require GuideME
 as an upstream dependency. The split Monitor test driver requires the exact
 Monitor version and is only for marked disposable development worlds. See
 [split Monitor ownership](../split/monitor/README.md).

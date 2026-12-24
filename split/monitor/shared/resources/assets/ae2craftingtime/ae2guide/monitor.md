@@ -6,12 +6,13 @@ navigation:
 
 # ME Crafting Issues Monitor
 
-Connect a Monitor to an ME cable to see active and resolved crafting problems.
-It shows the latest 100 issues in pages of ten. Click a row with a provider
-hint to highlight a provider that still belongs to the same network.
+Connect the Monitor to an ME cable. Current opens first and shows active
+crafting issues. Resolved shows issues that have ended. History shows the
+latest 100 issues from both groups, ten per page. Click a row marked + to
+highlight its provider on the network. If the provider is no longer available,
+the Monitor tells you.
 
-The recipe uses certus quartz crystals in the corners and fluix dust on the
-edges. Put a vanilla comparator in the center. With the Guide addon installed,
-the marked AE2 Crafting Time guide book is another valid center.
+Place certus quartz crystals in the corners, fluix dust along the edges,
+and the book from AE2 Crafting Guide in the center.
 
 [Back to the guide](index.md)

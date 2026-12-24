@@ -1,5 +1,8 @@
 {
   "block.ae2issuesmonitor.monitor": "ME Crafting Issues Monitor",
+  "monitor.label0": "History",
+  "monitor.label1": "Current",
+  "monitor.label2": "Resolved",
   "monitor.tab0": "Latest issues",
   "monitor.tab1": "Active issues",
   "monitor.tab2": "Resolved issues",

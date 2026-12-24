@@ -78,7 +78,16 @@ public final class MonitorDriverClient {
             if (stage == 0) {
                 if (!(client.screen instanceof MonitorScreen) ||
                         !(client.player.containerMenu instanceof MonitorMenu menu) ||
-                        menu.data.get(1) != receipt.get("incidentCount").getAsInt() ||
+                        menu.data.get(2) != 1 || menu.data.get(0) != 0) return;
+                capture(client, "monitor-current.png");
+                click(client, menu, 238, 8);
+                stage = 10;
+                return;
+            }
+            if (stage == 10) {
+                if (!(client.screen instanceof MonitorScreen) ||
+                        !(client.player.containerMenu instanceof MonitorMenu menu) ||
+                        menu.data.get(2) != 0 || menu.data.get(1) != receipt.get("incidentCount").getAsInt() ||
                         menu.data.get(3) != 10) return;
                 if (CASE.equals("privacy") && client.player.getUUID().toString().equals(
                         "0023ed57-716f-3ea0-9c42-9f2240aeac6e") &&
@@ -110,7 +119,7 @@ public final class MonitorDriverClient {
                         !(client.player.containerMenu instanceof MonitorMenu menu) ||
                         menu.data.get(2) != 1 || menu.data.get(0) != 0) return;
                 capture(client, "monitor-active.png");
-                click(client, menu, 70, 8);
+                click(client, menu, 146, 8);
                 stage = 3;
                 return;
             }
@@ -133,7 +142,7 @@ public final class MonitorDriverClient {
                         !(client.player.containerMenu instanceof MonitorMenu menu) ||
                         menu.data.get(MonitorMenu.UNAVAILABLE) == 0) return;
                 capture(client, "monitor-unavailable.png");
-                click(client, menu, CASE.startsWith("migration") ? 20 : 45, 8);
+                click(client, menu, CASE.startsWith("migration") ? 238 : 45, 8);
                 stage = 5;
                 return;
             }

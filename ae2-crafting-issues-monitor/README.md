@@ -4,6 +4,10 @@ For Monitor 1.1.0, install the monitor, AE2 and AE2 Crafting Core on both
 sides. Fabric also requires Fabric API. Time and Guide are optional.
 See [the upgrade instructions](../docs/mod-split/upgrade.md) for existing worlds.
 
+Connect the monitor to an ME cable. **Current** opens first and shows active
+issues. **Resolved** shows issues that have ended. **History** shows the latest
+100 issues from both groups, newest first.
+
 The instructions below cover the legacy Monitor 1.0.x with Time 1.4.x. Connect
 the block to an ME cable. The hourglass shows the latest 100 issues, the
 warning triangle shows active issues and the check mark shows resolved ones.
@@ -18,11 +22,8 @@ same job is still blocked, TTC records the new warning as another incident.
 Search for **ME Crafting Issues Monitor** or look under **Functional Blocks**
 in the creative inventory.
 
-In Monitor 1.1.0, place Certus Quartz in the corners, Fluix Dust along the
-edges and a comparator in the center. With Guide installed, you can also use
-the original recipe below.
-
-For the original recipe, use AE2's Energy Cell recipe with the guide in place of
+In Monitor 1.1.0, install AE2 Crafting Guide to craft the monitor.
+To make one, use AE2's Energy Cell recipe with the guide in place of
 the Quartz Glass. Put Certus Quartz in the corners, Fluix Dust along the
 edges and the guide in the center. This consumes the guide and makes one
 ME Crafting Issues Monitor.

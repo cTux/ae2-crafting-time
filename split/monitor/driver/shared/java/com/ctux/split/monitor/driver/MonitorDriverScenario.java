@@ -158,13 +158,13 @@ public final class MonitorDriverScenario {
         if (ticks > 2400) throw new IllegalStateException("Monitor fixture timed out at stage " + stage);
         var level = (ServerLevel) player.level();
         if (stage == 0) {
-            var crafted = MonitorDriverRecipe.verify(player, false);
+            var monitorItem = CASE.equals("guide") ? MonitorDriverRecipe.verify(player)
+                    : new ItemStack(MonitorMod.item("ae2issuesmonitor:monitor"));
             if (!player.getInventory().getItem(0).isEmpty())
-                throw new IllegalStateException("Comparator craft inventory slot is occupied");
-            player.getInventory().setItem(0, crafted);
+                throw new IllegalStateException("Monitor inventory slot is occupied");
+            player.getInventory().setItem(0, monitorItem);
             player.getInventory().setChanged();
             if (CASE.equals("guide")) {
-                MonitorDriverRecipe.verify(player, true);
                 if (!player.getInventory().getItem(1).isEmpty())
                     throw new IllegalStateException("Guide probe inventory slot is occupied");
                 player.getInventory().setItem(1, MonitorDriverRecipe.guideBook(player));
@@ -176,7 +176,7 @@ public final class MonitorDriverScenario {
             MonitorDriverNative.daylight(level);
             player.teleportTo(2.5, 71, 1.5);
             level.setBlockAndUpdate(POS,
-                    net.minecraft.world.level.block.Block.byItem(crafted.getItem()).defaultBlockState());
+                    net.minecraft.world.level.block.Block.byItem(monitorItem.getItem()).defaultBlockState());
             for (int offset : new int[] {-1, 1})
                 PartHelper.setPart(level, POS.east(offset), null, player,
                         AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
@@ -301,10 +301,8 @@ public final class MonitorDriverScenario {
             var receipt = base(player, monitor, history);
             receipt.addProperty("realCraftIncident", realIncident);
             receipt.addProperty("seededIncidents", 99);
-            receipt.addProperty("comparatorRecipe", true);
             if (!player.getInventory().getItem(0).is(MonitorMod.item("ae2issuesmonitor:monitor")))
-                throw new IllegalStateException("Crafted comparator Monitor item was lost");
-            receipt.addProperty("craftedComparatorMonitor", true);
+                throw new IllegalStateException("Monitor item was lost");
             receipt.addProperty("guideRecipe", CASE.equals("guide"));
             receipt.addProperty("movedPlayerDenied", true);
             receipt.addProperty("detachedGridDenied", true);

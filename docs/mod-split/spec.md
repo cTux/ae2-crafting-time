@@ -44,7 +44,7 @@ resolve them. A manually copied JAR still needs its dependencies installed.
 Reject missing required versions with a clear loader message. Check optional
 capabilities before use and disable only the affected integration.
 
-A player who wants the monitor alone can install AE2, Core and Monitor.
+To use an existing monitor, install AE2, Core and Monitor. Add Guide to craft one.
 Adding Time should display estimates based on the history Core already learned.
 Adding Guide should reveal the relevant chapters. Removing Debug should stop
 its file output without changing crafting.
