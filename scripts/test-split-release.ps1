@@ -48,9 +48,9 @@ try {
     try { & $script -Mode Stage -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
     catch { $errorText = $_.Exception.Message }
     if ($errorText -notmatch 'simulated rejection' -or $global:uploadCount -ne 2) { throw 'Mocked partial upload did not stop at the failed response' }
-    $coreReceipts = @(Get-ChildItem (Join-Path $first 'core/1.0.0') -Filter '*.json')
-    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first 'core/1.0.0/completed.json'))) { throw 'Partial Core upload advanced completion' }
-    $pending = Get-Content (Join-Path $first 'core/1.0.0/1.20.1-fabric.json') -Raw | ConvertFrom-Json
+    $coreReceipts = @(Get-ChildItem (Join-Path $first 'core/1.0.1') -Filter '*.json')
+    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first 'core/1.0.1/completed.json'))) { throw 'Partial Core upload advanced completion' }
+    $pending = Get-Content (Join-Path $first 'core/1.0.1/1.20.1-fabric.json') -Raw | ConvertFrom-Json
     if ($pending.status -ne 'uncertain' -or $pending.error -notmatch 'simulated rejection' -or $pending.error -match 'offline-test-token') {
         throw 'Failed upload receipt lost its sanitized diagnostic'
     }
@@ -64,8 +64,8 @@ try {
     $global:failAt = 5
     try { & $script -Mode Stage -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne 5 -or -not (Test-Path (Join-Path $second 'core/1.0.0/completed.json')) -or
-        (Test-Path (Join-Path $second 'guide/1.0.0/completed.json')) -or (Test-Path (Join-Path $second 'debug'))) {
+    if ($global:uploadCount -ne 5 -or -not (Test-Path (Join-Path $second 'core/1.0.1/completed.json')) -or
+        (Test-Path (Join-Path $second 'monitor/1.1.1/completed.json')) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
 } finally {

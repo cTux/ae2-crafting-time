@@ -195,9 +195,9 @@ if (!$coreScenario) {
     $support = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-core-*.jar')
     if ($support.Count) {
         $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
-        if ($support.Count -ne 1 -or $support[0].Name -cne "ae2-crafting-core-1.0.0-$suffix.jar" -or
+        if ($support.Count -ne 1 -or $support[0].Name -cne "ae2-crafting-core-1.0.1-$suffix.jar" -or
                 @($allArtifacts | Where-Object { $_.Name -cnotmatch '^ae2-crafting-time-2\.0\.0-' }).Count) {
-            throw 'Split Time UI graph requires exact Core 1.0.0 and Time 2.0.0 production/driver artifacts'
+            throw 'Split Time UI graph requires exact Core 1.0.1 and Time 2.0.0 production/driver artifacts'
         }
         $splitTimeSupport = @([ordered]@{path=$support[0].FullName;name=$support[0].Name;
             sha256=(Get-FileHash -LiteralPath $support[0].FullName -Algorithm SHA256).Hash})
@@ -215,7 +215,7 @@ if ($coreScenario) {
         $consumerJars = @($allSplit | Where-Object { $_.Name.StartsWith($entry.Value, [StringComparison]::Ordinal) })
         if ($consumerJars.Count -gt 1) { throw "Duplicate Core consumer $($entry.Key)" }
         if (!$consumerJars.Count) { continue }
-        $consumerVersion = switch ($entry.Key) { 'time' { '2.0.0' }; 'monitor' { '1.1.0' }; default { '1.0.0' } }
+        $consumerVersion = switch ($entry.Key) { 'time' { '2.0.0' }; 'monitor' { '1.1.1' }; default { '1.0.0' } }
         $consumerTarget = $Target.Split('-')
         $expectedName = "$($entry.Value)$consumerVersion-$($consumerTarget[1])-$($consumerTarget[0]).jar"
         if ($consumerJars[0].Name -cne $expectedName) { throw "Wrong split consumer version/target: $($consumerJars[0].Name)" }
@@ -785,7 +785,7 @@ try {
     if (!$ready) { throw 'Dedicated server did not finish startup' }
     if ($timeScenario) {
         $startupText = Get-Content -LiteralPath $serverLog -Raw
-        foreach ($required in @('AE2 split bootstrap: ae2craftingcore 1.0.0',
+        foreach ($required in @('AE2 split bootstrap: ae2craftingcore 1.0.1',
                 'AE2 split bootstrap: ae2craftingtime 2.0.0',
                 "TIME_ENGINE presentation_context target=$Target side=dedicated_server",
                 'TIME_ENGINE owner_registered owner=ae2craftingtime',
@@ -1022,7 +1022,7 @@ soundCategory_master:0.0
                 if ($TimeRemovalProof) {
                     $corePassed = $corePassed -and
                         $coreText -notmatch 'TIME_ENGINE|AE2 split bootstrap: ae2craftingtime' -and
-                        $coreClientText -match 'AE2 split bootstrap: ae2craftingcore 1\.0\.0' -and
+                        $coreClientText -match 'AE2 split bootstrap: ae2craftingcore 1\.0\.1' -and
                         $coreClientText -notmatch 'TIME_ENGINE|AE2 split bootstrap: ae2craftingtime'
                 }
                 if ($settingsScenario) {

@@ -700,7 +700,7 @@ try {
                 Where-Object { $_ -cmatch '^timeVersion=' })
             if ($timeLines.Count -ne 1) { throw 'Split Time version is not unique' }
             $modVersion = $timeLines[0].Substring('timeVersion='.Length)
-            $expectedCore = "ae2-crafting-core-1.0.0-$loader-$game.jar"
+            $expectedCore = "ae2-crafting-core-1.0.1-$loader-$game.jar"
             $expectedTime = "ae2-crafting-time-$modVersion-$loader-$game.jar"
             $expectedDriver = "ae2-crafting-time-$modVersion-$loader-$game-test-driver.jar"
             if ($coreNames.Count -ne 1 -or $coreNames[0] -cne $expectedCore -or
