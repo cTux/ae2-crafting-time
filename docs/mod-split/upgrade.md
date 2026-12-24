@@ -1,18 +1,24 @@
 # Moving to the split mods
 
-The split release is still being staged. Use these steps only after your Minecraft
-version and loader have a verified, downloadable set. Keep the old JARs until you
-have checked the upgraded world twice.
+Choose the same target for every download. The first split release supports
+Forge and Fabric 1.20.1, NeoForge 1.21.1 and NeoForge 26.1.2.
+
+| Download | When to install it |
+| --- | --- |
+| [Core 1.0.0](https://github.com/cTux/ae2-crafting-time/releases/tag/core-release-1.0.0) | Install with AE2 for shared history and settings. Every addon requires both. |
+| [Time 2.0.0](https://github.com/cTux/ae2-crafting-time/releases/tag/release-2.0.0) | Show estimates and warnings and control crafting jobs. |
+| [Guide 1.0.0](https://github.com/cTux/ae2-crafting-time/releases/tag/guide-release-1.0.0) | Read the in-game guide and keep existing books working. |
+| [Issues Monitor 1.1.0](https://github.com/cTux/ae2-crafting-time/releases/tag/monitor-release-1.1.0) | Keep monitor blocks and items and inspect crafting issues. |
+| [Debug 1.0.0](https://github.com/cTux/ae2-crafting-time/releases/tag/debug-release-1.0.0) | Write diagnostic logs for troubleshooting. |
+
+## Upgrade an existing world
 
 1. Stop the client or server cleanly. Copy the untouched world, client config,
    world `serverconfig` directory, and **every original mod JAR** to a backup
    outside the instance. Do not test against your only world copy.
-2. Match all new JARs to the same Minecraft version and loader. Install AE2 and
-   Core first. Add Time 2.0.0 if you use crafting time, Guide 1.0.0 if you have
-   the existing guide book, Issues Monitor 1.1.0 if you have monitor blocks or
-   items, and Debug 1.0.0 only if you want diagnostics. Forge and NeoForge Guide
-   also require GuideME. Fabric Guide uses AE2's built-in guide. Keep Fabric API
-   where the selected loader declarations require it.
+2. Replace the old JARs with the matching set above. Guide requires GuideME on
+   Forge and NeoForge. On Fabric, Guide uses AE2's built-in guide support.
+   Guide, Issues Monitor and Debug each require Fabric API on Fabric.
 3. Do not combine Core with Time older than 2.0.0 or Issues Monitor older than
    1.1.0. Do not remove Guide or Monitor from an existing world that contains
    their book or monitor content; a missing owner can make that content

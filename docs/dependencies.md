@@ -1,6 +1,11 @@
 # Dependencies
 
-The separate `ae2-crafting-issues-monitor` addon requires matching AE2 Crafting
+For the five split mods, start with [the download and upgrade table](mod-split/upgrade.md).
+Time 2.0.0, Guide 1.0.0, Monitor 1.1.0 and Debug 1.0.0 each require AE2 and Core.
+On Fabric, Guide, Monitor and Debug also require Fabric API. On Forge and
+NeoForge, Guide requires GuideME.
+
+The legacy `ae2-crafting-issues-monitor` 1.0.x addon requires matching AE2 Crafting
 Time and AE2 installations on the server and client. It has its own test driver
 on Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2. Only install that
 driver for disposable development worlds. It checks creative search on all four
@@ -194,8 +199,8 @@ actual rendered CPU identities, and captures bounded full-list request coverage.
 
 ## Required dependencies
 
-These are required. The mod will not load unless your instance matches the row
-for its JAR.
+The table below describes the legacy Time 1.x JARs. For Time 2.0.0 and the
+other split mods, see [the split requirements](mod-split/spec.md#what-players-install).
 
 | Target jar | Required dependencies |
 | --- | --- |

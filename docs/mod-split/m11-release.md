@@ -3,7 +3,15 @@
 [Canonical status and specification](spec.md) · [Design](design.md) ·
 [Milestone plan](implementation-plan.md) · [#828](https://github.com/cTux/ae2-crafting-time/issues/828)
 
-## Authorized scope
+## Public release
+
+After Core, Guide and Debug received approval, the maintainer listed the
+projects and authorized the remaining uploads. See the [verified files and
+installation results](https://github.com/cTux/ae2-crafting-time/issues/828#issuecomment-8041794435)
+and [player upgrade instructions](upgrade.md). The instructions below describe
+the earlier staging phase only.
+
+## Original staging scope
 
 Prepare comparisons for all five products across the four targets in
 `scripts/release-matrix.json`: Forge and Fabric 1.20.1, NeoForge 1.21.1 and
