@@ -448,6 +448,7 @@ modules.each { key, info ->
                     }
                     if (key == 'debug' && !driver && loader == 'fabric')
                         body.entrypoints.client = ['com.ctux.split.debug.client.FabricClientEntrypoint']
+                    if (key == 'debug' && !driver) body.mixins = ['ae2craftingdebug.mixins.json']
                     if (key == 'core' && !driver) {
                         def candidates = coreNestedArtifact.resolvedConfiguration.resolvedArtifacts.findAll {
                             it.moduleVersion.id.group == 'io.github.llamalad7' &&
@@ -487,6 +488,8 @@ modules.each { key, info ->
                             '[[mixins]]', 'config="ae2craftingcore-integrations.mixins.json"']
                     if (key == 'time' && !driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingtime-split.mixins.json"']
+                    if (key == 'debug' && !driver && !forge) lines += [
+                            '[[mixins]]', 'config="ae2craftingdebug.mixins.json"']
                     if (key == 'guide' && !driver && !forge) lines += [
                             '[[mixins]]', 'config="ae2craftingguide.mixins.json"']
                     if (key == 'time' && driver && !forge) lines += [
@@ -540,6 +543,8 @@ modules.each { key, info ->
                 manifest.attributes('MixinConfigs': 'ae2craftingtime-split.mixins.json,ae2craftingtime-neoeco-status-split.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingtime-split.refmap.json')
             }
+            if (key == 'debug' && !driver && loader == 'forge')
+                manifest.attributes('MixinConfigs': 'ae2craftingdebug.mixins.json')
             if (key == 'guide' && !driver && loader == 'forge') {
                 manifest.attributes('MixinConfigs': 'ae2craftingguide.mixins.json')
             }
@@ -722,7 +727,7 @@ tasks.register('checkSplitArtifacts') {
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
-                if (key == 'debug') allowedResources += [
+                if (key == 'debug') allowedResources += ['ae2craftingdebug.mixins.json',
                         'assets/ae2craftingdebug/lang/en_us.json', 'assets/ae2craftingdebug/lang/uk_ua.json']
                 if (key == 'guide') {
                     allowedResources += ['ae2craftingguide.mixins.json']
@@ -791,6 +796,11 @@ tasks.register('checkSplitArtifacts') {
                         if (!match.find()) throw new GradleException("Debug source has no package: ${source}")
                         match.group(1).replace('.', '/') + '/' + source.name.replace('.java', '.class')
                     } as Set
+                    if (!names.contains('ae2craftingdebug.mixins.json') ||
+                            !(loader == 'forge' ? jar.manifest.mainAttributes.getValue('MixinConfigs') :
+                                    jar.getInputStream(jar.getJarEntry(metadata)).getText('UTF-8'))
+                                    .contains('ae2craftingdebug.mixins.json'))
+                        throw new GradleException("Missing Debug crash hook: ${artifact}")
                     if (expectedSources.any { !names.contains(it) })
                         throw new GradleException("Debug production class missing: ${artifact}")
                     def packages = names.findAll { it.endsWith('.class') }

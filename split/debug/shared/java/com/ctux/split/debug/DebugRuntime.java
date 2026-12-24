@@ -18,8 +18,8 @@ public final class DebugRuntime {
     private static final String PROCESS = UUID.randomUUID().toString().replace("-", "");
     private static MinecraftServer server;
     private static Object clientConnection;
-    private static DebugWriter serverWriter;
-    private static DebugWriter clientWriter;
+    private static volatile DebugWriter serverWriter;
+    private static volatile DebugWriter clientWriter;
     private static boolean serverStarted;
     private static boolean clientStarted;
     private static boolean serverInstalled;
@@ -28,6 +28,17 @@ public final class DebugRuntime {
     private static boolean registered;
 
     private DebugRuntime() { }
+
+    public static void describeCrash(net.minecraft.SystemReport report, Throwable cause) {
+        var client = clientWriter;
+        var serverSide = serverWriter;
+        report.setDetail("AE2 Crafting Debug - recent client actions",
+                client == null ? "no active session" : client.actions());
+        report.setDetail("AE2 Crafting Debug - recent server actions",
+                serverSide == null ? "no active session" : serverSide.actions());
+        report.setDetail("AE2 Crafting Debug - likely origin (first non-JDK frame of cause)",
+                DebugHistory.crashOrigin(cause, DebugEntrypoint::modId));
+    }
 
     public static synchronized void register() {
         if (registered) return;

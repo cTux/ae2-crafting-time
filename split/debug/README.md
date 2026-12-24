@@ -17,3 +17,19 @@ the accepted Time reply, rendered Time decision, Monitor menu, and received
 private highlight packet. The server checks its own warning and highlight
 transitions before releasing the same job to recover. These control files are
 test-driver evidence only; production Debug uses no control directory.
+
+## Reading a failure
+
+Search the Minecraft crash report’s System Details for `AE2 Crafting Debug`.
+The likely origin is the first non-JDK frame of the underlying exception.
+Debug checks loader ownership, then known packages. “Ours” covers Core, Time,
+Monitor, Guide and Debug. An external frame can still result from bad input
+from another mod. Unknown means the evidence was insufficient.
+
+The client and server each show up to four recent actions, oldest first.
+These are session events and can include unrelated jobs. Use the correlation
+tokens in `logs/ae2-crafting/` to follow a specific job. Unexpected events
+include `recentActions` and `likelyOrigin` in the same JSONL line. The
+`module` field names the reporter. Without a usable stack, the origin stays
+unknown. A hard process exit without a Minecraft crash report can leave only
+the events already written to disk.

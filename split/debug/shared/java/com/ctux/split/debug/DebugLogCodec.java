@@ -11,6 +11,11 @@ public final class DebugLogCodec {
 
     public static String encode(DebugEvent event, String process, String session,
             long sequence, Instant at) {
+        return encode(event, process, session, sequence, at, null);
+    }
+
+    static String encode(DebugEvent event, String process, String session,
+            long sequence, Instant at, List<DebugEvent> actions) {
         if (!token(process) || !token(session) || sequence < 1 || at == null)
             throw new IllegalArgumentException("invalid Debug session identity");
         var result = new StringBuilder(320);
@@ -26,6 +31,10 @@ public final class DebugLogCodec {
         field(result, "correlation", event.correlation());
         field(result, "resource", event.resource());
         if (event.count() > 0) result.append(",\"count\":").append(event.count());
+        if (actions != null) {
+            field(result, "likelyOrigin", DebugHistory.exceptionOrigin(event.frames()));
+            field(result, "recentActions", DebugHistory.actions(actions));
+        }
         field(result, "failureType", event.failureType());
         if (!event.frames().isEmpty()) {
             result.append(",\"frames\":[");
