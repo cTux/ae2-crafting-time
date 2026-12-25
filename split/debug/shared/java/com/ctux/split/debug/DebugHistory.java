@@ -4,8 +4,8 @@ import com.ctux.ae2craftingtime.core.DebugEvent;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Function;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 /** One logical session. Only typed actions survive, never a Throwable or a game object. */
 final class DebugHistory {
@@ -23,10 +23,32 @@ final class DebugHistory {
 
     private final ArrayDeque<Entry> recent = new ArrayDeque<>();
 
+    private Entry screenFeatures;
+
     synchronized void remember(Entry entry) {
         switch (entry.event().kind()) {
             case STARTUP, CAPABILITY, INTEGRATION_SELECTED, SESSION_CLOSED -> { return; }
+            case REQUEST_SENT, REPLY_RECEIVED -> recent.removeIf(old ->
+                    old.event().kind() == entry.event().kind()
+                    && old.event().module() == entry.event().module()
+                    && old.event().outcome() == entry.event().outcome()
+                    && java.util.Objects.equals(old.event().resource(), entry.event().resource()));
             default -> { }
+        }
+        // Compress the summary only. The writer still emits every original JSONL event.
+        var step = entry.step();
+        if (step != null) {
+            switch (step.action()) {
+                case SCREEN_OPENED -> screenFeatures = null;
+                case FEATURE_ENABLED -> {
+                    recent.remove(screenFeatures);
+                    screenFeatures = entry;
+                }
+                case AMOUNT_CONFIRMED -> {
+                    if (!recent.isEmpty() && step.equals(recent.getLast().step())) recent.removeLast();
+                }
+                default -> { }
+            }
         }
         if (recent.size() == LIMIT) recent.removeFirst();
         recent.addLast(entry);

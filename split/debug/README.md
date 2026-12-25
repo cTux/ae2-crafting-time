@@ -28,7 +28,9 @@ from another mod. Unknown means the evidence was insufficient.
 
 The client and server each show up to 24 recent actions, oldest first.
 `-350ms` means the action happened 350 milliseconds before the crash or
-unexpected event. A leading `...` means only the newest steps fit in that log line.
+unexpected event. Repeated stats polls, consecutive identical confirmations
+and feature checks on the same screen are grouped in the summary. The
+JSONL file keeps the individual events. A leading `...` means only the newest steps fit in that log line.
 
 On the client, look for terminal, amount, confirmation and status screens
 opening and closing. Other screens use a generic label. Debug records the

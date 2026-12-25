@@ -143,6 +143,45 @@ class DebugHistoryTest {
         assertEquals("amount confirmed", steps.get(steps.size() - 1).description());
     }
 
+    @Test void pollingDoesNotBuryThePlanOrMutateAnEarlierSnapshot(@TempDir Path dir) throws Exception {
+        try (var writer = new DebugWriter(dir, DebugLimits.DEFAULT, DebugEvent.Side.CLIENT, TOKEN, fail -> fail(fail))) {
+            var trail = writer.trail;
+            trail.confirm(null, 1);
+            trail.confirm(null, 2);
+            trail.confirm(null, 2);
+            trail.change(Screen.CONFIRMATION);
+            trail.feature(OptionFeature.PLAN_ROWS);
+            writer.submit(DebugEvent.failure(DebugEvent.Side.CLIENT, DebugEvent.Module.CORE, new Exception()));
+            trail.feature(OptionFeature.PLAN_TOTAL);
+            trail.request(Action.SUBMIT_REQUESTED);
+            trail.change(Screen.STATUS);
+            trail.feature(OptionFeature.STATUS_ROWS);
+            for (int i = 0; i < 30; i++) {
+                for (var kind : List.of(Kind.REQUEST_SENT, Kind.REPLY_RECEIVED))
+                    writer.submit(DebugEvent.of(DebugEvent.Side.CLIENT, DebugEvent.Module.TIME,
+                            kind, null, "ae2craftingtime:rows", Outcome.ACCEPTED));
+            }
+            writer.submit(DebugEvent.of(DebugEvent.Side.CLIENT, DebugEvent.Module.CORE,
+                    Kind.REQUEST_SENT, null, null, Outcome.ACCEPTED));
+            writer.submit(DebugEvent.of(DebugEvent.Side.CLIENT, DebugEvent.Module.TIME,
+                    Kind.REPLY_RECEIVED, null, null, Outcome.STALE));
+            var text = writer.actions();
+            assertTrue(text.contains("amount confirmed x1"));
+            assertEquals(text.indexOf("amount confirmed x2"), text.lastIndexOf("amount confirmed x2"));
+            assertTrue(text.contains("feature enabled confirmation planRows planTotal"));
+            assertTrue(text.contains("submit requested"));
+            assertTrue(text.contains("feature enabled status statusRows"));
+            assertTrue(text.contains("core request sent accepted"));
+            assertTrue(text.contains("time reply received stale"));
+        }
+        try (var files = Files.list(dir)) {
+            var lines = Files.readAllLines(files.filter(f -> f.toString().endsWith(".jsonl")).findFirst().orElseThrow());
+            assertEquals(72, lines.size());
+            assertTrue(lines.get(5).contains("planRows"));
+            assertFalse(lines.get(5).contains("planTotal"));
+        }
+    }
+
     @Test void savesStructuredActionsAndTheFailureSnapshot(@TempDir Path dir) throws Exception {
         try (var writer = new DebugWriter(dir, DebugLimits.DEFAULT, DebugEvent.Side.CLIENT, TOKEN, fail -> fail(fail))) {
             writer.trail.change(Screen.AMOUNT);
