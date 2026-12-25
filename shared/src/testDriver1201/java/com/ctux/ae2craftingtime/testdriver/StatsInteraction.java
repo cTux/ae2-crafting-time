@@ -1,11 +1,6 @@
 package com.ctux.ae2craftingtime.testdriver;
 
 import com.ctux.ae2craftingtime.testdriver.mixin.ChatComponentAccessor;
-import com.sun.jna.platform.win32.User32;
-import com.sun.jna.platform.win32.WinDef.DWORD;
-import com.sun.jna.platform.win32.WinDef.WORD;
-import com.sun.jna.platform.win32.WinUser.INPUT;
-import com.sun.jna.platform.win32.WinUser.KEYBDINPUT;
 import net.minecraft.client.Minecraft;
 
 /** Sends the same real modifier clicks used by the plan, status, and Tree screens. */
@@ -89,21 +84,31 @@ final class StatsInteraction {
         if (keyboardUsed) {
             key(0x12, true);
             key(0x11, true);
+            keyboardUsed = false;
         }
     }
 
     private void key(int code, boolean release) {
-        // CodexVM is Windows; Minecraft's existing JNA dependency avoids AWT's cached headless state.
-        var input = new INPUT();
-        input.type = new DWORD(INPUT.INPUT_KEYBOARD);
-        input.input.setType(KEYBDINPUT.class);
-        input.input.ki.wVk = new WORD(0);
-        input.input.ki.wScan = new WORD(code == 0x11 ? 0x1d : 0x38);
-        input.input.ki.dwFlags = new DWORD(KEYBDINPUT.KEYEVENTF_SCANCODE | (release ? KEYBDINPUT.KEYEVENTF_KEYUP : 0));
-        keyboardUsed = true;
-        if (User32.INSTANCE.SendInput(new DWORD(1), new INPUT[] {input}, input.size()).intValue() != 1) {
-            throw new IllegalStateException("Native modifier input was rejected");
+        // Send native XWayland modifiers only to the isolated Ubuntu desktop.
+        if (!"Codex-Weaselway".equals(System.getenv("WSL_DISTRO_NAME"))
+                || System.getenv("HYPRLAND_INSTANCE_SIGNATURE") == null
+                || !"wayland-1".equals(System.getenv("WAYLAND_DISPLAY"))) {
+            throw new IllegalStateException("Private Ubuntu desktop required for modifier input");
+        }
+        try {
+            var command = new ProcessBuilder("/usr/local/bin/qa", "run", "xdotool",
+                    release ? "keyup" : "keydown", code == 0x11 ? "Control_L" : "Alt_L").start();
+            if (!command.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                command.destroyForcibly();
+                throw new IllegalStateException("Modifier input timed out");
+            }
+            if (command.exitValue() != 0) throw new IllegalStateException("Native modifier input was rejected");
+            keyboardUsed = true;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Modifier input interrupted", interrupted);
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Could not send private modifier input", failure);
         }
     }
-
 }

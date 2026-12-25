@@ -72,7 +72,7 @@ cleanup. Use only a new Linux-local copy of the requested instance.
 Never copy accounts or edit the managed source. Use the installed launcher
 through **qa run env QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1
 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=12 prismlauncher -l INSTANCE**.
-Verify the instance wrapper preserves llvmpipe. Dedicated checks use
+Set maxFps:60 in the staged options.txt and verify it after startup. Keep the private display at 60 Hz. Verify the instance wrapper preserves llvmpipe. Dedicated checks use
 the Linux pwsh, native unix_args.txt, a disposable local server and the
 same private display and lock. Keep existing EULA and loopback checks.
 

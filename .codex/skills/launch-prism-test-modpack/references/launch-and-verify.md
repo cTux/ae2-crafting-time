@@ -16,6 +16,7 @@ Read this after an eligible named-modpack instance exists in Prism's **Codex** g
   exists. Write only the staged file, read it back, and require exactly one
   `guiScale:` line whose exact value is `guiScale:0` before a screenshot-bearing
   launch. Stop if the runtime, write target, encoding, or readback is uncertain.
+- Set exactly one maxFps:60 line on the staged copy and verify it before and after launch.
 - For an automated suite, also set and verify `pauseOnLostFocus:false` in that
   staged file before launch. Prism can take focus during startup; Minecraft's
   default auto-pause would otherwise stop the integrated server and UI driver.

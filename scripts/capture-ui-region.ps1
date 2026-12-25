@@ -6,24 +6,16 @@ param(
     [Parameter(Mandatory)][ValidateRange(1, 16384)][int]$Height
 )
 
-# Run inside CodexVM after inspecting its current framebuffer. Coordinates are pixels.
-$ErrorActionPreference = "Stop"
-if (-not ('CaptureDpi' -as [type])) {
-    Add-Type 'using System.Runtime.InteropServices; public static class CaptureDpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+# Capture only the private Linux compositor, never the host desktop.
+$ErrorActionPreference = 'Stop'
+if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:WAYLAND_DISPLAY -ne 'wayland-1') {
+    throw 'Use qa run in the private Ubuntu session'
 }
-[CaptureDpi]::SetProcessDPIAware() | Out-Null
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-$region = [Drawing.Rectangle]::new($X, $Y, $Width, $Height)
-if (-not [Windows.Forms.SystemInformation]::VirtualScreen.Contains($region)) {
-    throw "Capture region is outside the desktop"
+if ([IO.Path]::GetExtension($OutputPath) -ne '.png') { throw 'Output must be a PNG' }
+$screen = @(& hyprctl -j monitors | ConvertFrom-Json)
+if ($LASTEXITCODE -or $screen.Count -ne 1 -or $screen[0].scale -ne 1 -or
+    $X -lt 0 -or $Y -lt 0 -or $X + $Width -gt $screen[0].width -or $Y + $Height -gt $screen[0].height) {
+    throw 'Capture region is outside the private desktop'
 }
-if ([IO.Path]::GetExtension($OutputPath) -ne '.png') { throw "Output must be a PNG" }
-$bitmap = [Drawing.Bitmap]::new($Width, $Height)
-$graphics = [Drawing.Graphics]::FromImage($bitmap)
-try {
-    $graphics.CopyFromScreen($region.Location, [Drawing.Point]::Empty, $region.Size)
-    $bitmap.Save([IO.Path]::GetFullPath($OutputPath), [Drawing.Imaging.ImageFormat]::Png)
-} finally {
-    $graphics.Dispose()
-    $bitmap.Dispose()
-}
+& grim -g "$X,$Y ${Width}x${Height}" ([IO.Path]::GetFullPath($OutputPath))
+if ($LASTEXITCODE) { throw 'Private desktop capture failed' }
