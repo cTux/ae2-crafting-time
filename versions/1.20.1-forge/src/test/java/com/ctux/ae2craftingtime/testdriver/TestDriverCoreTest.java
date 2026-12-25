@@ -411,6 +411,11 @@ class TestDriverCoreTest {
                 List.of(new UiSnapshot.CpuCard(2, "Beta", "minecraft:smooth_stone", 8, 0, false,
                         null, null, null, null, null, null)), 2, "minecraft:smooth_stone", 8));
         var missingBounds = cpuSnapshotWithText(new UiSnapshot.ObservedText("ttc", "~1s", List.of(), null), null);
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(cards.get(0)));
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(unboxed));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(new UiSnapshot.CpuCard(2, "Beta",
+                "minecraft:smooth_stone", 8, 0, false, null, null, null, null, null, null)));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(missingBounds.cpuCards().get(0)));
         assertThrows(IllegalStateException.class, () -> CpuListTtcScenario.selectionBounds(
                 missingBounds.cpuCards(), 4, "minecraft:smooth_stone", 8));
     }
@@ -929,10 +934,10 @@ class TestDriverCoreTest {
     void smokeUsesThePackagedCataloguesOrderForEveryTarget() {
         assertEquals("external-cpu", SmokeAdapterCatalog.newest("1.20.1-forge").get("neoecoae"));
         assertEquals("external-bridge-20.5", SmokeAdapterCatalog.newest("1.20.1-forge", true).get("neoecoae"));
-        assertEquals("batched-int", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
+        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
         assertEquals("advanced-cpu-26", SmokeAdapterCatalog.newest("26.1.2-neoforge", true).get("advanced_ae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric", true).get("ae2ct"));
-        assertEquals("batched-int", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
+        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric").get("ae2ct"));
         assertEquals(java.util.Map.of("advanced_ae", "advanced-cpu-26"), SmokeAdapterCatalog.newest("26.1.2-neoforge"));
         assertTrue(SmokeAdapterCatalog.newest("unknown").isEmpty());
@@ -1242,8 +1247,8 @@ class TestDriverCoreTest {
     void treeReadinessRequiresDurationDrawAtTheTargetNode() {
         var screen = "com.neuvillette.ae2ct.gui.CraftingTreeScreen";
         var node = new UiSnapshot.Row("diamond", 1, 0, new Rect(10, 10, 16, 16), List.of());
-        for (var label : List.of("~1s", "⌚ ~1:02", "~1:02:03", "⌚ ~11s?", "50ms", "⌚ 5ms?",
-                "🥇 Instant", "Instant", "Item ~1", "TTC: ~1s")) {
+        for (var label : List.of("~1s", "âŒš ~1:02", "~1:02:03", "âŒš ~11s?", "50ms", "âŒš 5ms?",
+                "ðŸ¥‡ Instant", "Instant", "Item ~1", "TTC: ~1s")) {
             var literal = new UiSnapshot.ObservedText("literal", label, List.of(), new Rect(8, 31, 20, 5));
             var text = CraftingTreeScenario.nodeTtcText(screen, literal);
             boolean duration = !label.startsWith("Item") && !label.startsWith("TTC:");

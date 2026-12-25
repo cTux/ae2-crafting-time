@@ -187,7 +187,8 @@ class IntegrationBoundaryTest {
                 ? List.of("ae2craftingtime.mixins.json", "ae2craftingtime-expandedae.mixins.json",
                         "ae2craftingtime-advancedae.mixins.json", neoEcoConfig)
                 : List.of("ae2craftingtime.mixins.json");
-        var neoEcoClientMixins = Set.of("NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin");
+        var clientHooks = Set.of("NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin",
+                "LightningPlanScreenMixin", "LightningPlanTableMixin");
         var packages = new HashMap<String, String>();
         var clients = new HashSet<String>();
         for (var file : files) {
@@ -226,7 +227,7 @@ class IntegrationBoundaryTest {
             if (candidate.targets().contains(IntegrationPlatform.TARGET)) {
                 assertTrue(all.containsAll(candidate.mixins()), candidate.variant());
                 for (var mixin : candidate.mixins()) {
-                    assertEquals(candidate.clientOnly() || neoEcoClientMixins.contains(mixin),
+                    assertEquals(candidate.clientOnly() || clientHooks.contains(mixin),
                             clients.contains(mixin), mixin);
                 }
             }

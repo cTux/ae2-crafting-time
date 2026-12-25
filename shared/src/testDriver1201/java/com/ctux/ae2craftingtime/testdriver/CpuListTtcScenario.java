@@ -718,7 +718,8 @@ final class CpuListTtcScenario {
             case REJOIN_REFRESH, RELAUNCH_REFRESH -> {
                 var target = snapshot.cpuCards().stream().filter(card ->
                         "minecraft:smooth_stone".equals(card.jobId()) && card.amount() == 8).findFirst().orElse(null);
-                if (target == null) return false;
+                // A released packet can arrive before the next frame draws its TTC.
+                if (target == null || !hasInteractionBounds(target)) return false;
                 var badge = selectionBounds(snapshot.cpuCards(), target.serial(), target.jobId(), target.amount());
                 rememberStatusBeforeSelection(snapshot);
                 DriverPlatform.clickAndRelease(minecraft, badge.centerX(), badge.centerY());
@@ -932,6 +933,9 @@ final class CpuListTtcScenario {
                 && jobId.equals(value.jobId()) && amount == value.amount()).findFirst()
                 .orElseThrow(() -> new IllegalStateException("CPU job for serial " + serial + " is not visible"));
         return interactionBounds(card);
+    }
+    static boolean hasInteractionBounds(UiSnapshot.CpuCard card) {
+        return card.badge() != null || card.ttc() != null && card.ttc().bounds() != null;
     }
     private static Rect interactionBounds(UiSnapshot.CpuCard card) {
         if (card.badge() != null) return card.badge();

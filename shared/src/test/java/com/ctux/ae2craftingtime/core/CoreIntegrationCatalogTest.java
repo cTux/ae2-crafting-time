@@ -43,8 +43,22 @@ class CoreIntegrationCatalogTest {
 
     @Test
     void timeAndCoreShareTheSameOrderedDataAdapterDefinitions() {
-        assertEquals(IntegrationDataCatalog.CANDIDATES,
-                IntegrationCatalog.CANDIDATES.subList(4, 4 + IntegrationDataCatalog.CANDIDATES.size()));
+        var shared = IntegrationDataCatalog.CANDIDATES;
+        var time = IntegrationCatalog.CANDIDATES.subList(5, 5 + shared.size());
+        for (int i = 0; i < shared.size(); i++) {
+            var data = shared.get(i);
+            var adapter = time.get(i);
+            assertEquals(data.variant(), adapter.variant());
+            assertEquals(data.dependency(), adapter.dependency());
+            assertEquals(data.targets(), adapter.targets());
+            assertEquals(data.contract(), adapter.contract());
+            var expected = new java.util.HashSet<>(data.mixins());
+            if (data.dependency().equals("ae2lt")) {
+                expected.add("LightningPlanScreenMixin");
+                expected.add("LightningPlanTableMixin");
+            }
+            assertEquals(expected, adapter.mixins());
+        }
         assertTrue(IntegrationDataCatalog.CANDIDATES.stream().noneMatch(IntegrationSelection.Candidate::clientOnly));
     }
 
@@ -81,7 +95,7 @@ class CoreIntegrationCatalogTest {
 
     @Test
     void retainedNeoEcoDataContractsSelectWithoutPresentationMixins() throws Exception {
-        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1")) {
+        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1")) {
             try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
                 var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
                 var identity = lines.get(0).substring(2).split("\t");
@@ -98,12 +112,19 @@ class CoreIntegrationCatalogTest {
                 var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
                         id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
                         ignored -> { });
-                assertTrue(selector.shouldApply("ECOCraftingCpuLogicMixin"), fixture);
+                boolean grid = identity[2].equals("grid-lifecycle");
+                assertTrue(selector.shouldApply(grid ? "NeoEcoGridMixin" : "ECOCraftingCpuLogicMixin"), fixture);
                 assertEquals(identity[2], selector.snapshot().get("neoecoae").variant(), fixture);
                 assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
                 var selected = CoreIntegrationCatalog.CANDIDATES.stream()
                         .filter(candidate -> candidate.dependency().equals("neoecoae")
                                 && candidate.variant().equals(identity[2])).findFirst().orElseThrow();
+                if (grid) {
+                    assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
+                    assertTrue(selector.shouldApply("NeoEcoDeliveryMixin"));
+                    assertTrue(selector.shouldApply("NeoEcoLifecycleMixin"));
+                    continue;
+                }
                 var missingCpu = new HashMap<>(classes);
                 missingCpu.remove("cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU");
                 assertEquals("missing:cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU#method:getGrid",

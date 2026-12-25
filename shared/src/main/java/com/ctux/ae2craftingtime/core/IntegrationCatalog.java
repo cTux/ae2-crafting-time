@@ -16,7 +16,9 @@ public final class IntegrationCatalog {
         var candidates = new ArrayList<IntegrationSelection.Candidate>();
         candidates.addAll(List.of(
             new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-114", Set.of("1.20.1-forge"), true,
-                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis()),
+                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("m_88315_")),
+            new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-121", Set.of("1.21.1-neoforge"), true,
+                    Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("render")),
             new IntegrationSelection.Candidate("ae2ct", "tree-layout", PRE_26, true,
                     Set.of("CraftingTreeNewWidgetMixin"), treeLayout()),
             new IntegrationSelection.Candidate("ae2ct", "tree-helper", PRE_26, true,
@@ -24,10 +26,22 @@ public final class IntegrationCatalog {
             new IntegrationSelection.Candidate("neoecoae", "external-cpu", Set.of("1.20.1-forge"), false,
                     Set.of("NeoEcoStatusCpuMixin", "NeoEcoStatusEntryMixin", "NeoEcoStatusPageMixin",
                             "NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin"),
-                    List.of(method("cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat",
-                            "remainingMillis", "(Lcn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU;)"
+                    List.of(new IntegrationContract.Member(
+                            "cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat",
+                            "method:remainingMillis", "\\(Lcn/dancingsnow/neoecoae/"
+                                    + "(?:crafting/execution|grid/crafting/execution/cpu)/ECOCraftingCPU;\\)"
                                     + "Ljava/util/OptionalDouble;")))));
-        candidates.addAll(IntegrationDataCatalog.CANDIDATES);
+        for (var data : IntegrationDataCatalog.CANDIDATES) {
+            if (data.dependency().equals("ae2lt")) {
+                var hooks = new java.util.HashSet<>(data.mixins());
+                hooks.add("LightningPlanScreenMixin");
+                hooks.add("LightningPlanTableMixin");
+                candidates.add(new IntegrationSelection.Candidate(data.dependency(), data.variant(),
+                        data.targets(), data.clientOnly(), Set.copyOf(hooks), data.contract()));
+            } else {
+                candidates.add(data);
+            }
+        }
         candidates.add(singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
                 "com/almostreliable/merequester/client/abstraction/AbstractRequesterScreen"));
         return List.copyOf(candidates);
@@ -39,14 +53,14 @@ public final class IntegrationCatalog {
                 List.of(new IntegrationContract.Member(owner, "", "")));
     }
 
-    private static List<IntegrationContract.Member> aelis() {
+    private static List<IntegrationContract.Member> aelis(String render) {
         var screen = "com/appliedenhancements/client/plan/AelisCraftConfirmScreen";
         var layout = "com/appliedenhancements/client/plan/AelisPlanLayout";
         var row = "com/appliedenhancements/client/plan/AelisPlanRows$Row";
         var members = new ArrayList<IntegrationContract.Member>();
         members.add(method(screen, "drawFG", "(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"));
         members.add(method(screen, "drawBG", "(Lnet/minecraft/client/gui/GuiGraphics;IIIIF)V"));
-        members.add(method(screen, "m_88315_", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"));
+        members.add(method(screen, render, "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"));
         members.add(method(screen, "rowUnderMouse", "(DD)L" + row + ";"));
         for (var name : List.of("rows", "visible"))
             members.add(new IntegrationContract.Member(screen, "field:" + name, "Ljava/util/List;"));

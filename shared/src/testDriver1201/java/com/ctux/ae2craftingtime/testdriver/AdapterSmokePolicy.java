@@ -47,7 +47,9 @@ final class AdapterSmokePolicy {
     static void verifyCpu(String target, String scenario, DispatchObservation.Snapshot observed) {
         var dependency = DEPENDENCIES.getOrDefault(scenario, "");
         var expected = switch (dependency) {
-            case "neoecoae" -> "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic";
+            case "neoecoae" -> target.equals("1.21.1-neoforge")
+                    ? "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"
+                    : "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic";
             case "advanced_ae" -> "net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU";
             case "ae2lt" -> "com.moakiee.ae2lt.crafting.timewheel.Ae2LtTimeWheelCraftingCpuLogic";
             default -> "";
@@ -56,7 +58,8 @@ final class AdapterSmokePolicy {
                 .noneMatch(c -> c.dependency().equals(dependency) && c.targets().contains(target))) return;
         if (target.equals("1.20.1-forge") && dependency.equals("neoecoae")
                 && !LEGACY_FORGE_NEOECO.containsKey(scenario)
-                && observed.scopeType().equals("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU")) return;
+                && (observed.scopeType().equals("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU")
+                        || observed.scopeType().equals("cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU"))) return;
         if (!expected.equals(observed.scopeType())) {
             throw new IllegalStateException("Smoke craft ran on " + observed.scopeType() + "; expected " + expected);
         }

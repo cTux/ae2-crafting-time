@@ -82,14 +82,24 @@ final class OmniSequenceFixture extends AddonCpuFixture<OmniSequenceFixture.Plac
     }
 
     private static Placement findSpace(net.minecraft.server.level.ServerLevel level, BlockPos terminal) {
+        // Larger cores can extend below the controller into the flat world floor.
+        for (int height : List.of(2, 16, 32)) {
+            var placement = findSpaceAtHeight(level, terminal, height);
+            if (placement != null) return placement;
+        }
+        throw new IllegalStateException("no empty space near the fixture for OmniSequence CPU");
+    }
+
+    private static Placement findSpaceAtHeight(net.minecraft.server.level.ServerLevel level, BlockPos terminal,
+            int height) {
         for (int distance : DISTANCES) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
-                var controller = terminal.relative(facing, distance).above(2);
+                var controller = terminal.relative(facing, distance).above(height);
                 var blocks = new LinkedHashMap<BlockPos, BlockState>();
                 boolean clear = true;
                 for (var part : OmniComputationStructure.parts()) {
                     var pos = OmniComputationStructure.worldPos(controller, facing, part);
-                    if (!level.getBlockState(pos).isAir()) {
+                    if (level.isOutsideBuildHeight(pos) || !level.getBlockState(pos).isAir()) {
                         clear = false;
                         break;
                     }
@@ -106,7 +116,7 @@ final class OmniSequenceFixture extends AddonCpuFixture<OmniSequenceFixture.Plac
                 }
             }
         }
-        throw new IllegalStateException("no empty space near the fixture for OmniSequence CPU");
+        return null;
     }
 
     record Placement(BlockPos controller, BlockPos terminal, Direction facing,

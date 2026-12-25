@@ -9,12 +9,14 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.block.crafting.PatternProviderBlock;
 import appeng.block.crafting.PushDirection;
+import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.grid.AENetworkedBlockEntity;
 import appeng.core.definitions.AEBlocks;
-import com.fish_dan_.data_energistics.blockentity.patternprovider.AdaptivePatternProviderBlockEntity;
-import com.fish_dan_.data_energistics.registry.DEBlocks;
+import appeng.util.inv.AppEngInternalInventory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,19 +36,23 @@ final class DataEnergisticsFixture extends NativeCpuFixture {
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
         var placement = super.place(player, marker);
         var level = player.serverLevel();
+        var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(
+                "data_energistics", "adaptive_pattern_provider")).orElseThrow(
+                () -> new IllegalStateException("missing Data Energistics adaptive pattern provider"));
         for (int offset : List.of(12, 16, 20, 24)) {
             var candidate = placement.terminal().east(offset);
             if (!Arrays.stream(new int[] {0, 1, 2, 3})
                     .allMatch(depth -> level.getBlockState(candidate.below(depth)).isAir())) continue;
             providerPosition = candidate;
-            level.setBlockAndUpdate(candidate, DEBlocks.ADAPTIVE_PATTERN_PROVIDER.get().defaultBlockState()
+            level.setBlockAndUpdate(candidate, block.defaultBlockState()
                     .setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
             level.setBlockAndUpdate(candidate.below(), Blocks.FURNACE.defaultBlockState());
             level.setBlockAndUpdate(candidate.below(2), Blocks.HOPPER.defaultBlockState());
             level.setBlockAndUpdate(candidate.below(3), AEBlocks.INTERFACE.block().defaultBlockState());
             ((FurnaceBlockEntity) level.getBlockEntity(candidate.below())).setItem(1, new ItemStack(Items.COAL, 64));
-            var provider = (AdaptivePatternProviderBlockEntity) level.getBlockEntity(candidate);
-            provider.getProviderInventory().setItemDirect(0, new ItemStack(AEBlocks.PATTERN_PROVIDER.block()));
+            var provider = (PatternProviderBlockEntity) level.getBlockEntity(candidate);
+            providerProperty(provider, "getProviderInventory", AppEngInternalInventory.class)
+                    .setItemDirect(0, new ItemStack(AEBlocks.PATTERN_PROVIDER.block()));
             provider.getLogic().getPatternInv().setItemDirect(0, PatternDetailsHelper.encodeProcessingPattern(
                     List.of(new GenericStack(AEItemKey.of(Items.SAND), 1)),
                     List.of(new GenericStack(AEItemKey.of(Items.GLASS), 1))));
@@ -56,14 +62,24 @@ final class DataEnergisticsFixture extends NativeCpuFixture {
         throw new IllegalStateException("no empty space beside the fixture for an adaptive provider");
     }
 
+    // Data Energistics 3.4 moved the provider class but kept these two public accessors.
+    private static <T> T providerProperty(PatternProviderBlockEntity provider, String method, Class<T> type) {
+        try {
+            return type.cast(provider.getClass().getMethod(method).invoke(provider));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot read adaptive provider via " + method, e);
+        }
+    }
+
     @Override
     protected boolean finish(ServerPlayer player, Placement placement) {
         if (!super.finish(player, placement)) return false;
         var level = player.serverLevel();
-        var provider = (AdaptivePatternProviderBlockEntity) level.getBlockEntity(providerPosition);
+        var provider = (PatternProviderBlockEntity) level.getBlockEntity(providerPosition);
         var receiver = (AENetworkedBlockEntity) level.getBlockEntity(providerPosition.below(3));
         if (!provider.getMainNode().isReady() || !receiver.getMainNode().isReady()) return false;
-        if (!provider.getProviderStack().is(AEBlocks.PATTERN_PROVIDER.block().asItem())) {
+        if (!providerProperty(provider, "getProviderStack", ItemStack.class)
+                .is(AEBlocks.PATTERN_PROVIDER.block().asItem())) {
             throw new IllegalStateException("adaptive provider rejected its AE2 provider stack");
         }
         var terminal = (IInWorldGridNodeHost) level.getBlockEntity(placement.terminal());

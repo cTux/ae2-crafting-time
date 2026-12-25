@@ -44,7 +44,7 @@ if [ "${2:-}" = "-o" ]; then
   case "$4" in
     https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.1.4-forge.jar) ;;
     */appliedenhancements-1.1.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
-    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/*.jar) ;;
+    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/9982/8[17]/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;
   esac
   if [ -n "${AE2CT_BAD_DOWNLOAD:-}" ]; then printf '\x00' > "$3"; else printf 'test mod' > "$3"; fi
@@ -145,8 +145,9 @@ while IFS= read -r target; do
   case "$target" in 1.20.1-*) ae2_version=15.99.0;; 1.21.1-neoforge) ae2_version=19.99.0;; *) ae2_version=26.99.0-beta;; esac
   assert_line "$output" "runtime ae2 $ae2_version"
   if [ "$target" = "1.21.1-neoforge" ]; then
-    assert_line "$output" 'mod data_energistics-1.21.1-3.3.5.jar'
-    assert_line "$output" 'mod omnisequence-transfinite-1.3.9-hotfix.jar'
+    assert_line "$output" 'mod ExtendedAE-1.21-2.2.44-neoforge.jar'
+    assert_line "$output" 'mod data_energistics-1.21.1-3.4.0.jar'
+    assert_line "$output" 'mod omnisequence-transfinite-21.3.1.1.jar'
   fi
   if [ "$target" = "1.20.1-forge" ]; then
     assert_line "$output" 'mod applied-botanics-forge-1.5.2.jar'
