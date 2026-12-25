@@ -14,8 +14,11 @@ public final class IntegrationDataCatalog {
             eco("batched-long", "1.20.1-forge", "NeoEcoLongBatchDispatchMixin", BATCH + "JZ)V"),
             eco("pending-accounting", "1.20.1-forge", "NeoEcoPendingDispatchMixin",
                     "(L" + ECO + "$PendingPatternAccounting;)V"),
+            new IntegrationSelection.Candidate("neoecoae", "grid-long", Set.of("1.21.1-neoforge"), false,
+                    Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin"), ecoGrid(false)),
             new IntegrationSelection.Candidate("neoecoae", "grid-lifecycle", Set.of("1.21.1-neoforge"), false,
-                    Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin"), ecoGrid()),
+                    Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
+                            "NeoEcoExactDeliveryMixin"), ecoGrid(true)),
             eco("batched-int", "1.21.1-neoforge", "NeoEcoIntBatchDispatchMixin", BATCH + "I)V"),
             advanced("advanced-cpu-1201", "1.20.1-forge", "AdvancedCpuEstimate1201Mixin"),
             advanced("advanced-cpu-1211", "1.21.1-neoforge", "AdvancedCpuEstimate1211Mixin"),
@@ -40,7 +43,7 @@ public final class IntegrationDataCatalog {
                                 Pattern.quote("()Ljava/util/UUID;"))));
     }
 
-    private static List<IntegrationContract.Member> ecoGrid() {
+    private static List<IntegrationContract.Member> ecoGrid(boolean exactInsert) {
         var logic = "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic";
         var cpu = "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU";
         var delivery = "cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery";
@@ -74,9 +77,14 @@ public final class IntegrationDataCatalog {
                 method(delivery, "insert",
                         "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Ljava/lang/Long;"
                         + "Ljava/lang/Boolean;)J"),
-                method(delivery, "insertExactForJob",
+                exactInsert ? method(delivery, "insertExactForJob",
                         "(Ljava/util/UUID;Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;"
-                        + "Lappeng/api/config/Actionable;)Ljava/math/BigInteger;"),
+                        + "Lappeng/api/config/Actionable;)Ljava/math/BigInteger;")
+                        : method("cn/dancingsnow/neoecoae/grid/crafting/execution/dispatch/ECOCraftingFastPathDispatcher",
+                                "tryExactDispatch",
+                                "(Lcn/dancingsnow/neoecoae/grid/crafting/execution/dispatch/ECOCraftingDispatchRequest;"
+                                + "Lappeng/api/networking/crafting/ICraftingProvider;D"
+                                + "Lappeng/api/networking/energy/IEnergyService;Ljava/util/function/Consumer;)J"),
                 method(delivery, "claimCraftingOutput",
                         "(L" + claim + ";)Lcn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimResult;"),
                 method(claim, "actualKey", "()Lappeng/api/stacks/AEKey;"),

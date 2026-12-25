@@ -57,7 +57,7 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
     private static boolean selectNeoEcoBridge() {
         if (!IntegrationPlatform.TARGET.equals("1.20.1-forge")) return false;
         var version = IntegrationPlatform.version("neoecoae");
-        if (!"20.5.9".equals(version) && !"20.5.10".equals(version)) return false;
+        if (!CoreIntegrationCatalog.hasReviewedNeoEcoBinding(version)) return false;
         var owner = "cn/dancingsnow/neoecoae/integration/ae2craftingtime/ECOCraftingTimeCompat$Binding";
         try (var input = MixinService.getService().getResourceAsStream(owner + ".class")) {
             if (input == null) return false;

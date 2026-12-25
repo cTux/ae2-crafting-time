@@ -14,7 +14,7 @@ class IntegrationCatalogTest {
     @Test
     void retainedReleasedContractsSelectExactlyOneBundle() throws Exception {
         for (var fixture : List.of("tree-helper-forge", "tree-helper-neo", "tree-layout-forge", "tree-layout-neo",
-                "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1", "aelis-1.1.4-forge",
+                "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1", "neoeco-21.3.2", "aelis-1.1.4-forge",
                 "aelis-1.2.1-neo")) {
             try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
                 var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
@@ -121,7 +121,9 @@ class IntegrationCatalogTest {
             case "tree-layout" -> Set.of("CraftingTreeNewWidgetMixin");
             case "pending-accounting" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoPendingDispatchMixin");
             case "batched-long" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoLongBatchDispatchMixin");
-            case "grid-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin");
+            case "grid-long" -> Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin");
+            case "grid-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
+                    "NeoEcoExactDeliveryMixin");
             case "batched-int" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoIntBatchDispatchMixin");
             default -> throw new AssertionError(variant);
         };

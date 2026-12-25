@@ -934,10 +934,10 @@ class TestDriverCoreTest {
     void smokeUsesThePackagedCataloguesOrderForEveryTarget() {
         assertEquals("external-cpu", SmokeAdapterCatalog.newest("1.20.1-forge").get("neoecoae"));
         assertEquals("external-bridge-20.5", SmokeAdapterCatalog.newest("1.20.1-forge", true).get("neoecoae"));
-        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
+        assertEquals("grid-long", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
         assertEquals("advanced-cpu-26", SmokeAdapterCatalog.newest("26.1.2-neoforge", true).get("advanced_ae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric", true).get("ae2ct"));
-        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
+        assertEquals("grid-long", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric").get("ae2ct"));
         assertEquals(java.util.Map.of("advanced_ae", "advanced-cpu-26"), SmokeAdapterCatalog.newest("26.1.2-neoforge"));
         assertTrue(SmokeAdapterCatalog.newest("unknown").isEmpty());
