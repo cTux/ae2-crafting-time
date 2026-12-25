@@ -336,6 +336,10 @@ fi
 echo "mod AE2 Crafting Time (Gradle source set :$Module)"
 
 if [ "$ResolveOnly" -ne 1 ]; then
+  if [[ ! -v HYPRLAND_INSTANCE_SIGNATURE || "${GALLIUM_DRIVER:-}" != llvmpipe || "${WSL_DISTRO_NAME:-}" != Codex-Weaselway ]]; then
+    echo "Use scripts/run-ui-smoke.ps1 for private Ubuntu checks" >&2
+    exit 1
+  fi
   gradlew="$root/gradlew"
   "$gradlew" ":$Module:runClient" "${runtimeArgs[@]}" "${GradleArgs[@]}"
   exit $?

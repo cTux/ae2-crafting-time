@@ -4,11 +4,12 @@ Read this when the exact managed instance is absent from Prism's **Codex** group
 
 ## Prepare
 
-- Use `use-codex-vm` for VM lifecycle and VNC control.
+- Follow [Ubuntu live checks](../../../../docs/dev-client.md#ubuntu-live-checks).
+
 - Resolve the project and release before opening Prism. Keep the provider,
   project/version IDs, title, release number, Minecraft version, and loader.
-- Prism uses `E:\games\mc-instances` on the host through
-  `\\vmware-host\Shared Folders\mc-instances`. Install into the **Codex** group.
+- Use the Linux Prism instances directory and **Codex** group.
+
   Create **Codex** as part of installation if the group is missing.
 - Install sequentially. Do not launch a client while Prism installs another pack.
 - A matching instance outside **Codex** does not count. Download a separate

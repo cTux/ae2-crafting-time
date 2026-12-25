@@ -1,0 +1,162 @@
+"""Stage a sealed host build and run the shared PowerShell driver in private Ubuntu."""
+import base64
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import re
+import subprocess
+import sys
+import tempfile
+
+HOME = Path.home() / ".local/share/ae2ct"
+ROOT = Path(__file__).resolve().parents[1]
+JAVA = {"1.20.1-forge": 17, "1.20.1-fabric": 17, "1.21.1-neoforge": 21, "26.1.2-neoforge": 25}
+
+
+def prepare(target, loader, directory, install=False):
+    import minecraft_launcher_lib as mc
+    game, platform = target.split("-")
+    major = JAVA[target]
+    java = Path(f"/usr/lib/jvm/java-{major}-openjdk-amd64/bin/java")
+    native = HOME / "native"
+    provider = mc.mod_loader.get_mod_loader(platform)
+    version = loader.removeprefix(game + "-")
+    identity = provider.get_installed_version(game, version)
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]+", version) or version in (".", ".."):
+        raise ValueError("Invalid loader version")
+    if install:
+        if target == "26.1.2-neoforge":
+            # Launcher-lib 8.0's supported-version filter omits the new numbering.
+            mc.install.install_minecraft_version(game, native)
+            provider._base.install(game, str(native), {}, str(java), version)
+            mc.install.install_minecraft_version(identity, native)
+        else:
+            provider.install(game, native, loader_version=version, java=java)
+    if not (native / "versions" / identity / (identity + ".json")).is_file():
+        raise RuntimeError(f"Prepare {identity} in Ubuntu before running this profile")
+    options = {"username": "Player", "uuid": "00000000000000000000000000000001",
+               "token": "0", "executablePath": str(java)}
+    args = mc.command.get_minecraft_command(identity, str(native), options)[1:]
+    config = directory / "config"
+    config.mkdir(parents=True)
+    (config / "fml.toml").write_text("earlyWindowControl=false\n")
+    manifest = directory / "launch.json"
+    manifest.write_text(json.dumps(dict(target=target, java=major, guest=str(directory), arguments=args)))
+    return manifest
+
+
+def stage_bundle(source, destination):
+    if source.is_symlink() or any(p.is_symlink() for p in source.rglob("*")):
+        raise ValueError("Bundle must not contain links")
+    shutil.copytree(source, destination)
+    for path in source.rglob("*"):
+        if path.is_file():
+            copy = destination / path.relative_to(source)
+            with path.open("rb") as a, copy.open("rb") as b:
+                if hashlib.file_digest(a, "sha256").digest() != hashlib.file_digest(b, "sha256").digest():
+                    raise ValueError(f"Transfer mismatch for {path.name}")
+
+
+def stage_fixtures(root, stage, target):
+    # Reduced Forge graphs and Fabric both need the dimension-free level.dat.
+    fixtures = ("1.20.1-forge", "1.20.1-fabric") if target.startswith("1.20.1-") else (target,)
+    for fixture in fixtures:
+        saves = Path("versions") / fixture / "run/saves/ae2-crafting-time"
+        shutil.copytree(root / saves, stage / saves)
+
+
+def run(request, bundle, stage):
+    if not re.fullmatch(r"[a-z0-9-]+", request["Scenario"]) or request["Target"] not in JAVA:
+        raise ValueError("Invalid smoke target or scenario")
+    target = request["Target"]
+    profile = "latest" if request["Latest"] else "compatible"
+    relative = Path("build/ui-smoke") / target / profile / request["Scenario"]
+    report = stage / relative
+    report.mkdir(parents=True)
+    local = stage / "bundle"
+    stage_bundle(bundle, local)
+    metadata = json.loads((local / "profile.json").read_text(encoding="utf-8-sig"))
+    if (metadata["target"], metadata["profile"], metadata["java"]) != (target, profile, JAVA[target]):
+        raise ValueError("Bundle does not match requested target, profile or Java")
+    manifest = prepare(target, metadata["loader"], stage / "prepared")
+    shutil.copytree(ROOT / "scripts", stage / "scripts")
+    for name in ("gradle.properties", "split/version.properties"):
+        (stage / name).parent.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / name, stage / name)
+    stage_fixtures(ROOT, stage, target)
+    args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-ui-smoke.ps1",
+            "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report]
+    for key in ("Target", "Scenario", "HeadSha", "CasesBase64", "StartupTimeoutSeconds"):
+        args.extend(["-" + key, str(request[key])])
+    if request["ProjectId"] and any(request["ProjectId"]):
+        args.extend(["-ProjectId", ",".join(request["ProjectId"])])
+    for key in ("Latest", "Interactive", "ResourceFixtureOnly"):
+        if request[key]:
+            args.append("-" + key)
+    os.environ["JAVA_HOME"] = os.environ["JAVA_HOME_" + str(JAVA[target])]
+    completed = False
+    try:
+        with subprocess.Popen(args, cwd=stage, start_new_session=True) as proc:
+            try:
+                if proc.wait(timeout=2700):
+                    raise RuntimeError(f"Ubuntu runner failed with exit {proc.returncode}")
+                completed = True
+            finally:
+                if proc.poll() is None:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                    try:
+                        proc.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                        proc.wait()
+    finally:
+        # Publish only this run, never merge files from a previous passing report.
+        host = ROOT / relative
+        if host.exists():
+            host.rename(stage_archive(host))
+        shutil.copytree(report, host)
+        options = report.parent / "runtime/options.txt"
+        if options.exists() or completed:
+            fps = [line for line in options.read_text().splitlines() if line.startswith("maxFps:")]
+            (host / "fps.txt").write_text("\n".join(fps))
+            if fps != ["maxFps:60"]:
+                raise RuntimeError("Minecraft did not retain the 60 FPS limit")
+    if not (host / "status.json").is_file():
+        raise RuntimeError("Ubuntu runner exited without a status")
+
+
+def stage_archive(host):
+    return Path(tempfile.mkdtemp(prefix="previous-", dir=host.parent)) / host.name
+
+
+def main():
+    HOME.mkdir(parents=True, exist_ok=True)
+    with (HOME / "client.lock").open("a") as lock, tempfile.TemporaryDirectory(dir=HOME) as tmp:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if sys.argv[1] == "--prepare":
+            if set(sys.argv[2:]) - JAVA.keys():
+                raise ValueError("Unknown prepared target")
+            for row in json.loads((ROOT / "scripts/run-client-versions.json").read_text()):
+                if not sys.argv[2:] or row["id"] in sys.argv[2:]:
+                    prepare(row["id"], row["compatible"]["loader_version"], Path(tmp) / row["id"], True)
+            return
+        if (os.environ.get("WSL_DISTRO_NAME") != "Codex-Weaselway"
+                or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+                or os.environ.get("WAYLAND_DISPLAY") != "wayland-1"):
+            raise RuntimeError("Private Weaselway desktop required")
+        if json.loads(subprocess.check_output(["hyprctl", "-j", "clients"])):
+            raise RuntimeError("Private desktop is already in use")
+        for major in set(JAVA.values()):
+            os.environ[f"JAVA_HOME_{major}"] = f"/usr/lib/jvm/java-{major}-openjdk-amd64"
+        os.environ.update(LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", LP_NUM_THREADS="12")
+        request = json.loads(base64.b64decode(sys.argv[1]))
+        bundle = subprocess.check_output(["wslpath", "-au", sys.argv[2]], text=True).strip()
+        run(request, Path(bundle), Path(tmp))
+
+
+if __name__ == "__main__":
+    main()

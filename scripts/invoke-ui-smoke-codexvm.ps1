@@ -28,6 +28,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if (!$Stop) { throw 'VM launches are disabled. Use scripts/run-ui-smoke-matrix.ps1 for Ubuntu.' }
 if ($Prewarm -and (!$ServerDirectory -or !$BundleDirectory -or ($Scenario -notin @('delayed-resource-icons','appmek-resource-icons')) -or $Latest -or $Interactive)) {
     throw 'Connected prewarm requires an exact bundle, server directory and resource fixture mode'
 }

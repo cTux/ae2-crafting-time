@@ -19,6 +19,15 @@
 - Let the discovered repository skills own development, writing, release, issue,
   and Prism workflows. Do not duplicate their detailed rules here.
 
+## Live checks
+
+Run every Minecraft client, dedicated test server, Prism check and screenshot
+on the private Ubuntu desktop under WSL. Follow [Ubuntu live checks](docs/dev-client.md#ubuntu-live-checks).
+Keep the viewer closed and use Linux-local disposable runtimes and software
+rendering. Build on the host. Leave VMware installed and idle. If Ubuntu
+cannot run a check, fix it there or report it blocked. Never fall back to
+Windows, VMware, host input or a visible WSLg window.
+
 ## Window defaults
 
 Use Core's UiPrimitives for every window we own. Draw WINDOW_OVERLAY over the

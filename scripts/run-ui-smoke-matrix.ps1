@@ -10,9 +10,7 @@ param(
     [string]$Scenario = 'suite',
     [string[]]$ProjectId,
     [int]$StartupTimeoutSeconds = 300,
-    [string]$ArchiveRoot = 'E:/games/mc-instances/.codex-test-results/ui-smoke/clients',
-    [string]$GuestSourceRoot,
-    [string]$PreparedLaunchRoot = 'C:\Users\Public\Documents\AE2CraftingTimeSmoke\prepared'
+    [string]$ArchiveRoot = 'E:/games/mc-instances/.codex-test-results/ui-smoke/clients'
 )
 $ErrorActionPreference = 'Stop'
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
@@ -83,7 +81,7 @@ foreach ($targetEntry in $targets) {
                 -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Seal
         }
-        # Guest shares may retain read handles. Each run receives an immutable bundle.
+        # Stage an immutable bundle per Ubuntu run.
         $bundle = Join-Path $report 'bundle'
         Copy-Item -LiteralPath $cache -Destination $bundle -Recurse
         Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -Filter '*.jar' -File | ForEach-Object {
@@ -96,25 +94,23 @@ foreach ($targetEntry in $targets) {
         $null = & (Join-Path $PSScriptRoot 'get-ui-smoke-plan.ps1') @planning -ExpectedFingerprint $plan.fingerprint
         $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $report 'selection.json') -Encoding UTF8
         $arguments = @{ Target = $row.target; Latest = $runLatest; Scenario = $Scenario
-            CasesBase64 = $casesBase64; BundleDirectory = $bundle; PreparedLaunchRoot = $PreparedLaunchRoot; ProjectId = $runProjects; BaseOnly = [bool]$graph.baseOnly; Interactive = $Interactive }
+            CasesBase64 = $casesBase64; BundleDirectory = $bundle; ProjectId = $runProjects; BaseOnly = [bool]$graph.baseOnly; Interactive = $Interactive }
         if ($runResourceFixtureOnly) { $arguments.ResourceFixtureOnly = $true }
         $arguments.StartupTimeoutSeconds = $StartupTimeoutSeconds
-        if ($GuestSourceRoot) { $arguments.GuestSourceRoot = $GuestSourceRoot }
         $clientExitConfirmed = $false
-        & (Join-Path $PSScriptRoot 'invoke-ui-smoke-codexvm.ps1') @arguments
-        $deadline = [DateTime]::UtcNow.AddMinutes(45)
+        & (Join-Path $PSScriptRoot 'invoke-ui-smoke-ubuntu.ps1') @arguments
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
         do {
             if ([DateTime]::UtcNow -gt $deadline) {
                 $stopCampaign = $true
-                & (Join-Path $PSScriptRoot 'invoke-ui-smoke-codexvm.ps1') @arguments -Stop
-                throw 'Guest runner exceeded 45 minutes; stopped the recorded client and ended the campaign'
+                throw 'Ubuntu report did not reach a terminal status'
             }
             Start-Sleep -Seconds 2
             $status = $null
             try {
                 $status = Get-Content -LiteralPath (Join-Path $live 'status.json') -Raw | ConvertFrom-Json
             } catch {
-                # Shared-folder replacement can briefly hide the status file.
+                # Wait for the terminal report to become readable.
                 # Keep the existing deadline and never interpret that gap as exit.
                 Write-Verbose "Waiting for readable guest status: $($_.Exception.Message)"
             }

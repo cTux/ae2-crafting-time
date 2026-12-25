@@ -118,7 +118,7 @@ if ($env:AE2CT_STATUS_GAP) {
 if ($env:AE2CT_UNCONFIRMED_EXIT) {
     @{phase='failed';message='termination failed';pid=123;exitCode=$null} | ConvertTo-Json | Set-Content "$live/status.json"
 }
-'@ | Set-Content (Join-Path $scripts 'invoke-ui-smoke-codexvm.ps1')
+'@ | Set-Content (Join-Path $scripts 'invoke-ui-smoke-ubuntu.ps1')
 @'
 param([string]$Target,[string]$ArtifactHashes,[string]$Evidence,[string]$FixtureDirectory)
 @{schema=1}

@@ -10,8 +10,6 @@ import com.ctux.ae2craftingtime.mc1201.ProviderHighlightShapes;
 import com.ctux.ae2craftingtime.mc1201.TtcSortButton;
 import com.ctux.ae2craftingtime.testdriver.mixin.CraftAmountScreenAccessor;
 import com.ctux.ae2craftingtime.testdriver.mixin.MEStorageScreenAccessor;
-import com.sun.jna.platform.win32.User32;
-import com.sun.jna.platform.win32.WinDef.DWORD;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.Direction;
@@ -3891,21 +3889,9 @@ final class StandardAe2Scenario {
     }
 
     static boolean focus(long window) {
-        var user = User32.INSTANCE;
-        var nativeWindow = new com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Pointer.createConstant(
-                org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(window)));
-        var foreground = user.GetForegroundWindow();
-        if (nativeWindow.equals(foreground)) return true;
-        // A scheduled client can be visible while another desktop window still owns input.
-        var currentThread = new DWORD(com.sun.jna.platform.win32.Kernel32.INSTANCE.GetCurrentThreadId());
-        var foregroundThread = new DWORD(user.GetWindowThreadProcessId(foreground, null));
-        boolean attached = !currentThread.equals(foregroundThread)
-                && user.AttachThreadInput(currentThread, foregroundThread, true);
-        try {
-            org.lwjgl.glfw.GLFW.glfwFocusWindow(window);
-        } finally {
-            if (attached) user.AttachThreadInput(currentThread, foregroundThread, false);
-        }
+        if (org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(window, org.lwjgl.glfw.GLFW.GLFW_FOCUSED)
+                == org.lwjgl.glfw.GLFW.GLFW_TRUE) return true;
+        org.lwjgl.glfw.GLFW.glfwFocusWindow(window);
         return false;
     }
 

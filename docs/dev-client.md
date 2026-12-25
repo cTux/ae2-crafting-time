@@ -7,8 +7,7 @@ The resolver downloads the pinned files and dependencies, checks their hashes
 and writes the profile and mod manifest. It skips the local mod and test
 driver builds. This checks installation only. It does not start Minecraft.
 
-For the reviewed VMware MCP options and why CodexVM keeps its existing SSH,
-`vmrun`, and VNC paths, see the [CodexVM VMware MCP evaluation](codexvm-mcp-evaluation/results.md).
+See [Ubuntu live checks](#ubuntu-live-checks) for setup and commands.
 
 ## Unattended evidence results
 
@@ -20,107 +19,71 @@ FAIL and REVIEW_REQUIRED meanings. Missing visual references require review;
 they never become a full automatic pass. Existing full/focused coverage and
 native-loader requirements still apply.
 
-Build all production and test-driver JARs on the host. CodexVM only runs the
-client and smoke checks using copied artifacts. Keep the live Minecraft runtime
-on guest-local NTFS, give it an 8 GiB maximum heap, and maximize the exact
-Minecraft window before a visual check.
+## Ubuntu live checks
 
-## Host build and VM staging
+Build production and driver JARs on the Windows host. Run all live checks
+in the Ubuntu WSL 2 distribution named Codex-Weaselway. Leave the Windows
+VM alone, even for failures and retries. Report Windows-only checks as
+unverified. Do not open the viewer, use the regular WSLg desktop or send
+input to Windows.
 
-1. Keep `JAVA_HOME_17`, `JAVA_HOME_21`, and `JAVA_HOME_25` set on both the host
-   and CodexVM, pointing to each machine's own installed JDK directories.
-   Verify each `bin/java.exe -version` before using it. Use
-   `JAVA_HOME_17` or `JAVA_HOME_21` for the Gradle process; the version modules
-   select Java 17, 21, or 25 toolchains. Do not start the multi-project build on
-   Java 25. If the variables are missing, locate and verify the installed JDKs
-   before setting them; do not guess paths.
-2. Make the changes in the session worktree. Build the exact release-matrix
-   row's `distMod` task and, when needed, `testDriverJar` on the host. Pass the
-   installed toolchain paths explicitly when Gradle does not discover them:
+### Host build and VM staging
 
-   ```powershell
-   $env:JAVA_HOME = $env:JAVA_HOME_21
-   $jdkPaths = "$env:JAVA_HOME_17,$env:JAVA_HOME_21,$env:JAVA_HOME_25"
-   # Example: Forge 1.20.1 production and test-driver artifacts.
-   .\gradlew.bat :mc_1_20_1_forge:distMod :mc_1_20_1_forge:testDriverJar "-Porg.gradle.java.installations.paths=$jdkPaths"
-   ```
+The historical heading keeps existing links working. The host now stages
+files directly into Ubuntu. Use JAVA_HOME_17, JAVA_HOME_21 and JAVA_HOME_25
+for host builds. Use the matching Linux runtime for Minecraft 1.20.1, 1.21.1
+and 26.1.2 respectively.
 
-   Read the actual module name from `scripts/release-matrix.json`. Rebuild after
-   source changes; reuse the resulting artifact across matching clients in the
-   same campaign. A user-supplied exact JAR does not need rebuilding.
-3. Add the session worktree directory as a CodexVM shared folder through VMware's
-   shared-folder controls. Reuse a share only when it already points to that
-   exact worktree. Keep unrelated shares, reuse the running VM, and verify the
-   guest can read the built files. Do not edit a running VM's VMX or restart it
-   just to add a share.
-4. Copy/replace the exact production and matching test-driver JARs in the needed
-   guest-local client or modpack. Remove older enabled copies of our replaced
-   JARs, leave one of each required artifact, and compare their SHA-256 hashes
-   with the host files. Keep the existing client and dependencies when they
-   already match the requested target and profile.
-5. Launch the installed client with Java 17 for Minecraft 1.20.1, Java 21 for
-   1.21.1, or Java 25 for 26.1.2. Run the requested smoke, review screenshots,
-   return logs and evidence through the share, and stop only the tested client.
+### Prepared UI smoke
 
-The PowerShell launchers resolve these variables from the current process,
-then saved user settings, then machine settings. They reject missing executables
-and wrong Java versions. `scripts/get-java-home.ps1 -Major 21` returns the
-verified directory for a direct Java 21 launch on either machine. The Bash
-launcher expects all three variables exported in its shell.
+Run **scripts/run-ui-smoke.ps1** from the host for all compatible suites.
+Use **scripts/run-ui-smoke-matrix.ps1 -Target 1.20.1-fabric** for one
+target. Add -Scenario standard-ae2 for a focused group. Use -Latest only
+for diagnostics. Run -PlanOnly to inspect scope without starting Ubuntu.
 
-Host Gradle client launchers use these three variables as their toolchain
-inventory, with automatic discovery and downloads disabled. Minecraft 26.1.2
-uses `JAVA_HOME_25` for its client toolchain and `JAVA_HOME_21` for Gradle.
+Prepare once in the private distro as codex. Install Ubuntu packages
+python3-venv and openjdk-{17,21,25}-jdk. Extract a verified
+PowerShell 7 Linux x64 archive to ~/.local/share/ae2ct/pwsh and make pwsh
+executable. From the checkout in Ubuntu run
 
-For Prism, inspect and use only the **Codex** group. If it lacks the exact
-requested modpack release, download and install that release into **Codex**.
-A matching pack elsewhere is not eligible: do not launch, copy, move, or modify
-it. Keep temporary guest-local test instances in **Codex** as well.
+    root="$HOME/.local/share/ae2ct"
+    python3 -m venv "$root/py"
+    "$root/py/bin/pip" install minecraft-launcher-lib==8.0
+    "$root/py/bin/python" scripts/ubuntu-smoke.py --prepare
 
-Before opening Prism for a test, run this on the machine that will run the client:
+Append one or more target IDs to prepare only those versions. The native
+cache holds libraries and assets. A run requires the exact resolved loader.
+A missing version blocks that run. The dispatcher verifies the sealed bundle,
+copies it and the fixtures into a fresh Linux directory, checks the copies,
+then runs the existing driver with an 8 GiB heap and llvmpipe. It serializes
+clients across worktrees. The driver records each JVM exit and the host
+archives results under build/ui-smoke/campaigns. Review screenshots and
+sidecars even when Java exits successfully.
 
-```powershell
-.\scripts\set-prism-java.ps1 -InstanceDirectory '<exact Codex instance directory>'
-```
+### Private desktop and named packs
 
-It checks Codex membership and the installed Minecraft version, resolves that
-machine's matching `JAVA_HOME_*`, and sets the instance's Java executable with
-automatic Java selection disabled. Run it again after changing a variable or
-moving the instance between machines. For a staged guest-local instance, copy
-its Codex group membership too. Do not edit settings while Prism or that client
-is running. Prism needs the resolved executable path, not a literal environment
-variable in its Java-path field.
+Start the existing private desktop with
+**wsl.exe -d Codex-Weaselway -u root --exec /usr/local/sbin/qa-start**.
+Run desktop commands as codex through **qa run**. Verify the private
+Hyprland session with **qa run hyprctl clients**. Never take over another
+session. Keep the viewer closed. For manual checks, hold the same
+~/.local/share/ae2ct/client.lock with flock for the entire launch and
+cleanup. Use only a new Linux-local copy of the requested instance.
+Never copy accounts or edit the managed source. Use the installed launcher
+through **qa run env QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1
+GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=12 prismlauncher -l INSTANCE**.
+Set maxFps:60 in the staged options.txt and verify it after startup. Keep the private display at 60 Hz. Verify the instance wrapper preserves llvmpipe. Dedicated checks use
+the Linux pwsh, native unix_args.txt, a disposable local server and the
+same private display and lock. Keep existing EULA and loopback checks.
 
-## Prepared UI smoke
-
-Run `scripts/run-ui-smoke.ps1` on the host for all four compatible suites in
-matrix order. Use `scripts/run-ui-smoke-matrix.ps1 -Target <id>` for one target,
-or `-Latest` for a separate diagnostic campaign. The campaign builds and resolves
-on the host, stages exact production/driver JARs, and launches Java directly in
-CodexVM. It continues with later targets after a failure and returns non-zero
-for any compatible failure. If a client exit cannot be confirmed, it stops before
-launching another target. Timestamped reports are under `build/ui-smoke/campaigns`.
-
-The prepared guest loader manifests live at
-`C:/Users/Public/Documents/AE2CraftingTimeSmoke/prepared/<target>/launch.json`.
-Each contains `target`, `java`, and the installed native launch `arguments`.
-The runner replaces all old test properties, game directory and disposable-world
-arguments. Loader libraries/assets stay in their existing prepared installation.
-The manifest must match the resolved loader; missing or different installations
-are setup failures, or diagnostics for latest profiles. Pass `-PreparedLaunchRoot`
-to use another prepared installation. Neither preparation nor launch runs Gradle
-inside the guest.
-
-For a matrix containing different loader versions, install each additional
-manifest at `<target>/<resolved-loader>/launch.json` under the same prepared
-root, for example `1.20.1-forge/1.20.1-47.4.23/launch.json`. The dispatcher
-prefers that exact version and otherwise uses `<target>/launch.json`. The
-existing strict loader check still rejects a mismatched installation.
-
-The dispatcher creates or reuses a share for the exact host worktree. Pass `-GuestSourceRoot` to select an existing mapping. Keep the live runtime on local
-NTFS. Archive and inspect every campaign before removing the worktree.
-Rebase only when explicitly requested. A rebase alone does not require a full
-smoke run; choose additional verification from the actual changes and task scope.
+Confirm the active Linux window before every input. Use **qa run xdotool
+keydown e sleep 0.2 keyup e** for a key and **qa run hyprctl dispatch
+movecursor X Y** followed by **qa run xdotool mousemove X Y sleep 0.15
+click 1** for a click. Verify each result with **qa shot /absolute/path.png**
+and current logs. Confirm the owned process stopped and collect evidence
+before removing its copy. Stop only an idle session you started with
+**systemctl stop weaselway-session.service** as root inside this distro.
+Never shut down other WSL distributions.
 
 ## Dependency profiles
 
@@ -178,7 +141,7 @@ for full coverage, per-phase timings and evidence limits.
 
 Run these commands from the repository root on the host, after the PR exists.
 Add `-PlanOnly` to any example to print the selected targets, cases, dependency
-graphs and reasons without building or accessing CodexVM. A dependency graph is
+graphs and reasons without building or starting Ubuntu. A dependency graph is
 one resolved set of installed mods and loader versions.
 
 | What to check | Command |

@@ -98,6 +98,7 @@ try {
     Refuses { Assert-DedicatedPath $temporary -Tree } 'Linked descendant accepted'
     (Get-Item -LiteralPath $junction).Delete()
 
+    $legacyVersion = (Get-Content (Join-Path $PSScriptRoot '../gradle.properties') | Where-Object { $_ -cmatch '^modVersion=' }) -replace '^modVersion=', ''
     $pins=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
     $head='a'*40
     foreach ($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
@@ -109,8 +110,8 @@ try {
             New-Item -ItemType Directory -Path $mods,(Join-Path $javaRoot 'bin') -Force | Out-Null
             [IO.File]::WriteAllText((Join-Path $javaRoot 'release'),"JAVA_VERSION=`"$major.0.1`"")
             [IO.File]::WriteAllText((Join-Path $javaRoot 'bin/java.exe'),'never execute PlanOnly')
-            $names=@("ae2-crafting-time-test-$($target.Split('-')[1])-$($target.Split('-')[0]).jar",
-                "ae2-crafting-time-test-$($target.Split('-')[1])-$($target.Split('-')[0])-test-driver.jar")
+            $names=@("ae2-crafting-time-$legacyVersion-$($target.Split('-')[1])-$($target.Split('-')[0]).jar",
+                "ae2-crafting-time-$legacyVersion-$($target.Split('-')[1])-$($target.Split('-')[0])-test-driver.jar")
             $names+=if($target -like '*-neoforge'){"appliedenergistics2-$($pin.ae2_version).jar"}else{"appliedenergistics2-$($target.Split('-')[1])-$($pin.ae2_version).jar"}
             if($target -eq '1.20.1-fabric'){$names+="fabric-api-$($pin.fabric_api_version).jar"}
             else{$names+="guideme-$(@($pin.versions | Where-Object project_id -eq 'Ck4E7v7R')[0].version).jar"}

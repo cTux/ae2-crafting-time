@@ -65,8 +65,14 @@ $launch = & (Join-Path $PSScriptRoot 'prepare-ui-smoke-launch.ps1') -LaunchManif
     -ProductionSha256 $ProductionSha256 -DriverSha256 $DriverSha256 -ConnectionEpoch $ConnectionEpoch
 $startedAt = [DateTime]::UtcNow
 $clientEpoch = $ConnectionEpoch
+if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:GALLIUM_DRIVER -ne 'llvmpipe') {
+    throw 'Observations require private Ubuntu with llvmpipe'
+}
+$options = Join-Path $runtime 'options.txt'
+$settings = if (Test-Path $options) { Get-Content $options | Where-Object { $_ -notmatch '^maxFps:' } }
+@($settings) + 'maxFps:60' | Set-Content $options -Encoding utf8NoBOM
 $client = Start-Process -FilePath $launch.executable -ArgumentList $launch.arguments -WorkingDirectory $runtime `
-    -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $ClientSessionDirectory 'client.stdout.log') `
+    -PassThru -RedirectStandardOutput (Join-Path $ClientSessionDirectory 'client.stdout.log') `
     -RedirectStandardError (Join-Path $ClientSessionDirectory 'client.stderr.log')
 $session = [ordered]@{target=$Target;clientInstalled=$clientInstalled;productionSha256=$ProductionSha256;
     driverSha256=$DriverSha256;processId=$client.Id;processStartedAt=$client.StartTime.ToUniversalTime().ToString('o');
