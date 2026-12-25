@@ -16,10 +16,10 @@ class StagingTest(unittest.TestCase):
         command = ["hyprctl", "keyword", "general:gaps_out"]
         with self.assertRaisesRegex(RuntimeError, "client failed"):
             with runner["smoke_window_space"]():
-                write.assert_called_once_with(command + ["10 16 8 12"])
+                write.assert_called_once_with(command + ["10,16,8,12"])
                 raise RuntimeError("client failed")
         self.assertEqual(write.call_args_list, [
-            call(command + ["10 16 8 12"]), call(command + ["20 16 8 12"])])
+            call(command + ["10,16,8,12"]), call(command + ["20,16,8,12"])])
         write.reset_mock()
         read.return_value = b'{"custom":"10 20 10 20"}'
         with runner["smoke_window_space"]():

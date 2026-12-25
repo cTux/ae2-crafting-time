@@ -143,12 +143,13 @@ def smoke_window_space():
     if max(top, bottom) <= 10:
         yield
         return
-    gaps = f"{min(top, 10)} {right} {min(bottom, 10)} {left}"
+    # getoption prints spaces, but keyword expects comma-separated edges.
+    gaps = f"{min(top, 10)},{right},{min(bottom, 10)},{left}"
     try:
         subprocess.check_call(["hyprctl", "keyword", option, gaps])
         yield
     finally:
-        subprocess.check_call(["hyprctl", "keyword", option, original])
+        subprocess.check_call(["hyprctl", "keyword", option, ",".join(original.split())])
 
 
 def main():
