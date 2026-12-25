@@ -1,7 +1,6 @@
 package com.ctux.ae2craftingtime.testdriver;
 
 import appeng.api.config.Actionable;
-import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.security.IActionSource;
@@ -16,11 +15,9 @@ import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingRecipe;
 
 /** A real ECO worker/bus crafts 64 planks; cold-cache fallback must lead to a verified batch. */
 final class NeoEcoFastPathFixture extends NeoEcoFixture {
@@ -59,10 +56,7 @@ final class NeoEcoFastPathFixture extends NeoEcoFixture {
             var input = new ItemStack[9];
             Arrays.fill(input, ItemStack.EMPTY);
             input[0] = new ItemStack(Items.BIRCH_LOG);
-            var recipe = (CraftingRecipe) level.getRecipeManager().byKey(ResourceLocation.tryParse("minecraft:birch_planks"))
-                    .orElseThrow();
-            var pattern = PatternDetailsHelper.encodeCraftingPattern(recipe, input, new ItemStack(Items.BIRCH_PLANKS, 4),
-                    false, false);
+            var pattern = ServerDriverPlatform.birchPlankPattern(level, input);
             bus.getTerminalPatternInventory().setItemDirect(0, pattern);
             var inserted = grid.getStorageService().getInventory().insert(AEItemKey.of(Items.BIRCH_LOG), 64,
                     Actionable.MODULATE, IActionSource.empty());

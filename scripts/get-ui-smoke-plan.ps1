@@ -5,6 +5,7 @@ param(
     [string]$Scenario = 'suite',
     [string[]]$ProjectId,
     [switch]$Latest,
+    [switch]$SplitConflicts,
     [switch]$Interactive,
     [switch]$BaseOnly,
     [string]$Repository = (Split-Path -Parent $PSScriptRoot),
@@ -14,6 +15,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Changed -and ($Target -or $PSBoundParameters.ContainsKey('Scenario') -or $ProjectId -or $Latest -or $Interactive -or $BaseOnly)) {
     throw 'Changed mode cannot override Target, Scenario, ProjectId, Latest, Interactive or BaseOnly'
+}
+if ($SplitConflicts -and (!$Latest -or $Scenario -cne 'suite' -or $BaseOnly -or $ProjectId -or
+        $Target -notin @('1.20.1-forge','1.21.1-neoforge'))) {
+    throw 'SplitConflicts requires a latest suite on Forge 1.20.1 or NeoForge 1.21.1'
 }
 if ($Interactive -and (!$Target -or $Scenario -in @('suite','standard-ae2'))) { throw 'Interactive smoke requires one target and one leaf' }
 if ($ProjectId -and $BaseOnly) { throw 'ProjectId and BaseOnly select different dependency graphs' }
@@ -190,6 +195,24 @@ foreach ($id in $ids) {
     $clients = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'run-client-versions.json') -Raw | ConvertFrom-Json
     $coverage = (Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-coverage.json') -Raw | ConvertFrom-Json).$id
     $client = $clients | Where-Object id -CEQ $id
+    if ($SplitConflicts) {
+        # Preserve the unfiltered latest diagnostic. A split run is additional evidence only.
+        if ($id -eq '1.20.1-forge') {
+            $isolated = '1527395'
+            $separate = @($isolated, '1631756')
+            $leaf = 'lightningtech-cpu'
+            $reason = 'Thunderbolt cannot serialize Lightning Tech jobs through Crafting Tree Refreshed (#789)'
+        } else {
+            $isolated = '1565514'
+            $separate = @($isolated, 'pNabrMMw')
+            $leaf = 'data-energistics-cpu'
+            $reason = 'Data Energistics targets an older JEI transfer API (#790)'
+        }
+        if ($leaf -cnotin $primary) { throw "Missing split fixture $leaf" }
+        $primary = @($primary | Where-Object { $_ -cne $leaf })
+        $graphs += [pscustomobject]@{ id=$isolated; profile='latest'; cases=@($leaf); projectId=$separate
+            baseOnly=$false; reason=$reason; adapterPolicy='latest isolated addon and required dependencies' }
+    }
     if (!$Latest -and !$ProjectId -and !$BaseOnly) {
         foreach ($project in @($client.projects) + @($client.curseforge)) {
             $declaration = $coverage.($project.project_id)
@@ -217,7 +240,42 @@ foreach ($id in $ids) {
             adapterPolicy='base AE2 graph for direct cases' }) + $graphs
     }
     if ($primary.Count) {
-        $primaryProjects = @($ProjectId)
+        $primaryProjects = @($ProjectId | Where-Object { $_ })
+        if ($SplitConflicts) {
+            # This fixture needs a controlled energy budget between idle consumption and a 64 AE push.
+            if ('no-power-status' -cin $primary) {
+                $primary = @($primary | Where-Object { $_ -cne 'no-power-status' })
+                $graphs += [pscustomobject]@{ id='no-power-status'; profile='latest'; cases=@('no-power-status')
+                    projectId=@(); baseOnly=$true; reason='Control grid idle demand during the low-power test'
+                    adapterPolicy='base AE2 graph for direct cases' }
+            }
+            $excluded = @($client.curseforge.replaces_project_id) + @($isolated)
+            if ($id -eq '1.20.1-forge') {
+                $excluded += @('1631756','udZtKfzP')
+                $ecoCases = @($catalogue.adapterCases.neoecoae)
+                $cases += $ecoCases
+                $graphs += [pscustomobject]@{ id='udZtKfzP'; profile='latest'; cases=$ecoCases
+                    projectId=@('udZtKfzP'); baseOnly=$false
+                    reason='OmniSequence targets the old NeoEco processing pattern package (#795)'
+                    adapterPolicy='latest isolated NeoEco CPU and fast path' }
+            }
+            if ($id -eq '1.21.1-neoforge') {
+                # The helper fork is required only alongside Data Energistics.
+                $excluded = @($excluded | Where-Object { $_ -ne 'a1RwDz90' }) + @('1086241','1527395','1631756')
+                $primary = @($primary | Where-Object { $_ -ne 'lightningtech-cpu' })
+                $graphs += [pscustomobject]@{ id='1527395'; profile='latest'; cases=@('lightningtech-cpu')
+                    projectId=@('1527395','1631756'); baseOnly=$false
+                    reason='Lightning Tech jobs fail to serialize with Crafting Tree Refreshed (#789)'
+                    adapterPolicy='Lightning Tech and Thunderbolt' }
+                $primary = @($primary | Where-Object { $_ -ne 'appliede-cpu' })
+                $graphs += [pscustomobject]@{ id='SyKS54UY'; profile='latest'; cases=@('appliede-cpu')
+                    projectId=@('SyKS54UY', '226410'); baseOnly=$false
+                    reason='Isolate the EMC dispatch from other ProjectE integrations'
+                    adapterPolicy='AppliedE and ProjectE' }
+            }
+            $primaryProjects = @(@($client.projects) + @($client.curseforge) |
+                ForEach-Object { [string]$_.project_id } | Where-Object { $_ -cnotin $excluded })
+        }
         $needsAppMekGraph = @($primary | Where-Object { $_ -cin @('appmek-resource-icons', 'chance-output-status') }).Count -gt 0
         if ('chance-output-status' -cin $primary -and $Latest) {
             throw 'Chance output fixture requires the pinned compatible Mekanism recipe graph'
@@ -245,7 +303,10 @@ foreach ($id in $ids) {
                 reason='Status option persistence requires two client processes'; adapterPolicy=$graph.adapterPolicy }
         }
     }
-    $entries += [pscustomobject]@{ target=$id; graphs=$graphs; mode=$(if ($full) { 'full' } else { 'focused' }); cases=$cases
+    if ($SplitConflicts) {
+        $graphs = @($graphs | Where-Object id -eq $isolated) + @($graphs | Where-Object id -ne $isolated)
+    }
+    $entries += [pscustomobject]@{ target=$id; graphs=$graphs; mode=$(if ($SplitConflicts) { 'split' } elseif ($full) { 'full' } else { 'focused' }); cases=$cases
         notSelectedCases=@($allCases | Where-Object { $_ -cnotin $cases });
         groups=@($(if ($full -or 'standard-ae2' -cin $requested) { 'standard-ae2' })); profile=$(if ($Latest) { 'latest' } else { 'compatible' }) }
 }

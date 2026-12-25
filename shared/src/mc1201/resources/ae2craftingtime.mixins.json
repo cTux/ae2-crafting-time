@@ -30,6 +30,7 @@
     "NeoEcoIntBatchDispatchMixin"
   ],
   "client": [
+    "AEBaseScreenClickMixin",
     "AelisPlanScreenMixin",
     "AelisPlanLayoutMixin",
     "AbstractContainerScreenCpuTtcMixinSrg",
@@ -40,6 +41,8 @@
     "ChatTtcSymbolsMixinSrg",
     "CraftingCPUScreenMixin",
     "CraftConfirmScreenMixin",
+    "LightningPlanScreenMixin",
+    "LightningPlanTableMixin",
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",
     "CraftingStatusMenuMixin",

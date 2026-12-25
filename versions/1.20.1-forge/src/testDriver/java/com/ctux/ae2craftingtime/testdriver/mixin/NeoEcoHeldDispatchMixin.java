@@ -8,7 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic", remap = false)
+@Mixin(targets = {"cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic",
+        "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"}, remap = false)
 public abstract class NeoEcoHeldDispatchMixin {
     @Inject(method = "executeCrafting",
             at = @At("HEAD"), cancellable = true, require = 0)

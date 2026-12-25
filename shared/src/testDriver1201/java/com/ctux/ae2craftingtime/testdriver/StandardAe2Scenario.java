@@ -3351,9 +3351,9 @@ final class StandardAe2Scenario {
                 throw new IllegalStateException("Appearance reset value differs: " + label);
             badgeResetInputs.add(label);
         }
-        if ((TimeDriverConfigure.split() ? TimeDriverConfigure.pageArrow(minecraft.screen, true)
-                : optionButton(minecraft, ">")) != null) {
-            clickOptionButton(minecraft, ">");
+        if (TimeDriverConfigure.split() ? TimeDriverConfigure.scrollRows(minecraft.screen, true)
+                : optionButton(minecraft, ">") != null) {
+            if (!TimeDriverConfigure.split()) clickOptionButton(minecraft, ">");
             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
@@ -3376,13 +3376,11 @@ final class StandardAe2Scenario {
                     var found = optionButton(minecraft, label);
                     if (found != null) { optionSeekLabel = null; return found; }
                     if (!label.equals(optionSeekLabel)) { optionSeekLabel = label; optionSeekForward = false; }
-                    var arrow = TimeDriverConfigure.pageArrow(minecraft.screen, optionSeekForward);
-                    if (arrow == null && !optionSeekForward) {
+                    if (!TimeDriverConfigure.scrollRows(minecraft.screen, optionSeekForward)) {
+                        if (optionSeekForward || !TimeDriverConfigure.scrollRows(minecraft.screen, true))
+                            throw new IllegalStateException("Configure option missing: " + label);
                         optionSeekForward = true;
-                        arrow = TimeDriverConfigure.pageArrow(minecraft.screen, true);
                     }
-                    if (arrow == null) throw new IllegalStateException("Configure option missing: " + label);
-                    TimeDriverConfigure.click(minecraft, arrow);
                     amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                     badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                     return null;
@@ -3429,9 +3427,8 @@ final class StandardAe2Scenario {
                 }
             }
             if (label.equals(">") || label.equals("<")) {
-                var arrow = TimeDriverConfigure.pageArrow(minecraft.screen, label.equals(">"));
-                if (arrow == null) throw new IllegalStateException("Configure page arrow missing: " + label);
-                TimeDriverConfigure.click(minecraft, arrow);
+                if (!TimeDriverConfigure.scrollRows(minecraft.screen, label.equals(">")))
+                    throw new IllegalStateException("Configure scroll limit reached: " + label);
                 return;
             }
         }

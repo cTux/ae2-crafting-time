@@ -21,6 +21,12 @@ class AdapterSmokePolicyTest {
             assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", entry.getKey(), snapshot(entry.getValue())));
         }
         assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("26.1.2-neoforge", "lightningtech-cpu", nativeCpu));
+        var moved = snapshot("cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU");
+        assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", "neoeco-fastpath-cpu", moved));
+        var grid = snapshot("cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic");
+        assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("1.21.1-neoforge", "neoeco-cpu", grid));
+        assertThrows(IllegalStateException.class,
+                () -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", "neoeco-cpu", grid));
         var externalEco = snapshot("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU");
         assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", "neoeco-cpu", externalEco));
         assertThrows(IllegalStateException.class,

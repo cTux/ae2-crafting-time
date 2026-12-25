@@ -1,6 +1,16 @@
 package com.ctux.ae2craftingtime.testdriver;
 
 final class ServerDriverPlatform {
+    static net.minecraft.world.item.ItemStack birchPlankPattern(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.world.item.ItemStack[] input) {
+        var recipe = level.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
+                .stream().filter(holder -> holder.id().toString().equals("minecraft:birch_planks"))
+                .findFirst().orElseThrow();
+        return appeng.api.crafting.PatternDetailsHelper.encodeCraftingPattern(recipe, input,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_PLANKS, 4),
+                false, false);
+    }
+
     static boolean isResourceChunkForced(net.minecraft.server.level.ServerLevel level, int x, int z) {
         return level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(x, z));
     }

@@ -48,6 +48,10 @@ final class DriverPlatform {
                 .ae2craftingtime_test_driver$click(entry, 2, net.minecraft.world.inventory.ContainerInput.CLONE);
     }
 
+    static boolean scroll(net.minecraft.client.gui.screens.Screen screen, double x, double y, double delta) {
+        return screen.mouseScrolled(x, y, 0, delta);
+    }
+
     static void click(net.minecraft.client.Minecraft minecraft, double x, double y) {
         long window = minecraft.getWindow().handle();
         int modifiers = 0;

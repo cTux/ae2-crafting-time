@@ -66,6 +66,12 @@ com.ctux.ae2craftingtime.neoeco.NeoEcoStatusText
 com.ctux.ae2craftingtime.api.NetworkDiagnostics
 com.ctux.ae2craftingtime.mc1201.OptionsScreen
 com.ctux.ae2craftingtime.mc1201.OptionsSession
+com.ctux.ae2craftingtime.mc1201.PlanPresentation
+com.ctux.ae2craftingtime.mc1201.PlanEntryText
+com.ctux.ae2craftingtime.mc1201.mixin.AEBaseScreenClickMixin
+com.ctux.ae2craftingtime.mc1201.mixin.NeoForgeBaseScreenClickMixin
+com.ctux.ae2craftingtime.mc1201.mixin.LightningPlanScreenMixin
+com.ctux.ae2craftingtime.mc1201.mixin.LightningPlanTableMixin
 com.ctux.ae2craftingtime.mc1201.PlanAmountLines
 com.ctux.ae2craftingtime.mc1201.PlanRecurrence
 com.ctux.ae2craftingtime.mc1201.PlanRecurrenceClient

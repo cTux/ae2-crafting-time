@@ -39,7 +39,10 @@ final class AelisPlanScenario implements AutoCloseable {
     private SuiteFixture pristine;
     private Object plannerOption;
     private Boolean originalPlanner;
+    private java.lang.reflect.Method applyServerValue;
+    private Boolean originalServerValue;
     private int stage;
+    private int nextTerminalAttempt;
     private boolean sent;
     private List<?> original;
     private CraftConfirmScreen screen;
@@ -52,6 +55,17 @@ final class AelisPlanScenario implements AutoCloseable {
         if (stage == 0) {
             if (plannerOption == null) {
                 plannerOption = Class.forName("com.appliedenhancements.Config").getField("ENABLE_AUTOMATIC_AELIS_PLANNER").get(null);
+                // New planners cache the server override separately from the Forge config value.
+                try {
+                    var planner = Class.forName("com.appliedenhancements.config.PlannerIntegration");
+                    var value = planner.getDeclaredField("serverValue");
+                    value.setAccessible(true);
+                    originalServerValue = (Boolean) value.get(null);
+                    applyServerValue = planner.getMethod("applyServerValue", Boolean.class);
+                    applyServerValue.invoke(null, true);
+                } catch (ClassNotFoundException | NoSuchFieldException legacy) {
+                    // Earlier versions consult the option directly.
+                }
                 originalPlanner = IntegrationRead.invoke(plannerOption, "get", Boolean.class);
                 IntegrationRead.invoke(plannerOption, "set", Object.class, true);
                 ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_ROWS, true);
@@ -69,10 +83,11 @@ final class AelisPlanScenario implements AutoCloseable {
             return false;
         }
         if (stage == 1) {
-            if (minecraft.screen == null && !sent) {
+            if (minecraft.screen == null && minecraft.player.tickCount >= nextTerminalAttempt) {
+                // Wait for the client chunk and retry if the first interaction preceded grid readiness.
+                nextTerminalAttempt = minecraft.player.tickCount + 20;
                 minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH, fixture.terminal, false));
-                sent = true;
             } else if (minecraft.screen instanceof MEStorageScreen<?> storage) {
                 var entry = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$repo().getAllEntries().stream()
                         .filter(row -> row.getWhat().getId().toString().equals("minecraft:smooth_stone") && row.isCraftable())
@@ -99,7 +114,8 @@ final class AelisPlanScenario implements AutoCloseable {
         frame = snapshot.frame();
         if (!frames.observe(stage)) return false;
         if (stage == 3) {
-            if (!AelisPlanTtc.ready() || !IntegrationMixinPlugin.snapshot().get("appliedenhancements").variant().equals("aelis-plan-114"))
+            if (!AelisPlanTtc.ready() || !IntegrationMixinPlugin.snapshot().get("appliedenhancements").variant()
+                    .equals(DriverPlatform.TARGET.equals("1.21.1-neoforge") ? "aelis-plan-121" : "aelis-plan-114"))
                 throw new IllegalStateException("AELIS presentation hooks are not ready");
             var totalText = snapshot.text().stream().filter(text -> text.key().equals("text.ae2craftingtime.total_ttc"))
                     .findFirst().orElse(null);
@@ -191,8 +207,14 @@ final class AelisPlanScenario implements AutoCloseable {
     private void set(String name, Object value) throws Exception {
         var field = screen.getClass().getDeclaredField(name); field.setAccessible(true); field.set(screen, value);
     }
-    private void click(Minecraft minecraft, String name) {
-        var button = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+    static boolean openNativePlan(Minecraft minecraft) {
+        if (minecraft.screen == null || !minecraft.screen.getClass().getName().equals(SCREEN)) return false;
+        click(minecraft, "AE2 view");
+        return true;
+    }
+
+    private static void click(Minecraft minecraft, String name) {
+        var button = minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                 .filter(widget -> widget.getMessage().getString().equals(name)).findFirst().orElseThrow();
         DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
     }
@@ -201,5 +223,13 @@ final class AelisPlanScenario implements AutoCloseable {
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_ROWS, originalRows);
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_TOTAL, originalTotal);
         if (originalPlanner != null) IntegrationRead.invoke(plannerOption, "set", Object.class, originalPlanner);
+        if (applyServerValue != null) {
+            try {
+                applyServerValue.invoke(null, originalServerValue);
+                applyServerValue = null;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("could not restore the AELIS server setting", e);
+            }
+        }
     }
 }

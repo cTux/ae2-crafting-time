@@ -270,6 +270,22 @@ try {
         'data-energistics-cpu' -cin $_.cases -or 'craft-lifecycle' -cnotin $_.cases
     }).Count -eq 0) 'NeoForge primary graph must retain native lifecycle without the Data CPU fixture'
     Assert ($full.targets[3].cases.Count -eq 28) 'Expanded 26.1.2 suite must contain 28 leaves'
+    Reject { & $planner -Repository $temp -Target 1.20.1-forge -SplitConflicts } 'Never split the compatible suite'
+    foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
+        $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
+        $split = (& $planner -Repository $temp -Target $id -Latest -SplitConflicts).targets[0]
+        $isolated = if ($id -eq '1.20.1-forge') { '1527395' } else { '1565514' }
+        Assert (@($split.graphs | Where-Object {
+            $_.baseOnly -and $_.cases.Count -eq 1 -and $_.cases[0] -eq 'no-power-status'
+        }).Count -eq 1) 'Split profile must exercise the low-power case on the base grid'
+        $focused = @($split.graphs | Where-Object id -eq $isolated)
+        Assert ($original.mode -eq 'full' -and !$original.graphs[0].projectId.Count -and
+            $split.mode -eq 'split' -and $focused.Count -eq 1 -and
+            $isolated -in $focused[0].projectId -and $isolated -notin $split.graphs[1].projectId -and
+            'ArHeh5Fz' -cnotin $split.graphs[1].projectId -and 'u6dRKJwZ' -cin $split.graphs[1].projectId -and
+            !@($original.cases | Where-Object { $_ -notin $split.cases }).Count -and
+            !(Compare-Object $split.cases @($split.graphs.cases))) 'Split runs must retain every scenario and keep JEI on the main client'
+    }
     $neoecoLatest = & $planner -Repository $temp -Target '1.21.1-neoforge' -Scenario neoeco-cpu -Latest -ProjectId udZtKfzP
     Assert ($neoecoLatest.targets[0].cases.Count -eq 1 -and $neoecoLatest.targets[0].graphs.Count -eq 1 -and
             $neoecoLatest.targets[0].graphs[0].profile -eq 'latest' -and

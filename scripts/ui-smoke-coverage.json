@@ -177,6 +177,10 @@
       "disposition": "DIRECT_UI",
       "scenario": "crafting-tree-screen"
     },
+    "1665696": {
+      "disposition": "COEXISTENCE",
+      "scenario": "omnisequence-cpu"
+    },
     "1086241": {
       "disposition": "DIRECT_UI",
       "scenario": "crafting-tree-screen"

@@ -3,9 +3,11 @@ $script = Join-Path $PSScriptRoot "run-client.ps1"
 $matrix = Get-Content -LiteralPath (Join-Path $PSScriptRoot "run-client-versions.json") -Raw | ConvertFrom-Json
 $forge = $matrix | Where-Object id -eq "1.20.1-forge"
 $crazyAe2 = $forge.projects | Where-Object project_id -eq "anaGQD2Q"
-if ("p19vrgc2" -notin @($crazyAe2.modrinth_dependencies) -or
-        "p19vrgc2" -notin @($forge.compatible.versions.project_id)) {
-    throw "Crazy AE2 Addons 2.6.2 compatible graph must include its required Fusion dependency"
+foreach ($dependency in 'p19vrgc2','B1CBVXHX') {
+    if ($dependency -notin @($crazyAe2.modrinth_dependencies) -or
+            $dependency -notin @($forge.compatible.versions.project_id)) {
+        throw "Crazy AE2 Addons must include Fusion and LDLib even without NeoEco. Missing $dependency"
+    }
 }
 $neoForge = $matrix | Where-Object id -eq "1.21.1-neoforge"
 $omniSequence = $neoForge.curseforge | Where-Object project_id -eq 1624558
@@ -40,6 +42,7 @@ exit /b 0
 "@, [Text.UTF8Encoding]::new($false))
 $testMatrix = Join-Path $temp "run-client-versions.json"
 foreach ($entry in $matrix) {
+    foreach ($project in $entry.projects) { if ($project.latest_curseforge) { $project.latest_curseforge.sha512 = $hash } }
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
@@ -67,6 +70,7 @@ foreach ($entry in $matrix) {
 
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile)
+    if ($Uri -like 'https://mediafilez.forgecdn.net/*' -and $Uri -notmatch '/files/\d+/(0|[1-9]\d{0,2})/') { throw "Invalid CDN path $Uri" }
     if ($OutFile) {
         if ($Uri -like '*/core.jar' -and $Uri -ne 'https://mediafilez.forgecdn.net/files/10500/483/core.jar') {
             throw "Wrong CurseForge download URL: $Uri"
@@ -191,20 +195,24 @@ try {
 
         $output = (& $script -Target $entry.id -Root $temp -VersionMatrix $testMatrix -Latest -ResolveOnly 6>&1 | Out-String)
         Assert-Line $output "profile latest"
-        foreach ($project in @($entry.projects.project_id | Where-Object { $_ -notin $replacedProjects })) {
-            Assert-Line $output "mod $project.jar"
+        foreach ($project in @($entry.projects | Where-Object { $_.project_id -notin $replacedProjects })) {
+            $expectedFile = if ($project.latest_curseforge) { $project.latest_curseforge.filename } else { "$($project.project_id).jar" }
+            Assert-Line $output "mod $expectedFile"
         }
         $latestMods = Join-Path $temp "versions\$($entry.id)\run-latest\$(if ($entry.id -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' })"
         if (-not (Test-Path -LiteralPath (Join-Path $latestMods ".ae2-crafting-time-run-mods.json"))) { throw "Missing latest manifest for $($entry.id)" }
         $latestManifest = @((Get-Content -LiteralPath (Join-Path $latestMods '.ae2-crafting-time-run-mods.json') -Raw |
             ConvertFrom-Json).ForEach({ [string]$_ }))
+        if ($entry.id -eq '26.1.2-neoforge' -and ('M5jhzZXH.jar' -notin $latestManifest -or 'M5jhzZXH.jar' -in $manifest)) {
+            throw 'Thunderbolt must be installed only for the latest 26.1.2 Lightning Tech build'
+        }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -notin $latestManifest) {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.3.5.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.4.0.jar' -notin $latestManifest) {
             throw 'Data Energistics disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-1.3.9-hotfix.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.3.jar' -notin $latestManifest) {
             throw 'OmniSequence disappeared from the latest NeoForge diagnostic graph'
         }
     }
@@ -237,7 +245,8 @@ try {
             $leaf = if ($focusedTarget -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' }
             $focusedMods = @((Get-Content (Join-Path $focusedRuntime "$leaf/.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
             $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-1.21.1' })-test-driver.jar"
-            if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq 'JiOqfoFM.jar' }).Count -ne 1 -or
+            $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename } else { 'JiOqfoFM.jar' }
+            if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq $extendedFile }).Count -ne 1 -or
                     'xr109llC.jar' -notin $focusedMods -or $driver -notin $focusedMods) {
                 throw "Focused ExtendedAE-Plus graph included missing, duplicate, or unrelated projects for $focusedTarget (latest=$latestProfile): $($focusedMods -join ', ')"
             }
@@ -352,7 +361,7 @@ try {
         -Latest -ProjectId ayN3DZKb -ResolveOnly 6>&1 | Out-Null
     $extraManifest = @((Get-Content (Join-Path $customRuntime "resolved-mods\.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
     if ($extraManifest.Count -ne 3 -or @($extraManifest | Where-Object { $_ -eq "rxYaglEe.jar" }).Count -ne 1 -or
-            "ayN3DZKb.jar" -notin $extraManifest -or "XxWD5pD3.jar" -in $extraManifest) {
+            ($extraForge.projects | Where-Object project_id -eq "ayN3DZKb").latest_curseforge.filename -notin $extraManifest -or "XxWD5pD3.jar" -in $extraManifest) {
         throw "Explicit Modrinth dependencies were omitted, duplicated, or failed to terminate a cycle: $($extraManifest -join ', ')"
     }
 

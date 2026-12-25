@@ -83,11 +83,7 @@ final class NoPowerScenario {
                             + ", active=" + cpu.isActive() + ", providerBusy=" + fixture.provider(player, 6).getLogic().isBusy());
                     loggedTick = tick;
                 }
-                energy.extractAEPower(Double.MAX_VALUE, Actionable.MODULATE, PowerMultiplier.ONE);
-                energy.injectPower(PowerMultiplier.CONFIG.multiply(48), Actionable.MODULATE);
-                if (energy.getIdlePowerUsage() >= 48) {
-                    throw new IllegalStateException("fixture idle demand exceeds low-power budget: " + energy.getIdlePowerUsage());
-                }
+                supplyIdlePower(energy);
             });
         }
         var snapshot = UiObservationStore.latest();
@@ -105,11 +101,7 @@ final class NoPowerScenario {
         } else if (phase == 4) {
             if (serverStep(minecraft, player -> {
                 var energy = fixture.cpu(player).getMainNode().getGrid().getEnergyService();
-                energy.extractAEPower(Double.MAX_VALUE, Actionable.MODULATE, PowerMultiplier.ONE);
-                energy.injectPower(PowerMultiplier.CONFIG.multiply(48), Actionable.MODULATE);
-                if (energy.getIdlePowerUsage() >= 48) {
-                    throw new IllegalStateException("fixture idle demand exceeds low-power budget: " + energy.getIdlePowerUsage());
-                }
+                supplyIdlePower(energy);
                 ((Container) player.serverLevel().getBlockEntity(fixture.cpuPosition.east(6).below())).clearContent();
                 return true;
             })) phase++;
@@ -125,8 +117,12 @@ final class NoPowerScenario {
                 var cpu = fixture.cpu(player).getCluster();
                 System.out.println("AE2CT power fixture: idle=" + cpu.getGrid().getEnergyService().getIdlePowerUsage()
                         + ", simulated=" + cpu.getGrid().getEnergyService().extractAEPower(64, Actionable.SIMULATE, PowerMultiplier.CONFIG));
-                if (!cpu.isActive() || cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND)) != 1) {
-                    throw new IllegalStateException("expected active CPU with one active and 63 pending outputs");
+                // The warning may arrive while the grid is still waking after the drain.
+                if (!cpu.isActive()) return false;
+                var waiting = cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND));
+                if (waiting != 1) {
+                    throw new IllegalStateException("expected one active and 63 pending outputs, waiting=" + waiting
+                            + ", idle=" + cpu.getGrid().getEnergyService().getIdlePowerUsage());
                 }
                 return true;
             })) return false;
@@ -233,5 +229,15 @@ final class NoPowerScenario {
         var done = operation.join();
         operation = null;
         return done;
+    }
+
+    private static void supplyIdlePower(appeng.api.networking.energy.IEnergyService energy) {
+        double idle = energy.getIdlePowerUsage();
+        double budget = Math.max(48, (idle + 64) / 2);
+        if (!(idle < budget && budget < 64)) {
+            throw new IllegalStateException("cannot supply idle demand below 64 AE dispatch: " + idle);
+        }
+        energy.extractAEPower(Double.MAX_VALUE, Actionable.MODULATE, PowerMultiplier.ONE);
+        energy.injectPower(PowerMultiplier.CONFIG.multiply(budget), Actionable.MODULATE);
     }
 }

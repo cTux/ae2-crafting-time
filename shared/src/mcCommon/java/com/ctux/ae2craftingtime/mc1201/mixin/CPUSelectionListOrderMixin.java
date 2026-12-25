@@ -54,25 +54,42 @@ public abstract class CPUSelectionListOrderMixin {
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$drawnList = List.of();
 
     @Unique
+    private boolean ae2craftingtime$paged;
+
+    @Unique
     private int ae2craftingtime$drawnScroll = -1;
 
-    @Inject(method = "<init>", at = @At("RETURN"), remap = false)
+    @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void ae2craftingtime$open(CallbackInfo ci) {
         CpuTtcClient.open(menu);
+        // NeoEco supplies only the acknowledged page and cancels AE2's normal list update.
+        // Detect the interface actually applied to this menu without linking the optional API.
+        for (var type : CraftingStatusMenu.class.getInterfaces()) {
+            if (type.getName().equals("cn.dancingsnow.neoecoae.api.me.menu.ECOCpuListPageHost")) {
+                ae2craftingtime$paged = true;
+                break;
+            }
+        }
     }
 
-    @Inject(method = "updateBeforeRender", at = @At("HEAD"), remap = false)
+    @Inject(method = "updateBeforeRender", at = @At("HEAD"), remap = false, require = 0)
     private void ae2craftingtime$prepareDisplay(CallbackInfo ci) {
-        ae2craftingtime$displayed = CpuTtcClient.displayList(menu);
+        if (!ae2craftingtime$paged) ae2craftingtime$displayed = CpuTtcClient.displayList(menu);
     }
 
-    @Inject(method = "updateBeforeRender", at = @At("RETURN"), remap = false)
+    @Inject(method = "updateBeforeRender", at = @At("RETURN"), remap = false, require = 0)
     private void ae2craftingtime$refresh(CallbackInfo ci) {
-        CpuTtcClient.refresh(menu, ae2craftingtime$displayed, scrollbar.getCurrentScroll());
+        if (!ae2craftingtime$paged)
+            CpuTtcClient.refresh(menu, ae2craftingtime$displayed, scrollbar.getCurrentScroll());
     }
 
-    @Inject(method = "drawBackgroundLayer", at = @At("HEAD"), remap = false)
+    @Inject(method = "drawBackgroundLayer", at = @At("HEAD"), remap = false, require = 0)
     private void ae2craftingtime$beginDraw(CallbackInfo ci) {
+        if (ae2craftingtime$paged) {
+            // The scroll offset is global, but index zero is already the first visible CPU.
+            CpuTtcClient.refresh(menu, menu.cpuList.cpus(), 0);
+            return;
+        }
         ae2craftingtime$drawnList = List.copyOf(ae2craftingtime$displayed);
         var drawn = new LinkedHashMap<Integer, CpuTtcCache.CpuView>();
         ae2craftingtime$drawnList.forEach(cpu -> drawn.put(cpu.serial(), CpuTtcClient.view(cpu)));
@@ -84,7 +101,7 @@ public abstract class CPUSelectionListOrderMixin {
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$drawList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
-        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+        return !ae2craftingtime$paged && com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
                 ? ae2craftingtime$displayed : original.call(instance);
     }
 
@@ -93,7 +110,7 @@ public abstract class CPUSelectionListOrderMixin {
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$hitList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
-        if (!com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()) return original.call(instance);
+        if (ae2craftingtime$paged || !com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()) return original.call(instance);
         return ae2craftingtime$drawnScroll < 0 ? List.of() : ae2craftingtime$drawnList;
     }
 
@@ -102,7 +119,7 @@ public abstract class CPUSelectionListOrderMixin {
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$rangeList(
             CraftingStatusMenu.CraftingCpuList instance,
             Operation<List<CraftingStatusMenu.CraftingCpuListEntry>> original) {
-        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+        return !ae2craftingtime$paged && com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
                 ? ae2craftingtime$displayed : original.call(instance);
     }
 
@@ -117,7 +134,7 @@ public abstract class CPUSelectionListOrderMixin {
     @ModifyVariable(method = "drawBackgroundLayer", at = @At("STORE"), ordinal = 0, require = 0, remap = false)
     private List<CraftingStatusMenu.CraftingCpuListEntry> ae2craftingtime$sliceTtcFrame(
             List<CraftingStatusMenu.CraftingCpuListEntry> original) {
-        if (!CpuTtcClient.ttcOrderActive(menu)) return original;
+        if (ae2craftingtime$paged || !CpuTtcClient.ttcOrderActive(menu)) return original;
         return CpuTtcDisplayOrder.visibleSlice(ae2craftingtime$drawnList, ae2craftingtime$drawnScroll,
                 original.size());
     }
@@ -126,7 +143,7 @@ public abstract class CPUSelectionListOrderMixin {
             target = "Lappeng/client/gui/widgets/Scrollbar;getCurrentScroll()I", remap = false),
             remap = false, require = 0)
     private int ae2craftingtime$useDrawnScroll(Scrollbar instance, Operation<Integer> original) {
-        return com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
+        return !ae2craftingtime$paged && com.ctux.ae2craftingtime.core.PresentationHooks.cpuOrder()
                 ? CpuTtcDisplayOrder.inputScroll(ae2craftingtime$drawnScroll) : original.call(instance);
     }
 
@@ -137,7 +154,7 @@ public abstract class CPUSelectionListOrderMixin {
     private CraftingStatusMenu.CraftingCpuListEntry ae2craftingtime$hitTtcFrame(
             CPUSelectionList instance, Point mousePos,
             Operation<CraftingStatusMenu.CraftingCpuListEntry> original) {
-        if (!CpuTtcClient.ttcOrderActive(menu)) return original.call(instance, mousePos);
+        if (ae2craftingtime$paged || !CpuTtcClient.ttcOrderActive(menu)) return original.call(instance, mousePos);
         var index = CpuTtcDisplayOrder.hitIndex(mousePos.getX(), mousePos.getY(), bounds.getX(), bounds.getY(),
                 buttonBg.getSrcWidth(), buttonBg.getSrcHeight(), ae2craftingtime$drawnScroll,
                 ae2craftingtime$drawnList.size());

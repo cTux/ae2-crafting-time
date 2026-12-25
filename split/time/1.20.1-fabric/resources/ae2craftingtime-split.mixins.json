@@ -27,6 +27,7 @@
     "ChatScreenMixinSrg",
     "ChatTtcSymbolsMixinSrg",
     "CraftingCPUScreenMixin",
+    "AEBaseScreenClickMixin",
     "CraftConfirmScreenMixin",
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",

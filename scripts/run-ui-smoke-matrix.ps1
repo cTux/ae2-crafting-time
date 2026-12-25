@@ -4,6 +4,7 @@ param(
     [switch]$PlanOnly,
     [string]$Target,
     [switch]$Latest,
+    [switch]$SplitConflicts,
     [switch]$Interactive,
     [switch]$ResourceFixtureOnly,
     [switch]$BaseOnly,
@@ -22,7 +23,7 @@ if ($Scenario -eq 'appmek-resource-icons' -and $Target -and $Target -notin @('1.
     throw 'AppMek resource fixtures are supported only on Forge 1.20.1 and NeoForge 1.21.1'
 }
 $root = Split-Path -Parent $PSScriptRoot
-$planning = @{ Changed=$Changed; BaseRef=$BaseRef; Target=$Target; Latest=$Latest; Interactive=$Interactive; BaseOnly=$BaseOnly; ProjectId=$ProjectId }
+$planning = @{ Changed=$Changed; BaseRef=$BaseRef; Target=$Target; Latest=$Latest; SplitConflicts=$SplitConflicts; Interactive=$Interactive; BaseOnly=$BaseOnly; ProjectId=$ProjectId }
 if ($PSBoundParameters.ContainsKey('Scenario')) { $planning.Scenario = $Scenario }
 $plan = & (Join-Path $PSScriptRoot 'get-ui-smoke-plan.ps1') @planning
 if ($PlanOnly) { $plan | ConvertTo-Json -Depth 20; return }

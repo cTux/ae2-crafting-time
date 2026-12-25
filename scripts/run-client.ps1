@@ -173,6 +173,17 @@ function Install-File($file) {
     Write-Host "mod $($file.filename)"
 }
 
+function Install-CurseForgeFile($file) {
+    $fileId = [string]$file.file_id
+    $group = $fileId.Substring(0, $fileId.Length - 3)
+    $rest = [int]$fileId.Substring($fileId.Length - 3)
+    Install-File ([pscustomobject]@{
+        filename = $file.filename
+        hashes = [pscustomobject]@{ sha512 = $file.sha512 }
+        url = "https://mediafilez.forgecdn.net/files/$group/$rest/$([uri]::EscapeDataString($file.filename))"
+    })
+}
+
 function Install-Project([string]$projectId) {
     if ($provided.Contains($projectId) -or -not $visited.Add($projectId)) { return }
     $version = Get-ProjectVersion $projectId
@@ -185,6 +196,10 @@ function Install-Project([string]$projectId) {
     $project = $matrixEntry.projects | Where-Object project_id -eq $projectId | Select-Object -First 1
     foreach ($dependency in @($project.modrinth_dependencies | Where-Object { $_ })) {
         Install-Project $dependency
+    }
+    if ($Latest -and $project.latest_curseforge) {
+        Install-CurseForgeFile $project.latest_curseforge
+        return
     }
     $file = $version.files | Where-Object primary | Select-Object -First 1
     if (-not $file) { $file = $version.files | Select-Object -First 1 }
@@ -219,14 +234,8 @@ if ($BaseOnly) {
 foreach ($dependency in @($matrixEntry.curseforge | Where-Object { [string]$_.project_id -in $curseforgeProjects })) {
     foreach ($projectId in @($dependency.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
     $file = if ($Latest) { $dependency.latest } else { $dependency.compatible }
-    $fileId = [string]$file.file_id
-    $group = $fileId.Substring(0, $fileId.Length - 3)
-    $rest = $fileId.Substring($fileId.Length - 3)
-    Install-File ([pscustomobject]@{
-        filename = $file.filename
-        hashes = [pscustomobject]@{ sha512 = $file.sha512 }
-        url = "https://mediafilez.forgecdn.net/files/$group/$rest/$([uri]::EscapeDataString($file.filename))"
-    })
+    foreach ($projectId in @($file.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
+    Install-CurseForgeFile $file
 }
 
 $loaderVersion = if ($Latest) { Get-LatestMavenVersion $profile.LoaderMetadata $profile.LoaderPrefix } else { $matrixEntry.compatible.loader_version }

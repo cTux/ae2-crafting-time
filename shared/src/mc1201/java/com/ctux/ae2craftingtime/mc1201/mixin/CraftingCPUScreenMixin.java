@@ -73,7 +73,7 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean ae2craftingtime$handleScreenClick(double mouseX, double mouseY, int button) {
         if (button == 0 && ClientOptionsRuntime.enabled(OptionFeature.PROVIDER_LOCATE_CLICK)
                 && ae2craftingtime$tryLocateDoubleClick(mouseX, mouseY)) {
             getMinecraft().setScreen(null);
@@ -85,7 +85,7 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
             return true;
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return false;
     }
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)

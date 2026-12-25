@@ -411,6 +411,11 @@ class TestDriverCoreTest {
                 List.of(new UiSnapshot.CpuCard(2, "Beta", "minecraft:smooth_stone", 8, 0, false,
                         null, null, null, null, null, null)), 2, "minecraft:smooth_stone", 8));
         var missingBounds = cpuSnapshotWithText(new UiSnapshot.ObservedText("ttc", "~1s", List.of(), null), null);
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(cards.get(0)));
+        assertTrue(CpuListTtcScenario.hasInteractionBounds(unboxed));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(new UiSnapshot.CpuCard(2, "Beta",
+                "minecraft:smooth_stone", 8, 0, false, null, null, null, null, null, null)));
+        assertFalse(CpuListTtcScenario.hasInteractionBounds(missingBounds.cpuCards().get(0)));
         assertThrows(IllegalStateException.class, () -> CpuListTtcScenario.selectionBounds(
                 missingBounds.cpuCards(), 4, "minecraft:smooth_stone", 8));
     }
@@ -929,10 +934,10 @@ class TestDriverCoreTest {
     void smokeUsesThePackagedCataloguesOrderForEveryTarget() {
         assertEquals("external-cpu", SmokeAdapterCatalog.newest("1.20.1-forge").get("neoecoae"));
         assertEquals("external-bridge-20.5", SmokeAdapterCatalog.newest("1.20.1-forge", true).get("neoecoae"));
-        assertEquals("batched-int", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
+        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
         assertEquals("advanced-cpu-26", SmokeAdapterCatalog.newest("26.1.2-neoforge", true).get("advanced_ae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric", true).get("ae2ct"));
-        assertEquals("batched-int", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
+        assertEquals("grid-lifecycle", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric").get("ae2ct"));
         assertEquals(java.util.Map.of("advanced_ae", "advanced-cpu-26"), SmokeAdapterCatalog.newest("26.1.2-neoforge"));
         assertTrue(SmokeAdapterCatalog.newest("unknown").isEmpty());
