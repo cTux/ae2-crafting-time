@@ -66,6 +66,9 @@ file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
 Crafting Tree fork on Modrinth uses the newer tree layout API despite its
 lower version number. The original CurseForge build uses the helper API.
+On Forge, Time points Thunderbolt's two recipe lookups at the fork when it
+finds the fork's summary and recipe methods. Thunderbolt still builds the
+plan and Crafting Tree still writes its own packet ([#789](https://github.com/cTux/ae2-crafting-time/issues/789)).
 OmniSequence 2.1.3 on Forge and 21.3.1.3 on NeoForge 1.21.1 both need
 Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.4.
 

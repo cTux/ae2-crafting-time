@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class IntegrationCatalogTest {
     @Test
     void retainedReleasedContractsSelectExactlyOneBundle() throws Exception {
-        for (var fixture : List.of("tree-helper-forge", "tree-helper-neo", "tree-layout-forge", "tree-layout-neo",
+        for (var fixture : List.of("forge-tree-summary", "tree-helper-forge", "tree-helper-neo", "tree-layout-forge", "tree-layout-neo",
                 "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1", "neoeco-21.3.2", "aelis-1.1.4-forge",
                 "aelis-1.2.1-neo")) {
             try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
@@ -35,6 +35,16 @@ class IntegrationCatalogTest {
                         .distinct().filter(selection::shouldApply).collect(java.util.stream.Collectors.toSet());
                 assertEquals(identity[2], selection.snapshot().get(identity[1]).variant(), fixture);
                 assertEquals(expectedBundle(identity[2]), accepted, fixture);
+                if (identity[1].equals("thunderbolt")) {
+                    var hook = "ThunderboltTreeSummaryMixin";
+                    assertTrue(selector(identity[0], false, classes).shouldApply(hook));
+                    assertFalse(selector("1.21.1-neoforge", true, classes).shouldApply(hook));
+                    for (var owner : classes.keySet()) {
+                        var missing = new HashMap<>(classes);
+                        missing.remove(owner);
+                        assertFalse(selector(identity[0], true, missing).shouldApply(hook), owner);
+                    }
+                }
                 if (identity[1].equals("appliedenhancements")) {
                     var candidate = IntegrationCatalog.CANDIDATES.stream()
                             .filter(c -> c.variant().equals(identity[2])).findFirst().orElseThrow();
@@ -117,6 +127,7 @@ class IntegrationCatalogTest {
     private static Set<String> expectedBundle(String variant) {
         return switch (variant) {
             case "aelis-plan-114", "aelis-plan-121" -> Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin");
+            case "forge-tree-summary" -> Set.of("ThunderboltTreeSummaryMixin");
             case "tree-helper" -> Set.of("CraftingTreeWidgetMixin");
             case "tree-layout" -> Set.of("CraftingTreeNewWidgetMixin");
             case "pending-accounting" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoPendingDispatchMixin");
