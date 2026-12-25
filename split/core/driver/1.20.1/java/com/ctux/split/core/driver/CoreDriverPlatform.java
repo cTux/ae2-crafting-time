@@ -19,9 +19,13 @@ final class CoreDriverPlatform {
     static void cancel(appeng.api.networking.crafting.ICraftingCPU cpu) {
         try {
             // The compile baseline (AE2 15.0.10) names this cancel(); staged 15.1/15.4 name it cancelJob().
-            cpu.getClass().getMethod("cancelJob").invoke(cpu);
-        } catch (NoSuchMethodException olderAe2) {
-            ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).cancel();
+            java.lang.reflect.Method cancel;
+            try {
+                cancel = cpu.getClass().getMethod("cancelJob");
+            } catch (NoSuchMethodException olderAe2) {
+                cancel = cpu.getClass().getMethod("cancel");
+            }
+            cancel.invoke(cpu);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Native AE2 CPU cancellation failed", failure);
         }
