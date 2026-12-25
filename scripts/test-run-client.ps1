@@ -203,13 +203,16 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $latestMods ".ae2-crafting-time-run-mods.json"))) { throw "Missing latest manifest for $($entry.id)" }
         $latestManifest = @((Get-Content -LiteralPath (Join-Path $latestMods '.ae2-crafting-time-run-mods.json') -Raw |
             ConvertFrom-Json).ForEach({ [string]$_ }))
+        if ($entry.id -eq '26.1.2-neoforge' -and ('M5jhzZXH.jar' -notin $latestManifest -or 'M5jhzZXH.jar' -in $manifest)) {
+            throw 'Thunderbolt must be installed only for the latest 26.1.2 Lightning Tech build'
+        }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -notin $latestManifest) {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.4.0.jar' -notin $latestManifest) {
             throw 'Data Energistics disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.1.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.3.jar' -notin $latestManifest) {
             throw 'OmniSequence disappeared from the latest NeoForge diagnostic graph'
         }
     }

@@ -242,6 +242,7 @@ while IFS= read -r dependency; do
   [ -z "$dependency" ] && continue
   while IFS= read -r projectId; do install_project "$projectId"; done < <(echo "$dependency" | jq -r '.modrinth_dependencies[]?')
   if [ "$Latest" -eq 1 ]; then file="$(echo "$dependency" | jq -c '.latest')"; else file="$(echo "$dependency" | jq -c '.compatible')"; fi
+  while IFS= read -r projectId; do install_project "$projectId"; done < <(echo "$file" | jq -r '.modrinth_dependencies[]?')
   install_curseforge_file "$file"
 done < <(jq -c --arg target "$Target" --argjson latest "$Latest" '.[] | select(.id==$target) | .curseforge[]? | select($latest == 1 or (.compatible != false and .compatible_full_profile != false))' "$matrix")
 

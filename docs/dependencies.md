@@ -47,10 +47,12 @@ On Forge 1.20.1 and NeoForge 1.21.1, Lightning Tech can replace the AE2
 plan table. Its table uses the same row estimates, tooltips and sorting
 as AE2. The total appears in the header to leave the CPU controls clear.
 
-The [December 12 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
+The [December 25 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
 keeps the compatible clients and minimum requirements unchanged. The latest
 clients try AE2 15.4.12 on both 1.20.1 loaders, 19.2.20 on 1.21.1 and
-26.1.15-beta on 26.1.2. These are test candidates.
+26.1.16-beta on 26.1.2. These are test candidates. Lightning Tech 2.2.0
+alpha requires Thunderbolt on 26.1.2. The compatible 1.0.1 alpha stays
+on its original dependency set.
 
 Run the unfiltered latest suite first. On Forge 1.20.1 and NeoForge 1.21.1,
 add `-SplitConflicts` to `scripts/run-ui-smoke-matrix.ps1 -Latest -Target <id>`
@@ -64,8 +66,8 @@ file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
 Crafting Tree fork on Modrinth uses the newer tree layout API despite its
 lower version number. The original CurseForge build uses the helper API.
-OmniSequence 2.1.2 on Forge and 21.3.1.1 on NeoForge 1.21.1 both need
-Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.1.
+OmniSequence 2.1.3 on Forge and 21.3.1.3 on NeoForge 1.21.1 both need
+Applied Enhancements 1.2.0 or newer. The latest clients use 1.2.4.
 
 Crafting Time is optional on either side of a compatible AE2 connection. Both
 sides need the mod for client-facing estimates, warnings and controls. A

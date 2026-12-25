@@ -234,6 +234,7 @@ if ($BaseOnly) {
 foreach ($dependency in @($matrixEntry.curseforge | Where-Object { [string]$_.project_id -in $curseforgeProjects })) {
     foreach ($projectId in @($dependency.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
     $file = if ($Latest) { $dependency.latest } else { $dependency.compatible }
+    foreach ($projectId in @($file.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
     Install-CurseForgeFile $file
 }
 
