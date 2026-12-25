@@ -297,6 +297,11 @@ pauseOnLostFocus:false
 soundCategory_master:0.0
 "@, [Text.UTF8Encoding]::new($false))
 
+if ($Scenario -like 'data-energistics-trinity-*' -or @($selectedCases -like 'data-energistics-trinity-*').Count) {
+    # The movement tutorial covers the top-right corner of the native Plan.
+    [IO.File]::AppendAllText((Join-Path $runtime 'options.txt'), "`ntutorialStep:none`n", [Text.UTF8Encoding]::new($false))
+}
+
 if ($Scenario -eq 'standard-status-controls' -or $selectedCases -contains 'standard-status-controls') {
     $fontPack = Join-Path $runtime 'resourcepacks/ae2ct-status-wide'
     $fontPath = Join-Path $fontPack 'assets/minecraft/font'

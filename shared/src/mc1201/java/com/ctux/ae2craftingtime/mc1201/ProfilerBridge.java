@@ -81,7 +81,7 @@ public final class ProfilerBridge {
         var live = PROFILER.jobEstimate(scope);
         if (live.isPresent()) {
             recovery.clear();
-            // NeoEco and Lightning Tech save multiblock logic after its grid detaches.
+            // NeoEco, Lightning Tech and Trinity save multiblock logic after its grid detaches.
             // The live graph retains the submission network; other scopes keep the grid check.
             if (network == null && !detachedIntegration(scope)) return Optional.empty();
             return live.flatMap(estimate -> CraftingJobRecovery.saveLive(jobId, estimate, outputId, network));
@@ -102,7 +102,8 @@ public final class ProfilerBridge {
 
     private static boolean detachedIntegration(Object scope) {
         var feature = integration(scope);
-        return feature == OptionFeature.NEO_ECO || feature == OptionFeature.AE2_LIGHTNING_TECH;
+        return feature == OptionFeature.NEO_ECO || feature == OptionFeature.AE2_LIGHTNING_TECH
+                || feature == OptionFeature.DATA_ENERGISTICS_TRINITY;
     }
 
     private static String recoveryNetwork(Object scope, IGrid grid) {

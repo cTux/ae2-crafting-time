@@ -1,6 +1,6 @@
 # Data Energistics Trinity CPU profiling
 
-Status: implementation in progress; native missing-profile baseline confirmed, final qualification pending
+Implementation and runtime evidence are tracked in [PR #912](https://github.com/cTux/ae2-crafting-time/pull/912).
 
 Scope: Trinity CPU profiling with Data Energistics 3.3.5 on NeoForge 1.21.1.
 
@@ -17,8 +17,20 @@ confirmed the gap on implementation PR #748 at commit
 completed a sand-to-glass craft with accepted waiting decrement and network
 inventory change, while the server recorded no new profiling sample. The
 retained evidence is under `build/issue-740/baseline-20261021-bc8a8d48/`.
-Production adaptation is in progress; the required post-adapter runtime cases
-and visual review have not passed yet.
+
+## Split module behavior
+
+The compatible group passed the ordinary provider, glass, three book copies,
+cancellation and replacement, global profiling, blocked dispatch and admission
+checks with AE2 19.2.18 and LDLib2 2.2.40. The separate native lifecycle
+also passed without Data Energistics.
+
+Core validates the selected worker against the native menu and the grid CPU
+list. The native worker can write its final tag after its grid detaches.
+Core keeps the original network in the saved estimate and checks the live
+network, job UUID and output again when attaching it. The reload fixture
+holds one physical output back across two launches and checks that completing
+it advances the estimate without adding timing for work started before exit.
 
 [#518](https://github.com/cTux/ae2-crafting-time/issues/518) qualified a native AE2
 CPU with an Adaptive Pattern Provider. Its [qualified boundary](../ae2-addon-integration/data-energistics.md)
