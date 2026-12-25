@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -57,20 +58,11 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
         try (var input = resources.apply(internalName + ".class")) {
             if (input == null) return null;
             var node = new ClassNode();
-            new ClassReader(input).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            return describe(node);
+            new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return IntegrationBytecode.describe(node);
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot inspect adapter target " + internalName, failure);
         }
-    }
-
-    static IntegrationContract.ClassInfo describe(ClassNode node) {
-        var members = new HashMap<String, List<String>>();
-        node.fields.forEach(field -> members.computeIfAbsent("field:" + field.name, key -> new ArrayList<>())
-                .add(field.desc));
-        node.methods.forEach(method -> members.computeIfAbsent("method:" + method.name, key -> new ArrayList<>())
-                .add(method.desc));
-        return new IntegrationContract.ClassInfo(node.superName, members);
     }
 
     @Override

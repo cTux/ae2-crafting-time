@@ -29,6 +29,7 @@
     "NeoForgeBaseScreenClickMixin",
     "LightningPlanScreenMixin",
     "LightningPlanTableMixin",
+    "TrinityMaterialTableMixin",
     "CraftConfirmScreenMixin",
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",

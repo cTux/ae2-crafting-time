@@ -144,13 +144,8 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
         try (var input = MixinService.getService().getResourceAsStream(internalName + ".class")) {
             if (input == null) return null;
             var node = new ClassNode();
-            new ClassReader(input).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            var members = new HashMap<String, List<String>>();
-            node.fields.forEach(field -> members.computeIfAbsent("field:" + field.name, key -> new ArrayList<>())
-                    .add(field.desc));
-            node.methods.forEach(method -> members.computeIfAbsent("method:" + method.name, key -> new ArrayList<>())
-                    .add(method.desc));
-            return new IntegrationContract.ClassInfo(node.superName, members);
+            new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return IntegrationBytecode.describe(node);
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot inspect adapter target " + internalName, failure);
         }

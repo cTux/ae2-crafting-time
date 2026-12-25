@@ -10,16 +10,24 @@ import java.util.Map;
 
 /** The driver enforces the newest contract, with explicit cases for retained contracts. */
 final class AdapterSmokePolicy {
-    private static final Map<String, String> DEPENDENCIES = Map.of(
-            "merequester-read-recovery", "merequester", "neoeco-cpu", "neoecoae",
-            "advancedae-cpu", "advanced_ae", "lightningtech-cpu", "ae2lt",
-            "merequester-screen", "merequester", "neoeco-fastpath-cpu", "neoecoae",
-            "neoeco-pending-cpu", "neoecoae", "neoeco-long-batch-cpu", "neoecoae", "neoeco-status-cpu", "neoecoae");
+    private static final Map<String, String> DEPENDENCIES = Map.ofEntries(
+            Map.entry("merequester-read-recovery", "merequester"), Map.entry("neoeco-cpu", "neoecoae"),
+            Map.entry("advancedae-cpu", "advanced_ae"), Map.entry("lightningtech-cpu", "ae2lt"),
+            Map.entry("merequester-screen", "merequester"), Map.entry("neoeco-fastpath-cpu", "neoecoae"),
+            Map.entry("neoeco-pending-cpu", "neoecoae"), Map.entry("neoeco-long-batch-cpu", "neoecoae"),
+            Map.entry("neoeco-status-cpu", "neoecoae"),
+            Map.entry("data-energistics-trinity-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-counted-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-reload-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-cancel-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-global-option-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-provider-cpu", "data_energistics"),
+            Map.entry("data-energistics-trinity-admission-cpu", "data_energistics"));
     private static final Map<String, String> LEGACY_FORGE_NEOECO = Map.of(
             "neoeco-pending-cpu", "pending-accounting", "neoeco-long-batch-cpu", "batched-long");
 
     private static boolean coreData(String dependency) {
-        return dependency.equals("neoecoae") || dependency.equals("advanced_ae") || dependency.equals("ae2lt");
+        return dependency.equals("data_energistics") || dependency.equals("neoecoae") || dependency.equals("advanced_ae") || dependency.equals("ae2lt");
     }
 
     static Map<String, IntegrationSelection.Decision> selectedAdapters() {
@@ -53,6 +61,7 @@ final class AdapterSmokePolicy {
                     : "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic";
             case "advanced_ae" -> "net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU";
             case "ae2lt" -> "com.moakiee.ae2lt.crafting.timewheel.Ae2LtTimeWheelCraftingCpuLogic";
+            case "data_energistics" -> "com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu";
             default -> "";
         };
         if (expected.isEmpty() || IntegrationCatalog.CANDIDATES.stream()

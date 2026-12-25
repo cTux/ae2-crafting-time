@@ -365,7 +365,7 @@ modules.each { key, info ->
                 'ProviderBlockTargets', 'CraftingCpuLogicMixin', 'PatternProviderLogicMixin',
                 'ExpandedPatternProviderLogic1201Mixin', 'ExpandedPatternProviderLogic1211Mixin',
                 'PatternProviderExternalPushMixin',
-                'CoreIntegrationMixinPlugin', 'ProviderOverwriteSelection', 'CoreIntegrationRuntime', 'IntegrationPlatform', 'IntegrationLog',
+                'IntegrationBytecode', 'CoreIntegrationMixinPlugin', 'ProviderOverwriteSelection', 'CoreIntegrationRuntime', 'IntegrationPlatform', 'IntegrationLog',
                 'AddonCpuWorldClock', 'Ae2LtGrid', 'NeoEcoDispatchObserver',
                 'AdvancedCraftingCpuLogicMixin', 'AdvancedCpuEstimate1201Mixin',
                 'AdvancedCpuEstimate1211Mixin', 'AdvancedCpuEstimate26Mixin', 'AdvancedCpuRestore26Mixin',
@@ -373,7 +373,7 @@ modules.each { key, info ->
                 'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
                 'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
                 'NeoEcoIntBatchDispatchMixin', 'PatternProviderLogicHostAccessor',
-                'NeoEcoCoreBindingMixin', 'NeoEcoLegacyAccessMixin', 'NeoEcoGridObserver', 'NeoEcoGridMixin', 'NeoEcoAccess',
+                'NeoEcoCoreBindingMixin', 'TrinityCpuLogicMixin', 'TrinityNativeJobAccess', 'NeoEcoLegacyAccessMixin', 'NeoEcoGridObserver', 'NeoEcoGridMixin', 'NeoEcoAccess',
                 'NeoEcoGridAccessMixin', 'NeoEcoExecutionAccessMixin',
                 'NeoEcoExecutionLifecycleMixin', 'NeoEcoExecutionDeliveryMixin',
                 'NeoEcoDeliveryMixin', 'NeoEcoExactDeliveryMixin', 'NeoEcoLifecycleMixin',
@@ -389,7 +389,7 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'DebugEvent DebugHub DebugIntegrationDecision ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
+        def pureCore = 'TrinityJobAccounting TrinityQuantityBounds TrinityPlanGraph DebugEvent DebugHub DebugIntegrationDecision ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
         pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }

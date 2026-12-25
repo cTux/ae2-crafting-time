@@ -58,7 +58,8 @@ public enum OptionFeature {
     APPLIED_MEKANISTICS(Owner.SERVER, Group.INTEGRATIONS, "appliedMekanistics"),
     CHANCE_OUTPUT_DETECTION(Owner.SERVER, Group.DIAGNOSTICS, "chanceOutputDetection"),
     CRAFTING_SUSPENSION(Owner.SERVER, Group.GENERAL, "craftingSuspension"),
-    ISSUE_HISTORY(Owner.SERVER, Group.DIAGNOSTICS, "issueHistory");
+    ISSUE_HISTORY(Owner.SERVER, Group.DIAGNOSTICS, "issueHistory"),
+    DATA_ENERGISTICS_TRINITY(Owner.SERVER, Group.INTEGRATIONS, "dataEnergisticsTrinity");
 
     public enum Owner { CLIENT, SERVER }
     public enum Group { DISPLAYS, WARNINGS, APPEARANCE, CONTROLS, GENERAL, DIAGNOSTICS, NOTIFICATIONS, INTEGRATIONS, ADVANCED }

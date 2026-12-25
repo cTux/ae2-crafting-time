@@ -30,7 +30,7 @@ public final class StatsNetwork {
                 && ((CraftingSuspensionMenuState) menu).ae2craftingtime$suspensionSnapshot() != null
                 && ((CraftingSuspensionMenuState) menu).ae2craftingtime$suspensionSnapshot().suspended();
     }
-    private static final String PROTOCOL = ServerOptionsRuntime.coreOwnership() ? "30" : "29";
+    private static final String PROTOCOL = ServerOptionsRuntime.coreOwnership() ? "30" : "31";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TimeModIds.ID, "main"),
             () -> PROTOCOL,

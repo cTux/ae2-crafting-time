@@ -23,6 +23,11 @@ public final class IntegrationCatalog {
                     Set.of("CraftingTreeNewWidgetMixin"), treeLayout()),
             new IntegrationSelection.Candidate("ae2ct", "tree-helper", PRE_26, true,
                     Set.of("CraftingTreeWidgetMixin"), treeHelper()),
+            new IntegrationSelection.Candidate("data_energistics_trinity_ui", "trinity-material-3-3-5",
+                    Set.of("1.21.1-neoforge"), true, Set.of("TrinityMaterialTableMixin"), List.of(method(
+                    "com/fish_dan_/data_energistics/client/screen/crafting/confirm/TrinityCraftConfirmMaterialTable",
+                    "drawEntry", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/Minecraft;"
+                            + "Lnet/minecraft/client/gui/Font;Lappeng/menu/me/crafting/CraftingPlanSummaryEntry;II)V"))),
             new IntegrationSelection.Candidate("neoecoae", "external-cpu", Set.of("1.20.1-forge"), false,
                     Set.of("NeoEcoStatusCpuMixin", "NeoEcoStatusEntryMixin", "NeoEcoStatusPageMixin",
                             "NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin"),

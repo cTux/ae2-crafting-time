@@ -174,7 +174,7 @@ public final class ServerOptionsRuntime {
             SplitSettingsStore.saveAll(destinations, message.values(), SplitSettingsRegistry.Scope.SERVER,
                     CoreSettingsValues.REGISTRY);
             for (var feature : new OptionFeature[] { OptionFeature.PROFILING, OptionFeature.ADVANCED_AE,
-                    OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH }) {
+                    OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH, OptionFeature.DATA_ENERGISTICS_TRINITY }) {
                 if (current.features().enabled(feature) && !next.features().enabled(feature))
                     ProfilerBridge.disabled(feature);
             }
@@ -222,7 +222,8 @@ public final class ServerOptionsRuntime {
             }
             ServerConfigFile.save(file, update.config());
             for (var feature : new OptionFeature[] { OptionFeature.PROFILING, OptionFeature.ADVANCED_AE,
-                    OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH }) {
+                    OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH,
+                    OptionFeature.DATA_ENERGISTICS_TRINITY }) {
                 if (current.features().enabled(feature) && !update.config().features().enabled(feature))
                     ProfilerBridge.disabled(feature);
             }
