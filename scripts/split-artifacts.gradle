@@ -238,6 +238,11 @@ modules.each { key, info ->
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
         sourceSets[productionSet].resources.srcDir rootProject.file('split/time/resources')
         sourceSets[productionSet].resources.srcDir rootProject.file("split/time/${target}/resources")
+        tasks.named('processSplitTimeResources', ProcessResources) {
+            from(rootProject.file('docs/images/project-icon.png')) {
+                into 'assets/ae2craftingtime'
+            }
+        }
         if (loader == 'fabric') loom.mixin.add sourceSets[productionSet], 'ae2craftingtime-split.refmap.json'
         else if (loader == 'forge') {
             configurations.splitTimeAnnotationProcessor.extendsFrom configurations.annotationProcessor
@@ -400,6 +405,7 @@ modules.each { key, info ->
     ['Production': productionSet, 'Driver': driverSet].each { kind, setName ->
         def driver = kind == 'Driver'
         def modId = driver ? (key == 'time' ? 'ae2craftingtime_test_driver' : "${info.id}driver") : info.id
+        def icon = "assets/${modId}/project-icon.png"
         def outputName = "${info.stem}-${modVersion}-${loader}-${game}${driver ? '-test-driver' : ''}.jar"
         def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
             def dir = layout.buildDirectory.dir("generated/split/${setName}")
@@ -435,6 +441,7 @@ modules.each { key, info ->
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
+                    if (!driver) body.icon = icon
                     if (key == 'core' && !driver)
                         body.breaks = [ae2craftingtime: '<2.0.0', ae2issuesmonitor: '<1.1.0']
                     if (key == 'time' && driver) {
@@ -447,7 +454,6 @@ modules.each { key, info ->
                             ['ae2craftingcore.mixins.json'] :
                             ['ae2craftingcore.mixins.json', 'ae2craftingcore-integrations.mixins.json']
                     if (key == 'time' && !driver) {
-                        body.icon = 'assets/ae2craftingtime/project-icon.png'
                         body.mixins = ['ae2craftingtime-split.mixins.json']
                         body.entrypoints.client = ['com.ctux.split.time.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu']
@@ -484,6 +490,7 @@ modules.each { key, info ->
                             '[[mods]]', "modId=\"${modId}\"", "version=\"${modVersion}\"",
                             "displayName=\"AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}\"",
                             "description=\"Split module ${kind.toLowerCase()} bootstrap.\""]
+                    if (!driver) lines << "logoFile=\"${icon}\""
                     def allDeps = [[id: forge ? 'forge' : 'neoforge', range: forge ? '[47.1.3,)' : platformRange], [id: 'minecraft', range: mcRange]] + dependencies
                     allDeps.each { dep ->
                         lines += ["[[dependencies.${modId}]]", "modId=\"${dep.id}\"", "${type}=${required}",
@@ -534,11 +541,6 @@ modules.each { key, info ->
         def raw = tasks.register("split${cap}${kind}UnmappedJar", Jar) {
             dependsOn metadataTask
             from sourceSets[setName].output
-            if (key == 'time' && !driver && loader == 'fabric') {
-                from(rootProject.file('docs/images/project-icon.png')) {
-                    into 'assets/ae2craftingtime'
-                }
-            }
             if (key == 'time' && driver) {
                 dependsOn tasks.named('testDriverUnmappedJar')
                 from({ zipTree(tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile) }) {
@@ -746,7 +748,12 @@ tasks.register('checkSplitArtifacts') {
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
-                if (time && loader == 'fabric') allowedResources += ['assets/ae2craftingtime/project-icon.png']
+                def icon = "assets/${info.id}/project-icon.png".toString()
+                allowedResources += [icon]
+                def iconEntry = jar.getJarEntry(icon)
+                def image = iconEntry ? javax.imageio.ImageIO.read(jar.getInputStream(iconEntry)) : null
+                if (!image || image.width != image.height)
+                    throw new GradleException("Missing or invalid square mod icon: ${artifact}")
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
                 if (key == 'debug' && loader in ['fabric', 'forge']) allowedResources += ['ae2craftingdebug.refmap.json']
@@ -1019,8 +1026,8 @@ tasks.register('checkSplitArtifacts') {
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
-                    if (time && (parsed.icon != 'assets/ae2craftingtime/project-icon.png' || !names.contains(parsed.icon)))
-                        throw new GradleException("Missing or incorrect Fabric Time icon: ${artifact}")
+                    if (parsed.icon != icon)
+                        throw new GradleException("Incorrect Fabric icon path: ${artifact}")
                     def expectedAe2 = game == '1.20.1' ? '>=15.0.10 <16' : null
                     if (parsed.id != info.id || parsed.version != version ||
                             parsed.depends.ae2 != expectedAe2 || parsed.depends.fabricloader != '>=0.14.21' ||
@@ -1054,6 +1061,8 @@ tasks.register('checkSplitArtifacts') {
                     if (key == 'guide') expectedDeps.guideme = game == '26.1.2' ? '[26.1.10-alpha,)' : game == '1.21.1' ? '[21.1.0,)' : '[20.1.15,)'
                     def expectedOptional = core ? [ae2craftingtime: '[2.0.0,)', ae2issuesmonitor: '[1.1.0,)'] : [:]
                     def sections = meta.split(/\[\[dependencies\./)
+                    if (!sections[0].readLines().contains("logoFile=\"${icon}\"".toString()))
+                        throw new GradleException("Incorrect logoFile path: ${artifact}")
                     if (!sections[0].contains("modId=\"${info.id}\"") || !sections[0].contains("version=\"${version}\"") || sections.length != expectedDeps.size() + expectedOptional.size() + 1) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
