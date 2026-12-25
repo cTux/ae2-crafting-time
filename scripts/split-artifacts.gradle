@@ -447,6 +447,7 @@ modules.each { key, info ->
                             ['ae2craftingcore.mixins.json'] :
                             ['ae2craftingcore.mixins.json', 'ae2craftingcore-integrations.mixins.json']
                     if (key == 'time' && !driver) {
+                        body.icon = 'assets/ae2craftingtime/project-icon.png'
                         body.mixins = ['ae2craftingtime-split.mixins.json']
                         body.entrypoints.client = ['com.ctux.split.time.client.FabricClientEntrypoint']
                         body.entrypoints.modmenu = ['com.ctux.split.time.internal.mc1201.Ae2CraftingTimeModMenu']
@@ -533,6 +534,11 @@ modules.each { key, info ->
         def raw = tasks.register("split${cap}${kind}UnmappedJar", Jar) {
             dependsOn metadataTask
             from sourceSets[setName].output
+            if (key == 'time' && !driver && loader == 'fabric') {
+                from(rootProject.file('docs/images/project-icon.png')) {
+                    into 'assets/ae2craftingtime'
+                }
+            }
             if (key == 'time' && driver) {
                 dependsOn tasks.named('testDriverUnmappedJar')
                 from({ zipTree(tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile) }) {
@@ -740,6 +746,7 @@ tasks.register('checkSplitArtifacts') {
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
+                if (time && loader == 'fabric') allowedResources += ['assets/ae2craftingtime/project-icon.png']
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
                 if (key == 'debug' && loader in ['fabric', 'forge']) allowedResources += ['ae2craftingdebug.refmap.json']
@@ -1012,6 +1019,8 @@ tasks.register('checkSplitArtifacts') {
                 def meta = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
                 if (loader == 'fabric') {
                     def parsed = new groovy.json.JsonSlurper().parseText(meta)
+                    if (time && (parsed.icon != 'assets/ae2craftingtime/project-icon.png' || !names.contains(parsed.icon)))
+                        throw new GradleException("Missing or incorrect Fabric Time icon: ${artifact}")
                     def expectedAe2 = game == '1.20.1' ? '>=15.0.10 <16' : null
                     if (parsed.id != info.id || parsed.version != version ||
                             parsed.depends.ae2 != expectedAe2 || parsed.depends.fabricloader != '>=0.14.21' ||
