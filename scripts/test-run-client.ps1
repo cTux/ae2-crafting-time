@@ -171,6 +171,10 @@ try {
         foreach ($project in $extraProjects) { Assert-Line $output "mod $project.jar" }
         $mods = Join-Path $temp "versions\$($entry.id)\run-dev\$(if ($entry.id -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' })"
         $manifest = Get-Content -LiteralPath (Join-Path $mods ".ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json
+        if ($entry.id -eq '1.21.1-neoforge' -and
+                ('ae2lt-2.1.5.jar' -notin $manifest -or 'thunderbolt-2.0.4.jar' -notin $manifest)) {
+            throw 'The compatible CPU list requires the reviewed Lightning Tech and Thunderbolt pair (#900)'
+        }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -in $manifest) {
             throw 'Known-crashing NeoEco leaked into the compatible NeoForge graph'
         }
@@ -306,7 +310,7 @@ try {
     $dataManifest = @((Get-Content -LiteralPath (Join-Path $dataRuntime 'mods/.ae2-crafting-time-run-mods.json') -Raw |
         ConvertFrom-Json).ForEach({ [string]$_ }))
     if ('data_energistics-1.21.1-3.3.5.jar' -notin $dataManifest -or 'B1CBVXHX.jar' -notin $dataManifest -or
-            'ae2lt-2.1.0-beta.5.jar' -in $dataManifest -or 'thunderbolt-2.0.0-beta.4.jar' -in $dataManifest) {
+            @($dataManifest -like 'ae2lt-*.jar').Count -or @($dataManifest -like 'thunderbolt-*.jar').Count) {
         throw 'Focused Data Energistics graph lost its prerequisite or included incompatible Lightning Tech/Thunderbolt'
     }
 
