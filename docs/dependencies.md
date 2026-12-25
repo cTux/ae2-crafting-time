@@ -65,6 +65,11 @@ runs both CPU tests and NeoEco FastPath together in `neoeco-omni`.
 [OmniSequence 2.1.2 looked in the old package](https://github.com/cTux/ae2-crafting-time/issues/795)
 for NeoEco's processing pattern class. OmniSequence 2.1.3 uses the
 `grid.crafting.pattern` package that NeoEco 20.5.12 ships.
+The `forge-neoeco-lightning` graph also runs Lightning Tech's CPU test with
+both NeoEco CPU cases on the latest NeoEco, Lightning Tech and Thunderbolt
+files. The separate NeoEco and Lightning Tech graphs remain controls. This
+checks the [Forge startup conflict](https://github.com/cTux/ae2-crafting-time/issues/800).
+The conflicting NeoEco 20.5.11 mixin is absent from the 20.5.12 JAR.
 
 For [AE2 19.2.18 on NeoForge 1.21.1](https://github.com/cTux/ae2-crafting-time/issues/900),
 the compatible client uses [Lightning Tech 2.1.3](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/9374836)
