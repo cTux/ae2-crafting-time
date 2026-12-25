@@ -189,7 +189,7 @@
       "disposition": "FOCUSED_BEHAVIOR",
       "scenario": "data-energistics-cpu",
       "profile": "compatible",
-      "reason": "Lightning Tech and Thunderbolt declare Data Energistics incompatible; run the Data CPU and native lifecycle/status behavior in its focused compatible graph."
+      "reason": "Check Data Energistics separately until the new Lightning Tech and Thunderbolt pair is qualified with it (#742)."
     },
     "IiATswDj": {
       "disposition": "DIRECT_BEHAVIOR",

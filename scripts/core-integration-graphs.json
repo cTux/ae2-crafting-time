@@ -1544,9 +1544,9 @@
           {
             "projectId": "1527395",
             "name": "AE2 Lightning Tech",
-            "fileName": "ae2lt-2.1.0-beta.5.jar",
-            "sha256": "14ca41a1ab0e5e7ac1e9668041990f324981064770e4b3d41225dca143557ed8",
-            "versionId": "8823559",
+            "fileName": "ae2lt-2.1.3.jar",
+            "sha256": "4241f5757f4be2abd41efdb9ad15aaefeeb23960ccf5d9c4f4a1c92e481dfe3f",
+            "versionId": "9374836",
             "modIds": [
               "ae2lt"
             ],
@@ -1560,17 +1560,15 @@
               "ae2wtlib_api",
               "thunderbolt"
             ],
-            "conflicts": [
-              "data_energistics"
-            ],
+            "conflicts": [],
             "excludedFromFullGraph": false
           },
           {
             "projectId": "1631756",
             "name": "Thunderbolt Core",
-            "fileName": "thunderbolt-2.0.0-beta.4.jar",
-            "sha256": "6721db73e7551c25e334a236d917167244f0f3dca63e08c64559f953402e6ce3",
-            "versionId": "8844639",
+            "fileName": "thunderbolt-2.0.4.jar",
+            "sha256": "c9b1cd7ec8b66e7b2ac630f47bec7bbc6722e6031a062134c932d9ee7a195bb2",
+            "versionId": "10133368",
             "modIds": [
               "thunderbolt"
             ],
@@ -1580,9 +1578,7 @@
               "minecraft",
               "ae2"
             ],
-            "conflicts": [
-              "data_energistics"
-            ],
+            "conflicts": [],
             "excludedFromFullGraph": false
           },
           {
