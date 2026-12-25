@@ -19,8 +19,6 @@ public final class IntegrationCatalog {
                     Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("m_88315_")),
             new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-121", Set.of("1.21.1-neoforge"), true,
                     Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("render")),
-            new IntegrationSelection.Candidate("thunderbolt", "forge-tree-summary", Set.of("1.20.1-forge"), false,
-                    Set.of("ThunderboltTreeSummaryMixin"), forgeTreeSummary()),
             new IntegrationSelection.Candidate("ae2ct", "tree-layout", PRE_26, true,
                     Set.of("CraftingTreeNewWidgetMixin"), treeLayout()),
             new IntegrationSelection.Candidate("ae2ct", "tree-helper", PRE_26, true,
@@ -44,6 +42,8 @@ public final class IntegrationCatalog {
                 candidates.add(data);
             }
         }
+        candidates.add(new IntegrationSelection.Candidate("thunderbolt", "forge-tree-summary", Set.of("1.20.1-forge"), false,
+                    Set.of("ThunderboltTreeSummaryMixin"), forgeTreeSummary()));
         candidates.add(singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
                 "com/almostreliable/merequester/client/abstraction/AbstractRequesterScreen"));
         return List.copyOf(candidates);
