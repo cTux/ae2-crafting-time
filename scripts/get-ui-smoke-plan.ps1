@@ -258,8 +258,14 @@ foreach ($id in $ids) {
                 $cases += $ecoCases
                 $graphs += [pscustomobject]@{ id='udZtKfzP'; profile='latest'; cases=$ecoCases
                     projectId=@('udZtKfzP'); baseOnly=$false
-                    reason='OmniSequence targets the old NeoEco processing pattern package (#795)'
+                    reason='Check NeoEco without OmniSequence as a control for #795'
                     adapterPolicy='latest isolated NeoEco CPU and fast path' }
+                $pairCases = @($catalogue.adapterCases.molecularmanipulator) + $ecoCases
+                $cases += $pairCases
+                $graphs += [pscustomobject]@{ id='neoeco-omni'; profile='latest'; cases=$pairCases
+                    projectId=@('udZtKfzP','1624558','JiOqfoFM','1665696'); baseOnly=$false
+                    reason='Check both CPUs after the NeoEco processing pattern package move (#795)'
+                    adapterPolicy='Latest NeoEco and OmniSequence with ExtendedAE and Applied Enhancements' }
             }
             if ($id -eq '1.21.1-neoforge') {
                 # Keep the newest Lightning Tech run below as an independent control.

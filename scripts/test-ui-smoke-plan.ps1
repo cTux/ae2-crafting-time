@@ -282,6 +282,19 @@ try {
         if ($id -eq '1.20.1-forge') {
             Assert ($power.Count -eq 1 -and $power[0].id -eq 'primary' -and 'rxYaglEe' -cin $power[0].projectId) 'Exercise the Forge AdvancedAE grid too'
         } else { Assert (!$power.Count) 'Keep the NeoForge low-power graph unchanged' }
+        $pair = @($split.graphs | Where-Object id -eq 'neoeco-omni')
+        if ($id -eq '1.20.1-forge') {
+            Assert ($pair.Count -eq 1 -and !$pair[0].baseOnly -and $pair[0].profile -eq 'latest' -and
+                $pair[0].projectId -join ',' -ceq 'udZtKfzP,1624558,JiOqfoFM,1665696' -and
+                $pair[0].cases -join ',' -ceq 'omnisequence-cpu,neoeco-cpu,neoeco-fastpath-cpu' -and
+                'neoeco-omni' -notin $original.graphs.id) 'Test both Forge CPUs together only in the split diagnostic'
+            Assert (@($split.graphs | Where-Object {
+                $_.projectId -join ',' -ceq 'udZtKfzP' -and $_.cases -join ',' -ceq 'neoeco-cpu,neoeco-fastpath-cpu'
+            }).Count -eq 1 -and @($split.graphs | Where-Object {
+                $_.id -eq 'primary' -and '1624558' -in $_.projectId -and 'udZtKfzP' -cnotin $_.projectId -and
+                'omnisequence-cpu' -in $_.cases
+            }).Count -eq 1) 'Keep independent Forge CPU controls'
+        } else { Assert (!$pair.Count) 'Keep the Forge package check off NeoForge' }
         $joint = @($split.graphs | Where-Object id -eq 'neoeco-lightning')
         if ($id -eq '1.21.1-neoforge') {
             Assert ($joint.Count -eq 1 -and $joint[0].projectId -join ',' -eq 'udZtKfzP,1527395,1631756' -and
