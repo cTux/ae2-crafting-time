@@ -301,6 +301,12 @@ try {
     foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
         $split = (& $planner -Repository $temp -Target $id -Latest -SplitConflicts).targets[0]
+        if ($id -eq '1.21.1-neoforge') {
+            foreach ($plan in $original,$split) {
+                Assert ('data-energistics-cpu' -cin $plan.cases -and
+                    !@($plan.cases -clike 'data-energistics-trinity-*').Count) 'Keep pinned Trinity fixtures out of latest'
+            }
+        }
         $isolated = if ($id -eq '1.20.1-forge') { '1527395' } else { '1565514' }
         Assert (@($split.graphs | Where-Object {
             $_.baseOnly -and $_.cases.Count -eq 1 -and $_.cases[0] -eq 'no-power-status'

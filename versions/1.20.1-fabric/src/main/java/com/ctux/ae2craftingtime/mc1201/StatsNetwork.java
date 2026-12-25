@@ -40,8 +40,8 @@ public final class StatsNetwork {
     private static final ResourceLocation PLAN_RECURRENCE_ID = new ResourceLocation(TimeModIds.ID, "plan_recurrence_v1");
     private static final ResourceLocation PLAN_STORED_VARIANTS_ID = new ResourceLocation(TimeModIds.ID, "plan_stored_variants_v1");
     private static final ResourceLocation WARNING_PREFERENCE_ID = new ResourceLocation(TimeModIds.ID, "warning_preference_v1");
-    private static final ResourceLocation SERVER_OPTIONS_SNAPSHOT_ID = new ResourceLocation(TimeModIds.ID, "server_options_snapshot_v3");
-    private static final ResourceLocation SERVER_OPTIONS_UPDATE_ID = new ResourceLocation(TimeModIds.ID, "server_options_update_v3");
+    private static final ResourceLocation SERVER_OPTIONS_SNAPSHOT_ID = new ResourceLocation(TimeModIds.ID, "server_options_snapshot_v4");
+    private static final ResourceLocation SERVER_OPTIONS_UPDATE_ID = new ResourceLocation(TimeModIds.ID, "server_options_update_v4");
 
     public static void registerServer() {
         ServerPlayNetworking.registerGlobalReceiver(REQUEST_ID,

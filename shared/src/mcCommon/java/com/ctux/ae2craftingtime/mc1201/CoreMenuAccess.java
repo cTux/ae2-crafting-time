@@ -1,6 +1,7 @@
 package com.ctux.ae2craftingtime.mc1201;
 
 import appeng.api.networking.IGrid;
+import com.ctux.ae2craftingtime.core.IntegrationRead;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.security.IActionHost;
 import appeng.menu.AEBaseMenu;
@@ -36,5 +37,23 @@ public final class CoreMenuAccess {
         return new Context(grid, cpu, menu.containerId);
     }
 
+    public static ICraftingCPU trinityCpu(CraftingCPUMenu menu) {
+        if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.DATA_ENERGISTICS_TRINITY)
+                || !IntegrationLog.available("data_energistics")
+                || IntegrationLog.disabled("data_energistics", "selected-cpu")) return null;
+        try {
+            var cpu = IntegrationRead.field(menu, CraftingCPUMenu.class, "dataEnergistics$cpu", Object.class);
+            if (cpu instanceof ICraftingCPU worker && cpu.getClass().getName().equals(
+                    "com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu")) {
+                IntegrationLog.observe("data_energistics", "selected-cpu");
+                return worker;
+            }
+            return null;
+        } catch (IntegrationRead.Failure failure) {
+            IntegrationLog.fail("data_energistics", "selected-cpu", failure.getMessage()
+                    + ";retained=network_aggregates,cpu_profiling", false, failure.getCause());
+            return null;
+        }
+    }
     private CoreMenuAccess() { }
 }

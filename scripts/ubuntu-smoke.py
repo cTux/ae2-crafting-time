@@ -135,9 +135,8 @@ def stage_archive(host):
 
 
 @contextmanager
-def smoke_window_space():
+def smoke_window_space(max_gap=8):
     # Leave 750px for Crafting Tree's 250 rows at scale 3 on the 768px desktop.
-    max_gap = 8
     option = "general:gaps_out"
     original = json.loads(subprocess.check_output(["hyprctl", "-j", "getoption", option]))["custom"]
     top, right, bottom, left = map(int, original.split())
@@ -151,6 +150,24 @@ def smoke_window_space():
         yield
     finally:
         subprocess.check_call(["hyprctl", "keyword", option, ",".join(original.split())])
+
+
+@contextmanager
+def scenario_window_space(request):
+    cases = json.loads(base64.b64decode(request["CasesBase64"]))
+    if not any(case.startswith("data-energistics-trinity-") for case in cases):
+        with smoke_window_space():
+            yield
+        return
+    # Trinity needs all 768 pixels for its 256-row Plan at scale 3.
+    option = "general:border_size"
+    original = json.loads(subprocess.check_output(["hyprctl", "-j", "getoption", option]))["int"]
+    try:
+        subprocess.check_call(["hyprctl", "keyword", option, "0"])
+        with smoke_window_space(0):
+            yield
+    finally:
+        subprocess.check_call(["hyprctl", "keyword", option, str(original)])
 
 
 def main():
@@ -175,7 +192,7 @@ def main():
         os.environ.update(LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", LP_NUM_THREADS="12")
         request = json.loads(base64.b64decode(sys.argv[1]))
         bundle = subprocess.check_output(["wslpath", "-au", sys.argv[2]], text=True).strip()
-        with smoke_window_space():
+        with scenario_window_space(request):
             run(request, Path(bundle), Path(tmp))
 
 

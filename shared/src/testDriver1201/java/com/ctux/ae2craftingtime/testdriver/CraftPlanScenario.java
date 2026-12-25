@@ -1363,7 +1363,7 @@ public final class CraftPlanScenario {
     }
 
     private void advance(ScenarioState next) {
-        if (!ScenarioFlow.allows(state, next)) {
+        if (!ScenarioFlow.allows(state, next, options.scenario())) {
             throw new IllegalStateException("invalid scenario transition " + state + " -> " + next);
         }
         if (state == ScenarioState.ADDON_CRAFT_SUBMITTED && next == ScenarioState.WORLD_READY)

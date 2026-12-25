@@ -393,7 +393,7 @@ public final class ProfilerBridge {
                     Set<ProfileKey> keys = new HashSet<>();
                     for (var output : pattern.getOutputs()) keys.add(key(networkId, output.what()));
                     return keys;
-                }).toList(), knownRows, totalRows, tick, nanoTime, owner);
+                }).toList(), knownRows, totalRows, tick, nanoTime, owner, external);
     }
 
     /** Trinity's legacy patternTimes/emittedItems projection can be empty for a real scheduled craft. */
@@ -417,13 +417,13 @@ public final class ProfilerBridge {
             if (!stats.isEmpty() && TimeEstimate.milliseconds(row.getValue(), stats.get()).isPresent()) knownRows++;
         }
         publishJob(networkId, scope, plan.finalOutput().what(), rows, sourceKeys, graph,
-                List.of(), knownRows, rows.size(), tick, nanoTime, owner);
+                List.of(), knownRows, rows.size(), tick, nanoTime, owner, false);
     }
 
     private static void publishJob(String networkId, Object scope, AEKey finalOutput,
             Map<ProfileKey, Long> remainingAmounts, List<AEKey> sourceKeys,
             CraftingJobEstimate.DependencyGraph graph, Iterable<Set<ProfileKey>> chancePatterns,
-            int knownRows, int totalRows, long tick, long nanoTime, UUID owner) {
+            int knownRows, int totalRows, long tick, long nanoTime, UUID owner, boolean external) {
         var jobEstimate = new CraftingJobEstimate(key(networkId, finalOutput), remainingAmounts, graph);
         PROFILER.startWaiting(scope,
                 ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.WAITING_TRACKING)
@@ -441,7 +441,7 @@ public final class ProfilerBridge {
                         com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
                         com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
                         com.ctux.ae2craftingtime.core.DebugEvent.Kind.JOB_STARTED, debugJob,
-                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(plan.finalOutput().what().getId().toString()),
+                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(finalOutput.getId().toString()),
                         com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STARTED));
         ProviderStartTracker.clear(scope);
         CHANCE.plan(scope, chancePatterns);

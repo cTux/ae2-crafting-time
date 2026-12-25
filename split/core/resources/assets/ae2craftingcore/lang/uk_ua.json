@@ -90,6 +90,7 @@
   "config.ae2craftingcore.showChatMessages": "Повідомлення TTC і скидання",
   "config.ae2craftingcore.advancedAe": "Профілювання ЦП AdvancedAE",
   "config.ae2craftingcore.neoEco": "Профілювання ЦП NeoEco",
+  "config.ae2craftingcore.dataEnergisticsTrinity": "Профілювання ЦП Trinity Data Energistics",
   "config.ae2craftingcore.ae2LightningTech": "Профілювання ЦП AE2 Lightning Tech",
   "config.ae2craftingcore.appliedMekanistics": "Хімічні ресурси Applied Mekanistics",
   "config.ae2craftingcore.maxSamples": "Збережені зразки (1-100)",

@@ -64,7 +64,9 @@ The prepared runner temporarily caps the top and bottom desktop gaps at
 8 pixels each. On the 1280 × 768 desktop, that leaves 750 pixels inside
 the window borders. Crafting Tree fits in 250 GUI rows at scale 3, and
 AE2's 184-row status panel fits in 188 rows at Unicode scale 4.
-The runner restores the gaps when the client exits.
+The Trinity Plan needs all 768 pixels for 256 rows at scale 3. Runs that
+include a Trinity case temporarily remove the vertical gaps and window
+borders. The runner restores the original settings when the client exits.
 
 ### Private desktop and named packs
 

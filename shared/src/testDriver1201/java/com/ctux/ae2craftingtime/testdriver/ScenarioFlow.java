@@ -2,6 +2,10 @@ package com.ctux.ae2craftingtime.testdriver;
 
 public final class ScenarioFlow {
     public static boolean allows(ScenarioState current, ScenarioState next) {
+        return allows(current, next, "");
+    }
+
+    static boolean allows(ScenarioState current, ScenarioState next, String scenario) {
         if (next == ScenarioState.FAILED) {
             return current != ScenarioState.FAILED && current != ScenarioState.QUIT_REQUESTED;
         }
@@ -15,7 +19,7 @@ public final class ScenarioFlow {
                     || next == ScenarioState.RESULT_WRITTEN;
             case ADDON_CPU_SELECTED -> next == ScenarioState.ADDON_CRAFT_SUBMITTED;
             case ADDON_CRAFT_SUBMITTED -> next == ScenarioState.ADDON_SAMPLE_RECORDED
-                    || next == ScenarioState.RESULT_WRITTEN
+                    || (next == ScenarioState.RESULT_WRITTEN && scenario.equals("neoeco-baseline-cpu"))
                     || next == ScenarioState.WORLD_READY // cancelled/completed job before a fresh attempt
                     || next == ScenarioState.QUIT_REQUESTED; // saved live-job checkpoint
             case ADDON_SAMPLE_RECORDED -> next == ScenarioState.ADDON_PLAN_OPEN;

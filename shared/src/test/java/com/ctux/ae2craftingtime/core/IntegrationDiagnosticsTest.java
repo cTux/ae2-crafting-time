@@ -73,9 +73,9 @@ class IntegrationDiagnosticsTest {
     @Test void inventoryAndIndependentHookEvidence() {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", true, id -> "1", Map.of(), events::add);
-        assertEquals(27, IntegrationDiagnostics.CATALOG.size());
+        assertEquals(28, IntegrationDiagnostics.CATALOG.size());
         assertFalse(report.disabled("ae2ct", "node"));
-        assertEquals(27, IntegrationDiagnostics.CATALOG.stream().map(IntegrationDiagnostics.Entry::id).distinct().count());
+        assertEquals(28, IntegrationDiagnostics.CATALOG.stream().map(IntegrationDiagnostics.Entry::id).distinct().count());
         assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("ae2ct"));
         report.observe("ae2ct", "node");
         assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("ae2ct"));
@@ -108,7 +108,7 @@ class IntegrationDiagnosticsTest {
                 report.disable("ae2ct", "irrelevant", null);
                 report.summary();
                 assertTrue(events.stream().allMatch(event -> event.level().equals("INFO")));
-                assertTrue(events.get(events.size() - 1).message().contains("skipped=27"));
+                assertTrue(events.get(events.size() - 1).message().contains("skipped=28"));
             }
         }
         var events = new ArrayList<IntegrationDiagnostics.Event>();
@@ -208,7 +208,7 @@ class IntegrationDiagnosticsTest {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", true, id -> "1", Map.of(), events::add);
         report.growth("plan-row", 1, 1);
-        assertEquals(28, events.size());
+        assertEquals(29, events.size());
         report.growth("plan-row", 1, 2);
         report.wireless("unrelated", false);
         assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("wcwt"));

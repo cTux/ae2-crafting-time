@@ -190,6 +190,10 @@ foreach ($id in $ids) {
     if (!$cases.Count) { continue }
     $allCases = @(& "$PSScriptRoot/expand-ui-smoke-groups.ps1" -Target $id -Scenarios suite -MatrixDirectory $MatrixDirectory)
     $graphs = @()
+    # Trinity fixtures link to the compatible 3.3.5 API. Latest still exercises the ordinary provider.
+    if ($Latest -and $full -and $id -eq '1.21.1-neoforge') {
+        $cases = @($cases | Where-Object { $_ -cnotlike 'data-energistics-trinity-*' })
+    }
     $primary = @($cases)
     $catalogue = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-groups.json') -Raw | ConvertFrom-Json
     $clients = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'run-client-versions.json') -Raw | ConvertFrom-Json

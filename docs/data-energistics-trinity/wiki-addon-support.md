@@ -1,32 +1,24 @@
-# Wiki source: Data Energistics Trinity CPU
-
-This is source text for the English and Ukrainian addon-support wiki pages.
-Publication is pending the final #740 runtime and visual qualification.
+# Trinity CPU guide text
 
 ## English
 
-On NeoForge 1.21.1, AE2 Crafting Time has an optional adapter for Data
-Energistics 3.3.5 Trinity workers. The separate **Data Energistics Trinity**
-server option is on by default, and the global **Profiling** option also applies.
-Turning either option off drops the current live estimate and pending timing;
-turning it back on begins with a fresh job while keeping learned history.
+On NeoForge 1.21.1 with Data Energistics 3.3.5, the Trinity Plan shows
+learned times beside materials. AE2 Status shows the active worker's estimate.
+Only the worker records a sample when it accepts output.
 
-The native Trinity Plan can show a learned TTC beside material rows. The normal
-AE2 Status screen uses the active Trinity worker’s estimate. The coordinator
-that accepts a request does not create a second sample. Other Data Energistics
-machines and provider modes have separate coverage; see [#740](https://github.com/cTux/ae2-crafting-time/issues/740).
+The **Data Energistics Trinity CPU profiling** server option is on by default. Turning off
+this option or **Profiling** stops tracking the current job. Learned times
+stay available. Tracking starts again with a new job after you enable both
+options.
 
 ## Українська
 
-На NeoForge 1.21.1 у AE2 Crafting Time є необов’язковий адаптер для робочих
-CPU Trinity з Data Energistics 3.3.5. Окремий серверний параметр
-**Data Energistics Trinity** увімкнено за замовчуванням; загальний параметр
-**Profiling** теж діє на нього. Вимкнення скидає поточну оцінку та незавершені
-вимірювання. Після повторного ввімкнення профілювання починається з нового
-завдання, а вивчена історія зберігається.
+На NeoForge 1.21.1 з Data Energistics 3.3.5 план Trinity показує
+очікуваний час біля матеріалів. На екрані стану AE2 видно оцінку часу
+для активного робочого процесора. Лише цей процесор записує вимірювання,
+коли приймає результат.
 
-Рідний екран плану Trinity може показувати вивчений TTC біля рядків матеріалів.
-Звичайний екран Status AE2 використовує оцінку активного робочого CPU Trinity.
-CPU, який лише приймає замовлення, не створює другий зразок. Інші машини й
-режими Data Energistics мають окремі межі підтримки; дивіться
-[#740](https://github.com/cTux/ae2-crafting-time/issues/740).
+Серверний параметр **Профілювання ЦП Trinity Data Energistics** увімкнено за замовчуванням.
+Якщо вимкнути його або **Профілювання**, відстеження поточного завдання
+припиниться. Попередні вимірювання збережуться. Коли обидва параметри
+знову ввімкнено, відстеження почнеться з нового завдання.

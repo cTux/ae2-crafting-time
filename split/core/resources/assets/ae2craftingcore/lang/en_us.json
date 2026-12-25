@@ -90,6 +90,7 @@
   "config.ae2craftingcore.showChatMessages": "TTC detail and reset chat",
   "config.ae2craftingcore.advancedAe": "AdvancedAE CPU profiling",
   "config.ae2craftingcore.neoEco": "NeoEco CPU profiling",
+  "config.ae2craftingcore.dataEnergisticsTrinity": "Data Energistics Trinity CPU profiling",
   "config.ae2craftingcore.ae2LightningTech": "AE2 Lightning Tech CPU profiling",
   "config.ae2craftingcore.appliedMekanistics": "Applied Mekanistics chemicals",
   "config.ae2craftingcore.maxSamples": "Retained samples (1-100)",

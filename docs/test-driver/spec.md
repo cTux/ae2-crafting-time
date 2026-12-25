@@ -1100,7 +1100,10 @@ prepared-client run and visual review.
 The focused `data-energistics-trinity` group selects exactly the ordinary Data
 CPU plus six Trinity leaves in one compatible `1565514` graph. Run reload as
 its separate focused two-process continuation and addon-absent `craft-lifecycle`
-as a base-only graph.
+as a base-only graph. The Trinity group targets Data Energistics 3.3.5.
+Latest suites skip those version-specific leaves and retain the ordinary CPU.
+On the private Ubuntu desktop the runner temporarily removes window gaps
+and borders so the full native Plan fits at the configured scale.
 
 ## Crafting Tree scenario
 

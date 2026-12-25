@@ -18,8 +18,10 @@ what their evidence does and does not prove.
   `data-energistics-cpu` exercises its Adaptive Pattern Provider through a native
   AE2 CPU. The separate `data-energistics-trinity-cpu` fixture reproduced a
   completed native worker craft with no new sample on PR #748 at `bc8a8d48`.
-  Its production adapter and counted/reusable, restart, and UI qualification
-  remain pending; this baseline does not qualify Trinity support.
+  The compatible Trinity group checks ordinary and counted output, reusable
+  inputs, cancellation, both options, provider blocking and admission.
+  Reload uses a separate two-process check. The latest suite retains only
+  the ordinary provider case because these fixtures use the 3.3.5 API.
   Ordinary `craft-lifecycle` runs with the addon absent, present, and in
   the compatible Data-containing graph qualify this boundary. Focused absence,
   presence, adaptive provider, Status restart and Tree checks passed in

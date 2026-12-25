@@ -8,10 +8,10 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
-final class IntegrationBytecode {
+public final class IntegrationBytecode {
     private IntegrationBytecode() {}
 
-    static IntegrationContract.ClassInfo describe(ClassNode node) {
+    public static IntegrationContract.ClassInfo describe(ClassNode node) {
         var members = new HashMap<String, List<String>>();
         node.fields.forEach(field -> members.computeIfAbsent("field:" + field.name, key -> new ArrayList<>())
                 .add(field.desc));

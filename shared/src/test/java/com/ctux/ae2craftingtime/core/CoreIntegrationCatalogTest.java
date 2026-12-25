@@ -53,7 +53,7 @@ class CoreIntegrationCatalogTest {
     @Test
     void timeAndCoreShareTheSameOrderedDataAdapterDefinitions() {
         var shared = IntegrationDataCatalog.CANDIDATES;
-        var time = IntegrationCatalog.CANDIDATES.subList(5, 5 + shared.size());
+        var time = IntegrationCatalog.CANDIDATES.subList(6, 6 + shared.size());
         for (int i = 0; i < shared.size(); i++) {
             var data = shared.get(i);
             var adapter = time.get(i);

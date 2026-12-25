@@ -56,7 +56,7 @@ class ServerOptionsWireTest {
         var before = ServerOptionsWire.encode(new ServerOptionsWire.Snapshot(0, false, config));
         config.features().setEnabled(OptionFeature.DATA_ENERGISTICS_TRINITY, true);
         var after = ServerOptionsWire.encode(new ServerOptionsWire.Snapshot(0, false, config));
-        assertEquals(1L << 20, ByteBuffer.wrap(before).getLong(6) ^ ByteBuffer.wrap(after).getLong(6));
+        assertEquals(1L << 21, ByteBuffer.wrap(before).getLong(6) ^ ByteBuffer.wrap(after).getLong(6));
         assertTrue(ServerOptionsWire.decode(after).config().features().enabled(OptionFeature.DATA_ENERGISTICS_TRINITY));
     }
 

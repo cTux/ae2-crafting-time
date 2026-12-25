@@ -49,25 +49,6 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
 
     private static Object optionalSelectedCpu(CraftingCPUMenu menu) {
         var advanced = optionalAdvancedCpu(menu);
-        return advanced != null ? advanced : optionalTrinityCpu(menu);
-    }
-
-    private static Object optionalTrinityCpu(CraftingCPUMenu menu) {
-        if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.DATA_ENERGISTICS_TRINITY)
-                || !IntegrationLog.available("data_energistics")
-                || IntegrationLog.disabled("data_energistics", "selected-cpu")) return null;
-        try {
-            var cpu = IntegrationRead.field(menu, CraftingCPUMenu.class, "dataEnergistics$cpu", Object.class);
-            if (cpu != null && cpu.getClass().getName().equals(
-                    "com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu")) {
-                IntegrationLog.observe("data_energistics", "selected-cpu");
-                return cpu;
-            }
-            return null;
-        } catch (IntegrationRead.Failure failure) {
-            IntegrationLog.fail("data_energistics", "selected-cpu", failure.getMessage()
-                    + ";retained=network_aggregates,cpu_profiling", false, failure.getCause());
-            return null;
-        }
+        return advanced != null ? advanced : CoreMenuAccess.trinityCpu(menu);
     }
 }
