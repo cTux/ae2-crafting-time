@@ -76,6 +76,9 @@ def run(request, bundle, stage):
         raise ValueError("Bundle does not match requested target, profile or Java")
     manifest = prepare(target, metadata["loader"], stage / "prepared")
     shutil.copytree(ROOT / "scripts", stage / "scripts")
+    for name in ("gradle.properties", "split/version.properties"):
+        (stage / name).parent.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / name, stage / name)
     for fixture in {target, "1.20.1-forge" if target == "1.20.1-fabric" else target}:
         saves = Path("versions") / fixture / "run/saves/ae2-crafting-time"
         shutil.copytree(ROOT / saves, stage / saves)
@@ -83,7 +86,7 @@ def run(request, bundle, stage):
             "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report]
     for key in ("Target", "Scenario", "HeadSha", "CasesBase64", "StartupTimeoutSeconds"):
         args.extend(["-" + key, str(request[key])])
-    if any(request["ProjectId"]):
+    if request["ProjectId"] and any(request["ProjectId"]):
         args.extend(["-ProjectId", ",".join(request["ProjectId"])])
     for key in ("Latest", "Interactive", "ResourceFixtureOnly"):
         if request[key]:
@@ -108,6 +111,12 @@ def run(request, bundle, stage):
         if host.exists():
             host.rename(stage_archive(host))
         shutil.copytree(report, host)
+        options = report.parent / "runtime/options.txt"
+        if options.exists():
+            fps = [line for line in options.read_text().splitlines() if line.startswith("maxFps:")]
+            (host / "fps.txt").write_text("\n".join(fps))
+            if fps != ["maxFps:60"]:
+                raise RuntimeError("Minecraft did not retain the 60 FPS limit")
     if not (host / "status.json").is_file():
         raise RuntimeError("Ubuntu runner exited without a status")
 
@@ -121,11 +130,15 @@ def main():
     with (HOME / "client.lock").open("a") as lock, tempfile.TemporaryDirectory(dir=HOME) as tmp:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if sys.argv[1] == "--prepare":
+            if set(sys.argv[2:]) - JAVA.keys():
+                raise ValueError("Unknown prepared target")
             for row in json.loads((ROOT / "scripts/run-client-versions.json").read_text()):
                 if not sys.argv[2:] or row["id"] in sys.argv[2:]:
                     prepare(row["id"], row["compatible"]["loader_version"], Path(tmp) / row["id"], True)
             return
-        if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or os.environ.get("WAYLAND_DISPLAY") != "wayland-1":
+        if (os.environ.get("WSL_DISTRO_NAME") != "Codex-Weaselway"
+                or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+                or os.environ.get("WAYLAND_DISPLAY") != "wayland-1"):
             raise RuntimeError("Private Weaselway desktop required")
         if json.loads(subprocess.check_output(["hyprctl", "-j", "clients"])):
             raise RuntimeError("Private desktop is already in use")

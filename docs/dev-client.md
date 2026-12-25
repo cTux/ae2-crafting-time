@@ -42,7 +42,7 @@ target. Add -Scenario standard-ae2 for a focused group. Use -Latest only
 for diagnostics. Run -PlanOnly to inspect scope without starting Ubuntu.
 
 Prepare once in the private distro as codex. Install Ubuntu packages
-python3-venv and openjdk-{17,21,25}-jdk-headless. Extract a verified
+python3-venv and openjdk-{17,21,25}-jdk. Extract a verified
 PowerShell 7 Linux x64 archive to ~/.local/share/ae2ct/pwsh and make pwsh
 executable. From the checkout in Ubuntu run
 

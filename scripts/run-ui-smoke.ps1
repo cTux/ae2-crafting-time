@@ -438,7 +438,7 @@ try {
             $phaseStdout = if ($phase -eq 1) { $stdout } else { Join-Path $report "launcher.phase-$phase.stdout.log" }
             $phaseStderr = if ($phase -eq 1) { $stderr } else { Join-Path $report "launcher.phase-$phase.stderr.log" }
             $scheduledIdentity = $null
-            if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:LIBGL_ALWAYS_SOFTWARE -ne '1' -or $env:GALLIUM_DRIVER -ne 'llvmpipe') {
+            if ($PreparedLaunch -and (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:LIBGL_ALWAYS_SOFTWARE -ne '1' -or $env:GALLIUM_DRIVER -ne 'llvmpipe')) {
                 throw 'Live checks require the private Ubuntu desktop and llvmpipe'
             }
             if ($ScheduledJava) {
