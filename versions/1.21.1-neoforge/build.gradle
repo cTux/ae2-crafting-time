@@ -198,6 +198,7 @@ dependencies {
     testDriverCompileOnly 'maven.modrinth:SOw6jD6x:Awt8eCuo'
     testDriverCompileOnly 'maven.modrinth:SyKS54UY:me5XWMw9'
     testDriverCompileOnly 'maven.modrinth:udZtKfzP:gWMhHBje'
+    testDriverCompileOnly 'curse.maven:data-energistics-1565514:9095664'
     testDriverCompileOnly 'curse.maven:omnisequence-1624558:8622739'
     testDriverCompileOnly 'curse.maven:projecte-226410:6611984'
 }

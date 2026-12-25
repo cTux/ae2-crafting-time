@@ -240,7 +240,7 @@ foreach ($id in $ids) {
             adapterPolicy='base AE2 graph for direct cases' }) + $graphs
     }
     if ($primary.Count) {
-        $primaryProjects = @($ProjectId)
+        $primaryProjects = @($ProjectId | Where-Object { $_ })
         if ($SplitConflicts) {
             # This fixture needs a controlled energy budget between idle consumption and a 64 AE push.
             if ('no-power-status' -cin $primary) {

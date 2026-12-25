@@ -10,7 +10,7 @@ import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic;
 import com.ctux.ae2craftingtime.core.CraftingJobRecovery;
 import com.ctux.ae2craftingtime.mc1201.AddonCpuWorldClock;
-import com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer;
+import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
 import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
 import com.ctux.ae2craftingtime.mc1201.NeoEcoGridObserver;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
@@ -71,7 +71,7 @@ public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
         ae2craftingtime$clock.now().ifPresent(tick -> {
             ProfilerBridge.updateCapacity(this, ae2craftingtime$used, ae2craftingtime$limit, tick);
             IntegrationLog.cpu("neoecoae", "cpu-capacity");
-            DelayedNotificationServer.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
+            CoreIssueObservation.tick(this, ae2craftingtime$grid, this, tick, ae2craftingtime$clock.server());
         });
     }
 
