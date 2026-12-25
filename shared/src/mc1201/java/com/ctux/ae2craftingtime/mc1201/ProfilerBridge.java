@@ -24,6 +24,7 @@ import com.ctux.ae2craftingtime.core.StatsEntry;
 import com.ctux.ae2craftingtime.core.TimeEstimate;
 import com.ctux.ae2craftingtime.core.TtcAccuracyStats;
 import com.ctux.ae2craftingtime.core.TtcAccuracyTracker;
+import com.ctux.ae2craftingtime.core.TrinityQuantityBounds;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -80,7 +81,7 @@ public final class ProfilerBridge {
         var live = PROFILER.jobEstimate(scope);
         if (live.isPresent()) {
             recovery.clear();
-            // NeoEco and Lightning Tech save multiblock logic after its grid detaches.
+            // NeoEco, Lightning Tech and Trinity save multiblock logic after its grid detaches.
             // The live graph retains the submission network; other scopes keep the grid check.
             if (network == null && !detachedIntegration(scope)) return Optional.empty();
             return live.flatMap(estimate -> CraftingJobRecovery.saveLive(jobId, estimate, outputId, network));
@@ -94,12 +95,15 @@ public final class ProfilerBridge {
         if (type.startsWith("net.pedroksl.advanced_ae.")) return OptionFeature.ADVANCED_AE;
         if (type.startsWith("cn.dancingsnow.neoecoae.")) return OptionFeature.NEO_ECO;
         if (type.startsWith("com.moakiee.ae2lt.")) return OptionFeature.AE2_LIGHTNING_TECH;
+        if (type.startsWith("com.fish_dan_.data_energistics.common.crafting.trinity."))
+            return OptionFeature.DATA_ENERGISTICS_TRINITY;
         return null;
     }
 
     private static boolean detachedIntegration(Object scope) {
         var feature = integration(scope);
-        return feature == OptionFeature.NEO_ECO || feature == OptionFeature.AE2_LIGHTNING_TECH;
+        return feature == OptionFeature.NEO_ECO || feature == OptionFeature.AE2_LIGHTNING_TECH
+                || feature == OptionFeature.DATA_ENERGISTICS_TRINITY;
     }
 
     private static String recoveryNetwork(Object scope, IGrid grid) {
@@ -108,6 +112,10 @@ public final class ProfilerBridge {
     }
 
     public static void disabled(OptionFeature feature) { RECOVERY.disable(feature); }
+
+    public static CraftingJobRecovery.Lifecycle.Stamp recoveryStamp(Object scope) {
+        return RECOVERY.stamp(integration(scope));
+    }
 
     public static void observeProviders(String networkId, Object scope, IPatternDetails pattern,
             boolean hasProvider) {
@@ -250,6 +258,24 @@ public final class ProfilerBridge {
         complete(networkId, ProfilerBridge.class, what, amount, tick);
     }
 
+    public static void withdraw(String networkId, Object scope, AEKey what, long amount) {
+        if (what != null && amount > 0 && isEnabled() && ServerOptionsRuntime.scopeEnabled(scope))
+            PROFILER.withdraw(key(networkId, what), scope, normalizeAmount(what, amount));
+    }
+
+    /** Advances a restored graph without fabricating a dispatch timestamp or timing sample. */
+    public static void completeRestoredEstimate(String networkId, Object scope, AEKey what, long amount) {
+        if (what != null && amount > 0 && isEnabled() && ServerOptionsRuntime.scopeEnabled(scope))
+            PROFILER.jobEstimate(scope).ifPresent(estimate ->
+                    estimate.complete(key(networkId, what), normalizeAmount(what, amount)));
+    }
+
+    public static void discardUnsupportedJob(Object scope) {
+        PROFILER.clearPending(scope);
+        ProviderStartTracker.clear(scope);
+        CHANCE.clear(scope);
+    }
+
     public static void complete(String networkId, Object scope, AEKey what, long amount, long tick) {
         complete(networkId, scope, what, amount, tick, null);
     }
@@ -348,29 +374,61 @@ public final class ProfilerBridge {
 
         int knownRows = 0;
         int totalRows = 0;
-        var waitingKeys = new HashSet<ProfileKey>();
         var remainingAmounts = new HashMap<ProfileKey, Long>();
+        var sourceKeys = new ArrayList<AEKey>();
         for (var crafted : craftedAmounts) {
             if (crafted.getLongValue() <= 0) {
                 continue;
             }
             totalRows++;
             var key = key(networkId, crafted.getKey());
-            waitingKeys.add(key);
+            sourceKeys.add(crafted.getKey());
             remainingAmounts.put(key, normalizeAmount(crafted.getKey(), crafted.getLongValue()));
             var stats = PROFILER.stats(key);
-            var estimate = stats.isEmpty() ? java.util.Optional.<TtcEstimate>empty()
-                    : TimeEstimate.milliseconds(normalizeAmount(crafted.getKey(), crafted.getLongValue()), stats.get());
-            if (estimate.isPresent()) {
-                knownRows++;
-            }
+            if (!stats.isEmpty() && TimeEstimate.milliseconds(
+                    normalizeAmount(crafted.getKey(), crafted.getLongValue()), stats.get()).isPresent()) knownRows++;
         }
+        publishJob(networkId, scope, plan.finalOutput().what(), remainingAmounts, sourceKeys,
+                dependencies(networkId, plan, craftedAmounts),
+                plan.patternTimes().keySet().stream().map(pattern -> {
+                    Set<ProfileKey> keys = new HashSet<>();
+                    for (var output : pattern.getOutputs()) keys.add(key(networkId, output.what()));
+                    return keys;
+                }).toList(), knownRows, totalRows, tick, nanoTime, owner, external);
+    }
 
-        var jobEstimate = new CraftingJobEstimate(key(networkId, plan.finalOutput().what()), remainingAmounts,
-                dependencies(networkId, plan, craftedAmounts));
+    /** Trinity's legacy patternTimes/emittedItems projection can be empty for a real scheduled craft. */
+    public static void startTrinityJob(String networkId, Object scope, ICraftingPlan plan,
+            Map<AEKey, java.math.BigInteger> exactOutputs, TrinityQuantityBounds.Projection projection,
+            CraftingJobEstimate.DependencyGraph graph,
+            long tick, long nanoTime, UUID owner) {
+        if (plan == null || plan.finalOutput() == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope))
+            return;
+        var rows = new HashMap<ProfileKey, Long>();
+        projection.normalizedByOutput().forEach((id, amount) -> {
+            if (amount > 0) rows.put(new ProfileKey(networkId, id), amount);
+        });
+        var sourceKeys = new ArrayList<AEKey>();
+        exactOutputs.forEach((key, amount) -> {
+            if (amount.signum() > 0) sourceKeys.add(key);
+        });
+        int knownRows = 0;
+        for (var row : rows.entrySet()) {
+            var stats = PROFILER.stats(row.getKey());
+            if (!stats.isEmpty() && TimeEstimate.milliseconds(row.getValue(), stats.get()).isPresent()) knownRows++;
+        }
+        publishJob(networkId, scope, plan.finalOutput().what(), rows, sourceKeys, graph,
+                List.of(), knownRows, rows.size(), tick, nanoTime, owner, false);
+    }
+
+    private static void publishJob(String networkId, Object scope, AEKey finalOutput,
+            Map<ProfileKey, Long> remainingAmounts, List<AEKey> sourceKeys,
+            CraftingJobEstimate.DependencyGraph graph, Iterable<Set<ProfileKey>> chancePatterns,
+            int knownRows, int totalRows, long tick, long nanoTime, UUID owner, boolean external) {
+        var jobEstimate = new CraftingJobEstimate(key(networkId, finalOutput), remainingAmounts, graph);
         PROFILER.startWaiting(scope,
                 ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.WAITING_TRACKING)
-                        ? waitingKeys : Set.of(), tick);
+                        ? remainingAmounts.keySet() : Set.of(), tick);
         PROFILER.setJobOwner(scope, owner);
         if (external) {
             PROFILER.setExternalJobEstimate(scope, jobEstimate);
@@ -384,25 +442,16 @@ public final class ProfilerBridge {
                         com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
                         com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
                         com.ctux.ae2craftingtime.core.DebugEvent.Kind.JOB_STARTED, debugJob,
-                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(plan.finalOutput().what().getId().toString()),
+                        com.ctux.ae2craftingtime.core.DebugEvent.safeResource(finalOutput.getId().toString()),
                         com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STARTED));
         ProviderStartTracker.clear(scope);
-        CHANCE.plan(scope, plan.patternTimes().keySet().stream().map(pattern -> {
-            Set<ProfileKey> keys = new HashSet<>();
-            for (var output : pattern.getOutputs()) keys.add(key(networkId, output.what()));
-            return keys;
-        }).toList());
-        for (var crafted : craftedAmounts) {
-            if (crafted.getLongValue() <= 0) {
-                continue;
-            }
-            ProviderLocateRecords.noteStart(key(networkId, crafted.getKey()), owner, "", null,
-                    displayNameOf(crafted.getKey()), crafted.getKey());
-        }
+        CHANCE.plan(scope, chancePatterns);
+        for (var original : sourceKeys) ProviderLocateRecords.noteStart(key(networkId, original), owner, "", null,
+                displayNameOf(original), original);
         var predictedSeconds = jobEstimate.remainingEstimate(ProfilerBridge::estimateMilliseconds)
                 .map(value -> value.durationMs() / 1000.0).orElse(0.0);
         if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ACCURACY_RECORDING))
-            ACCURACY.start(key(networkId, plan.finalOutput().what()), scope, predictedSeconds, knownRows, totalRows, tick,
+            ACCURACY.start(key(networkId, finalOutput), scope, predictedSeconds, knownRows, totalRows, tick,
                     nanoTime);
     }
 
@@ -821,7 +870,10 @@ public final class ProfilerBridge {
             }
         }
         isEnabled();
-        PROFILER.removeJobEstimates(scope -> !ServerOptionsRuntime.scopeEnabled(scope));
+        for (var scope : PROFILER.clearDisabledScopes(scope -> !ServerOptionsRuntime.scopeEnabled(scope))) {
+            ProviderStartTracker.clear(scope);
+            CHANCE.clear(scope);
+        }
     }
 
     private static String displayNameOf(AEKey key) {

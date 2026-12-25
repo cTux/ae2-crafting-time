@@ -44,7 +44,10 @@ public final class CoreTimeQueries {
             return Optional.empty();
         if (selectedCpu != null && !(viewer.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu))
             return Optional.empty();
-        if (context.cpu() == null && selectedCpu != null) {
+        if (context.cpu() == null && selectedCpu instanceof ICraftingCPU) {
+            if (CoreMenuAccess.trinityCpu((appeng.menu.me.crafting.CraftingCPUMenu) viewer.containerMenu)
+                    != selectedCpu) return Optional.empty();
+        } else if (context.cpu() == null && selectedCpu != null) {
             // The optional AdvancedAE CPU is not an ICraftingCPU. Verify the native
             // menu's selected object instead of trusting Time's caller argument.
             if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ADVANCED_AE))

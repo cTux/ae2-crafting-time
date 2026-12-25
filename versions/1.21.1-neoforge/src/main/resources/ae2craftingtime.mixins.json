@@ -33,7 +33,8 @@
     "NeoEcoExecutionLifecycleMixin", "NeoEcoExecutionDeliveryMixin",
     "NeoEcoLifecycleMixin",
     "NeoEcoDeliveryMixin", "NeoEcoExactDeliveryMixin",
-    "NeoEcoIntBatchDispatchMixin"
+    "NeoEcoIntBatchDispatchMixin",
+    "TrinityCpuLogicMixin"
   ],
   "client": [
     "NeoForgeBaseScreenClickMixin",
@@ -55,7 +56,8 @@
     "CraftingTreeWidgetMixin",
     "CraftingTreeNewWidgetMixin",
     "MERequesterScreenMixin",
-    "WirelessTerminalScreenMixin"
+    "WirelessTerminalScreenMixin",
+    "TrinityMaterialTableMixin"
   ],
   "injectors": {
     "defaultRequire": 1

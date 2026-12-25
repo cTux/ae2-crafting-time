@@ -12,6 +12,10 @@ class CoreFilterPolicyTest {
         features.setEnabled(OptionFeature.ADVANCED_AE, false);
         features.setEnabled(OptionFeature.NEO_ECO, false);
         features.setEnabled(OptionFeature.AE2_LIGHTNING_TECH, false);
+        var trinity = "com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu";
+        assertTrue(CoreFilterPolicy.scopeEnabled(trinity, features));
+        features.setEnabled(OptionFeature.DATA_ENERGISTICS_TRINITY, false);
+        assertFalse(CoreFilterPolicy.scopeEnabled(trinity, features));
 
         assertFalse(CoreFilterPolicy.scopeEnabled("net.pedroksl.advanced_ae.logic.Cpu", features));
         assertFalse(CoreFilterPolicy.scopeEnabled("cn.dancingsnow.neoecoae.logic.Cpu", features));

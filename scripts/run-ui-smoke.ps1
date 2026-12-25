@@ -297,6 +297,11 @@ pauseOnLostFocus:false
 soundCategory_master:0.0
 "@, [Text.UTF8Encoding]::new($false))
 
+if ($Scenario -like 'data-energistics-trinity-*' -or @($selectedCases -like 'data-energistics-trinity-*').Count) {
+    # The movement tutorial covers the top-right corner of the native Plan.
+    [IO.File]::AppendAllText((Join-Path $runtime 'options.txt'), "`ntutorialStep:none`n", [Text.UTF8Encoding]::new($false))
+}
+
 if ($Scenario -eq 'standard-status-controls' -or $selectedCases -contains 'standard-status-controls') {
     $fontPack = Join-Path $runtime 'resourcepacks/ae2ct-status-wide'
     $fontPath = Join-Path $fontPack 'assets/minecraft/font'
@@ -377,6 +382,8 @@ try {
             Join-Path $evidence 'status-amounts-continuation.json'
         } elseif ($Scenario -eq 'badge-background') {
             Join-Path $evidence 'badge-background-continuation.json'
+        } elseif ($Scenario -eq 'data-energistics-trinity-reload-cpu') {
+            Join-Path $evidence 'addon-cpu-restart-continuation.json'
         } elseif ($Scenario -eq 'suite') {
             Join-Path $evidence 'cpu-list-total-ttc/cpu-list-continuation.json'
         } else { Join-Path $evidence 'cpu-list-continuation.json' }
@@ -635,7 +642,8 @@ try {
             return
         }
         Assert-UiSmokeJavaPhaseIdentities -Processes @($processes) -ExpectedPhases $plannedPhases `
-            -FinalApproval:($Scenario -in @('cpu-list-total-ttc', 'standard-status-controls', 'badge-background') -and !$resumeState)
+            -FinalApproval:($Scenario -in @('cpu-list-total-ttc', 'standard-status-controls', 'badge-background',
+                'data-energistics-trinity-reload-cpu') -and !$resumeState)
         if ($phase -eq 2) {
             if (!$resumeState -and ($processes.Count -ne 2 -or $processes[0].pid -eq $processes[1].pid -or
                     $processes[0].startedAt -eq $processes[1].startedAt)) {

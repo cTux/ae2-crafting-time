@@ -112,9 +112,13 @@ runtime qualification.
 missing UI in Applied Journey. Its report does not establish Data Energistics as
 the culprit or prove this optional dependency supported. The qualified scope is
 ordinary AE2 CPUs and the Adaptive Pattern Provider's native-provider mode with
-vanilla processing. Trinity CPUs and other provider modes remain unqualified
-([#740](https://github.com/cTux/ae2-crafting-time/issues/740)).
+vanilla processing.
 
-The separate [Trinity profiling plan](../data-energistics-trinity/spec.md) defines
-its fixture-first investigation and integration work; it does not extend the
-qualified boundary above until that work is verified.
+## Trinity workers
+
+The [Trinity adapter](../data-energistics-trinity/spec.md) targets the
+3.3.5 worker logic on NeoForge 1.21.1. The ordinary CPU fixture alone cannot
+verify this path. Core checks the worker selected by the server menu before
+returning learned times to Time. The coordinator never records a second
+sample. The dedicated Trinity option and global profiling both apply.
+Other provider modes and the Trinity API in later releases remain unverified.

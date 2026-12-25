@@ -1,4 +1,5 @@
 """Run under Ubuntu with python3 scripts/test-ubuntu-smoke.py."""
+import base64
 import runpy
 import tempfile
 import unittest
@@ -28,6 +29,24 @@ class StagingTest(unittest.TestCase):
         write.reset_mock()
         read.return_value = b'{"custom":"8 20 8 20"}'
         with runner["smoke_window_space"]():
+            write.assert_not_called()
+        write.assert_not_called()
+
+    @patch("subprocess.check_call")
+    @patch("subprocess.check_output")
+    def test_trinity_uses_full_height_and_restores_the_desktop(self, read, write):
+        read.side_effect = [b'{"int":1}', b'{"custom":"8 20 8 20"}', b'{"custom":"8 20 8 20"}']
+        request = {"CasesBase64": base64.b64encode(b'["data-energistics-cpu","data-energistics-trinity-cpu"]')}
+        with self.assertRaisesRegex(RuntimeError, "client failed"):
+            with runner["scenario_window_space"](request):
+                raise RuntimeError("client failed")
+        self.assertEqual(write.call_args_list, [
+            call(["hyprctl", "keyword", "general:border_size", "0"]),
+            call(["hyprctl", "keyword", "general:gaps_out", "0,20,0,20"]),
+            call(["hyprctl", "keyword", "general:gaps_out", "8,20,8,20"]),
+            call(["hyprctl", "keyword", "general:border_size", "1"])])
+        write.reset_mock()
+        with runner["scenario_window_space"]({"CasesBase64": base64.b64encode(b'["craft-lifecycle"]')}):
             write.assert_not_called()
         write.assert_not_called()
 

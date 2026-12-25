@@ -24,7 +24,7 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
             var accessor = (CraftingCPUMenuAccessor) menu;
             var cpu = accessor.ae2craftingtime$getCpu();
             return new StatsRequestContext(accessor.ae2craftingtime$getGrid(),
-                    cpu != null ? cpu : optionalAdvancedCpu(menu));
+                    cpu != null ? cpu : optionalSelectedCpu(menu));
         }
         if (player.containerMenu instanceof AEBaseMenu menu && menu.getTarget() instanceof IActionHost host) {
             var node = host.getActionableNode();
@@ -45,5 +45,10 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
                     + ";retained=network_aggregates,cpu_profiling", false, failure.getCause());
             return null;
         }
+    }
+
+    private static Object optionalSelectedCpu(CraftingCPUMenu menu) {
+        var advanced = optionalAdvancedCpu(menu);
+        return advanced != null ? advanced : CoreMenuAccess.trinityCpu(menu);
     }
 }
