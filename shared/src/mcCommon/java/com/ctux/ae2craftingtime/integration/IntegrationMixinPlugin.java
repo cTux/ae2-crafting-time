@@ -76,12 +76,12 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (!ProviderOverwriteSelection.applies(mixinClassName)) return false;
-        return select(Startup.SELECTION, mixinClassName);
+        return select(Startup.SELECTION, mixinClassName, targetClassName);
     }
 
-    static boolean select(IntegrationSelection selection, String mixinClassName) {
+    static boolean select(IntegrationSelection selection, String mixinClassName, String targetClassName) {
         try {
-            return selection.shouldApply(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
+            return selection.shouldApply(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1), targetClassName);
         } catch (RuntimeException failure) {
             // Optional configs log-and-skip Exceptions. Bootstrap faults must instead stop startup.
             throw new MixinInitialisationError("Cannot select integration for " + mixinClassName, failure);

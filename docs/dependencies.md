@@ -223,7 +223,7 @@ is available through `IntegrationMixinPlugin.snapshot()`.
 | --- | --- |
 | Applied Enhancements | Forge 1.20.1 uses `aelis-plan-114`. NeoForge 1.21.1 uses `aelis-plan-121` for the two tooltip sites in 1.2.1 or the shared material tooltip in 1.2.4. The plan switches control the TTC column and total. Unknown layouts keep the original table. See the [Forge verification](applied-enhancements-ttc/implementation-verification.md) and [NeoForge checks](https://github.com/cTux/ae2-crafting-time/issues/786). |
 | Crafting Tree | `tree-layout`, then `tree-helper`; client only, pre-26 targets. Fabric retains its declaration but has no verified published Tree artifact. |
-| NeoEco | Forge uses `external-cpu` for the 20.5 stable caller. Core checks the external binding on 20.5.9 through 20.5.12. NeoEco 20.5.9 and 20.5.10 also support per-item TTC in the native Status grid and hover card. The older Forge contracts are `batched-long` on 20.4.2 and `pending-accounting` on 20.3.0. When NeoEco pages the CPU list, it controls CPU order and selection. Crafting Time requests estimates for the visible page. NeoForge 1.21.1 selects `grid-long` for 21.3.2, `grid-lifecycle` for 21.3.1 and `batched-int` for 21.1.1. Only 21.3.1 uses the separate exact output hook. [Forge 20.5 scope and verification](ae2-addon-integration/neoeco-forge-20-5/spec.md) · [Per-item Status TTC](ae2-addon-integration/neoeco-forge-20-5/status-item-ttc/spec.md). |
+| NeoEco | Forge uses `external-cpu` for the 20.5 stable caller. Core checks the external binding on 20.5.9 through 20.5.12. NeoEco 20.5.9 and 20.5.10 also support per-item TTC in the native Status grid and hover card. The older Forge contracts are `batched-long` on 20.4.2 and `pending-accounting` on 20.3.0. When NeoEco pages the CPU list, it controls CPU order and selection. Crafting Time requests estimates for the visible page. NeoForge 1.21.1 selects `grid-long` for 21.3.2, `grid-lifecycle` for 21.3.1 `execution-lifecycle` for [21.2.0-beta4](https://modrinth.com/mod/neoecoae/version/c1xX1P0i) and `batched-int` for 21.1.1. Only 21.3.1 uses the separate exact output hook. [Forge 20.5 scope and verification](ae2-addon-integration/neoeco-forge-20-5/spec.md) · [Per-item Status TTC](ae2-addon-integration/neoeco-forge-20-5/status-item-ttc/spec.md). |
 | AdvancedAE | `advanced-cpu-1201`, `advanced-cpu-1211`, or `advanced-cpu-26` by target; each bundles execution and saved-job hooks on both physical sides. |
 | Lightning Tech | `time-wheel`; Forge and NeoForge 1.21.1, both physical sides. Its 26.1.2 native coverage does not imply a custom adapter. |
 | ME Requester | `requester-screen`; pre-26 clients only. |
@@ -328,6 +328,9 @@ mounts a native item cell and supplies its ingredients, but on NeoForge 1.21.1 i
 is intended for explicit latest-graph diagnostics. NeoEco 21.1.1 is excluded
 from that target's compatible client because its renderer can crash during an
 asynchronous section rebuild ([#627](https://github.com/cTux/ae2-crafting-time/issues/627)).
+For focused NeoEco 21.1.1 and 21.2.0-beta4 checks, use [LDLib2 2.2.8](https://modrinth.com/mod/B1CBVXHX/version/xmPYPfWU).
+On 2.2.52, the beta's AsyncThreadDataMixin can't find the call it redirects.
+Both older versions use the CPU's last crafting link to identify the job.
 The compatible graph installs LDLib2 2.2.40 directly for Data Energistics
 after removing NeoEco. OmniSequence 1.3.9-hotfix is excluded on NeoForge because
 its CPUSelectionList.formatStorage injection fails under AE2 19.2.18; the

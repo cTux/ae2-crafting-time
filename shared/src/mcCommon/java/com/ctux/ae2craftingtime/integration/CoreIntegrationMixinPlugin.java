@@ -163,7 +163,7 @@ public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".NeoEcoCoreBindingMixin"))
             return SELECTION.shouldApply("NeoEcoCoreBindingMixin") &&
                     IntegrationPlatform.version("ae2craftingtime") == null;
-        try { return SELECTION.shouldApply(mixin.substring(mixin.lastIndexOf('.') + 1)); }
+        try { return SELECTION.shouldApply(mixin.substring(mixin.lastIndexOf('.') + 1), target); }
         catch (RuntimeException failure) {
             throw new MixinInitialisationError("Cannot select Core integration for " + mixin, failure);
         }

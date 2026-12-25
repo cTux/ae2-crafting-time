@@ -44,6 +44,9 @@ final class AdapterSmokePolicy {
 
     static void verifyCpu(String target, String scenario, DispatchObservation.Snapshot observed) {
         var dependency = DEPENDENCIES.getOrDefault(scenario, "");
+        if (target.equals("1.21.1-neoforge") && dependency.equals("neoecoae")
+                && (observed.scopeType().equals("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic")
+                || observed.scopeType().equals("cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"))) return;
         var expected = switch (dependency) {
             case "neoecoae" -> target.equals("1.21.1-neoforge")
                     ? "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"
@@ -84,6 +87,10 @@ final class AdapterSmokePolicy {
         var expected = legacy == null ? catalogue.newestVariant(dependency) : legacy;
         if (expected.isEmpty()) return; // Native coverage can exist without a custom adapter on this target.
         var actual = decisions.get(dependency);
+        if (actual != null && target.equals("1.21.1-neoforge") && dependency.equals("neoecoae")) {
+            if ("21.2.0-beta4".equals(actual.installedVersion())) expected = "execution-lifecycle";
+            if ("21.1.1".equals(actual.installedVersion())) expected = "batched-int";
+        }
         if (actual == null || !actual.variant().equals(expected)) {
             throw new IllegalStateException("Smoke requires adapter " + dependency + "/" + expected
                     + "; selected=" + actual);

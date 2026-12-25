@@ -34,6 +34,26 @@ class AdapterSmokePolicyTest {
         assertDoesNotThrow(() -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", "craft-plan", nativeCpu));
     }
 
+    @Test
+    void checksExecutionAdapterOnlyForTheRetainedBeta() {
+        var execution = snapshot("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic");
+        AdapterSmokePolicy.verifyCpu("1.21.1-neoforge", "neoeco-fastpath-cpu", execution);
+        assertThrows(IllegalStateException.class,
+                () -> AdapterSmokePolicy.verifyCpu("1.20.1-forge", "neoeco-cpu", execution));
+        var legacy = new IntegrationSelection.Decision("neoecoae", "21.1.1", "batched-int", "selected",
+                Set.of("NeoEcoIntBatchDispatchMixin"), List.of());
+        AdapterSmokePolicy.verify("1.21.1-neoforge", "neoeco-cpu", "en_us", Map.of("neoecoae", legacy));
+        AdapterSmokePolicy.verifyCpu("1.21.1-neoforge", "neoeco-cpu",
+                snapshot("cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"));
+        var beta = new IntegrationSelection.Decision("neoecoae", "21.2.0-beta4", "execution-lifecycle", "selected",
+                Set.of("NeoEcoGridMixin"), List.of());
+        var wrong = new IntegrationSelection.Decision("neoecoae", "21.3.2", "execution-lifecycle", "selected",
+                Set.of("NeoEcoGridMixin"), List.of());
+        AdapterSmokePolicy.verify("1.21.1-neoforge", "neoeco-cpu", "en_us", Map.of("neoecoae", beta));
+        assertThrows(IllegalStateException.class, () -> AdapterSmokePolicy.verify(
+                "1.21.1-neoforge", "neoeco-cpu", "en_us", Map.of("neoecoae", wrong)));
+    }
+
     private static DispatchObservation.Snapshot snapshot(String type) {
         return new DispatchObservation.Snapshot(1, 1, 1, 1, 1, true, 0, type, 1);
     }
