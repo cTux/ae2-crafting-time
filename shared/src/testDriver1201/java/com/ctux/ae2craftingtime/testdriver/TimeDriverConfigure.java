@@ -44,6 +44,7 @@ final class TimeDriverConfigure {
         return I18n.get("config." + (split() ? "ae2craftingcore" : "ae2craftingtime") + "." + key);
     }
     static String action(String key) {
+        if (split() && key.equals("config.ae2craftingtime.color.badge")) return label("badgeColor");
         return I18n.get(key.startsWith("config.ae2craftingtime.") && split()
                 ? key.replace("config.ae2craftingtime.", "config.ae2craftingcore.") : key);
     }
@@ -80,10 +81,8 @@ final class TimeDriverConfigure {
             if (firstVisible < 0 && (exact(minecraft.screen, text) != null
                     || button(minecraft.screen, text + ": ") != null)) firstVisible = index;
         }
-        var arrow = pageArrow(minecraft.screen, desired >= firstVisible);
-        if (desired < 0 || firstVisible < 0 || arrow == null)
+        if (desired < 0 || firstVisible < 0 || !scrollRows(minecraft.screen, desired >= firstVisible))
             throw new IllegalStateException("Configure field missing: " + key);
-        click(minecraft, arrow);
     }
     static boolean selectCategory(Minecraft minecraft, String key) {
         if (!split()) return true;
@@ -105,19 +104,17 @@ final class TimeDriverConfigure {
                 if (tab.active) { click(minecraft, tab); return false; }
                 return true;
             }
-            int selectedIndex = -1;
+            Button first = null;
+            int firstIndex = -1;
             for (int index = 0; index < categories.size(); index++) {
                 var candidate = categories.get(index);
                 var label = I18n.get("config.ae2craftingcore.group."
                         + candidate.substring(candidate.indexOf(':') + 1));
-                var visible = exact(minecraft.screen, label);
-                if (visible != null && !visible.active) { selectedIndex = index; break; }
+                first = exact(minecraft.screen, label);
+                if (first != null) { firstIndex = index; break; }
             }
-            if (selectedIndex < 0) throw new IllegalStateException("Configure selected category missing");
-            var forward = desiredIndex > selectedIndex;
-            var arrow = sidebarArrow(minecraft.screen, forward);
-            if (arrow == null) throw new IllegalStateException("Configure category missing: " + category);
-            click(minecraft, arrow);
+            if (first == null || !scroll(minecraft.screen, first.getX() + 4, first.getY() + 4,
+                    desiredIndex > firstIndex)) throw new IllegalStateException("Configure category missing: " + category);
         }
         throw new IllegalStateException("Configure category page cycle: " + category);
     }
@@ -129,15 +126,13 @@ final class TimeDriverConfigure {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(value -> value.getMessage().getString().equals(text)).findFirst().orElse(null);
     }
-    static Button pageArrow(Screen screen, boolean forward) {
-        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(value -> value.getMessage().getString().equals(forward ? ">" : "<")
-                        && value.getX() >= screen.width / 2).findFirst().orElse(null);
+    static boolean scrollRows(Screen screen, boolean forward) {
+        return scroll(screen, screen.width / 2, screen.height / 2, forward);
     }
-    static Button sidebarArrow(Screen screen, boolean forward) {
-        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(value -> value.getMessage().getString().equals(forward ? ">" : "<")
-                        && value.getX() < screen.width / 2).findFirst().orElse(null);
+    private static boolean scroll(Screen screen, int x, int y, boolean forward) {
+        // Core consumes wheel events even at the limit. Only a moved list rebuilds its widgets.
+        var before = java.util.List.copyOf(screen.children());
+        return DriverPlatform.scroll(screen, x, y, forward ? -1 : 1) && !before.equals(screen.children());
     }
     static void click(Minecraft minecraft, Button button) {
         DriverPlatform.click(minecraft, button.getX() + Math.min(4, button.getWidth() / 2),

@@ -44,7 +44,7 @@ if [ "${2:-}" = "-o" ]; then
   case "$4" in
     https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.1.4-forge.jar) ;;
     */appliedenhancements-1.1.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
-    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/9982/8[17]/*.jar) ;;
+    https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[0-9]/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;
   esac
   if [ -n "${AE2CT_BAD_DOWNLOAD:-}" ]; then printf '\x00' > "$3"; else printf 'test mod' > "$3"; fi
