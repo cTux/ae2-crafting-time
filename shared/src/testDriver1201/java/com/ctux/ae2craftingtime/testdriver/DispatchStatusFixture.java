@@ -331,7 +331,7 @@ final class DispatchStatusFixture {
                         new Class<?>[] { ServerPlayer.class }, player);
     }
 
-    private long waiting(ServerPlayer player) {
+    long waiting(ServerPlayer player) {
         return advancedCpu == null ? cpu(player).getCluster().craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND))
                 : (long) invokeAdvanced("waiting", new Class<?>[] { ServerPlayer.class }, player);
     }

@@ -1336,7 +1336,11 @@ the exact client through the VM display before inspection.
 
 `no-power-status` reuses the real processing-job fixture with 64 cobblestone
 per dispatch and an unfuelled furnace. Verify no warning while network energy
-is sufficient. Replace the creative source with a real energy cell and keep
+is sufficient. The latest Forge split suite checks both the native grid and
+the higher idle demand with AdvancedAE. Read waiting counts from the job's
+fixture and use the CPU selected in the menu for diagnostics and cancellation.
+The native menu host can be a different CPU.
+Replace the creative source with a real energy cell and keep
 only enough energy for idle demand, below the next dispatch cost. Observe an
 active CPU, one active output, and scheduled work, then the rendered NO POWER
 badge and complete tooltip in English (`en_us`). Restore energy, require

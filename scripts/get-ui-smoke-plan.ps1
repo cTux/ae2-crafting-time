@@ -244,7 +244,9 @@ foreach ($id in $ids) {
         if ($SplitConflicts) {
             # This fixture needs a controlled energy budget between idle consumption and a 64 AE push.
             if ('no-power-status' -cin $primary) {
-                $primary = @($primary | Where-Object { $_ -cne 'no-power-status' })
+                # Retain the native control and repeat with the higher AdvancedAE idle demand.
+                if ($id -eq '1.20.1-forge') { $cases += 'no-power-status' }
+                else { $primary = @($primary | Where-Object { $_ -cne 'no-power-status' }) }
                 $graphs += [pscustomobject]@{ id='no-power-status'; profile='latest'; cases=@('no-power-status')
                     projectId=@(); baseOnly=$true; reason='Control grid idle demand during the low-power test'
                     adapterPolicy='base AE2 graph for direct cases' }
