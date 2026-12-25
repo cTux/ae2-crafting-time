@@ -328,6 +328,9 @@ mounts a native item cell and supplies its ingredients, but on NeoForge 1.21.1 i
 is intended for explicit latest-graph diagnostics. NeoEco 21.1.1 is excluded
 from that target's compatible client because its renderer can crash during an
 asynchronous section rebuild ([#627](https://github.com/cTux/ae2-crafting-time/issues/627)).
+For focused NeoEco 21.1.1 and 21.2.0-beta4 checks, use [LDLib2 2.2.8](https://modrinth.com/mod/B1CBVXHX/version/xmPYPfWU).
+On 2.2.52, the beta's AsyncThreadDataMixin can't find the call it redirects.
+Both older versions use the CPU's last crafting link to identify the job.
 The compatible graph installs LDLib2 2.2.40 directly for Data Energistics
 after removing NeoEco. OmniSequence 1.3.9-hotfix is excluded on NeoForge because
 its CPUSelectionList.formatStorage injection fails under AE2 19.2.18; the

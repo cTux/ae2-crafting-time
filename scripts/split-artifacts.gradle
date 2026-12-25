@@ -373,7 +373,7 @@ modules.each { key, info ->
                 'ECOCraftingCpuLogicMixin', 'NeoEcoEstimateMixin',
                 'NeoEcoPendingDispatchMixin', 'NeoEcoLongBatchDispatchMixin',
                 'NeoEcoIntBatchDispatchMixin', 'PatternProviderLogicHostAccessor',
-                'NeoEcoCoreBindingMixin', 'NeoEcoGridObserver', 'NeoEcoGridMixin', 'NeoEcoAccess',
+                'NeoEcoCoreBindingMixin', 'NeoEcoLegacyAccessMixin', 'NeoEcoGridObserver', 'NeoEcoGridMixin', 'NeoEcoAccess',
                 'NeoEcoGridAccessMixin', 'NeoEcoExecutionAccessMixin',
                 'NeoEcoExecutionLifecycleMixin', 'NeoEcoExecutionDeliveryMixin',
                 'NeoEcoDeliveryMixin', 'NeoEcoExactDeliveryMixin', 'NeoEcoLifecycleMixin',

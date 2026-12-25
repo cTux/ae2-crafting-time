@@ -137,7 +137,7 @@ class IntegrationCatalogTest {
                     "NeoEcoExactDeliveryMixin");
             case "execution-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoExecutionAccessMixin",
                     "NeoEcoExecutionLifecycleMixin", "NeoEcoExecutionDeliveryMixin");
-            case "batched-int" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoIntBatchDispatchMixin");
+            case "batched-int" -> Set.of("NeoEcoGridMixin", "NeoEcoLegacyAccessMixin", "NeoEcoIntBatchDispatchMixin");
             default -> throw new AssertionError(variant);
         };
     }

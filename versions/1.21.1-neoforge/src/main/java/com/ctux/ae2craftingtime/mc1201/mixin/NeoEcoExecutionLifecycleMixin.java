@@ -19,13 +19,7 @@ public abstract class NeoEcoExecutionLifecycleMixin {
     private static void ae2craftingtime$dispatchEvent(ECOCraftingDispatchEvent event, CallbackInfo ci) {
         if (!(event.job().cpu() instanceof ECOCraftingCPU cpu)) return;
         var observer = (NeoEcoGridObserver) cpu.getLogic();
-        var count = event.dispatchedCrafts();
-        if (count <= 0) return;
-        for (var output : event.pattern().getOutputs()) {
-            if (output.amount() <= 0) continue;
-            long amount = output.amount() > Long.MAX_VALUE / count ? Long.MAX_VALUE : output.amount() * count;
-            observer.ae2craftingtime$dispatch(output.what(), amount);
-        }
+        observer.ae2craftingtime$dispatchBatch(event.pattern(), event.dispatchedCrafts());
     }
 
     @Inject(method = "fireJobFinished", at = @At("HEAD"))

@@ -6,6 +6,9 @@
   "priority": 1100,
   "mixins": [
     "NeoEcoGridFastPathMixin",
+    "NeoEcoLegacyFastPathMixin",
+    "NeoEcoExternalFastPathObservationMixin",
+    "NeoEcoDispatchResultAccessor",
     "StatsNetworkObservationMixin",
     "StoredVariantServerObservationMixin",
     "ProfilerBridgeObservationMixin",

@@ -22,7 +22,8 @@ public final class IntegrationDataCatalog {
             new IntegrationSelection.Candidate("neoecoae", "execution-lifecycle", Set.of("1.21.1-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoExecutionAccessMixin", "NeoEcoExecutionLifecycleMixin",
                             "NeoEcoExecutionDeliveryMixin"), ecoGrid(false, true)),
-            eco("batched-int", "1.21.1-neoforge", "NeoEcoIntBatchDispatchMixin", BATCH + "I)V"),
+            new IntegrationSelection.Candidate("neoecoae", "batched-int", Set.of("1.21.1-neoforge"), false,
+                    Set.of("NeoEcoGridMixin", "NeoEcoLegacyAccessMixin", "NeoEcoIntBatchDispatchMixin"), ecoLegacy()),
             advanced("advanced-cpu-1201", "1.20.1-forge", "AdvancedCpuEstimate1201Mixin"),
             advanced("advanced-cpu-1211", "1.21.1-neoforge", "AdvancedCpuEstimate1211Mixin"),
             advanced("advanced-cpu-26", "26.1.2-neoforge", "AdvancedCpuEstimate26Mixin"),
@@ -46,19 +47,18 @@ public final class IntegrationDataCatalog {
                                 Pattern.quote("()Ljava/util/UUID;"))));
     }
 
-    private static List<IntegrationContract.Member> ecoGrid(boolean exactInsert, boolean execution) {
-        var logic = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPULogic"
-                : "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic";
-        var cpu = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU"
-                : "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU";
-        var delivery = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingOutputDelivery"
-                : "cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery";
-        var claim = "cn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest";
-        var events = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle";
-        var dispatch = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent";
-        var context = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext";
-        var result = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult";
-        return List.of(
+    private static List<IntegrationContract.Member> ecoLegacy() {
+        var members = ecoLogic(ECO, "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU", true);
+        members.add(method(ECO, "recordPushedPattern", BATCH + "I)V"));
+        members.add(method(ECO, "finishJob", "(Z)V"));
+        members.add(method(ECO, "insert", "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;)J"));
+        members.add(method("cn/dancingsnow/neoecoae/api/me/ElapsedTimeTracker", "decrementItems",
+                "(JLappeng/api/stacks/AEKeyType;)V"));
+        return List.copyOf(members);
+    }
+
+    private static List<IntegrationContract.Member> ecoLogic(String logic, String cpu, boolean link) {
+        return new java.util.ArrayList<>(List.of(
                 new IntegrationContract.Member(logic, "field:cpu", "L" + cpu + ";"),
                 method(logic, "trySubmitJob",
                         "(Lappeng/api/networking/IGrid;Lappeng/api/networking/crafting/ICraftingPlan;"
@@ -73,13 +73,29 @@ public final class IntegrationDataCatalog {
                         "(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V"),
                 method(logic, "writeToNBT",
                         "(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V"),
-                execution ? method(logic, "getLastLink", "()Lappeng/api/networking/crafting/ICraftingLink;")
+                link ? method(logic, "getLastLink", "()Lappeng/api/networking/crafting/ICraftingLink;")
                         : method(logic, "getProcessingJobId", "()Ljava/util/UUID;"),
                 method(logic, "hasJob", "()Z"),
                 method(logic, "getFinalJobOutput", "()Lappeng/api/stacks/GenericStack;"),
+                method(cpu, "getGrid", "()Lappeng/api/networking/IGrid;")));
+    }
+
+    private static List<IntegrationContract.Member> ecoGrid(boolean exactInsert, boolean execution) {
+        var logic = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPULogic"
+                : "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic";
+        var cpu = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU"
+                : "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPU";
+        var delivery = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingOutputDelivery"
+                : "cn/dancingsnow/neoecoae/grid/crafting/execution/output/ECOCraftingOutputDelivery";
+        var claim = "cn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimRequest";
+        var events = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingLifecycle";
+        var dispatch = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingDispatchEvent";
+        var context = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobContext";
+        var result = "cn/dancingsnow/neoecoae/api/me/lifecycle/ECOCraftingJobResult";
+        var members = ecoLogic(logic, cpu, execution);
+        members.addAll(List.of(
                 method(logic, "recordCompletedCraftingWork", "(JLappeng/api/stacks/AEKeyType;)V"),
                 method(cpu, "getLogic", "()L" + logic + ";"),
-                method(cpu, "getGrid", "()Lappeng/api/networking/IGrid;"),
                 new IntegrationContract.Member(delivery, "field:host", "L" + logic + ";"),
                 method(delivery, "insert",
                         "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Ljava/lang/Long;"
@@ -103,7 +119,8 @@ public final class IntegrationDataCatalog {
                 method(dispatch, "pattern", "()Lappeng/api/crafting/IPatternDetails;"),
                 method(dispatch, "dispatchedCrafts", "()J"),
                 method(context, "cpu", "()Lappeng/api/networking/crafting/ICraftingCPU;"),
-                method(result, "successful", "()Z"));
+                method(result, "successful", "()Z")));
+        return List.copyOf(members);
     }
 
     private static IntegrationContract.Member method(String owner, String name, String descriptor) {

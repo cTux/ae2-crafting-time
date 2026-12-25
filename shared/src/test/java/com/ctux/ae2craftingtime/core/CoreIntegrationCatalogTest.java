@@ -121,6 +121,15 @@ class CoreIntegrationCatalogTest {
                 var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
                         id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
                         ignored -> { });
+                if (identity[2].equals("batched-int")) {
+                    assertTrue(selector.shouldApply("NeoEcoGridMixin"));
+                    assertTrue(selector.shouldApply("NeoEcoLegacyAccessMixin"));
+                    assertTrue(selector.shouldApply("NeoEcoIntBatchDispatchMixin"));
+                    assertFalse(selector.shouldApply("NeoEcoEstimateMixin"));
+                    assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
+                    assertEquals(identity[2], selector.snapshot().get("neoecoae").variant());
+                    continue;
+                }
                 if (identity[2].equals("execution-lifecycle")) {
                     assertTrue(selector.shouldApply("NeoEcoGridMixin"));
                     assertTrue(selector.shouldApply("NeoEcoExecutionAccessMixin"));

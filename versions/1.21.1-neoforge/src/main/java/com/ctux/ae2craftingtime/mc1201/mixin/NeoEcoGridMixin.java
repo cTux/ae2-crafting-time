@@ -6,12 +6,12 @@ import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.crafting.ICraftingSubmitResult;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
-import com.ctux.ae2craftingtime.mc1201.NeoEcoAccess;
 import appeng.api.stacks.GenericStack;
 import com.ctux.ae2craftingtime.core.CraftingJobRecovery;
 import com.ctux.ae2craftingtime.mc1201.AddonCpuWorldClock;
 import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
 import com.ctux.ae2craftingtime.mc1201.IntegrationLog;
+import com.ctux.ae2craftingtime.mc1201.NeoEcoAccess;
 import com.ctux.ae2craftingtime.mc1201.NeoEcoGridObserver;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.SavedEstimateTag;
@@ -27,7 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = {"cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic",
+@Mixin(targets = {"cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic",
+        "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic",
         "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"}, remap = false)
 public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
     @Shadow public abstract boolean hasJob();

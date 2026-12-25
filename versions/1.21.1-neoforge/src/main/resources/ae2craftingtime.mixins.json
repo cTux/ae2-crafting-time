@@ -29,7 +29,7 @@
     "NeoEcoEstimateMixin",
     "NeoEcoPendingDispatchMixin",
     "NeoEcoLongBatchDispatchMixin",
-    "NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoExecutionAccessMixin",
+    "NeoEcoLegacyAccessMixin", "NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoExecutionAccessMixin",
     "NeoEcoExecutionLifecycleMixin", "NeoEcoExecutionDeliveryMixin",
     "NeoEcoLifecycleMixin",
     "NeoEcoDeliveryMixin", "NeoEcoExactDeliveryMixin",
