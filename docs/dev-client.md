@@ -60,6 +60,11 @@ clients across worktrees. The driver records each JVM exit and the host
 archives results under build/ui-smoke/campaigns. Review screenshots and
 sidecars even when Java exits successfully.
 
+The prepared runner temporarily caps the top and bottom desktop gaps at
+10 pixels each. On the 1280 × 768 desktop, that leaves 746 pixels inside
+the window borders. At Unicode scale 4, AE2's 184-row status panel fits
+in 187 GUI rows. The runner restores the gaps when the client exits.
+
 ### Private desktop and named packs
 
 Start the existing private desktop with
