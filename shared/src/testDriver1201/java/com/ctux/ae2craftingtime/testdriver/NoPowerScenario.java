@@ -189,18 +189,19 @@ final class NoPowerScenario {
             if (recoveredActiveAmount <= 1 || recoveryResolvedAt == 0) return false;
             checks.put("power-restored", true);
             screenshot.accept("no-power-restored.png");
+            screen.getMenu().cancelCrafting();
             phase++;
         } else if (phase == 10) {
             if (serverStep(minecraft, player -> {
                 var cpu = fixture.cpu(player);
-                jobCpu.cancelJob();
+                if (!fixture.jobCompleted(player)) return false;
                 var grid = cpu.getMainNode().getGrid();
                 var output = ProfilerBridge.key(ProfilerBridge.networkId(grid), AEItemKey.of(Items.DIAMOND));
                 var clear = ProfilerBridge.blockReasons(jobCpu, grid,
                         player.serverLevel().getGameTime()).get(output) == null;
                 cpu.getMainNode().getGrid().getEnergyService().extractAEPower(Double.MAX_VALUE,
                         Actionable.MODULATE, PowerMultiplier.ONE);
-                return clear && fixture.jobCompleted(player);
+                return clear;
             })) {
                 checks.put("cancelled", true);
                 changedAt = System.nanoTime();
