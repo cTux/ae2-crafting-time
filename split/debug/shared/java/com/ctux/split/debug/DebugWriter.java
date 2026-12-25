@@ -36,7 +36,8 @@ public final class DebugWriter implements AutoCloseable {
     private final String session;
     private final Consumer<String> warning;
     private final DebugHistory history = new DebugHistory();
-    private record Pending(DebugEvent event, List<DebugEvent> actions) { }
+    final CraftingTrail trail = new CraftingTrail(this::observe);
+    private record Pending(DebugHistory.Entry entry, List<DebugHistory.Entry> actions) { }
     private final ArrayBlockingQueue<Pending> queue = new ArrayBlockingQueue<>(QUEUE_LIMIT);
     private final AtomicBoolean admitting = new AtomicBoolean(true);
     private final AtomicLong dropped = new AtomicLong();
@@ -85,12 +86,22 @@ public final class DebugWriter implements AutoCloseable {
     public boolean ready() { return ready; }
     public boolean failed() { return failed; }
     public long dropped() { return dropped.get(); }
-    String actions() { return DebugHistory.actions(history.snapshot()); }
+    String actions() { return DebugHistory.actions(history.snapshot(), System.nanoTime(), 8192); }
 
-    public synchronized boolean submit(DebugEvent event) {
+    private void observe(CraftingTrail.Step step) {
+        submit(DebugEvent.of(DebugEvent.Side.CLIENT, DebugEvent.Module.DEBUG, DebugEvent.Kind.CONTROL,
+                null, step.item(), DebugEvent.Outcome.OBSERVED), step);
+    }
+
+    public boolean submit(DebugEvent event) {
+        return submit(event, null);
+    }
+
+    private synchronized boolean submit(DebugEvent event, CraftingTrail.Step step) {
         if (event == null || event.side() != side || !admitting.get() || failed) return false;
-        var pending = new Pending(event, DebugHistory.unexpected(event) ? history.snapshot() : null);
-        history.remember(event);
+        var entry = new DebugHistory.Entry(System.nanoTime(), event, step);
+        var pending = new Pending(entry, DebugHistory.unexpected(event) ? history.snapshot() : null);
+        history.remember(entry);
         if (queue.offer(pending)) return true;
         dropped.updateAndGet(value -> Math.min(1_000_000L, value + 1));
         return false;
@@ -112,7 +123,7 @@ public final class DebugWriter implements AutoCloseable {
                 if (lost > 0) write(new DebugEvent(side, DebugEvent.Module.DEBUG,
                         DebugEvent.Kind.DROPPED, null, null, DebugEvent.Outcome.FAILED,
                         (int) Math.min(lost, 1_000_000L), null, java.util.List.of()));
-                write(pending.event(), pending.actions());
+                write(pending.entry(), pending.actions());
             }
             long lost = dropped.getAndSet(0);
             if (lost > 0) write(new DebugEvent(side, DebugEvent.Module.DEBUG,
@@ -134,10 +145,10 @@ public final class DebugWriter implements AutoCloseable {
     }
 
     private void write(DebugEvent event) throws IOException {
-        write(event, null);
+        write(new DebugHistory.Entry(System.nanoTime(), event, null), null);
     }
 
-    private void write(DebugEvent event, List<DebugEvent> actions) throws IOException {
+    private void write(DebugHistory.Entry event, List<DebugHistory.Entry> actions) throws IOException {
         String line;
         try { line = DebugLogCodec.encode(event, process, session, ++sequence, Instant.now(), actions); }
         catch (IllegalArgumentException oversize) {

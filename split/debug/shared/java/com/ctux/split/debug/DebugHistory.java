@@ -5,31 +5,51 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.concurrent.TimeUnit;
 
 /** One logical session. Only typed actions survive, never a Throwable or a game object. */
 final class DebugHistory {
-    private final ArrayDeque<DebugEvent> recent = new ArrayDeque<>();
+    private static final int LIMIT = 24;
+    record Entry(long at, DebugEvent event, CraftingTrail.Step step) {
+        String describe(long now) {
+            long age = TimeUnit.NANOSECONDS.toMillis(now - at);
+            String prefix = "-" + age + "ms ";
+            if (step != null) return prefix + step.description();
+            return prefix + (event.module() + " " + event.kind() + " " + event.outcome())
+                    .toLowerCase(Locale.ROOT).replace('_', ' ')
+                    + (event.resource() == null ? "" : " (" + event.resource() + ")");
+        }
+    }
 
-    synchronized void remember(DebugEvent event) {
-        switch (event.kind()) {
+    private final ArrayDeque<Entry> recent = new ArrayDeque<>();
+
+    synchronized void remember(Entry entry) {
+        switch (entry.event().kind()) {
             case STARTUP, CAPABILITY, INTEGRATION_SELECTED, SESSION_CLOSED -> { return; }
             default -> { }
         }
-        if (recent.size() == 4) recent.removeFirst();
-        recent.addLast(event);
+        if (recent.size() == LIMIT) recent.removeFirst();
+        recent.addLast(entry);
     }
 
-    synchronized List<DebugEvent> snapshot() {
+    synchronized List<Entry> snapshot() {
         return List.copyOf(recent);
     }
 
-    static String actions(List<DebugEvent> recent) {
+    // Keep whole steps, newest first when space runs out. The displayed order stays chronological.
+    static String actions(List<Entry> recent, long now, int budget) {
         if (recent.isEmpty()) return "none recorded";
-        return recent.stream().map(e -> (e.module() + " " + e.kind() + " " + e.outcome())
-                .toLowerCase(Locale.ROOT).replace('_', ' ')
-                + (e.resource() == null ? "" : " (" + e.resource() + ")"))
-                .collect(Collectors.joining(" -> "));
+        var parts = new ArrayDeque<String>();
+        for (int i = recent.size() - 1; i >= 0; i--) {
+            String part = recent.get(i).describe(now);
+            budget -= part.length() + 4;
+            if (budget < 0) {
+                parts.addFirst("...");
+                break;
+            }
+            parts.addFirst(part);
+        }
+        return String.join(" -> ", parts);
     }
 
     static boolean unexpected(DebugEvent event) {
