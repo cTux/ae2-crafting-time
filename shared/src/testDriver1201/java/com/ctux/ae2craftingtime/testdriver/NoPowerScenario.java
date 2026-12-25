@@ -2,10 +2,12 @@ package com.ctux.ae2craftingtime.testdriver;
 
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
+import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.stacks.AEItemKey;
 import appeng.client.gui.me.crafting.CraftingCPUScreen;
 import com.ctux.ae2craftingtime.core.CraftingBlockReason;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
+import com.ctux.ae2craftingtime.mc1201.StatsRequestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -31,6 +33,7 @@ final class NoPowerScenario {
     private int loggedPhase = -1;
     private long loggedTick = -1;
     private int menuId;
+    private ICraftingCPU jobCpu;
     private long changedAt;
     private String recoveryState;
     private long recoveredActiveAmount;
@@ -78,8 +81,8 @@ final class NoPowerScenario {
                 if (tick - loggedTick >= 20) {
                     System.out.println("AE2CT power fixture: idle=" + energy.getIdlePowerUsage()
                             + ", simulated=" + energy.extractAEPower(64, Actionable.SIMULATE, PowerMultiplier.CONFIG)
-                            + ", reasons=" + ProfilerBridge.blockReasons(cpu, cpu.getGrid(), tick)
-                            + ", menuCpu=" + (com.ctux.ae2craftingtime.mc1201.StatsRequestContext.current(player).craftingCpu() == cpu)
+                            + ", reasons=" + ProfilerBridge.blockReasons(jobCpu, cpu.getGrid(), tick)
+                            + ", menuCpu=" + (StatsRequestContext.current(player).craftingCpu() == jobCpu)
                             + ", active=" + cpu.isActive() + ", providerBusy=" + fixture.provider(player, 6).getLogic().isBusy());
                     loggedTick = tick;
                 }
@@ -100,6 +103,10 @@ final class NoPowerScenario {
             phase++;
         } else if (phase == 4) {
             if (serverStep(minecraft, player -> {
+                // AdvancedAE can run the job on a different CPU from the native menu host.
+                if (!(StatsRequestContext.current(player).craftingCpu() instanceof ICraftingCPU selected)
+                        || !selected.isBusy()) return false;
+                jobCpu = selected;
                 var energy = fixture.cpu(player).getMainNode().getGrid().getEnergyService();
                 supplyIdlePower(energy);
                 ((Container) player.serverLevel().getBlockEntity(fixture.cpuPosition.east(6).below())).clearContent();
@@ -119,7 +126,7 @@ final class NoPowerScenario {
                         + ", simulated=" + cpu.getGrid().getEnergyService().extractAEPower(64, Actionable.SIMULATE, PowerMultiplier.CONFIG));
                 // The warning may arrive while the grid is still waking after the drain.
                 if (!cpu.isActive()) return false;
-                var waiting = cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND));
+                var waiting = fixture.waiting(player);
                 if (waiting != 1) {
                     throw new IllegalStateException("expected one active and 63 pending outputs, waiting=" + waiting
                             + ", idle=" + cpu.getGrid().getEnergyService().getIdlePowerUsage());
@@ -151,9 +158,9 @@ final class NoPowerScenario {
         } else if (phase == 9) {
             if (!serverStep(minecraft, player -> {
                 var cpu = fixture.cpu(player).getCluster();
-                recoveredActiveAmount = cpu.craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND));
+                recoveredActiveAmount = fixture.waiting(player);
                 var tick = player.serverLevel().getGameTime();
-                var reasons = ProfilerBridge.blockReasons(cpu, cpu.getGrid(), tick);
+                var reasons = ProfilerBridge.blockReasons(jobCpu, cpu.getGrid(), tick);
                 var output = ProfilerBridge.key(ProfilerBridge.networkId(cpu.getGrid()), AEItemKey.of(Items.DIAMOND));
                 var reason = reasons.get(output);
                 var energy = cpu.getGrid().getEnergyService();
@@ -182,14 +189,15 @@ final class NoPowerScenario {
             if (recoveredActiveAmount <= 1 || recoveryResolvedAt == 0) return false;
             checks.put("power-restored", true);
             screenshot.accept("no-power-restored.png");
+            screen.getMenu().cancelCrafting();
             phase++;
         } else if (phase == 10) {
             if (serverStep(minecraft, player -> {
                 var cpu = fixture.cpu(player);
-                cpu.getCluster().craftingLogic.cancel();
+                if (!fixture.jobCompleted(player)) return false;
                 var grid = cpu.getMainNode().getGrid();
                 var output = ProfilerBridge.key(ProfilerBridge.networkId(grid), AEItemKey.of(Items.DIAMOND));
-                var clear = ProfilerBridge.blockReasons(cpu.getCluster(), grid,
+                var clear = ProfilerBridge.blockReasons(jobCpu, grid,
                         player.serverLevel().getGameTime()).get(output) == null;
                 cpu.getMainNode().getGrid().getEnergyService().extractAEPower(Double.MAX_VALUE,
                         Actionable.MODULATE, PowerMultiplier.ONE);

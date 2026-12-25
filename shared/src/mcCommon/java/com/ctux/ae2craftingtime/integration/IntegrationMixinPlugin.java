@@ -137,11 +137,20 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
     }
 
     static boolean aelisScreenReady(ClassNode node) {
-        // 1.2.1 adds a fourth foreground return and consolidates three tooltip sites into two.
+        // 1.2.1 has two tooltip sites. 1.2.4 routes material rows through one shared site.
         int rows = calls(method(node, "drawFG"), "drawTtc");
-        int tooltips = rows == 3 ? 3 : rows == 4 ? 2 : 0;
-        return tooltips > 0 && calls(method(node, "drawBG"), "summaryHeight") == 1
-                && node.methods.stream().anyMatch(m -> calls(m, "ttcTooltip") == tooltips && calls(m, "tooltipMouse") == 1);
+        return calls(method(node, "drawBG"), "summaryHeight") == 1
+                && node.methods.stream().anyMatch(m -> calls(m, "tooltipMouse") == 1 && aelisTooltipsReady(m, rows));
+    }
+
+    private static boolean aelisTooltipsReady(MethodNode render, int rows) {
+        int hooks = calls(render, "ttcTooltip");
+        if (rows == 3) return hooks == 3;
+        if (rows != 4) return false;
+        if (calls(render, "hoveredMaterialRow") == 1) {
+            return hooks == 1 && calls(render, "renderComponentTooltip") == 1;
+        }
+        return hooks == 2;
     }
 
     static boolean aelisLayoutReady(ClassNode node) {

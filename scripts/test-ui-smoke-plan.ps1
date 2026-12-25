@@ -278,6 +278,10 @@ try {
         Assert (@($split.graphs | Where-Object {
             $_.baseOnly -and $_.cases.Count -eq 1 -and $_.cases[0] -eq 'no-power-status'
         }).Count -eq 1) 'Split profile must exercise the low-power case on the base grid'
+        $power = @($split.graphs | Where-Object { 'no-power-status' -in $_.cases -and !$_.baseOnly })
+        if ($id -eq '1.20.1-forge') {
+            Assert ($power.Count -eq 1 -and $power[0].id -eq 'primary' -and 'rxYaglEe' -cin $power[0].projectId) 'Exercise the Forge AdvancedAE grid too'
+        } else { Assert (!$power.Count) 'Keep the NeoForge low-power graph unchanged' }
         $joint = @($split.graphs | Where-Object id -eq 'neoeco-lightning')
         if ($id -eq '1.21.1-neoforge') {
             Assert ($joint.Count -eq 1 -and $joint[0].projectId -join ',' -eq 'udZtKfzP,1527395,1631756' -and
