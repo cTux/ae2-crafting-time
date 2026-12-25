@@ -24,6 +24,10 @@ public final class CoreIntegrationCatalog {
 
     private CoreIntegrationCatalog() { }
 
+    public static boolean hasReviewedNeoEcoBinding(String version) {
+        return version != null && Set.of("20.5.9", "20.5.10", "20.5.11", "20.5.12").contains(version);
+    }
+
     /** Required optional injections are selected only when their exact execution and save ABI exists. */
     static IntegrationSelection.Candidate guardExecutionAbi(IntegrationSelection.Candidate candidate) {
         var extra = new ArrayList<IntegrationContract.Member>(candidate.contract());

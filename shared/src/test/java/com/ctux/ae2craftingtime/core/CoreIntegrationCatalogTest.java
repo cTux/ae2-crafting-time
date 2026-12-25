@@ -15,6 +15,15 @@ import org.junit.jupiter.api.Test;
 
 class CoreIntegrationCatalogTest {
     @Test
+    void onlyReviewedExternalBindingsProceedToBytecodeInspection() {
+        for (var version : List.of("20.5.9", "20.5.10", "20.5.11", "20.5.12"))
+            assertTrue(CoreIntegrationCatalog.hasReviewedNeoEcoBinding(version));
+        assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding(null));
+        assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding("20.5.13"));
+        assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding("20.4.2"));
+    }
+
+    @Test
     void unknownAdvancedCpuVariantFailsClosed() {
         var unknown = new IntegrationSelection.Candidate("advanced_ae", "advanced-cpu-unknown",
                 Set.of("1.20.1-forge"), false, Set.of("AdvancedCraftingCpuLogicMixin"), List.of());

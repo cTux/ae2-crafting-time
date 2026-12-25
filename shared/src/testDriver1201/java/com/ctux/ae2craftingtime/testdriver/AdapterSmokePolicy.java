@@ -3,6 +3,7 @@ package com.ctux.ae2craftingtime.testdriver;
 import com.ctux.ae2craftingtime.core.IntegrationCatalog;
 import com.ctux.ae2craftingtime.core.CoreIntegrationCatalog;
 import com.ctux.ae2craftingtime.core.IntegrationSelection;
+import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +24,7 @@ final class AdapterSmokePolicy {
 
     static Map<String, IntegrationSelection.Decision> selectedAdapters() {
         var time = com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin.snapshot();
-        if (!"1.0.0".equals(com.ctux.ae2craftingtime.integration.IntegrationPlatform.version("ae2craftingcore")))
-            return time;
+        if (!ServerOptionsRuntime.coreOwnership()) return time;
         return mergeSelected(time, com.ctux.ae2craftingtime.integration.CoreIntegrationMixinPlugin.snapshot());
     }
 
@@ -39,9 +39,7 @@ final class AdapterSmokePolicy {
     }
 
     static void verifyRuntime(String target, String scenario, String language) {
-        boolean split = "1.0.0".equals(
-                com.ctux.ae2craftingtime.integration.IntegrationPlatform.version("ae2craftingcore"));
-        verify(target, scenario, language, selectedAdapters(), split);
+        verify(target, scenario, language, selectedAdapters(), ServerOptionsRuntime.coreOwnership());
     }
 
     static void verifyCpu(String target, String scenario, DispatchObservation.Snapshot observed) {

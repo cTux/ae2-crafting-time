@@ -71,6 +71,17 @@ class AdapterSmokePolicyTest {
     }
 
     @Test
+    void splitAdvancedCpuUsesCoreEvenWhenTimeHasNoDecision() {
+        var selected = new IntegrationSelection.Decision("advanced_ae", "26.1.7", "advanced-cpu-26",
+                "selected", Set.of("AdvancedCraftingCpuLogicMixin"), List.of());
+        var merged = AdapterSmokePolicy.mergeSelected(Map.of(), Map.of("advanced_ae", selected));
+        assertDoesNotThrow(() -> AdapterSmokePolicy.verify("26.1.2-neoforge", "advancedae-cpu",
+                "en_us", merged, true));
+        assertThrows(IllegalStateException.class, () -> AdapterSmokePolicy.verify("26.1.2-neoforge",
+                "advancedae-cpu", "en_us", Map.of(), true));
+    }
+
+    @Test
     void splitUsesCoreSelectedDataAdaptersAndKeepsTimePresentationSelections() {
         var timeWheel = new IntegrationSelection.Decision("ae2lt", "2.1.0-beta.5", "time-wheel",
                 "selected", Set.of("Ae2LtTimeWheelCraftingCpuLogicMixin"), List.of());
