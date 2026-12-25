@@ -3,12 +3,29 @@ import runpy
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 runner = runpy.run_path(str(Path(__file__).with_name("ubuntu-smoke.py")))
 
 
 class StagingTest(unittest.TestCase):
+    @patch("subprocess.check_call")
+    @patch("subprocess.check_output")
+    def test_unicode_window_space(self, read, write):
+        read.return_value = b'{"custom":"20 16 8 12"}'
+        command = ["hyprctl", "keyword", "general:gaps_out"]
+        with self.assertRaisesRegex(RuntimeError, "client failed"):
+            with runner["smoke_window_space"]():
+                write.assert_called_once_with(command + ["10 16 8 12"])
+                raise RuntimeError("client failed")
+        self.assertEqual(write.call_args_list, [
+            call(command + ["10 16 8 12"]), call(command + ["20 16 8 12"])])
+        write.reset_mock()
+        read.return_value = b'{"custom":"10 20 10 20"}'
+        with runner["smoke_window_space"]():
+            write.assert_not_called()
+        write.assert_not_called()
+
     def test_reduced_forge_and_fabric_share_world_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

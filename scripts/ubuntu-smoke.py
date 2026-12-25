@@ -1,5 +1,6 @@
 """Stage a sealed host build and run the shared PowerShell driver in private Ubuntu."""
 import base64
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -133,6 +134,23 @@ def stage_archive(host):
     return Path(tempfile.mkdtemp(prefix="previous-", dir=host.parent)) / host.name
 
 
+@contextmanager
+def smoke_window_space():
+    # At 768px, two 20px gaps and the borders leave only 182 GUI rows at Unicode scale 4.
+    option = "general:gaps_out"
+    original = json.loads(subprocess.check_output(["hyprctl", "-j", "getoption", option]))["custom"]
+    top, right, bottom, left = map(int, original.split())
+    if max(top, bottom) <= 10:
+        yield
+        return
+    gaps = f"{min(top, 10)} {right} {min(bottom, 10)} {left}"
+    try:
+        subprocess.check_call(["hyprctl", "keyword", option, gaps])
+        yield
+    finally:
+        subprocess.check_call(["hyprctl", "keyword", option, original])
+
+
 def main():
     HOME.mkdir(parents=True, exist_ok=True)
     with (HOME / "client.lock").open("a") as lock, tempfile.TemporaryDirectory(dir=HOME) as tmp:
@@ -155,7 +173,8 @@ def main():
         os.environ.update(LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", LP_NUM_THREADS="12")
         request = json.loads(base64.b64decode(sys.argv[1]))
         bundle = subprocess.check_output(["wslpath", "-au", sys.argv[2]], text=True).strip()
-        run(request, Path(bundle), Path(tmp))
+        with smoke_window_space():
+            run(request, Path(bundle), Path(tmp))
 
 
 if __name__ == "__main__":
