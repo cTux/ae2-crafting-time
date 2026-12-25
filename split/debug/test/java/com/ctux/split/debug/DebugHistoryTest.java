@@ -167,6 +167,7 @@ class DebugHistoryTest {
                     Kind.REPLY_RECEIVED, null, null, Outcome.STALE));
             var text = writer.actions();
             assertTrue(text.contains("amount confirmed x1"));
+            assertTrue(text.contains("amount confirmed x2"));
             assertEquals(text.indexOf("amount confirmed x2"), text.lastIndexOf("amount confirmed x2"));
             assertTrue(text.contains("feature enabled confirmation planRows planTotal"));
             assertTrue(text.contains("submit requested"));
@@ -176,7 +177,8 @@ class DebugHistoryTest {
         }
         try (var files = Files.list(dir)) {
             var lines = Files.readAllLines(files.filter(f -> f.toString().endsWith(".jsonl")).findFirst().orElseThrow());
-            assertEquals(72, lines.size());
+            assertEquals(73, lines.size());
+            assertEquals(60, lines.stream().filter(line -> line.contains("ae2craftingtime:rows")).count());
             assertTrue(lines.get(5).contains("planRows"));
             assertFalse(lines.get(5).contains("planTotal"));
         }
