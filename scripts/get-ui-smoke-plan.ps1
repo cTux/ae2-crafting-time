@@ -260,6 +260,13 @@ foreach ($id in $ids) {
                     adapterPolicy='latest isolated NeoEco CPU and fast path' }
             }
             if ($id -eq '1.21.1-neoforge') {
+                # Keep the newest Lightning Tech run below as an independent control.
+                $jointCases = @('lightningtech-cpu') + @($catalogue.adapterCases.neoecoae)
+                $cases += $jointCases
+                $graphs += [pscustomobject]@{ id='neoeco-lightning'; profile='latest'; cases=$jointCases
+                    projectId=@('udZtKfzP','1527395','1631756'); baseOnly=$false
+                    reason='NeoEco needs the Thunderbolt createSession API (#893)'
+                    adapterPolicy='Latest NeoEco with the pinned Lightning Tech and Thunderbolt pair' }
                 # The helper fork is required only alongside Data Energistics.
                 $excluded = @($excluded | Where-Object { $_ -ne 'a1RwDz90' }) + @('1086241','1527395','1631756')
                 $primary = @($primary | Where-Object { $_ -ne 'lightningtech-cpu' })

@@ -308,6 +308,7 @@
         "version": "2.1.0-beta.5",
         "dependencies": [1631756],
         "compatible": { "file_id": 8823559, "filename": "ae2lt-2.1.0-beta.5.jar", "sha512": "e68f4049fae67919362afc55fa394c196c7cf7a1818d6c5d10001672e0724e818cec635d867c51e54c7fcf16b4e59efaa6d5b74accffa2a744716d389b5262cb" },
+        "neoeco_pair": {"file_id": 10358663, "filename": "ae2lt-2.2.0-alpha.jar", "sha512": "0c81daf7743ad5443bc60c3111d2c228e59026958cb011bcf09a11a176fca567953682d22ff8a905a4ef2bafcb50349eba61ecbd1af350e0e4321d2109e21854"},
         "latest": {"file_id": 10551071, "filename": "ae2lt-2.2.0-alpha.3.jar", "sha512": "76827283bfebdca367a9badb5b14badb681377364f94b473bb2cbda21f4df88854a9595b38d425c4594fb00a9aeeb00d7f69aa64b16753c5d92eab8e49ee5977"}
       },
       {
@@ -316,6 +317,7 @@
         "mod_id": "thunderbolt",
         "version": "2.0.0-beta.4",
         "compatible": { "file_id": 8844639, "filename": "thunderbolt-2.0.0-beta.4.jar", "sha512": "8a650995a498d6dbed6682b80de4fe9525dee22a516cf56ef686939be7a4397a35116e6cda8545e450a37cf3335650838ff5c4fdad765465bebcc2b7779aef74" },
+        "neoeco_pair": {"file_id": 10358614, "filename": "thunderbolt-2.1.0-alpha.jar", "sha512": "6c1bf39a10f5f9f0efd1e866727458fc28a298e20786b09d9630e73cbc8f391da541c83b69219bf9690626e20042a590ec37760fba282e8bd00517a25c8d7dd5"},
         "latest": {"file_id": 10550914, "filename": "thunderbolt-2.1.0-alpha.3.jar", "sha512": "e8e6bbbe2f6edbd02aee7b3938956d4a7a7097af8bd1108ac496c00e2af7748210da0c330a9eb1a50299562786ab9f6006418c9dc3aa188bc43bc55925c65006"}
       },
       {

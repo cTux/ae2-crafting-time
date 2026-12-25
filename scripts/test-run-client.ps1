@@ -46,6 +46,7 @@ foreach ($entry in $matrix) {
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
+        if ($dependency.neoeco_pair) { $dependency.neoeco_pair.sha512 = $hash }
     }
 }
 [IO.File]::WriteAllText($testMatrix, ($matrix | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
@@ -284,6 +285,21 @@ try {
             "ProjectE-1.20.1-PE1.0.1.jar" -notin $curseManifest) {
         throw "Focused CurseForge profile omitted an explicit dependency"
     }
+    $pairRuntime = Join-Path $temp 'neoeco-lightning'
+    $pairArgs = @{ Target='1.21.1-neoforge'; Root=$temp; VersionMatrix=$testMatrix; RuntimeDirectory=$pairRuntime
+        ProjectId=@('udZtKfzP','1527395'); ResolveOnly=$true; Latest=$true }
+    foreach ($paired in $true,$false) {
+        & $script @pairArgs -NeoEcoPair:$paired 6>&1 | Out-Null
+        $installed = Get-Content (Join-Path $pairRuntime 'mods/.ae2-crafting-time-run-mods.json') -Raw | ConvertFrom-Json
+        $expected = if ($paired) { 'neoeco_pair' } else { 'latest' }
+        foreach ($dependency in $neoForge.curseforge | Where-Object neoeco_pair) {
+            if ($dependency.$expected.filename -notin $installed) { throw "Missing $expected file for $($dependency.name)" }
+        }
+    }
+    try {
+        & $script @pairArgs -NeoEcoPair -Latest:$false 6>&1 | Out-Null
+        throw 'Accepted paired files in a compatible client'
+    } catch { if ($_.Exception.Message -notlike 'NeoEcoPair needs*') { throw } }
     $dataRuntime = Join-Path $temp 'focused-data-energistics'
     & $script -Target '1.21.1-neoforge' -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $dataRuntime `
         -ProjectId 1565514 -ResolveOnly 6>&1 | Out-Null
