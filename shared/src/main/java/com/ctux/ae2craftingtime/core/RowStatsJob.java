@@ -18,7 +18,9 @@ public record RowStatsJob(long cpuContext, UUID jobId) {
         try {
             if (cpu.getClass().getName().equals("com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu"))
                 return readTrinityJobId(cpu);
-            var logic = Objects.requireNonNull(IntegrationRead.field(cpu, "craftingLogic", Object.class));
+            var field = cpu.getClass().getName().equals("cn.dancingsnow.neoecoae.api.me.ECOCraftingCPU")
+                    ? "logic" : "craftingLogic";
+            var logic = Objects.requireNonNull(IntegrationRead.field(cpu, field, Object.class));
             if (!Boolean.TRUE.equals(IntegrationRead.invoke(logic, "hasJob", Boolean.class))) return NO_JOB;
             var link = IntegrationRead.invoke(logic, "getLastLink", Object.class);
             return Objects.requireNonNull(IntegrationRead.invoke(link, "getCraftingID", UUID.class));

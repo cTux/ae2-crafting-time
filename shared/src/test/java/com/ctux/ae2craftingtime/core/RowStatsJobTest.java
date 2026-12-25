@@ -61,6 +61,16 @@ class RowStatsJobTest {
         assertEquals(RowStatsJob.NO_JOB, RowStatsJob.readJobId(cpu));
     }
 
+    @Test
+    void ecoReadsItsOwnLogicAndCannotReuseATerminalJob() {
+        var logic = new Logic();
+        var cpu = new cn.dancingsnow.neoecoae.api.me.ECOCraftingCPU(logic);
+        logic.link = new Link(A);
+        assertEquals(A, RowStatsJob.readJobId(cpu));
+        logic.link = null;
+        assertEquals(RowStatsJob.NO_JOB, RowStatsJob.readJobId(cpu));
+    }
+
     public static class Cpu { public Logic craftingLogic = new Logic(); }
     public static class Logic {
         Link link;

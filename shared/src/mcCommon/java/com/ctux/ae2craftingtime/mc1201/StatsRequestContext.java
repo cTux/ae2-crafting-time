@@ -23,6 +23,11 @@ public record StatsRequestContext(IGrid grid, Object craftingCpu) {
         if (player.containerMenu instanceof CraftingCPUMenu menu) {
             var accessor = (CraftingCPUMenuAccessor) menu;
             var cpu = accessor.ae2craftingtime$getCpu();
+            if (cpu == null && menu instanceof CoreMenuAccess.Replacements replacements) {
+                var grid = accessor.ae2craftingtime$getGrid();
+                var selected = replacements.ae2craftingtime$replacement(grid);
+                if (selected != null) return new StatsRequestContext(grid, selected);
+            }
             return new StatsRequestContext(accessor.ae2craftingtime$getGrid(),
                     cpu != null ? cpu : optionalSelectedCpu(menu));
         }
