@@ -77,7 +77,7 @@ foreach ($targetEntry in $targets) {
         if (Test-Path -LiteralPath (Join-Path $cache 'bundle-identity.json') -PathType Leaf) {
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Reuse
         } else {
-            & (Join-Path $PSScriptRoot 'run-client.ps1') -Target $row.target -Latest:$runLatest -ResolveOnly -Packaged -RuntimeDirectory $cache -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
+            & (Join-Path $PSScriptRoot 'run-client.ps1') -Target $row.target -Latest:$runLatest -NeoEcoPair:($graph.id -eq 'neoeco-lightning') -ResolveOnly -Packaged -RuntimeDirectory $cache -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
             & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target $row.target -BundleDirectory $cache `
                 -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Seal

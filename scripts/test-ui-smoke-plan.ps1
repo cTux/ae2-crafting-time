@@ -278,6 +278,12 @@ try {
         Assert (@($split.graphs | Where-Object {
             $_.baseOnly -and $_.cases.Count -eq 1 -and $_.cases[0] -eq 'no-power-status'
         }).Count -eq 1) 'Split profile must exercise the low-power case on the base grid'
+        $joint = @($split.graphs | Where-Object id -eq 'neoeco-lightning')
+        if ($id -eq '1.21.1-neoforge') {
+            Assert ($joint.Count -eq 1 -and $joint[0].projectId -join ',' -eq 'udZtKfzP,1527395,1631756' -and
+                $joint[0].cases -join ',' -eq 'lightningtech-cpu,neoeco-cpu,neoeco-fastpath-cpu' -and
+                '1527395' -in $split.graphs.id -and 'neoeco-lightning' -notin $original.graphs.id) 'Keep both planning APIs under test'
+        } else { Assert (!$joint.Count) 'Do not replace the Forge planning pair' }
         $focused = @($split.graphs | Where-Object id -eq $isolated)
         Assert ($original.mode -eq 'full' -and !$original.graphs[0].projectId.Count -and
             $split.mode -eq 'split' -and $focused.Count -eq 1 -and

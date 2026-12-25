@@ -61,6 +61,14 @@ Refreshed on both loaders and NeoEco AE apart from OmniSequence on Forge. On Neo
 checks Data Energistics apart from JEI. A split run leaves the combined
 installation unverified.
 
+For [NeoEco 21.3.2 on NeoForge 1.21.1](https://github.com/cTux/ae2-crafting-time/issues/893),
+use [Lightning Tech 2.2.0-alpha](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/10358663)
+and [Thunderbolt 2.1.0-alpha](https://www.curseforge.com/minecraft/mc-mods/thunderbolt-core/files/10358614).
+Thunderbolt alpha.2 removed the planning method NeoEco calls. The
+`neoeco-lightning` group in `-SplitConflicts` checks both CPUs and NeoEco
+batch crafting together. The separate Lightning Tech group and the full
+latest client still use the latest files.
+
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge

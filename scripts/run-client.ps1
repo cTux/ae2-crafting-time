@@ -3,6 +3,7 @@ param(
     [ValidateSet("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")]
     [string]$Target,
     [switch]$Latest,
+    [switch]$NeoEcoPair,
     [switch]$ResolveOnly,
     [switch]$Packaged,
     [switch]$PublishedOnly,
@@ -86,6 +87,10 @@ $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json
 $matrixEntry = $matrix | Where-Object { $_.id -eq $Target }
 if (-not $matrixEntry) { throw "No run-client version entry for $Target" }
 $requestedProjects = @($ProjectId | Where-Object { $_ } | ForEach-Object { [string]$_ })
+if ($NeoEcoPair -and (!$Latest -or $Target -ne '1.21.1-neoforge' -or
+        'udZtKfzP' -cnotin $requestedProjects -or '1527395' -notin $requestedProjects)) {
+    throw 'NeoEcoPair needs a focused latest 1.21.1 NeoForge client with NeoEco and Lightning Tech'
+}
 $availableProjects = @($matrixEntry.projects.project_id | ForEach-Object { [string]$_ }) +
     @($matrixEntry.curseforge.project_id | ForEach-Object { [string]$_ })
 foreach ($requestedProject in $requestedProjects) {
@@ -233,7 +238,8 @@ if ($BaseOnly) {
 }
 foreach ($dependency in @($matrixEntry.curseforge | Where-Object { [string]$_.project_id -in $curseforgeProjects })) {
     foreach ($projectId in @($dependency.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
-    $file = if ($Latest) { $dependency.latest } else { $dependency.compatible }
+    $file = if ($NeoEcoPair -and $dependency.neoeco_pair) { $dependency.neoeco_pair }
+        elseif ($Latest) { $dependency.latest } else { $dependency.compatible }
     foreach ($projectId in @($file.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
     Install-CurseForgeFile $file
 }
