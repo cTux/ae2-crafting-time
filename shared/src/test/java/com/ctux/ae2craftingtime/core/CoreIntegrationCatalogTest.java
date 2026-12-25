@@ -121,6 +121,14 @@ class CoreIntegrationCatalogTest {
                 var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
                         id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
                         ignored -> { });
+                assertTrue(selector.shouldApply("NativeMixin", "other"));
+                assertFalse(selector.shouldApply("NeoEcoGridMixin", "other"));
+                assertEquals(identity[2].equals("batched-int"), selector.shouldApply("NeoEcoGridMixin",
+                        "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"), fixture);
+                assertEquals(identity[2].equals("execution-lifecycle"), selector.shouldApply("NeoEcoGridMixin",
+                        "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"), fixture);
+                assertEquals(identity[2].startsWith("grid-"), selector.shouldApply("NeoEcoGridMixin",
+                        "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"), fixture);
                 if (identity[2].equals("batched-int")) {
                     assertTrue(selector.shouldApply("NeoEcoGridMixin"));
                     assertTrue(selector.shouldApply("NeoEcoLegacyAccessMixin"));

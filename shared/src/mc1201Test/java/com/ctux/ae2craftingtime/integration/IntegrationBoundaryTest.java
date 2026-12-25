@@ -171,11 +171,11 @@ class IntegrationBoundaryTest {
                 }));
         assertSame(failure, thrown.getCause());
         assertEquals("batched-long", selector.snapshot().get("neoecoae").variant());
-        assertTrue(IntegrationMixinPlugin.select(selector, "example.NeoEcoLongBatchDispatchMixin"));
+        assertTrue(IntegrationMixinPlugin.select(selector, "example.NeoEcoLongBatchDispatchMixin", owner));
         var broken = new IntegrationSelection(IntegrationCatalog.CANDIDATES, "1.20.1-forge", true,
                 id -> { throw new IllegalStateException("unavailable metadata"); }, c -> null, d -> {});
         var fatal = assertThrows(org.spongepowered.asm.launch.MixinInitialisationError.class,
-                () -> IntegrationMixinPlugin.select(broken, "example.NeoEcoLongBatchDispatchMixin"));
+                () -> IntegrationMixinPlugin.select(broken, "example.NeoEcoLongBatchDispatchMixin", owner));
         assertEquals("unavailable metadata", fatal.getCause().getMessage());
         assertTrue(broken.snapshot().isEmpty());
     }

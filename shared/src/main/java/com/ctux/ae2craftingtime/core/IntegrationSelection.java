@@ -59,6 +59,20 @@ public final class IntegrationSelection {
         }
     }
 
+    /** NeoEco 21.3 also ships the old API base class. Only instrument the selected concrete logic. */
+    public boolean shouldApply(String mixin, String targetClass) {
+        if (!mixin.equals("NeoEcoGridMixin")) return shouldApply(mixin);
+        if (!shouldApply(mixin)) return false;
+        return switch (targetClass) {
+            case "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic" -> shouldApply("NeoEcoLegacyAccessMixin");
+            case "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic" ->
+                    shouldApply("NeoEcoExecutionAccessMixin");
+            case "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic" ->
+                    shouldApply("NeoEcoGridAccessMixin");
+            default -> false;
+        };
+    }
+
     public synchronized boolean shouldApply(String mixin) {
         var dependency = owners.get(mixin);
         if (dependency == null) {

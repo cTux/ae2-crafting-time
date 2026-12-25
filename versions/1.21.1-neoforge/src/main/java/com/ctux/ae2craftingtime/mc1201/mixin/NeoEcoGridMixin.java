@@ -31,8 +31,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic",
         "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"}, remap = false)
 public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
-    @Shadow public abstract boolean hasJob();
-    @Shadow public abstract GenericStack getFinalJobOutput();
+    @Shadow(remap = false) public abstract boolean hasJob();
+    @Shadow(remap = false) public abstract GenericStack getFinalJobOutput();
     @Unique private final AddonCpuWorldClock ae2craftingtime$clock = new AddonCpuWorldClock();
     @Unique private final CraftingJobRecovery ae2craftingtime$recovery = ProfilerBridge.newRecovery();
     @Unique private IGrid ae2craftingtime$grid;
