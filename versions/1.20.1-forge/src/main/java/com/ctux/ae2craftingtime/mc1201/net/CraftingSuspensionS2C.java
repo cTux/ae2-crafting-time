@@ -33,8 +33,8 @@ public record CraftingSuspensionS2C(CraftingSuspension.Snapshot snapshot) {
                         var state = (CraftingSuspensionMenuState) menu;
                         var previous = state.ae2craftingtime$suspensionSnapshot();
                         state.ae2craftingtime$acceptSuspension(packet.snapshot);
-                        // A paused final return can end the job without an AE2 row delta.
-                        if (previous != null && previous.suspended() && packet.snapshot.supported()
+                        // A final return can end the job without an AE2 row delta.
+                        if (previous != null && previous.hasJob() && previous.supported()
                                 && !packet.snapshot.hasJob() && Minecraft.getInstance().screen instanceof
                                 appeng.client.gui.me.crafting.CraftingCPUScreen<?> screen && screen.getMenu() == menu)
                             screen.postUpdate(appeng.menu.me.crafting.CraftingStatus.EMPTY);

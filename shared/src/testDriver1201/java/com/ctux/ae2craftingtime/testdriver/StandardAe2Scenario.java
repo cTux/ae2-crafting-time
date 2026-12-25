@@ -2228,6 +2228,9 @@ final class StandardAe2Scenario {
             var button = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
         } else if (minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>) {
+            var current = selectedSuspensionSnapshot(minecraft);
+            if (current != null && current.hasJob() && current.jobId().toString().equals(suspensionLargeId))
+                return true;
             var snapshot = UiObservationStore.latest();
             if (snapshot == null) return false;
             var card = snapshot.cpuCards().stream().filter(c -> "minecraft:iron_ingot".equals(c.jobId()))
@@ -2488,6 +2491,7 @@ final class StandardAe2Scenario {
                 suspensionStage = 8;
                 return false;
             }
+            if (ReplacementSuspensionFixture.requested() != null) minecraft.player.closeContainer();
             suspensionStage = 20;
             return false;
         }
@@ -2749,6 +2753,7 @@ final class StandardAe2Scenario {
                         && job.networkRaw() + job.networkOutput() == 4;
             })) return false;
             mark(checks, "cancel-conserved", true);
+            if (ReplacementSuspensionFixture.requested() != null) minecraft.player.closeContainer();
             suspensionStage = 26;
             return false;
         }
