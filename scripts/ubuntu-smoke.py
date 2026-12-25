@@ -136,15 +136,16 @@ def stage_archive(host):
 
 @contextmanager
 def smoke_window_space():
-    # At 768px, two 20px gaps and the borders leave only 182 GUI rows at Unicode scale 4.
+    # Leave 750px for Crafting Tree's 250 rows at scale 3 on the 768px desktop.
+    max_gap = 8
     option = "general:gaps_out"
     original = json.loads(subprocess.check_output(["hyprctl", "-j", "getoption", option]))["custom"]
     top, right, bottom, left = map(int, original.split())
-    if max(top, bottom) <= 10:
+    if max(top, bottom) <= max_gap:
         yield
         return
     # getoption prints spaces, but keyword expects comma-separated edges.
-    gaps = f"{min(top, 10)},{right},{min(bottom, 10)},{left}"
+    gaps = f"{min(top, max_gap)},{right},{min(bottom, max_gap)},{left}"
     try:
         subprocess.check_call(["hyprctl", "keyword", option, gaps])
         yield

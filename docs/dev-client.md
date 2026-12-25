@@ -61,9 +61,10 @@ archives results under build/ui-smoke/campaigns. Review screenshots and
 sidecars even when Java exits successfully.
 
 The prepared runner temporarily caps the top and bottom desktop gaps at
-10 pixels each. On the 1280 × 768 desktop, that leaves 746 pixels inside
-the window borders. At Unicode scale 4, AE2's 184-row status panel fits
-in 187 GUI rows. The runner restores the gaps when the client exits.
+8 pixels each. On the 1280 × 768 desktop, that leaves 750 pixels inside
+the window borders. Crafting Tree fits in 250 GUI rows at scale 3, and
+AE2's 184-row status panel fits in 188 rows at Unicode scale 4.
+The runner restores the gaps when the client exits.
 
 ### Private desktop and named packs
 
