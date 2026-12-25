@@ -62,3 +62,39 @@ The existing PowerShell contract-test pattern will exercise absent and present
 `fml.toml` inputs, verify exact byte preservation in the pre-launch copy, verify
 that only the runtime file is removed, and verify post-launch presence/absence
 capture. The real gate is a fresh complete NeoForge 1.21.1 primary smoke.
+
+## NeoForge 21.1.251 and FML 4.0.44
+
+For [#836](https://github.com/cTux/ae2-crafting-time/issues/836), keep the
+[Ubuntu runner](../../scripts/ubuntu-smoke.py)'s disposable template with
+`earlyWindowControl=false`. This skips the early display worker. Leave the
+prepared installation and player configs alone. The older template isolation
+above still matters for evidence, but a complete file can't prevent this race.
+
+In failed run `9bdd42693f`, both main-thread loads logged
+`earlyWindowSquir is false`. The render worker logged GL info between them,
+just as it did in passing run `0a0a30461f`. The timestamps don't show the
+exact read. The exception surfaced at `setupMinecraftWindow:535` when FML
+collected the worker result. In the 4.0.44 earlydisplay JAR, `javap -c -l -p`
+maps `DisplayWindow.initRender:238` to offset 308, which selects
+`EARLY_WINDOW_SQUIR`. The call at 311 unboxes the value in
+`FMLConfig.getBoolConfigValue:215`.
+
+### Reproduce the timing window
+
+Use Java 21 and the 4.0.44 loader with a disposable copy of a generated
+`fml.toml` containing `earlyWindowSquir = false`. No mod code is needed.
+
+1. Load the file once and read `EARLY_WINDOW_SQUIR` through
+   `FMLConfig.getBoolConfigValue`. Expect false.
+2. On a second load, pause just the loading thread in `FMLConfig.loadFrom`
+   after it assigns the new empty `configData` (offset 12) and before parsing.
+3. Make the same Boolean read on another thread. It sees the empty config
+   and throws when unboxing null. Resume loading and repeat the read.
+   It returns false again.
+
+For a live comparison, start each client in a fresh directory. Compare AE2
+and its dependencies alone with the full Core consumer set. Keep the template,
+prelaunch absence marker or file, final config, logs, crash reports and exit
+codes per attempt. With early display disabled, check that the worker is
+absent and the client joins the dedicated world and exits cleanly.
