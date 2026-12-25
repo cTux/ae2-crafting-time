@@ -19,6 +19,8 @@ public final class IntegrationCatalog {
                     Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("m_88315_")),
             new IntegrationSelection.Candidate("appliedenhancements", "aelis-plan-121", Set.of("1.21.1-neoforge"), true,
                     Set.of("AelisPlanScreenMixin", "AelisPlanLayoutMixin"), aelis("render")),
+            new IntegrationSelection.Candidate("thunderbolt", "forge-tree-summary", Set.of("1.20.1-forge"), false,
+                    Set.of("ThunderboltTreeSummaryMixin"), forgeTreeSummary()),
             new IntegrationSelection.Candidate("ae2ct", "tree-layout", PRE_26, true,
                     Set.of("CraftingTreeNewWidgetMixin"), treeLayout()),
             new IntegrationSelection.Candidate("ae2ct", "tree-helper", PRE_26, true,
@@ -98,6 +100,18 @@ public final class IntegrationCatalog {
         members.add(method(owner, "getMousePoint", "(DD)Ljava/awt/Point;"));
         members.add(new IntegrationContract.Member(node, "", ""));
         return members;
+    }
+
+    private static List<IntegrationContract.Member> forgeTreeSummary() {
+        var api = "com/vcwdfca/ae2ct/api/";
+        var helper = "L" + api + "RecipeHelper;";
+        return List.of(
+                method("com/moakiee/thunderbolt/ae2/crafting/Ae2CraftingTreeSummaryBridge",
+                        "attachSupportedIntegration", "(Ljava/lang/Object;Lappeng/api/networking/crafting/ICraftingPlan;"
+                                + "Ljava/lang/ClassLoader;)Z"),
+                method(api + "ICraftingPlanSummary", "getJob", "()" + helper),
+                method(api + "ICraftingPlanSummary", "setJob", "(" + helper + ")V"),
+                method(api + "RecipeHelper", "fromCraftingPlan", "(Lappeng/crafting/CraftingPlan;)" + helper));
     }
 
     private static List<IntegrationContract.Member> treeLayout() {

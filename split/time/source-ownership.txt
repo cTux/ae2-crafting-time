@@ -153,6 +153,7 @@ com.ctux.ae2craftingtime.mc1201.mixin.CraftingCalculationMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanSummaryEntryMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingPlanSummaryMixin
+com.ctux.ae2craftingtime.mc1201.mixin.ThunderboltTreeSummaryMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingStatusMenuAccessor
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingStatusMenuMixin
 com.ctux.ae2craftingtime.mc1201.mixin.CraftingStatusTableRendererMixin

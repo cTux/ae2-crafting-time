@@ -1,0 +1,9 @@
+# 1.20.1-forge	thunderbolt	forge-tree-summary
+# Thunderbolt 2.0.0-beta.4 and 2.1.0-alpha.3 with Crafting Tree Refreshed 1.0.1
+com/moakiee/thunderbolt/ae2/crafting/Ae2CraftingTreeSummaryBridge	class
+com/moakiee/thunderbolt/ae2/crafting/Ae2CraftingTreeSummaryBridge	method:attachSupportedIntegration	(Ljava/lang/Object;Lappeng/api/networking/crafting/ICraftingPlan;Ljava/lang/ClassLoader;)Z
+com/vcwdfca/ae2ct/api/ICraftingPlanSummary	class
+com/vcwdfca/ae2ct/api/ICraftingPlanSummary	method:getJob	()Lcom/vcwdfca/ae2ct/api/RecipeHelper;
+com/vcwdfca/ae2ct/api/ICraftingPlanSummary	method:setJob	(Lcom/vcwdfca/ae2ct/api/RecipeHelper;)V
+com/vcwdfca/ae2ct/api/RecipeHelper	class
+com/vcwdfca/ae2ct/api/RecipeHelper	method:fromCraftingPlan	(Lappeng/crafting/CraftingPlan;)Lcom/vcwdfca/ae2ct/api/RecipeHelper;
