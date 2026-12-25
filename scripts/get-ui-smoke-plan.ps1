@@ -266,6 +266,12 @@ foreach ($id in $ids) {
                     projectId=@('udZtKfzP','1624558','JiOqfoFM','1665696'); baseOnly=$false
                     reason='Check both CPUs after the NeoEco processing pattern package move (#795)'
                     adapterPolicy='Latest NeoEco and OmniSequence with ExtendedAE and Applied Enhancements' }
+                $jointCases = @('lightningtech-cpu') + $ecoCases
+                $cases += $jointCases
+                $graphs += [pscustomobject]@{ id='forge-neoeco-lightning'; profile='latest'; cases=$jointCases
+                    projectId=@('udZtKfzP','1527395','1631756'); baseOnly=$false
+                    reason='Check NeoEco and Lightning Tech together after the Forge startup conflict (#800)'
+                    adapterPolicy='Latest NeoEco, Lightning Tech and Thunderbolt' }
             }
             if ($id -eq '1.21.1-neoforge') {
                 # Keep the newest Lightning Tech run below as an independent control.

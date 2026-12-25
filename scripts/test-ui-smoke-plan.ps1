@@ -293,8 +293,19 @@ try {
             }).Count -eq 1 -and @($split.graphs | Where-Object {
                 $_.id -eq 'primary' -and '1624558' -in $_.projectId -and 'udZtKfzP' -cnotin $_.projectId -and
                 'omnisequence-cpu' -in $_.cases
+            }).Count -eq 1 -and @($split.graphs | Where-Object {
+                $_.id -eq '1527395' -and $_.projectId -join ',' -ceq '1527395,1631756' -and
+                $_.cases -join ',' -ceq 'lightningtech-cpu'
             }).Count -eq 1) 'Keep independent Forge CPU controls'
-        } else { Assert (!$pair.Count) 'Keep the Forge package check off NeoForge' }
+            $forgeJoint = @($split.graphs | Where-Object id -eq 'forge-neoeco-lightning')
+            Assert ($forgeJoint.Count -eq 1 -and !$forgeJoint[0].baseOnly -and $forgeJoint[0].profile -eq 'latest' -and
+                $forgeJoint[0].projectId -join ',' -ceq 'udZtKfzP,1527395,1631756' -and
+                $forgeJoint[0].cases -join ',' -ceq 'lightningtech-cpu,neoeco-cpu,neoeco-fastpath-cpu' -and
+                'forge-neoeco-lightning' -notin $original.graphs.id) 'Check Forge NeoEco and Lightning Tech together only in the split diagnostic'
+        } else {
+            Assert (!$pair.Count) 'Keep the Forge package check off NeoForge'
+            Assert (!@($split.graphs | Where-Object id -eq 'forge-neoeco-lightning').Count) 'Keep the Forge joint graph off NeoForge'
+        }
         $joint = @($split.graphs | Where-Object id -eq 'neoeco-lightning')
         if ($id -eq '1.21.1-neoforge') {
             Assert ($joint.Count -eq 1 -and $joint[0].projectId -join ',' -eq 'udZtKfzP,1527395,1631756' -and
