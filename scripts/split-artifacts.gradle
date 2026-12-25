@@ -97,11 +97,16 @@ def game = target.substring(0, target.lastIndexOf('-'))
 def versions = new Properties()
 rootProject.file('split/version.properties').withInputStream { versions.load(it) }
 def modules = [
-        core: [id: 'ae2craftingcore', stem: 'ae2-crafting-core'],
-        time: [id: 'ae2craftingtime', stem: 'ae2-crafting-time'],
-        guide: [id: 'ae2craftingguide', stem: 'ae2-crafting-guide'],
-        monitor: [id: 'ae2issuesmonitor', stem: 'ae2-crafting-issues-monitor'],
-        debug: [id: 'ae2craftingdebug', stem: 'ae2-crafting-debug']
+        core: [id: 'ae2craftingcore', stem: 'ae2-crafting-core',
+               description: 'Shares crafting history and settings across AE2 addons.'],
+        time: [id: 'ae2craftingtime', stem: 'ae2-crafting-time',
+               description: 'Estimates when AE2 jobs will finish and flags delays.'],
+        guide: [id: 'ae2craftingguide', stem: 'ae2-crafting-guide',
+                description: 'Adds an in-game guide to AE2 autocrafting.'],
+        monitor: [id: 'ae2issuesmonitor', stem: 'ae2-crafting-issues-monitor',
+                  description: 'Tracks current and resolved crafting issues.'],
+        debug: [id: 'ae2craftingdebug', stem: 'ae2-crafting-debug',
+                description: 'Logs AE2 crafting events for troubleshooting.']
 ]
 def ae2Range = game == '26.1.2' ? '[26.1.10-beta,27)' : game == '1.21.1' ? '[19.0.24,20)' : '[15.0.10,16)'
 def mcRange = "[${game}]"
@@ -410,6 +415,7 @@ modules.each { key, info ->
         def metadataTask = tasks.register("generateSplit${cap}${kind}Metadata") {
             def dir = layout.buildDirectory.dir("generated/split/${setName}")
             inputs.property 'moduleVersion', modVersion
+            if (!driver) inputs.property 'modDescription', info.description
             if (key == 'core' && !driver && coreNestedArtifact) inputs.files(coreNestedArtifact)
             outputs.dir(dir)
             doLast {
@@ -441,7 +447,10 @@ modules.each { key, info ->
                     def body = [schemaVersion: 1, id: modId, version: modVersion,
                             name: "AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}",
                             license: 'MIT', environment: '*', entrypoints: [main: [entrypoint]], depends: depends]
-                    if (!driver) body.icon = icon
+                    if (!driver) {
+                        body.icon = icon
+                        body.description = info.description
+                    }
                     if (key == 'core' && !driver)
                         body.breaks = [ae2craftingtime: '<2.0.0', ae2issuesmonitor: '<1.1.0']
                     if (key == 'time' && driver) {
@@ -489,7 +498,7 @@ modules.each { key, info ->
                     def lines = ["modLoader=\"javafml\"", "loaderVersion=\"${loaderRange}\"", 'license="MIT"',
                             '[[mods]]', "modId=\"${modId}\"", "version=\"${modVersion}\"",
                             "displayName=\"AE2 Crafting ${key.capitalize()}${driver ? ' Test Driver' : ''}\"",
-                            "description=\"Split module ${kind.toLowerCase()} bootstrap.\""]
+                            "description=${JsonOutput.toJson(driver ? 'Split module driver bootstrap.' : info.description)}"]
                     if (!driver) lines << "logoFile=\"${icon}\""
                     def allDeps = [[id: forge ? 'forge' : 'neoforge', range: forge ? '[47.1.3,)' : platformRange], [id: 'minecraft', range: mcRange]] + dependencies
                     allDeps.each { dep ->
@@ -1029,7 +1038,7 @@ tasks.register('checkSplitArtifacts') {
                     if (parsed.icon != icon)
                         throw new GradleException("Incorrect Fabric icon path: ${artifact}")
                     def expectedAe2 = game == '1.20.1' ? '>=15.0.10 <16' : null
-                    if (parsed.id != info.id || parsed.version != version ||
+                    if (parsed.id != info.id || parsed.version != version || parsed.description != info.description ||
                             parsed.depends.ae2 != expectedAe2 || parsed.depends.fabricloader != '>=0.14.21' ||
                             parsed.depends.minecraft != game || parsed.depends.java != '>=17' ||
                             (key != 'core' && parsed.depends.ae2craftingcore != (key == 'monitor' ? '>=1.0.1 <2' : '>=1.0.0 <2')) ||
@@ -1063,6 +1072,8 @@ tasks.register('checkSplitArtifacts') {
                     def sections = meta.split(/\[\[dependencies\./)
                     if (!sections[0].readLines().contains("logoFile=\"${icon}\"".toString()))
                         throw new GradleException("Incorrect logoFile path: ${artifact}")
+                    if (!sections[0].readLines().contains('description=' + JsonOutput.toJson(info.description)))
+                        throw new GradleException("Incorrect mod description: ${artifact}")
                     if (!sections[0].contains("modId=\"${info.id}\"") || !sections[0].contains("version=\"${version}\"") || sections.length != expectedDeps.size() + expectedOptional.size() + 1) {
                         throw new GradleException("Wrong split metadata: ${artifact}")
                     }
