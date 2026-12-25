@@ -6,14 +6,22 @@ function Get-DedicatedSha256([string]$Text) {
 }
 
 function Assert-DedicatedPath([string]$Path, [switch]$Tree) {
-    if ($Path -notmatch '^[A-Za-z]:[\\/]' -or $Path -match '(^|[\\/])\.\.([\\/]|$)' -or $Path.Substring(2).Contains(':')) {
-        throw 'Dedicated paths must be absolute local paths without traversal or alternate streams'
-    }
-    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\','/')
-    if ($full.Length -le 3) { throw 'A filesystem root is not a dedicated workspace' }
-    foreach ($part in $Path.Substring(3).TrimEnd('\','/').Split([char[]]@('\','/'))) {
-        if ($part -match '^(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)' -or $part.TrimEnd(' ','.') -cne $part) {
-            throw 'Dedicated paths cannot name a device or an ambiguous Windows component'
+    if ($IsLinux) {
+        if (!$Path.StartsWith('/') -or $Path.Contains('\') -or $Path -match '(^|/)\.\.(/|$)') {
+            throw 'Dedicated paths must be absolute local paths without traversal'
+        }
+        $full = [IO.Path]::GetFullPath($Path).TrimEnd('/')
+        if (!$full -or $full -match '^/mnt(/|$)') { throw 'Use a Linux-local dedicated workspace' }
+    } else {
+        if ($Path -notmatch '^[A-Za-z]:[\\/]' -or $Path -match '(^|[\\/])\.\.([\\/]|$)' -or $Path.Substring(2).Contains(':')) {
+            throw 'Dedicated paths must be absolute local paths without traversal or alternate streams'
+        }
+        $full = [IO.Path]::GetFullPath($Path).TrimEnd('\','/')
+        if ($full.Length -le 3) { throw 'A filesystem root is not a dedicated workspace' }
+        foreach ($part in $Path.Substring(3).TrimEnd('\','/').Split([char[]]@('\','/'))) {
+            if ($part -match '^(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)' -or $part.TrimEnd(' ','.') -cne $part) {
+                throw 'Dedicated paths cannot name a device or an ambiguous Windows component'
+            }
         }
     }
     for ($cursor = $full; $cursor; $cursor = Split-Path -Parent $cursor) {
@@ -54,8 +62,8 @@ function Assert-DedicatedRoots([string[]]$Roots, [string[]]$ProtectedRoots) {
         foreach ($other in @($Roots | Select-Object -Skip ($i + 1)) + $ProtectedRoots) {
             $a = [IO.Path]::GetFullPath($Roots[$i]).TrimEnd('\','/')
             $b = [IO.Path]::GetFullPath($other).TrimEnd('\','/')
-            if ($a -ieq $b -or $a.StartsWith($b + '\',[StringComparison]::OrdinalIgnoreCase) -or
-                    $b.StartsWith($a + '\',[StringComparison]::OrdinalIgnoreCase)) {
+            if ($a -ieq $b -or $a.StartsWith($b + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or
+                    $b.StartsWith($a + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
                 throw 'Dedicated roots must be distinct and outside protected inputs'
             }
         }

@@ -405,6 +405,7 @@ $campaignId = [guid]::NewGuid().ToString('N')
 $connectionEpoch = [guid]::NewGuid().ToString('N')
 $connectionFixture = [guid]::NewGuid().ToString('N')
 function Assert-ConnectedCopyLengths([string]$Source, [string]$Destination) {
+    if ($IsLinux) { return }
     foreach ($entry in @(Get-Item -LiteralPath $Source) + @(Get-ChildItem -LiteralPath $Source -Recurse -Force)) {
         $relative = $entry.FullName.Substring($Source.TrimEnd('\').Length).TrimStart('\')
         $path = if ($relative) { Join-Path $Destination $relative } else { $Destination }

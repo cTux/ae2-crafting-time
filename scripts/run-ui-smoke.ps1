@@ -297,7 +297,7 @@ pauseOnLostFocus:false
 soundCategory_master:0.0
 "@, [Text.UTF8Encoding]::new($false))
 
-if ($Scenario -like 'data-energistics-trinity-*' -or @($selectedCases -like 'data-energistics-trinity-*').Count) {
+if ($Scenario -eq 'crafting-suspension' -or $Scenario -like 'data-energistics-trinity-*' -or @($selectedCases -like 'data-energistics-trinity-*').Count) {
     # The movement tutorial covers the top-right corner of the native Plan.
     [IO.File]::AppendAllText((Join-Path $runtime 'options.txt'), "`ntutorialStep:none`n", [Text.UTF8Encoding]::new($false))
 }

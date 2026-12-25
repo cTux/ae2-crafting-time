@@ -2109,6 +2109,7 @@ final class StandardAe2Scenario {
             throw new IllegalStateException("Connected suspension changed job identity");
         if (fixture.terminal == null) fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
         if (suspensionStage == 0) {
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
             if (minecraft.screen == null) {
                 openSuspensionCpu(minecraft, 0);
                 return false;
@@ -2187,6 +2188,7 @@ final class StandardAe2Scenario {
             return false;
         }
         if (role.equals("beta") && suspensionStage == 5) {
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
             if (minecraft.screen == null) { openSuspensionCpu(minecraft, 0); return false; }
             var selected = selectedSuspensionSnapshot(minecraft);
             if (selected == null || !selected.hasJob()
@@ -2217,7 +2219,34 @@ final class StandardAe2Scenario {
         return false;
     }
 
+    private boolean openReplacement(Minecraft minecraft) {
+        if (minecraft.screen == null) {
+            minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH,
+                            fixture.terminal, false));
+        } else if (minecraft.screen instanceof MEStorageScreen<?> storage) {
+            var button = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
+            DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
+        } else if (minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>) {
+            var snapshot = UiObservationStore.latest();
+            if (snapshot == null) return false;
+            var card = snapshot.cpuCards().stream().filter(c -> "minecraft:iron_ingot".equals(c.jobId()))
+                    .findFirst().orElse(null);
+            if (card == null) return false;
+            if (!card.selected()) DriverPlatform.click(minecraft, card.bounds().centerX(), card.bounds().centerY());
+            else {
+                var selected = selectedSuspensionSnapshot(minecraft);
+                return selected != null && selected.jobId().toString().equals(suspensionLargeId);
+            }
+        }
+        return false;
+    }
+
     private void openSuspensionCpu(Minecraft minecraft, int index) {
+        if (index == 0 && ReplacementSuspensionFixture.requested() != null) {
+            openReplacement(minecraft);
+            return;
+        }
         var cpu = fixture.terminal.west(2 + index * 2);
         minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(cpu).add(0, 0, -0.5), Direction.NORTH, cpu, false));
@@ -2316,6 +2345,7 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 2) {
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
             if (minecraft.screen == null) {
                 var cpu = fixture.terminal.west(2);
                 minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
@@ -2372,6 +2402,7 @@ final class StandardAe2Scenario {
                     throw new IllegalStateException("Paused CPU changed before in-flight return");
                 if (large.remaining() >= suspensionReturned) return false;
                 mark(checks, "in-flight-progress", true);
+                fixture.checkNativeAction(true);
                 if (!fixture.submitSuspensionSmall(player)) return false;
                 var small = fixture.suspensionState(player, 1);
                 return !small.jobId().isEmpty() && !small.jobId().equals(suspensionLargeId);
@@ -2396,7 +2427,7 @@ final class StandardAe2Scenario {
                         appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.IRON_INGOT));
                 if (com.ctux.ae2craftingtime.mc1201.ProfilerBridge.isStillDelayed(key)
                         || com.ctux.ae2craftingtime.mc1201.ProfilerBridge.remainingJobEstimate(
-                                fixture.suspensionCpu(player, 0)).isPresent())
+                                fixture.suspensionScope(player)).isPresent())
                     throw new IllegalStateException("Paused job retained a delayed warning or total estimate");
                 return !small.busy() && large.busy() && large.jobId().equals(suspensionLargeId);
             })) return false;
@@ -2545,6 +2576,7 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 15) {
             if (!server(minecraft, player -> {
+                fixture.checkNativeAction(false);
                 fixture.pumpSuspension(player);
                 return !fixture.suspensionState(player, 0).suspended();
             })) return false;
@@ -2662,6 +2694,7 @@ final class StandardAe2Scenario {
             })) return false;
             if (suspensionLargeId.equals(suspensionPreviousId))
                 throw new IllegalStateException("Replacement job reused the prior UUID");
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
             if (!(minecraft.player.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu)) {
                 openSuspensionCpu(minecraft, 0);
                 return false;
@@ -2745,6 +2778,7 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 28) {
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
             var button = suspensionButton(minecraft, "Suspend");
             if (button == null) return false;
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
