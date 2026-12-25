@@ -61,6 +61,14 @@ def stage_bundle(source, destination):
                     raise ValueError(f"Transfer mismatch for {path.name}")
 
 
+def stage_fixtures(root, stage, target):
+    # Reduced Forge graphs and Fabric both need the dimension-free level.dat.
+    fixtures = ("1.20.1-forge", "1.20.1-fabric") if target.startswith("1.20.1-") else (target,)
+    for fixture in fixtures:
+        saves = Path("versions") / fixture / "run/saves/ae2-crafting-time"
+        shutil.copytree(root / saves, stage / saves)
+
+
 def run(request, bundle, stage):
     if not re.fullmatch(r"[a-z0-9-]+", request["Scenario"]) or request["Target"] not in JAVA:
         raise ValueError("Invalid smoke target or scenario")
@@ -79,9 +87,7 @@ def run(request, bundle, stage):
     for name in ("gradle.properties", "split/version.properties"):
         (stage / name).parent.mkdir(exist_ok=True)
         shutil.copyfile(ROOT / name, stage / name)
-    for fixture in {target, "1.20.1-forge" if target == "1.20.1-fabric" else target}:
-        saves = Path("versions") / fixture / "run/saves/ae2-crafting-time"
-        shutil.copytree(ROOT / saves, stage / saves)
+    stage_fixtures(ROOT, stage, target)
     args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-ui-smoke.ps1",
             "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report]
     for key in ("Target", "Scenario", "HeadSha", "CasesBase64", "StartupTimeoutSeconds"):
@@ -92,11 +98,13 @@ def run(request, bundle, stage):
         if request[key]:
             args.append("-" + key)
     os.environ["JAVA_HOME"] = os.environ["JAVA_HOME_" + str(JAVA[target])]
+    completed = False
     try:
         with subprocess.Popen(args, cwd=stage, start_new_session=True) as proc:
             try:
                 if proc.wait(timeout=2700):
                     raise RuntimeError(f"Ubuntu runner failed with exit {proc.returncode}")
+                completed = True
             finally:
                 if proc.poll() is None:
                     os.killpg(proc.pid, signal.SIGTERM)
@@ -112,7 +120,7 @@ def run(request, bundle, stage):
             host.rename(stage_archive(host))
         shutil.copytree(report, host)
         options = report.parent / "runtime/options.txt"
-        if options.exists():
+        if options.exists() or completed:
             fps = [line for line in options.read_text().splitlines() if line.startswith("maxFps:")]
             (host / "fps.txt").write_text("\n".join(fps))
             if fps != ["maxFps:60"]:

@@ -9,6 +9,19 @@ runner = runpy.run_path(str(Path(__file__).with_name("ubuntu-smoke.py")))
 
 
 class StagingTest(unittest.TestCase):
+    def test_reduced_forge_and_fabric_share_world_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            targets = ("1.20.1-forge", "1.20.1-fabric")
+            for target in targets:
+                saves = root / "versions" / target / "run/saves/ae2-crafting-time"
+                saves.mkdir(parents=True)
+                (saves / "level.dat").write_text(target)
+            for target in targets:
+                stage = root / target
+                runner["stage_fixtures"](root, stage, target)
+                self.assertEqual({f.read_text() for f in stage.rglob("level.dat")}, set(targets))
+
     def test_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
