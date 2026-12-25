@@ -4,32 +4,74 @@ import com.ctux.ae2craftingtime.core.DebugEvent;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /** One logical session. Only typed actions survive, never a Throwable or a game object. */
 final class DebugHistory {
-    private final ArrayDeque<DebugEvent> recent = new ArrayDeque<>();
-
-    synchronized void remember(DebugEvent event) {
-        switch (event.kind()) {
-            case STARTUP, CAPABILITY, INTEGRATION_SELECTED, SESSION_CLOSED -> { return; }
-            default -> { }
+    private static final int LIMIT = 24;
+    record Entry(long at, DebugEvent event, CraftingTrail.Step step) {
+        String describe(long now) {
+            long age = TimeUnit.NANOSECONDS.toMillis(now - at);
+            String prefix = "-" + age + "ms ";
+            if (step != null) return prefix + step.description();
+            return prefix + (event.module() + " " + event.kind() + " " + event.outcome())
+                    .toLowerCase(Locale.ROOT).replace('_', ' ')
+                    + (event.resource() == null ? "" : " (" + event.resource() + ")");
         }
-        if (recent.size() == 4) recent.removeFirst();
-        recent.addLast(event);
     }
 
-    synchronized List<DebugEvent> snapshot() {
+    private final ArrayDeque<Entry> recent = new ArrayDeque<>();
+
+    private Entry screenFeatures;
+
+    synchronized void remember(Entry entry) {
+        switch (entry.event().kind()) {
+            case STARTUP, CAPABILITY, INTEGRATION_SELECTED, SESSION_CLOSED -> { return; }
+            case REQUEST_SENT, REPLY_RECEIVED -> recent.removeIf(old ->
+                    old.event().kind() == entry.event().kind()
+                    && old.event().module() == entry.event().module()
+                    && old.event().outcome() == entry.event().outcome()
+                    && java.util.Objects.equals(old.event().resource(), entry.event().resource()));
+            default -> { }
+        }
+        // Compress the summary only. The writer still emits every original JSONL event.
+        var step = entry.step();
+        if (step != null) {
+            switch (step.action()) {
+                case SCREEN_OPENED -> screenFeatures = null;
+                case FEATURE_ENABLED -> {
+                    recent.remove(screenFeatures);
+                    screenFeatures = entry;
+                }
+                case AMOUNT_CONFIRMED -> {
+                    if (!recent.isEmpty() && step.equals(recent.getLast().step())) recent.removeLast();
+                }
+                default -> { }
+            }
+        }
+        if (recent.size() == LIMIT) recent.removeFirst();
+        recent.addLast(entry);
+    }
+
+    synchronized List<Entry> snapshot() {
         return List.copyOf(recent);
     }
 
-    static String actions(List<DebugEvent> recent) {
+    // Keep whole steps, newest first when space runs out. The displayed order stays chronological.
+    static String actions(List<Entry> recent, long now, int budget) {
         if (recent.isEmpty()) return "none recorded";
-        return recent.stream().map(e -> (e.module() + " " + e.kind() + " " + e.outcome())
-                .toLowerCase(Locale.ROOT).replace('_', ' ')
-                + (e.resource() == null ? "" : " (" + e.resource() + ")"))
-                .collect(Collectors.joining(" -> "));
+        var parts = new ArrayDeque<String>();
+        for (int i = recent.size() - 1; i >= 0; i--) {
+            String part = recent.get(i).describe(now);
+            budget -= part.length() + 4;
+            if (budget < 0) {
+                parts.addFirst("...");
+                break;
+            }
+            parts.addFirst(part);
+        }
+        return String.join(" -> ", parts);
     }
 
     static boolean unexpected(DebugEvent event) {

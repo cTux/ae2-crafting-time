@@ -11,11 +11,12 @@ public final class DebugLogCodec {
 
     public static String encode(DebugEvent event, String process, String session,
             long sequence, Instant at) {
-        return encode(event, process, session, sequence, at, null);
+        return encode(new DebugHistory.Entry(0, event, null), process, session, sequence, at, null);
     }
 
-    static String encode(DebugEvent event, String process, String session,
-            long sequence, Instant at, List<DebugEvent> actions) {
+    static String encode(DebugHistory.Entry entry, String process, String session,
+            long sequence, Instant at, List<DebugHistory.Entry> actions) {
+        var event = entry.event();
         if (!token(process) || !token(session) || sequence < 1 || at == null)
             throw new IllegalArgumentException("invalid Debug session identity");
         var result = new StringBuilder(320);
@@ -31,9 +32,16 @@ public final class DebugLogCodec {
         field(result, "correlation", event.correlation());
         field(result, "resource", event.resource());
         if (event.count() > 0) result.append(",\"count\":").append(event.count());
+        var step = entry.step();
+        if (step != null) {
+            field(result, "action", step.action().name().toLowerCase(java.util.Locale.ROOT));
+            if (step.screen() != null) field(result, "screen", step.screen().name().toLowerCase(java.util.Locale.ROOT));
+            if (step.feature() != null) field(result, "feature", step.feature().key());
+            if (step.quantity() > 0) result.append(",\"quantity\":").append(step.quantity());
+        }
         if (actions != null) {
             field(result, "likelyOrigin", DebugHistory.exceptionOrigin(event.frames()));
-            field(result, "recentActions", DebugHistory.actions(actions));
+            field(result, "recentActions", DebugHistory.actions(actions, entry.at(), 1000));
         }
         field(result, "failureType", event.failureType());
         if (!event.frames().isEmpty()) {

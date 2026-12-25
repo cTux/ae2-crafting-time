@@ -26,7 +26,20 @@ Debug checks loader ownership, then known packages. “Ours” covers Core, Time
 Monitor, Guide and Debug. An external frame can still result from bad input
 from another mod. Unknown means the evidence was insufficient.
 
-The client and server each show up to four recent actions, oldest first.
+The client and server each show up to 24 recent actions, oldest first.
+`-350ms` means the action happened 350 milliseconds before the crash or
+unexpected event. Repeated stats polls, consecutive identical confirmations
+and feature checks on the same screen are grouped in the summary. The
+JSONL file keeps the individual events. A leading `...` means only the newest steps fit in that log line.
+
+On the client, look for terminal, amount, confirmation and status screens
+opening and closing. Other screens use a generic label. Debug records the
+selected registry ID and the quantity sent to AE2. A submit or cancel
+request shows intent. Check the server job events for the outcome.
+Feature entries show which Time options returned enabled while the plan or
+status screen was open, once per option per screen. They can help narrow
+down a rendering problem even if the frame never finished drawing.
+
 These are session events and can include unrelated jobs. Use the correlation
 tokens in `logs/ae2-crafting/` to follow a specific job. Unexpected events
 include `recentActions` and `likelyOrigin` in the same JSONL line. The

@@ -29,6 +29,11 @@ public final class DebugRuntime {
 
     private DebugRuntime() { }
 
+    public static CraftingTrail clientTrail() {
+        var writer = clientWriter;
+        return writer == null ? null : writer.trail;
+    }
+
     public static void describeCrash(net.minecraft.SystemReport report, Throwable cause) {
         var client = clientWriter;
         var serverSide = serverWriter;

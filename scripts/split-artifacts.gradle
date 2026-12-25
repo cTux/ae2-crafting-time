@@ -121,6 +121,7 @@ if (loader == 'forge') {
     tasks.matching { it.name.startsWith('reobf') }.configureEach {
         dependsOn tasks.named('compileSplitCoreJava')
         dependsOn tasks.named('compileSplitTimeJava')
+        dependsOn tasks.named('compileSplitDebugJava')
     }
 }
 
@@ -303,6 +304,18 @@ modules.each { key, info ->
         sourceSets[productionSet].java.srcDir rootProject.file('split/debug/shared/java')
         sourceSets[productionSet].java.srcDir rootProject.file("split/debug/${target}/java")
         sourceSets[productionSet].resources.srcDir rootProject.file('split/debug/resources')
+        if (loader == 'fabric') loom.mixin.add sourceSets[productionSet], 'ae2craftingdebug.refmap.json'
+        if (loader == 'forge') {
+            configurations.splitDebugAnnotationProcessor.extendsFrom configurations.annotationProcessor
+            mixin.add sourceSets[productionSet], 'ae2craftingdebug.refmap.json'
+        }
+        if (loader in ['fabric', 'forge']) {
+            tasks.named('processSplitDebugResources', ProcessResources) {
+                filesMatching('ae2craftingdebug.mixins.json') {
+                    filter { line -> line.replace('"required": false,', '"required": false, "refmap": "ae2craftingdebug.refmap.json",') }
+                }
+            }
+        }
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
         sourceSets[driverSet].java.srcDir rootProject.file('split/debug/driver/shared/java')
         sourceSets[driverSet].java.srcDir rootProject.file("split/debug/driver/${target}/java")
@@ -543,8 +556,10 @@ modules.each { key, info ->
                 manifest.attributes('MixinConfigs': 'ae2craftingtime-split.mixins.json,ae2craftingtime-neoeco-status-split.mixins.json')
                 from layout.buildDirectory.file('mixin/ae2craftingtime-split.refmap.json')
             }
-            if (key == 'debug' && !driver && loader == 'forge')
+            if (key == 'debug' && !driver && loader == 'forge') {
                 manifest.attributes('MixinConfigs': 'ae2craftingdebug.mixins.json')
+                from layout.buildDirectory.file('mixin/ae2craftingdebug.refmap.json')
+            }
             if (key == 'guide' && !driver && loader == 'forge') {
                 manifest.attributes('MixinConfigs': 'ae2craftingguide.mixins.json')
             }
@@ -727,6 +742,7 @@ tasks.register('checkSplitArtifacts') {
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
+                if (key == 'debug' && loader in ['fabric', 'forge']) allowedResources += ['ae2craftingdebug.refmap.json']
                 if (key == 'debug') allowedResources += ['ae2craftingdebug.mixins.json',
                         'assets/ae2craftingdebug/lang/en_us.json', 'assets/ae2craftingdebug/lang/uk_ua.json']
                 if (key == 'guide') {
@@ -797,7 +813,11 @@ tasks.register('checkSplitArtifacts') {
                         match.group(1).replace('.', '/') + '/' + source.name.replace('.java', '.class')
                     } as Set
                     def hook = jar.getJarEntry('ae2craftingdebug.mixins.json')
-                    if (!hook || new groovy.json.JsonSlurper().parse(jar.getInputStream(hook)).mixins != ['CrashReportMixin'])
+                    def config = hook ? new groovy.json.JsonSlurper().parse(jar.getInputStream(hook)) : null
+                    if (config?.mixins != ['CrashReportMixin'] ||
+                            config.client != ['ScreenMixin', 'AmountMixin', 'CraftActionMixin', 'CancelMixin', 'RenderFeatureMixin'] ||
+                            (loader in ['fabric', 'forge'] && (config.refmap != 'ae2craftingdebug.refmap.json' ||
+                                    !names.contains(config.refmap))))
                         throw new GradleException("Missing Debug crash hook: ${artifact}")
                     if (expectedSources.any { !names.contains(it) })
                         throw new GradleException("Debug production class missing: ${artifact}")

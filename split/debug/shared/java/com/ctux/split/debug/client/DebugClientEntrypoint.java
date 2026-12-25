@@ -12,6 +12,7 @@ public final class DebugClientEntrypoint {
         var client = Minecraft.getInstance();
         DebugRuntime.clientTick(client.gameDirectory.toPath(), client.getConnection(),
                 CoreClientSettings.local());
+        CraftingScreens.observe();
     }
 
     public static void initialize() {
