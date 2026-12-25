@@ -57,9 +57,14 @@ on its original dependency set.
 Run the unfiltered latest suite first. On Forge 1.20.1 and NeoForge 1.21.1,
 add `-SplitConflicts` to `scripts/run-ui-smoke-matrix.ps1 -Latest -Target <id>`
 for a separate diagnostic. It checks Lightning Tech apart from Crafting Tree
-Refreshed on both loaders and NeoEco AE apart from OmniSequence on Forge. On NeoForge, it
-checks Data Energistics apart from JEI. A split run leaves the combined
-installation unverified.
+Refreshed on both loaders. On NeoForge, it checks Data Energistics apart
+from JEI. A split run leaves the full installation unverified.
+
+On Forge, the split run checks OmniSequence and NeoEco AE separately, then
+runs both CPU tests and NeoEco FastPath together in `neoeco-omni`.
+[OmniSequence 2.1.2 looked in the old package](https://github.com/cTux/ae2-crafting-time/issues/795)
+for NeoEco's processing pattern class. OmniSequence 2.1.3 uses the
+`grid.crafting.pattern` package that NeoEco 20.5.12 ships.
 
 For [AE2 19.2.18 on NeoForge 1.21.1](https://github.com/cTux/ae2-crafting-time/issues/900),
 the compatible client uses [Lightning Tech 2.1.3](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/9374836)
