@@ -130,6 +130,7 @@ final class CpuListTtcScenario {
     boolean reconnectRequested() { return reconnectRequested; }
     void reconnected() {
         reconnectRequested = false;
+        CpuTtcPacketControl.beginRequestCapture();
         if (second != null) second.refreshCpuIdentities();
         next(Stage.REJOIN_PREPARE);
     }
@@ -1237,10 +1238,15 @@ final class CpuListTtcScenario {
     private void retain(UiSnapshot snapshot) {
         try {
             java.nio.file.Files.createDirectories(evidence.getParent());
+            var requests = CpuTtcPacketControl.requestCapture();
             var value = new com.google.gson.Gson().toJson(java.util.Map.of(
                     "stage", stage.name(), "frame", snapshot.frame(), "screen", snapshot.screen(),
                     "menu", snapshot.menu(), "scroll", snapshot.scroll(), "rawCpuSerials", snapshot.rawCpuSerials(),
-                    "clientCards", snapshot.cpuCards(), "requests", CpuTtcPacketControl.requestCapture(),
+                    "clientCards", snapshot.cpuCards(), "requests", requests,
+                    "cpuTtc", java.util.Map.of("cards", snapshot.cpuCards().size(),
+                            "held", CpuTtcPacketControl.hasHeld(),
+                            "channel", com.ctux.ae2craftingtime.mc1201.StatsNetwork.canSendCpuTtc(),
+                            "requestCount", requests.batches().size()),
                     "serverState", serverState()));
             java.nio.file.Files.writeString(evidence, value + System.lineSeparator(),
                     java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);

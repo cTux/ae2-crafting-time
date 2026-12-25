@@ -237,6 +237,7 @@ public final class ServerOptionsRuntime {
         }
     }
 
+    /** Clear world state. The loader installs the packet sender once per JVM. */
     public static void clear() {
         current = new ServerConfig();
         file = null;
@@ -244,7 +245,6 @@ public final class ServerOptionsRuntime {
         revision = 0;
         splitCore = false;
         splitValues = java.util.Map.of();
-        CoreOptionsDelivery.reset();
     }
 
     private ServerOptionsRuntime() { }

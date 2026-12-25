@@ -12,6 +12,29 @@ import org.junit.jupiter.api.Test;
 
 class StatsNetworkCapabilityTest {
     @Test
+    void reopeningWorldCanNegotiateWithTheOriginalPacketSender() {
+        ClientServerOptions.clear();
+        CoreOptionsDelivery.install((player, snapshot) ->
+                ClientServerOptions.receive(ServerOptionsWire.encode(snapshot)));
+        try {
+            var first = new ServerOptionsWire.Snapshot(1, true, new ServerConfig());
+            CoreOptionsDelivery.send(null, first);
+            assertTrue(StatsNetwork.canSendChannel(() -> true));
+
+            ClientServerOptions.clear();
+            ServerOptionsRuntime.clear();
+            assertFalse(StatsNetwork.canSendChannel(() -> true));
+
+            CoreOptionsDelivery.send(null, new ServerOptionsWire.Snapshot(0, false, new ServerConfig()));
+            assertTrue(StatsNetwork.canSendChannel(() -> true));
+            assertEquals(0, ClientServerOptions.snapshot().revision());
+        } finally {
+            ClientServerOptions.clear();
+            CoreOptionsDelivery.reset();
+        }
+    }
+
+    @Test
     void advertisedChannelNeedsValidSnapshotFromCurrentConnection() {
         ClientServerOptions.clear();
         var queried = new AtomicInteger();
