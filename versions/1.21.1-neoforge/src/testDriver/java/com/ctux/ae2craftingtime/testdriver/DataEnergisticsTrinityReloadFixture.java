@@ -112,6 +112,10 @@ final class DataEnergisticsTrinityReloadFixture extends DataEnergisticsTrinityFi
         jobId = link.getCraftingID();
         if (!expectedResumeJobId.equals(jobId))
             throw new IllegalStateException("Trinity job UUID changed across restart");
+        // The grid can publish its worker before the first native dispatch tick attaches the estimate.
+        if (ProfilerBridge.saveEstimate(worker, ProfilerBridge.newRecovery(), player.server,
+                jobId, AEItemKey.of(Items.GLASS), submittedGrid).isEmpty())
+            return await("restart-estimate-missing");
         return true;
     }
 
