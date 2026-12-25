@@ -121,6 +121,7 @@ if (loader == 'forge') {
     tasks.matching { it.name.startsWith('reobf') }.configureEach {
         dependsOn tasks.named('compileSplitCoreJava')
         dependsOn tasks.named('compileSplitTimeJava')
+        dependsOn tasks.named('compileSplitDebugJava')
     }
 }
 
@@ -814,7 +815,7 @@ tasks.register('checkSplitArtifacts') {
                     def hook = jar.getJarEntry('ae2craftingdebug.mixins.json')
                     def config = hook ? new groovy.json.JsonSlurper().parse(jar.getInputStream(hook)) : null
                     if (config?.mixins != ['CrashReportMixin'] ||
-                            config.client != ['ScreenMixin', 'AmountMixin', 'CraftActionMixin', 'RenderFeatureMixin'] ||
+                            config.client != ['ScreenMixin', 'AmountMixin', 'CraftActionMixin', 'CancelMixin', 'RenderFeatureMixin'] ||
                             (loader in ['fabric', 'forge'] && (config.refmap != 'ae2craftingdebug.refmap.json' ||
                                     !names.contains(config.refmap))))
                         throw new GradleException("Missing Debug crash hook: ${artifact}")
