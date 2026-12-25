@@ -172,7 +172,7 @@ try {
         $mods = Join-Path $temp "versions\$($entry.id)\run-dev\$(if ($entry.id -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' })"
         $manifest = Get-Content -LiteralPath (Join-Path $mods ".ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json
         if ($entry.id -eq '1.21.1-neoforge' -and
-                ('ae2lt-2.1.5.jar' -notin $manifest -or 'thunderbolt-2.0.4.jar' -notin $manifest)) {
+                ('ae2lt-2.1.3.jar' -notin $manifest -or 'thunderbolt-2.0.4.jar' -notin $manifest)) {
             throw 'The compatible CPU list requires the reviewed Lightning Tech and Thunderbolt pair (#900)'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -in $manifest) {
