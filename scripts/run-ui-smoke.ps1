@@ -40,6 +40,7 @@ param(
     [DateTime]$PrewarmServerStartedAt
 )
 
+$windowOptions = if ($IsLinux) { @{} } else { @{WindowStyle='Hidden'} }
 function Test-UiSnapshotBounds($snapshot) {
     if ($null -eq $snapshot.guiScale -or $snapshot.guiScale -is [bool] -or $snapshot.guiScale -is [string]) { return $false }
     try { $scale = [double]$snapshot.guiScale } catch { return $false }
@@ -134,7 +135,7 @@ $base = Join-Path $root "build\ui-smoke\$Target\$profile"
 $report = if ($ReportDirectory) { [IO.Path]::GetFullPath($ReportDirectory) } else { Join-Path $base $Scenario }
 $runtime = if ($RuntimeDirectory) { [IO.Path]::GetFullPath($RuntimeDirectory) } else { Join-Path $base "runtime" }
 if ($RuntimeDirectory -and
-        -not $runtime.StartsWith($report.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        -not $runtime.StartsWith($report.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
     throw 'Explicit UI-smoke runtime must stay inside the selected report directory'
 }
 $evidence = Join-Path $report "evidence"
@@ -339,7 +340,7 @@ $resourceHashes = @()
 $resourceDirectory = Join-Path $runtime 'resourcepacks'
 if (Test-Path -LiteralPath $resourceDirectory) {
     $resourceHashes = @(Get-ChildItem -LiteralPath $resourceDirectory -Recurse -File | Sort-Object FullName | ForEach-Object {
-        [ordered]@{file=$_.FullName.Substring($resourceDirectory.Length).TrimStart('\');sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
+        [ordered]@{file=$_.FullName.Substring($resourceDirectory.Length).TrimStart('\','/');sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
     })
 }
 [ordered]@{files=@($resourceHashes);selection=@(Get-Content -LiteralPath (Join-Path $runtime 'options.txt') | Where-Object { $_ -match '^(resourcePacks|incompatibleResourcePacks):' })} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $evidence 'resource-hashes.json') -Encoding UTF8
@@ -437,6 +438,9 @@ try {
             $phaseStdout = if ($phase -eq 1) { $stdout } else { Join-Path $report "launcher.phase-$phase.stdout.log" }
             $phaseStderr = if ($phase -eq 1) { $stderr } else { Join-Path $report "launcher.phase-$phase.stderr.log" }
             $scheduledIdentity = $null
+            if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:LIBGL_ALWAYS_SOFTWARE -ne '1' -or $env:GALLIUM_DRIVER -ne 'llvmpipe') {
+                throw 'Live checks require the private Ubuntu desktop and llvmpipe'
+            }
             if ($ScheduledJava) {
                 if (!$PreparedLaunch) { throw 'Scheduled Java execution requires a prepared native client' }
                 $scheduledTaskName = "AE2 Crafting Time Java $runId Phase $phase"
@@ -447,7 +451,7 @@ try {
                     @tokenParameters
                 $process = $scheduledIdentity.process
             } else {
-                $process = Start-Process -FilePath $executable -ArgumentList $phaseArguments -PassThru -WindowStyle Hidden `
+                $process = Start-Process -FilePath $executable -ArgumentList $phaseArguments -PassThru @windowOptions `
                     -WorkingDirectory $workingDirectory `
                     -RedirectStandardOutput $phaseStdout -RedirectStandardError $phaseStderr
                 $null = $process.Handle
@@ -548,9 +552,9 @@ try {
             }
             if ($pauseRequested -or ($null -eq $scheduledExitCode -and !$process.HasExited)) {
                 if (!$process.HasExited) {
-                    $null = $process.CloseMainWindow()
+                    if ($IsLinux) { & /bin/kill -TERM $process.Id } else { $null = $process.CloseMainWindow() }
                     if (-not $process.WaitForExit(10000)) {
-                        & taskkill.exe /PID $process.Id /T /F | Out-Null
+                        if ($IsLinux) { $process.Kill($true) } else { & taskkill.exe /PID $process.Id /T /F | Out-Null }
                         if (-not $process.WaitForExit(10000)) { throw 'Recorded smoke client did not exit after termination' }
                     }
                 }

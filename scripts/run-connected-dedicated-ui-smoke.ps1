@@ -42,6 +42,7 @@ $clientInstalled = $InstallationMode -in @('both','client-only')
 $observationClientRetained = $false
 $coreClient = $null
 $coreTaskName = $null
+$windowOptions = if ($IsLinux) { @{} } else { @{WindowStyle='Hidden'} }
 function Stop-RetainedObservationClient {
     if (!$observationClientRetained) { return }
     $sessionRoot = if ($ClientSessionDirectory) { $ClientSessionDirectory } else { Join-Path $report 'client-session' }
@@ -157,8 +158,8 @@ $report = [IO.Path]::GetFullPath($ReportDirectory)
 if ($CoreSeedOnly) {
     $seedOutput = [IO.Path]::GetFullPath($CoreSeedWorldDirectory)
     if ((Test-Path -LiteralPath $seedOutput) -or
-            $seedOutput.StartsWith($sourceServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
-            $seedOutput.StartsWith($report.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            $seedOutput.StartsWith($sourceServer.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase })) -or
+            $seedOutput.StartsWith($report.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
         throw 'Core seed output must be a fresh path outside the prepared server and report'
     }
 }
@@ -169,7 +170,7 @@ $serverHost = $Matches.host; $serverPort = [int]$Matches.port
 if ($ObservationMode -and $serverPort -ge 65535) { throw 'Observation requires a free adjacent RCON port' }
 if ($serverHost -notin @('127.0.0.1', 'localhost')) { throw 'Disposable dedicated smoke requires a loopback address' }
 if (Test-Path -LiteralPath $report) { throw 'Connected smoke requires a new report directory to preserve prior evidence' }
-if ($report.StartsWith($sourceServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+if ($report.StartsWith($sourceServer.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
     throw 'The report must be outside the prepared source server'
 }
 if (!(Test-Path -LiteralPath $sourceServer -PathType Container)) { throw "Missing prepared dedicated server $sourceServer" }
@@ -371,7 +372,7 @@ $loader = if ($Target -eq '1.20.1-forge') { "net/minecraftforge/forge/1.20.1-$lo
     elseif ($Target -like '*-neoforge') { "net/neoforged/neoforge/$($profile.loader)" }
     else { $null }
 $launcherRelative = if ($Target -eq '1.20.1-fabric') { 'fabric-server-launch.jar' }
-    else { "libraries/$loader/win_args.txt" }
+    else { "libraries/$loader/$(if ($IsLinux) { 'unix_args.txt' } else { 'win_args.txt' })" }
 $launcher = Join-Path $sourceServer $launcherRelative
 if (!(Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "Prepared server launcher is missing: $launcher" }
 $sourceArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $sourceServer 'mods') -File -Filter 'ae2-crafting-*.jar' -ErrorAction SilentlyContinue)
@@ -398,7 +399,7 @@ if ($marker.javaMajor -ne $expectedJava -or $marker.loader -ne $profile.loader -
     throw 'Prepared source loader, Java, launcher, or dependency identity does not match its marker and connected bundle'
 }
 if (!$JavaHome) { $JavaHome = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $profile.java }
-$java = Join-Path ([IO.Path]::GetFullPath($JavaHome)) 'bin/java.exe'
+$java = Join-Path ([IO.Path]::GetFullPath($JavaHome)) $(if ($IsLinux) { 'bin/java' } else { 'bin/java.exe' })
 if (!(Test-Path -LiteralPath $java -PathType Leaf)) { throw "Java executable is missing: $java" }
 $campaignId = [guid]::NewGuid().ToString('N')
 $connectionEpoch = [guid]::NewGuid().ToString('N')
@@ -469,7 +470,7 @@ if ($validatedCopy.role -ne 'disposable' -or $validatedCopy.source -ne $sourceSe
 }
 $worldName = if ($CoreSeedOnly) { 'ae2ct-core-seed' } else { 'ae2ct-cpu-list-connected' }
 $copiedWorld = [IO.Path]::GetFullPath((Join-Path $resolvedServer $worldName))
-if (!$copiedWorld.StartsWith($resolvedServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+if (!$copiedWorld.StartsWith($resolvedServer.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
     throw 'Disposable world path escapes its server directory'
 }
 if (Test-Path -LiteralPath $copiedWorld) { Remove-Item -LiteralPath $copiedWorld -Recurse -Force }
@@ -479,7 +480,7 @@ if ($ObservationMode -and !$CoreSeedOnly) {
     if (!(Test-Path -LiteralPath $nativeWorld -PathType Container) -or
         !(Test-Path -LiteralPath (Join-Path $nativeWorld 'level.dat') -PathType Leaf) -or
         !(Test-Path -LiteralPath $nativeMarkerPath -PathType Leaf) -or
-        $nativeWorld.StartsWith($resolvedServer.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        $nativeWorld.StartsWith($resolvedServer.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
         throw 'Observation requires a marked stopped native world outside the disposable server'
     }
     $nativeMarker = Get-Content -LiteralPath $nativeMarkerPath -Raw | ConvertFrom-Json
@@ -645,7 +646,7 @@ $argsFile = Join-Path $report 'dedicated-java.args'
 $quotedServerArgs = @($serverArgs | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' })
 [IO.File]::WriteAllLines($argsFile, $quotedServerArgs, [Text.UTF8Encoding]::new($false))
 $launchArguments = @("@$argsFile")
-if ($Target -ne '1.20.1-fabric') { $launchArguments += @("@libraries/$loader/win_args.txt", 'nogui') }
+if ($Target -ne '1.20.1-fabric') { $launchArguments += @("@libraries/$loader/$(if ($IsLinux) { 'unix_args.txt' } else { 'win_args.txt' })", 'nogui') }
 $launchCommandLine = ($launchArguments | ForEach-Object {
     '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
 }) -join ' '
@@ -734,7 +735,10 @@ function Stop-OwnedSuspensionClients {
 }
 $javaVersionOut = Join-Path $report 'java-version.stdout.log'
 $javaVersionErr = Join-Path $report 'java-version.stderr.log'
-$javaVersionProcess = Start-Process -FilePath $java -ArgumentList '-version' -Wait -PassThru -WindowStyle Hidden `
+if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:LIBGL_ALWAYS_SOFTWARE -ne '1' -or $env:GALLIUM_DRIVER -ne 'llvmpipe') {
+    throw 'Live checks require the private Ubuntu desktop and llvmpipe'
+}
+$javaVersionProcess = Start-Process -FilePath $java -ArgumentList '-version' -Wait -PassThru @windowOptions `
     -RedirectStandardOutput $javaVersionOut -RedirectStandardError $javaVersionErr
 $javaIdentity = @(
     Get-Content -LiteralPath $javaVersionOut
@@ -757,7 +761,7 @@ if ($ObservationMode) {
 }
 
 $serverProcess = Start-Process -FilePath $java -ArgumentList $launchCommandLine -WorkingDirectory $resolvedServer `
-    -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr
+    -PassThru @windowOptions -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr
 $null = $serverProcess.Handle
 $serverStartedAt = $serverProcess.StartTime.ToUniversalTime()
 try {
@@ -853,7 +857,7 @@ try {
         $serverProcess.Dispose()
         $serverProcess = $null
         $serverProcess = Start-Process -FilePath $java -ArgumentList $phase2Line -WorkingDirectory $resolvedServer `
-            -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $report 'server-phase-2.stdout.log') `
+            -PassThru @windowOptions -RedirectStandardOutput (Join-Path $report 'server-phase-2.stdout.log') `
             -RedirectStandardError (Join-Path $report 'server-phase-2.stderr.log')
         $null = $serverProcess.Handle
         $serverStartedAt = $serverProcess.StartTime.ToUniversalTime()
@@ -966,7 +970,7 @@ soundCategory_master:0.0
                 $coreClient = $coreScheduled.process
             } else {
                 $coreClient = Start-Process -FilePath $coreLaunch.executable -ArgumentList $coreArguments `
-                    -WorkingDirectory (Join-Path $coreClientRoot 'runtime') -PassThru -WindowStyle Hidden `
+                    -WorkingDirectory (Join-Path $coreClientRoot 'runtime') -PassThru @windowOptions `
                     -RedirectStandardOutput (Join-Path $coreClientRoot 'client.stdout.log') `
                     -RedirectStandardError (Join-Path $coreClientRoot 'client.stderr.log')
             }
@@ -1374,10 +1378,14 @@ soundCategory_master:0.0
             if (Test-Path -LiteralPath $resolvedServer -PathType Container) {
                 Assert-DedicatedPath $archiveServer | Out-Null
                 New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null
-                & robocopy.exe $resolvedServer $archiveServer /E /COPY:DAT /DCOPY:DAT /R:0 /W:0 /XJ | Out-Null
-                if ($LASTEXITCODE -lt 0 -or $LASTEXITCODE -gt 7 -or
-                        !(Test-Path -LiteralPath $archiveServer -PathType Container)) {
-                    throw "Temporary server archive failed (robocopy exit $LASTEXITCODE)"
+                if ($IsLinux) {
+                    Copy-Item -LiteralPath $resolvedServer -Destination $archiveServer -Recurse -Force
+                } else {
+                    & robocopy.exe $resolvedServer $archiveServer /E /COPY:DAT /DCOPY:DAT /R:0 /W:0 /XJ | Out-Null
+                    if ($LASTEXITCODE -lt 0 -or $LASTEXITCODE -gt 7 -or
+                            !(Test-Path -LiteralPath $archiveServer -PathType Container)) {
+                        throw "Temporary server archive failed (robocopy exit $LASTEXITCODE)"
+                    }
                 }
                 if ($CoreSeedOnly -and !$PlanOnly -and $runFailure -eq $null) {
                     if ((Get-Content -LiteralPath (Join-Path $report 'server-stop.txt') -Raw).Trim() -cne 'clean') {

@@ -9,13 +9,13 @@ $ErrorActionPreference = 'Stop'
 $server = [IO.Path]::GetFullPath($ServerDirectory)
 $resultRoot = [IO.Path]::GetFullPath($ResultDirectory)
 if (-not (Test-Path -LiteralPath $server -PathType Container)) { throw "Missing server: $server" }
-$java = Join-Path ([IO.Path]::GetFullPath($JavaHome)) 'bin/java.exe'
+$java = Join-Path ([IO.Path]::GetFullPath($JavaHome)) $(if ($IsLinux) { 'bin/java' } else { 'bin/java.exe' })
 if (-not (Test-Path -LiteralPath $java -PathType Leaf)) { throw "Missing Java: $java" }
 New-Item -ItemType Directory -Path $resultRoot -Force | Out-Null
 $world = Join-Path $server 'ae2ct-dedicated-smoke'
 if (Test-Path -LiteralPath $world) {
     $resolved = [IO.Path]::GetFullPath($world)
-    if (-not $resolved.StartsWith($server.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe world path' }
+    if (-not $resolved.StartsWith($server.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) { throw 'Unsafe world path' }
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 Set-Content -LiteralPath (Join-Path $server 'eula.txt') -Value 'eula=true' -Encoding Ascii
@@ -31,7 +31,7 @@ else {
     $loader = if ($Target -eq '1.20.1-forge') { 'net/minecraftforge/forge/1.20.1-47.4.10' }
         elseif ($Target -eq '1.21.1-neoforge') { 'net/neoforged/neoforge/21.1.238' }
         else { 'net/neoforged/neoforge/26.1.2.99' }
-    $arguments = "$properties -Xmx4G @libraries/$loader/win_args.txt nogui"
+    $arguments = "$properties -Xmx4G @libraries/$loader/$(if ($IsLinux) { 'unix_args.txt' } else { 'win_args.txt' }) nogui"
 }
 $start = [Diagnostics.ProcessStartInfo]::new($java, $arguments)
 $start.WorkingDirectory = $server
@@ -41,6 +41,9 @@ $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
 $start.RedirectStandardOutput = $true
 $start.RedirectStandardError = $true
 $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+if (!$IsLinux -or !$env:HYPRLAND_INSTANCE_SIGNATURE -or $env:LIBGL_ALWAYS_SOFTWARE -ne '1' -or $env:GALLIUM_DRIVER -ne 'llvmpipe') {
+    throw 'Live checks require the private Ubuntu desktop and llvmpipe'
+}
 if (-not $process.Start()) { throw 'Dedicated server did not start' }
 $outTask = $process.StandardOutput.ReadToEndAsync(); $errTask = $process.StandardError.ReadToEndAsync()
 try {

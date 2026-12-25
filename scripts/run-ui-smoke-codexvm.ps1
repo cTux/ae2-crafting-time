@@ -35,6 +35,8 @@ if ($Prewarm -and (!$ServerDirectory -or ($Scenario -notin @('delayed-resource-i
     throw 'Prewarm requires a compatible connected resource fixture'
 }
 
+if (!$Stop -and $env:COMPUTERNAME -eq 'CODEX-VM') { throw 'Live checks run only in Ubuntu.' }
+
 function Get-WorkspaceId([string]$path) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try {

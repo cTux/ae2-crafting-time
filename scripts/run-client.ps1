@@ -20,6 +20,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if (!$ResolveOnly) { throw "Use scripts/run-ui-smoke.ps1 for live checks on private Ubuntu" }
 if ($PublishedOnly -and (-not $ResolveOnly -or -not $Packaged -or -not $RuntimeDirectory -or
         (Test-Path -LiteralPath $RuntimeDirectory) -or -not $ProjectId -or $DriverScenario)) {
     throw 'PublishedOnly requires ResolveOnly, Packaged, ProjectId and a new RuntimeDirectory without a driver scenario'
@@ -30,7 +31,7 @@ if ($ProjectId) {
         $_
     })
 }
-if ($Packaged -and -not $ResolveOnly) { throw 'Packaged preparation requires -ResolveOnly; launch copied artifacts in CodexVM' }
+if ($Packaged -and -not $ResolveOnly) { throw 'Packaged preparation requires -ResolveOnly; launch copied artifacts in Ubuntu' }
 if ($BaseOnly -and $ProjectId) { throw 'Base-only preparation cannot select optional projects' }
 $javaHomes = @{}
 foreach ($major in 17, 21, 25) {
@@ -343,8 +344,3 @@ if ($Target -in @("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-ne
 [IO.File]::WriteAllText($manifest, ($managed | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
 if ($Packaged) { Write-Host "mod $productionName" }
 else { Write-Host "mod AE2 Crafting Time (Gradle source set :$($profile.Module))" }
-
-if (-not $ResolveOnly) {
-    & (Join-Path $root "gradlew.bat") ":$($profile.Module):runClient" @runtimeArgs @GradleArgs
-    exit $LASTEXITCODE
-}

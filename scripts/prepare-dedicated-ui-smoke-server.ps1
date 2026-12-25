@@ -30,7 +30,7 @@ if (!$JavaHome) {
 }
 if (!$JavaHome) { throw "An existing Java $($graph.java) is required" }
 $javaRoot = Assert-DedicatedPath $JavaHome
-$java = Join-Path $javaRoot 'bin/java.exe'
+$java = Join-Path $javaRoot $(if ($IsLinux) { 'bin/java' } else { 'bin/java.exe' })
 $release = Join-Path $javaRoot 'release'
 if (!(Test-Path -LiteralPath $java -PathType Leaf) -or !(Test-Path -LiteralPath $release -PathType Leaf) -or
         [IO.File]::ReadAllText($release) -notmatch "(?m)^JAVA_VERSION=`"$($graph.java)(?:\.|`"|-)" ) {

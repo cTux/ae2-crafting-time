@@ -5,9 +5,7 @@ description: Run prepared AE2 Crafting Time repository clients or automated UI s
 
 # Smoke-Test Prepared AE2 Clients
 
-Keep CodexVM on the existing key-based SSH, `vmrun`, and localhost VNC paths.
-The [VMware MCP evaluation](../../../docs/codexvm-mcp-evaluation/results.md)
-records the rejected candidates, measured existing-path baseline, and rollback boundary.
+Follow [Ubuntu live checks](../../../docs/dev-client.md#ubuntu-live-checks) for every launch and screenshot.
 
 Treat the GitHub issue list as the source of truth. Find the matching issue
 before starting a smoke-test task, or create one when none exists. Remove
@@ -20,16 +18,12 @@ Follow the [issue-label policy](../../../AGENTS.md#issue-labels).
 - Run every UI smoke assertion and screenshot in English (`en_us`). Adding or
   changing localizations does not add smoke runs in Ukrainian or any other
   language; use non-smoke checks for translated text.
-- Build production and test-driver JARs only on the host. Follow
-  [host build and VM staging](../../../docs/dev-client.md#host-build-and-vm-staging)
-  for Java selection, the session worktree share, and artifact replacement.
-- Load `use-codex-vm` before every Minecraft launch or visual check. Reuse the
-  running VM; add the session worktree as its own share unless that exact
-  directory already has one.
+- Build on the host. Use the private Ubuntu desktop with the viewer closed. Never fall back to Windows or VMware.
+
 - Use the prepared clients and launchers in this repository. Never open Prism
   unless the user explicitly asks to test a modpack; that request uses
   `launch-prism-test-modpack` instead.
-- Copy the host-built JARs into the exact guest-local prepared client, then
+- Copy the host-built JARs into the exact Linux-local prepared client, then
   launch its installed loader directly. Preserve the requested target, profile,
   and scenario. Use the single-launch suite for the full compatible graph,
   with one loaded disposable world, pristine fixture resets and screenshots per
@@ -38,11 +32,8 @@ Follow the [issue-label policy](../../../AGENTS.md#issue-labels).
 - Run `scripts/run-ui-smoke.ps1` on the host for all four compatible suites.
   Use `run-ui-smoke-matrix.ps1 -Target <id>` for one target or `-Latest` for
   diagnostics. These commands build on the host and dispatch only packaged
-  artifacts to the guest's installed native loader. The dispatcher shares the
-  exact worktree; `-GuestSourceRoot` selects an existing share when needed.
-- The guest requires matching prepared `launch.json` manifests as documented
-  in `docs/dev-client.md`. Missing or mismatched native installations are setup
-  failures. Never substitute a guest Gradle build or a Prism modpack.
+  artifacts to Ubuntu. Prepare the exact native loader as described in docs/dev-client.md. Never substitute Prism or Gradle.
+
 - Read current status, evidence, and launcher logs from `build/ui-smoke`.
   Record the exact client PID and stop only that process when needed; do not
   reuse a PID from a previous run.
@@ -55,7 +46,7 @@ Follow the [issue-label policy](../../../AGENTS.md#issue-labels).
 Run 1.20.1 clients on Java 17, 1.21.1 on Java 21, and 26.1.2 on Java 25.
 Resolve the launch machine's `JAVA_HOME_17`, `JAVA_HOME_21`, or `JAVA_HOME_25`
 with `scripts/get-java-home.ps1`; never use a path copied from the other machine.
-These are guest runtime versions; Gradle and all JAR builds stay on the host.
+These are Ubuntu runtime versions; Gradle and all JAR builds stay on the host.
 
 ## Dependency audits
 
@@ -117,7 +108,7 @@ smoke-test report with this table and a total row:
 | Part of the smoke UI testing task | Time | Why it took that long |
 |---|---:|---|
 
-Include each material phase: VM setup, client staging or dependency resolution,
+Include each material phase: Ubuntu setup, client staging or dependency resolution,
 build, Minecraft/mod loading, world and UI assertions, evidence review, cleanup,
 and every failed attempt or retry. Use concrete observed causes rather than a
 generic explanation. Keep the successful run's runtime separate from total task
@@ -125,8 +116,8 @@ time. Mark an unavailable duration as `not measured`; do not estimate it.
 
 ## Boundaries
 
-- Keep the live runtime on guest-local NTFS. Use the shared worktree to copy
-  built JARs into that runtime and return status, logs, and evidence.
+- Keep the live runtime on the Linux filesystem and return logs and evidence to the host.
+
 - Do not install a modpack, select an account, join a world or server, or perform
   gameplay unless the request authorizes it.
 - Never substitute a loader, target, scenario, or profile. Do not reinterpret a
@@ -134,7 +125,7 @@ time. Mark an unavailable duration as `not measured`; do not estimate it.
 
 For authorized change-focused verification after the PR exists, use
 `scripts/run-ui-smoke.ps1 -Changed -BaseRef origin/master`. Add `-PlanOnly`
-to review scope without builds or VM access. Keep no-argument full mode for
+to review scope without builds or Ubuntu access. Keep no-argument full mode for
 full/release requests. `standard-ae2` is a host alias for six independent
 leaves; raw JVM launches must use a leaf or an expanded suite. A focused pass
 never replaces full-suite or newest-adapter proof. Archive selection.json.

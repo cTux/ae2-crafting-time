@@ -98,7 +98,7 @@ $ownedRoot = if ($AllowedRuntimeRoot) {
 } else {
     [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $PSScriptRoot) 'build/ui-smoke'))
 }
-if (-not $runtime.StartsWith($ownedRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+if (-not $runtime.StartsWith($ownedRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }))) {
     throw 'Native smoke runtime must stay inside its allowed runtime root'
 }
 $mods = Join-Path $runtime 'mods'
@@ -224,7 +224,7 @@ if ($ResourceFixtureId -and !$Role) {
 if ($ContinuationPath) {
     $continuation = [IO.Path]::GetFullPath($ContinuationPath)
     if (!(Test-Path -LiteralPath $continuation -PathType Leaf) -or
-            !($continuation.StartsWith(([IO.Path]::GetFullPath($Evidence)).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase))) {
+            !($continuation.StartsWith(([IO.Path]::GetFullPath($Evidence)).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $(if ($IsLinux) { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase })))) {
         throw 'Relaunch continuation must be an existing evidence file'
     }
     $arguments.Insert(0, "-Dae2craftingtime.test.continuation=$continuation")
@@ -256,4 +256,4 @@ $argsFile = Join-Path $runtime 'ui-smoke-java.args'
 $quoted = @($arguments | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' })
 [IO.File]::WriteAllLines($argsFile, $quoted, [Text.UTF8Encoding]::new($false))
 $javaHome = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $bundle.java
-[pscustomobject]@{ executable = (Join-Path $javaHome 'bin/java.exe'); arguments = ('@"' + $argsFile + '"'); finalApproval = !$ResumeOnly }
+[pscustomobject]@{ executable = (Join-Path $javaHome $(if ($IsLinux) { 'bin/java' } else { 'bin/java.exe' })); arguments = ('@"' + $argsFile + '"'); finalApproval = !$ResumeOnly }

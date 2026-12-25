@@ -53,9 +53,8 @@ Shared driver code lives in `shared/src/testDriver1201`; Forge/NeoForge addon
 fixtures share `shared/src/testDriverAddons`. Loader entrypoints and changed
 Minecraft/addon APIs stay in their version modules.
 
-Use `run-ae2-client-smoke`. UI checks must run inside CodexVM with an 8 GiB
-client and a maximized Minecraft window. Run `scripts/invoke-ui-smoke-codexvm.ps1` for the
-prepared drivers (`-Target 1.20.1-fabric` or `-Target 1.21.1-neoforge`;
-Forge 1.20.1 is the default); use `-Scenario <name>`, `-Latest`, or `-Interactive` only
+Follow the Ubuntu-only run-ae2-client-smoke skill with an 8 GiB client.
+Use scripts/run-ui-smoke-matrix.ps1 -Target <id>. Add -Scenario, -Latest or -Interactive only
+
 when the request needs them. Use `launch-prism-test-modpack` only when the user
 explicitly asks to test a named modpack.

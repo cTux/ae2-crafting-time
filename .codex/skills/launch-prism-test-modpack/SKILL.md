@@ -1,6 +1,6 @@
 ---
 name: launch-prism-test-modpack
-description: Install or smoke-test a named AE2 modpack through Prism in CodexVM. Use when the user asks to test a modpack; do not use for prepared repository clients such as 1.20.1-forge.
+description: Install or smoke-test a named AE2 modpack through Prism in private Ubuntu. Use when the user asks to test a modpack; do not use for prepared repository clients such as 1.20.1-forge.
 ---
 
 # Test A Named Modpack In Prism
@@ -11,21 +11,11 @@ personal data, private paths, and private server details before creating or
 updating an issue.
 Follow the [issue-label policy](../../../AGENTS.md#issue-labels).
 
-## Always use CodexVM
+## Private Ubuntu only
 
-- Build production and test-driver JARs only on the host. Follow
-  [host build and VM staging](../../../docs/dev-client.md#host-build-and-vm-staging)
-  for Java selection, the session worktree share, and artifact replacement.
-- Load `use-codex-vm` before every Minecraft launch or visual check. Reuse the
-  running VM and share the session worktree; reuse an exact existing share.
-- Maximize the exact Minecraft window through VNC before visual inspection. Run
-  clients sequentially and confirm the tested client stopped; never kill Java
-  processes broadly.
-- Before persisting any guest filesystem path in Prism JVM arguments, resolve it
-  to an absolute Windows path and serialize it with forward slashes (`C:/...`).
-  Reject `?` and control characters, then read back the persisted Prism field and
-  require the exact serialized value before launch. Never inject raw `\` path
-  separators or try to reconstruct a corrupted path inside the test driver.
+Follow [Ubuntu live checks](../../../docs/dev-client.md#ubuntu-live-checks).
+Keep Prism, Minecraft, screenshots and input on that desktop, viewer closed.
+Build only on the host. Use absolute Linux paths and verify each saved argument.
 
 ## Route
 
@@ -87,15 +77,15 @@ report with this table and a total row:
 | Part of the smoke UI testing task | Time | Why it took that long |
 |---|---:|---|
 
-Use concrete causes from the run, such as VM boot, pack download, mod loading,
+Use concrete causes from the run, such as Ubuntu startup, pack download, mod loading,
 world startup, UI assertions, or a failed attempt. Keep a successful retry's
 runtime separate from total task time. Mark an unavailable duration as
 `not measured`; do not estimate it.
 
 ## Boundaries
 
-- Do not place a live Minecraft runtime on VMware's shared filesystem; use the
-  guest-local staging described in the references.
+- Stage only on the Linux filesystem.
+
 - Do not install a JAR, select an account, join a world or server, or perform
   gameplay unless the request authorizes it.
 - Never substitute another loader or Minecraft version, infer mod presence from
