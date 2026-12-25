@@ -60,7 +60,7 @@ public final class CoreIntegrationCatalog {
                 extra.add(method(owner, "readFromNBT", "(Lnet/minecraft/world/level/storage/ValueInput;)V"));
                 extra.add(method(owner, "writeToNBT", "(Lnet/minecraft/world/level/storage/ValueOutput;)V"));
             }
-        } else if (candidate.dependency().equals("neoecoae") && !candidate.variant().equals("grid-lifecycle")) {
+        } else if (candidate.dependency().equals("neoecoae") && !candidate.mixins().contains("NeoEcoGridMixin")) {
             var logic = "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPULogic";
             var cpu = "cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU";
             extra.add(new IntegrationContract.Member(logic, "field:cpu", Pattern.quote("L" + cpu + ";")));

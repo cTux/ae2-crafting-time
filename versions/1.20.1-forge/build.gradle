@@ -106,7 +106,12 @@ repositories {
     }
 }
 
+// Keep the original CPU API first. Only the grid observer needs the newer classes.
+configurations { neoEcoGridApi }
+tasks.named('compileTestDriverJava') { classpath += configurations.neoEcoGridApi }
+
 dependencies {
+    neoEcoGridApi('maven.modrinth:udZtKfzP:HssyOCc3') { transitive = false }
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.5'))
     implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.5.5'))
     modImplementation "appeng:appliedenergistics2-forge:${providers.gradleProperty('runtimeAe2Forge1201Version').getOrElse('15.0.10')}"

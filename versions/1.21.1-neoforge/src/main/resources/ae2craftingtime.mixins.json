@@ -31,7 +31,7 @@
     "NeoEcoLongBatchDispatchMixin",
     "NeoEcoGridMixin",
     "NeoEcoLifecycleMixin",
-    "NeoEcoDeliveryMixin",
+    "NeoEcoDeliveryMixin", "NeoEcoExactDeliveryMixin",
     "NeoEcoIntBatchDispatchMixin"
   ],
   "client": [

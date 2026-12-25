@@ -104,7 +104,7 @@ class CoreIntegrationCatalogTest {
 
     @Test
     void retainedNeoEcoDataContractsSelectWithoutPresentationMixins() throws Exception {
-        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1")) {
+        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1", "neoeco-21.3.2")) {
             try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
                 var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
                 var identity = lines.get(0).substring(2).split("\t");
@@ -121,7 +121,7 @@ class CoreIntegrationCatalogTest {
                 var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
                         id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
                         ignored -> { });
-                boolean grid = identity[2].equals("grid-lifecycle");
+                boolean grid = identity[2].startsWith("grid-");
                 assertTrue(selector.shouldApply(grid ? "NeoEcoGridMixin" : "ECOCraftingCpuLogicMixin"), fixture);
                 assertEquals(identity[2], selector.snapshot().get("neoecoae").variant(), fixture);
                 assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
@@ -131,6 +131,7 @@ class CoreIntegrationCatalogTest {
                 if (grid) {
                     assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
                     assertTrue(selector.shouldApply("NeoEcoDeliveryMixin"));
+                    assertEquals(identity[2].equals("grid-lifecycle"), selector.shouldApply("NeoEcoExactDeliveryMixin"));
                     assertTrue(selector.shouldApply("NeoEcoLifecycleMixin"));
                     continue;
                 }
