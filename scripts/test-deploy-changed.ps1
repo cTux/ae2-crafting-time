@@ -6,10 +6,11 @@ $ErrorActionPreference = "Stop"
 
 # Exercise fingerprint selection without building or modifying repository sources.
 $deployAst = [Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/deploy-changed.ps1", [ref]$null, [ref]$null)
-$fingerprintFunction = $deployAst.Find({ param($node)
-    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-InputFingerprint'
+$functions = $deployAst.FindAll({ param($node)
+    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+        $node.Name -in 'Get-InputPaths','Get-InputFiles','Get-InputFingerprint','Test-LegacyInputChange','Invoke-Git'
 }, $true)
-. ([scriptblock]::Create($fingerprintFunction.Extent.Text))
+foreach ($definition in $functions) { . ([scriptblock]::Create($definition.Extent.Text)) }
 $root = Join-Path $env:TEMP ("release-fingerprint-" + [guid]::NewGuid())
 $matrix = Get-Content "$PSScriptRoot/release-matrix.json" -Raw | ConvertFrom-Json
 $inputs = @('build.gradle', 'settings.gradle', 'shared/build.gradle',
@@ -24,8 +25,32 @@ try {
         New-Item -ItemType Directory -Path (Split-Path $file) -Force | Out-Null
         Set-Content $file 'before'
     }
+    $ignored = Join-Path $root 'shared/src/main/build/nested'
+    [IO.Directory]::CreateDirectory($ignored) | Out-Null
+    foreach ($i in 1..1000) { [IO.File]::WriteAllText("$ignored/$i.txt", 'ignored') }
+    Set-Content "$ignored/build.gradle" 'duplicate'
+    # Fail even if the walker discards these files after visiting them.
+    function Get-ChildItem($LiteralPath) {
+        if ((Split-Path $LiteralPath -Leaf) -in 'build','run','bin','logs') { throw "Visited $LiteralPath" }
+        Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath $LiteralPath
+    }
     foreach ($entry in $matrix) {
         $baseline = Get-InputFingerprint $entry
+        foreach ($row in $matrix) {
+            foreach ($path in 'build.gradle','src/main/input') {
+                $file = Join-Path $root "$($row.projectDir)/$path"
+                Set-Content $file 'after'
+                $changed = (Get-InputFingerprint $entry) -ne $baseline
+                Set-Content $file 'before'
+                if ($changed -ne ($entry.id -eq $row.id)) { throw "Wrong module for $($entry.id): $file" }
+            }
+        }
+        foreach ($path in 'build.gradle','settings.gradle','shared/build.gradle','shared/src/main/input') {
+            $file = Join-Path $root $path
+            Set-Content $file 'after'
+            if ((Get-InputFingerprint $entry) -eq $baseline) { throw "Missed $path for $($entry.id)" }
+            Set-Content $file 'before'
+        }
         foreach ($source in @('mcCommon', 'mc1201', 'mc2612', 'neoforge',
                 'neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin', 'mc1201Test', 'testDriverAddons')) {
             $file = Join-Path $root "shared/src/$source/input"
@@ -40,6 +65,25 @@ try {
             if ($changed -ne $expected) { throw "Wrong fingerprint selection: $($entry.id), $source" }
         }
     }
+    Remove-Item Function:Get-ChildItem
+    Push-Location $root
+    try {
+        Invoke-Git @('init','-q')
+        Invoke-Git (@('add','--') + $inputs)
+        $legacy = @{ commit = Invoke-Git @('write-tree') }
+        Set-Content "$ignored/build.gradle" 'changed'
+        Set-Content "$($matrix[0].projectDir)/build.gradle" 'changed'
+        if (Test-LegacyInputChange $matrix[1] $legacy) { throw 'Migration would release an unchanged sibling' }
+        if (!(Test-LegacyInputChange $matrix[0] $legacy)) { throw 'Migration missed a changed module' }
+        Set-Content 'shared/src/main/new.txt' 'new'
+        if (!(Test-LegacyInputChange $matrix[1] $legacy)) { throw 'Migration missed a new shared input' }
+        try {
+            Test-LegacyInputChange $matrix[1] @{}
+            throw 'Accepted missing release commit'
+        } catch {
+            if ($_.Exception.Message -notlike 'Missing release commit*') { throw }
+        }
+    } finally { Pop-Location }
 } finally {
     # The unique absolute fixture directory was created above under TEMP.
     Remove-Item -LiteralPath $root -Recurse -Force

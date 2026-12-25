@@ -149,7 +149,7 @@ function Set-DevelopmentVersion([string]$path, [string]$version) {
     [IO.File]::WriteAllText($path, (($updated -join [Environment]::NewLine) + [Environment]::NewLine), (New-Object Text.UTF8Encoding($false)))
 }
 
-function Get-InputFingerprint($entry) {
+function Get-InputPaths($entry) {
     $paths = @(
         "build.gradle",
         "settings.gradle",
@@ -175,14 +175,27 @@ function Get-InputFingerprint($entry) {
         if ($entry.minecraftVersion -ne '26.1.2') { $paths += "$addon/legacy" }
         if ($entry.minecraftVersion -eq '1.20.1') { $paths += "$addon/mc1201" }
     }
-    $hashes = foreach ($path in $paths) {
+    return $paths
+}
+
+function Get-InputFiles($item) {
+    if (!$item.PSIsContainer) {
+        return $item
+    }
+    foreach ($child in Get-ChildItem -LiteralPath $item.FullName) {
+        if ($child.PSIsContainer -and $child.Name -in 'build','run','bin','logs') { continue }
+        Get-InputFiles $child
+    }
+}
+
+function Get-InputFingerprint($entry) {
+    $hashes = foreach ($path in Get-InputPaths $entry) {
         $fullPath = Join-Path $root $path
-        if (-not (Test-Path $fullPath)) {
+        if (-not (Test-Path -LiteralPath $fullPath)) {
             throw "Missing release input path: $path"
         }
 
-        Get-ChildItem -Path $fullPath -Recurse -File |
-            Where-Object { $_.FullName -notmatch '\\(build|run|bin|logs)\\' } |
+        Get-InputFiles (Get-Item -LiteralPath $fullPath) |
             Sort-Object FullName |
             ForEach-Object {
                 $relative = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
@@ -199,6 +212,18 @@ function Get-InputFingerprint($entry) {
     finally {
         $sha.Dispose()
     }
+}
+
+function Test-LegacyInputChange($entry, $previous) {
+    # Old hashes included unrelated files. Compare only this row against its released source.
+    if ($previous.commit -notmatch '^[0-9a-f]{40}$') { throw "Missing release commit for $($entry.id)" }
+    $paths = @(Get-InputPaths $entry)
+    foreach ($name in 'build','run','bin','logs') {
+        $paths += ":(exclude,glob)**/$name/**"
+    }
+    $tracked = Invoke-Git (@('diff','--name-only',$previous.commit,'--') + $paths)
+    $new = Invoke-Git (@('ls-files','--others','--exclude-standard','--') + $paths)
+    return ($tracked -or $new)
 }
 
 function Get-StateEntry($state, [string]$id) {
@@ -502,6 +527,9 @@ try {
         $currentVersion = if ($previous -and $previous.version) { $previous.version } else { $entry.initialVersion }
 
         $changed = -not ($previous -and $previous.fingerprint -eq $fingerprint)
+        if ($changed -and $previous -and !$previous.fingerprintVersion) {
+            $changed = Test-LegacyInputChange $entry $previous
+        }
         if (-not $changed) {
             Write-Host "skip $($entry.id): unchanged at $currentVersion"
         }
@@ -595,6 +623,7 @@ try {
             Set-StateEntry $state $release.entry.id ([pscustomobject]@{
                 version = $release.version
                 fingerprint = $release.fingerprint
+                fingerprintVersion = 2
                 jar = $release.jarPath.Substring($root.Length + 1).Replace('\', '/')
                 commit = $sourceCommit
                 updatedAt = (Get-Date).ToUniversalTime().ToString("o")
