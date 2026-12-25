@@ -39,8 +39,8 @@ native focus/hover states. No motion or scripts are needed.
 ## Source and regeneration
 
 The hourglass was supplied as `ae2-crafting-time-512-optimized.png`. Its original
-bytes are retained as `project-icon.png`; it is a README branding asset, not an
-in-game asset. Minecraft's font atlas and AE2's textures are read from locally
+bytes are retained as `project-icon.png` for the README and Crafting Time's
+mod list icon. Minecraft's font atlas and AE2's textures are read from locally
 installed JARs and are not included separately in this repository.
 
 On Windows, from the repository root:
