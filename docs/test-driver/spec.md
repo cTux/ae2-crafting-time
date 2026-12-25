@@ -122,7 +122,7 @@ Acceptance:
 
 ## AELIS plan TTC (#756)
 
-The focused Forge-only `aelis-plan` case opens a real enabled-AELIS plan with
+The focused `aelis-plan` case on Forge 1.20.1 and NeoForge 1.21.1 opens a real enabled-AELIS plan with
 server-owned history, then checks the custom TTC column, total and tooltip.
 Explicit client display fixtures cover exact oversized amounts, missing history,
 cyclic rows, filters and scrolling; they are not planner execution proof.

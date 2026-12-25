@@ -11,6 +11,25 @@ import org.objectweb.asm.tree.MethodNode;
 
 class PresentationHookBoundaryTest {
     @Test
+    void aelis124RequiresTheSharedMaterialTooltipAndAllItsHooks() {
+        var screen = new ClassNode();
+        var draw = add(screen, "drawFG", "()V");
+        for (int i = 0; i < 4; i++) call(draw, "ae2craftingtime$drawTtc");
+        call(add(screen, "drawBG", "()V"), "ae2craftingtime$summaryHeight");
+        var render = add(screen, "render", "()V");
+        call(render, "ae2craftingtime$tooltipMouse");
+        call(render, "hoveredMaterialRow");
+        call(render, "renderComponentTooltip");
+        assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
+        call(render, "ae2craftingtime$ttcTooltip");
+        assertTrue(IntegrationMixinPlugin.aelisScreenReady(screen));
+        call(render, "renderComponentTooltip");
+        assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
+        call(render, "ae2craftingtime$ttcTooltip");
+        assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
+    }
+
+    @Test
     void aelis121RequiresBothTooltipSitesAndAllFourReturns() {
         var screen = new ClassNode();
         var draw = add(screen, "drawFG", "()V");
