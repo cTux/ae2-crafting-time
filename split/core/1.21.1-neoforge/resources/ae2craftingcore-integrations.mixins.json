@@ -8,7 +8,8 @@
     "AdvancedCraftingCpuLogicMixin", "AdvancedCpuEstimate1211Mixin",
     "Ae2LtTimeWheelCraftingCpuLogicMixin", "Ae2LtEstimateMixin",
     "ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoIntBatchDispatchMixin",
-    "NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin", "NeoEcoExactDeliveryMixin"
+    "NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoExecutionAccessMixin",
+    "NeoEcoExecutionLifecycleMixin", "NeoEcoExecutionDeliveryMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin", "NeoEcoExactDeliveryMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

@@ -86,11 +86,15 @@ repositories {
 }
 
 // The fixture still compiles against 21.1.1. Only the optional adapter needs the grid API.
-configurations { neoEcoGridApi }
-tasks.named('compileJava') { classpath += configurations.neoEcoGridApi }
+configurations {
+    neoEcoGridApi
+    neoEcoExecutionApi
+}
+tasks.named('compileJava') { classpath += configurations.neoEcoGridApi + configurations.neoEcoExecutionApi }
 
 dependencies {
     neoEcoGridApi('maven.modrinth:udZtKfzP:9CVma3OJ') { transitive = false }
+    neoEcoExecutionApi('maven.modrinth:udZtKfzP:c1xX1P0i') { transitive = false }
     jarJar(implementation('io.github.llamalad7:mixinextras-neoforge:0.5.5')) {
         version {
             strictly '[0.5.5,)'
@@ -257,7 +261,7 @@ tasks.register('checkTestDriverArtifacts') {
 tasks.named('test') { dependsOn tasks.named('checkTestDriverArtifacts') }
 
 sourceSets.testDriver.java.srcDir '../../shared/src/testDriverAddons/java'
-tasks.named('compileTestDriverJava') { classpath += configurations.neoEcoGridApi }
+tasks.named('compileTestDriverJava') { classpath += configurations.neoEcoGridApi + configurations.neoEcoExecutionApi }
 
 apply from: rootProject.file('scripts/split-artifacts.gradle')
-tasks.named('compileSplitCoreJava') { classpath += configurations.neoEcoGridApi }
+tasks.named('compileSplitCoreJava') { classpath += configurations.neoEcoGridApi + configurations.neoEcoExecutionApi }

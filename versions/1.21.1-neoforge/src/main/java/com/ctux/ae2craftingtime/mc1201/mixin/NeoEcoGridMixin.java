@@ -6,8 +6,8 @@ import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.crafting.ICraftingSubmitResult;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
-import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU;
-import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic;
+import com.ctux.ae2craftingtime.mc1201.NeoEcoAccess;
+import appeng.api.stacks.GenericStack;
 import com.ctux.ae2craftingtime.core.CraftingJobRecovery;
 import com.ctux.ae2craftingtime.mc1201.AddonCpuWorldClock;
 import com.ctux.ae2craftingtime.mc1201.CoreIssueObservation;
@@ -17,7 +17,6 @@ import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.SavedEstimateTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -28,9 +27,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic", remap = false)
+@Mixin(targets = {"cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic",
+        "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"}, remap = false)
 public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
-    @Shadow @Final public ECOCraftingCPU cpu;
+    @Shadow public abstract boolean hasJob();
+    @Shadow public abstract GenericStack getFinalJobOutput();
     @Unique private final AddonCpuWorldClock ae2craftingtime$clock = new AddonCpuWorldClock();
     @Unique private final CraftingJobRecovery ae2craftingtime$recovery = ProfilerBridge.newRecovery();
     @Unique private IGrid ae2craftingtime$grid;
@@ -55,7 +56,7 @@ public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
     private void ae2craftingtime$begin(CallbackInfo ci) {
         ae2craftingtime$used = 0;
         ae2craftingtime$limit = 1;
-        if (((ECOCraftingCPULogic) (Object) this).hasJob()) ae2craftingtime$recover(false);
+        if (hasJob()) ae2craftingtime$recover(false);
     }
 
     @Inject(method = "executeCrafting", at = @At("RETURN"))
@@ -117,24 +118,24 @@ public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
     @Inject(method = "writeToNBT", at = @At("RETURN"))
     private void ae2craftingtime$write(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
         if (!tag.contains("job", 10)) return;
-        var logic = (ECOCraftingCPULogic) (Object) this;
-        var output = logic.getFinalJobOutput();
+        var logic = (NeoEcoAccess) this;
+        var output = getFinalJobOutput();
         SavedEstimateTag.write(tag, ProfilerBridge.saveEstimate(this, ae2craftingtime$recovery,
-                ProfilerBridge.recoveryServer(), logic.getProcessingJobId(),
+                ProfilerBridge.recoveryServer(), logic.ae2craftingtime$jobId(),
                 output == null ? null : output.what(), ae2craftingtime$grid));
     }
 
     @Unique
     private void ae2craftingtime$recover(boolean accepted) {
-        var grid = cpu.getGrid();
+        var grid = ((NeoEcoAccess) this).ae2craftingtime$currentGrid();
         if (grid != ae2craftingtime$grid || ae2craftingtime$clock.now().isEmpty()) {
             ae2craftingtime$grid = grid;
             if (grid == null) ae2craftingtime$clock.clear();
             else ae2craftingtime$clock.bind(grid);
         }
-        var logic = (ECOCraftingCPULogic) (Object) this;
-        var output = logic.getFinalJobOutput();
-        var id = logic.getProcessingJobId();
+        var logic = (NeoEcoAccess) this;
+        var output = getFinalJobOutput();
+        var id = logic.ae2craftingtime$jobId();
         if (accepted && (grid == null || output == null || id == null)) {
             ae2craftingtime$recovery.missedOutput();
             return;

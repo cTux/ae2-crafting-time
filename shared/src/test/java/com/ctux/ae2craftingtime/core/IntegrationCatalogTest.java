@@ -14,7 +14,7 @@ class IntegrationCatalogTest {
     @Test
     void retainedReleasedContractsSelectExactlyOneBundle() throws Exception {
         for (var fixture : List.of("forge-tree-summary", "tree-helper-forge", "tree-helper-neo", "tree-layout-forge", "tree-layout-neo",
-                "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.3.1", "neoeco-21.3.2", "aelis-1.1.4-forge",
+                "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.2.0-beta4", "neoeco-21.3.1", "neoeco-21.3.2", "aelis-1.1.4-forge",
                 "aelis-1.2.1-neo")) {
             try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
                 var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
@@ -132,9 +132,11 @@ class IntegrationCatalogTest {
             case "tree-layout" -> Set.of("CraftingTreeNewWidgetMixin");
             case "pending-accounting" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoPendingDispatchMixin");
             case "batched-long" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoLongBatchDispatchMixin");
-            case "grid-long" -> Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin");
-            case "grid-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
+            case "grid-long" -> Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin");
+            case "grid-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
                     "NeoEcoExactDeliveryMixin");
+            case "execution-lifecycle" -> Set.of("NeoEcoGridMixin", "NeoEcoExecutionAccessMixin",
+                    "NeoEcoExecutionLifecycleMixin", "NeoEcoExecutionDeliveryMixin");
             case "batched-int" -> Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", "NeoEcoIntBatchDispatchMixin");
             default -> throw new AssertionError(variant);
         };
