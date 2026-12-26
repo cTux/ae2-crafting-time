@@ -694,6 +694,7 @@ public final class DedicatedCpuScenario {
         }
         if (!suspensionReload && suspensionActions[0].equals("pause-observed")
                 && suspensionActions[1].equals("pause-observed")) {
+            gridFixture.verifyBusyRejection(alpha);
             suspensionEvidence = Map.of("phase", 1, "jobId", suspensionJob,
                     "undispatched", current.undispatched(), "remaining", current.remaining(),
                     "networkOutput", current.networkOutput(), "suspended", current.suspended());

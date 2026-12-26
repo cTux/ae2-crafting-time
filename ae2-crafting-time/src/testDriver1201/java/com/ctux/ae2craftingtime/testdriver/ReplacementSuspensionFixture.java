@@ -21,6 +21,9 @@ final class ReplacementSuspensionFixture {
     private boolean ready;
     private boolean checkedNative;
     private boolean checkedDisabled;
+    private boolean checkedBusy;
+    private boolean sawSoftCancel;
+    private ICraftingPlan submittedPlan;
 
     static String requested() { return System.getenv("AE2CT_SUSPENSION_FIXTURE"); }
 
@@ -51,6 +54,7 @@ final class ReplacementSuspensionFixture {
 
     ICraftingSubmitResult submit(ServerPlayer player, IGrid grid, ICraftingPlan plan) {
         worker = null;
+        submittedPlan = plan;
         var target = fixture.cpu(player, placement, grid);
         if (target == null) throw new IllegalStateException("No selectable " + type);
         if (scenario.equals("advancedae-cpu")) {
@@ -58,7 +62,45 @@ final class ReplacementSuspensionFixture {
             return IntegrationRead.invoke(cluster, "submitJob", ICraftingSubmitResult.class, grid, plan,
                     IActionSource.ofPlayer(player), null);
         }
+        if (scenario.equals("lightningtech-cpu") && plan.finalOutput().amount() == 4) {
+            // The four-item cancellation case needs a seed quota to enter native soft cancellation.
+            try {
+                var loop = Class.forName("com.moakiee.thunderbolt.core.crafting.plan.LoopCraftingPlan");
+                var raw = appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.RAW_IRON);
+                plan = (ICraftingPlan) loop.getConstructor(appeng.crafting.CraftingPlan.class,
+                        java.util.List.class, java.util.Map.class, java.util.Map.class, java.util.List.class)
+                        .newInstance(plan, java.util.List.of(), java.util.Map.of(raw, 1L),
+                                java.util.Map.of(), java.util.List.of());
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot prepare Lightning Tech seed return", error);
+            }
+        }
         return grid.getCraftingService().submitJob(plan, null, target, false, IActionSource.ofPlayer(player));
+    }
+
+    void verifyBusyRejection(ServerPlayer player, IGrid grid) {
+        if (checkedBusy) return;
+        var logic = logic();
+        var id = IntegrationRead.invoke(logic, "ae2craftingtime$jobId", java.util.UUID.class);
+        var retry = IntegrationRead.invoke(logic, "trySubmitJob", ICraftingSubmitResult.class,
+                grid, submittedPlan, IActionSource.ofPlayer(player), null);
+        if (retry != appeng.crafting.execution.CraftingSubmitResult.CPU_BUSY
+                || !id.equals(IntegrationRead.invoke(logic, "ae2craftingtime$jobId", java.util.UUID.class))
+                || !IntegrationRead.invoke(logic, "ae2craftingtime$suspended", Boolean.class))
+            throw new IllegalStateException("Busy submission disturbed the suspended job " + id);
+        checkedBusy = true;
+        System.out.println("AE2CT rejected busy submission engine=" + scenario + " job=" + id);
+    }
+
+    void observeCancel() {
+        if (!scenario.equals("lightningtech-cpu") || sawSoftCancel) return;
+        if (!busy()) throw new IllegalStateException("Lightning Tech skipped soft cancellation");
+        if (IntegrationRead.invoke(logic(), "isSoftCancelling", Boolean.class)) {
+            if (IntegrationRead.invoke(logic(), "isJobSuspended", Boolean.class))
+                throw new IllegalStateException("Soft cancellation left player pause active");
+            sawSoftCancel = true;
+            System.out.println("AE2CT observed native Lightning Tech soft cancellation");
+        }
     }
 
     boolean bind(IGrid grid) {
