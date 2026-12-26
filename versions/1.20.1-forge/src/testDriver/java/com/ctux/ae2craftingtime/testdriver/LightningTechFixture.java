@@ -46,6 +46,7 @@ final class LightningTechFixture extends AddonCpuFixture<LightningTechFixture.Pl
             throw new IllegalStateException("fixture player is unavailable");
         }
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
+        boolean suspension = "lightningtech-cpu".equals(ReplacementSuspensionFixture.requested());
         for (int distance : List.of(40, 56, 72)) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
                 var controller = terminal.relative(facing, distance).above(2);
@@ -67,6 +68,22 @@ final class LightningTechFixture extends AddonCpuFixture<LightningTechFixture.Pl
                             ? ModBlocks.MULTIDIMENSIONAL_SUPERCOMPUTING_UNIT.get()
                             : ModBlocks.TIANSHU_BLANK_UNIT.get();
                     blocks.put(TianshuMultiblockScanner.worldPos(controller, pos, facing), block.defaultBlockState());
+                }
+                if (suspension) {
+                    // Align an exposed port with a physical, restart-safe cable from the controller.
+                    var port = blocks.entrySet().stream().filter(e -> e.getValue().is(
+                            ModBlocks.TIANSHU_SUPERCOMPUTER_PORT.get())).findFirst().orElseThrow().getKey();
+                    var delta = terminal.south(8).subtract(port);
+                    if (java.util.stream.IntStream.range(3, 8).mapToObj(terminal::south)
+                            .anyMatch(pos -> blocks.containsKey(pos.subtract(delta)) || !player.serverLevel().isEmptyBlock(pos)))
+                        continue;
+                    if (blocks.keySet().stream().anyMatch(pos -> !player.serverLevel().isEmptyBlock(pos.offset(delta))))
+                        continue;
+                    blocks.forEach((pos, state) -> player.serverLevel().setBlockAndUpdate(pos.offset(delta), state));
+                    for (int i = 3; i < 8; i++)
+                        appeng.api.parts.PartHelper.setPart(player.serverLevel(), terminal.south(i), null, player,
+                                appeng.core.definitions.AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
+                    return new Placement(controller.offset(delta), terminal);
                 }
                 var provider = controller.above(10);
                 blocks.put(provider, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
@@ -104,6 +121,8 @@ final class LightningTechFixture extends AddonCpuFixture<LightningTechFixture.Pl
         var terminalNode = Arrays.stream(Direction.values()).map(terminal::getGridNode).filter(Objects::nonNull)
                 .findFirst().orElseThrow(() -> new IllegalStateException("fixture terminal node is unavailable"));
         var portNode = Objects.requireNonNull(port.getMainNode().getNode(), "LightningTech port node is unavailable");
+        if ("lightningtech-cpu".equals(ReplacementSuspensionFixture.requested()))
+            return terminalNode.getGrid() == portNode.getGrid() && controller.isCpuActive();
         if (terminalNode.getGrid() != portNode.getGrid()) {
             GridHelper.createConnection(terminalNode, portNode);
         }

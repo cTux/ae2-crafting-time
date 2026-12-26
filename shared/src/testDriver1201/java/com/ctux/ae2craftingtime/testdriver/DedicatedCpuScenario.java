@@ -577,7 +577,8 @@ public final class DedicatedCpuScenario {
             gridFixture.configureSuspension();
             if (suspensionReload) {
                 gridFixture.bindTerminal(new net.minecraft.core.BlockPos(origin.terminal().x() + 60,
-                        origin.terminal().y(), origin.terminal().z() + 1024));
+                        ReplacementSuspensionFixture.requested() == null ? origin.terminal().y() : 200,
+                        origin.terminal().z() + 1024));
                 level.setChunkForced(gridFixture.terminal.getX() >> 4, gridFixture.terminal.getZ() >> 4, true);
                 level.setChunkForced(gridFixture.terminal.east(12).getX() >> 4,
                         gridFixture.terminal.getZ() >> 4, true);

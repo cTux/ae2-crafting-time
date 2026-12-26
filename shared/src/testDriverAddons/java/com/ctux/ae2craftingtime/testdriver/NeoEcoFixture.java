@@ -140,7 +140,7 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
             var origin = blueprint(level, BlockPos.ZERO, facing, definition);
             for (var part : origin.blocks.entrySet()) {
                 var id = level.registryAccess().registryOrThrow(Registries.BLOCK).getKey(part.getValue().getBlock());
-                if (id == null || !id.getPath().equals("computation_network_switch")) continue;
+                if (id == null || !id.getPath().equals("computation_network_switch") && !id.getPath().equals("computation_system_l9")) continue;
                 var candidate = blueprint(level, endpoint.subtract(part.getKey()), facing, definition);
                 if (candidate.blocks.keySet().stream().anyMatch(pos -> !level.isEmptyBlock(pos))) continue;
                 if (java.util.stream.IntStream.range(3, 7).mapToObj(terminal::south)

@@ -216,7 +216,8 @@ final class StandardCraftFixture {
         var level = player.serverLevel();
         if (terminal == null) {
             checkpoint = "placing";
-            terminal = new BlockPos(marker.terminal().x() + 60, marker.terminal().y(), marker.terminal().z() + originShift);
+            terminal = new BlockPos(marker.terminal().x() + 60,
+                    replacement == null ? marker.terminal().y() : 200, marker.terminal().z() + originShift);
             for (var pos : BlockPos.betweenClosed(terminal.offset(cpuListScenario ? -(cpuCount * 2) : -3, -2, -3),
                     terminal.offset(cpuListScenario ? 13 : 9, 3, 3))) {
                 level.setBlockAndUpdate(pos, pos.getY() == terminal.getY() - 2
