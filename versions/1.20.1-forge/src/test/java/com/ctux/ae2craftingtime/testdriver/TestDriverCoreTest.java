@@ -48,6 +48,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestDriverCoreTest {
     @Test
+    void statusControlsNeedRoomBeyondTheNativePanel() {
+        var screen = new Rect(0, 0, 619, 373);
+        var panel = new Rect(190, 94, 238, 184);
+        var toolbar = new UiSnapshot.Widget("time.TtcSortButton", "", new Rect(430, 122, 16, 16), List.of());
+        var tab = new UiSnapshot.Widget("ae2.TabButton", "", new Rect(403, 90, 22, 22), List.of());
+        var controls = List.of(toolbar, tab);
+        assertTrue(LayoutValidator.statusControlsFit(screen, panel, controls));
+        assertFalse(LayoutValidator.statusControlsFit(screen, panel, List.of(tab)));
+        assertFalse(LayoutValidator.statusControlsFit(screen, panel, List.of(toolbar)));
+        assertFalse(LayoutValidator.statusControlsFit(new Rect(0, 0, 445, 373), panel, controls));
+        assertFalse(LayoutValidator.statusControlsFit(new Rect(0, 91, 619, 282), panel, controls));
+        var narrow = new Rect(0, 0, 310, 187);
+        var minimum = new Rect(36, 1, 238, 184);
+        assertTrue(minimum.inside(narrow));
+        assertFalse(LayoutValidator.statusControlsFit(screen, minimum, controls));
+        assertFalse(LayoutValidator.statusControlsFit(narrow, minimum, controls));
+    }
+
+    @Test
     void exactTargetSelectionRejectsSameItemWithOtherComponentsWithoutIdFallback() {
         record Key(String id, String components) {}
         record Entry(Key key, boolean craftable) {}

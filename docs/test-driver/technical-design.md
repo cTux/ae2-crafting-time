@@ -415,7 +415,10 @@ references Minecraft's default ASCII provider before the uniform fallback, and
 keeps the newer font schema's `uniform:false` filter. The separate native
 Force Unicode stage removes the probe pack, enables the real option, waits for
 font reload and stable frames, and captures requested scale 1/effective scale 2
-plus Auto. Its side evidence records requested/effective scale, option value,
+plus Auto. The disposable Status client starts with the movement tutorial
+disabled. At effective scale 2, check the native 94 by 164 selector at offset
+(-94, 4), the header tab and toolbar against the screen. Auto keeps the
+same strict panel bounds check as every other capture. Its side evidence records requested/effective scale, option value,
 and selected packs; the screenshot sidecar records the renderer. Restore the
 original pack list, font option and requested scale before the next case on
 success. Terminal failure cleanup restores option and pack selection, starts a
