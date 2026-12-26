@@ -40,7 +40,7 @@ Resolve a named issue/PR against GitHub before choosing its workflow.
    project PR-before-local-tests rule and the relevant development/smoke skill.
    Call an unrun reproduction unverified; do not invent confirmation.
 3. Resolve missing facts yourself. For unresolved product decisions, use the
-   relevant questions from `grilling` and `domain-modeling` when needed.
+   relevant questions from `grilling` and `domain-modeling` when available.
 4. For an authorized update, use [AGENT-BRIEF.md](AGENT-BRIEF.md) to capture
    current/desired behavior, acceptance criteria, and remaining uncertainty.
    Link canonical planning documents; a brief never replaces an approved spec.

@@ -16,7 +16,7 @@ configured: normal use does not require a setup interview.
 1. Read `AGENTS.md`, `docs/agents/issue-tracker.md`,
    `docs/agents/triage-labels.md`, and `docs/agents/domain.md`.
 2. Compare them with the actual Git remote, existing GitHub labels, feature
-   document layout, and installed local skill folders. Preserve existing policy.
+   document layout, and installed project skills. Keep optional global skills outside the repository.
 3. Repair only a demonstrated gap or an explicitly requested configuration change.
    Ask only about a material unresolved choice, not facts already in the repo.
 4. Keep these docs as pointers to authoritative rules. Preserve surrounding text;

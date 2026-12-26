@@ -12,7 +12,7 @@ license: MIT
 
 Synthesize the conversation and repository evidence into a decision-complete issue and matching planning documents before code is
 changed. Reuse settled decisions; interview only when a material decision is missing.
-Use `grill-with-docs` for an explicitly requested design interview. Do not invent product behavior or leave design choices for the
+For a requested design interview, use `grill-with-docs` if installed or ask about unresolved decisions and document the answers. Do not invent product behavior or leave design choices for the
 implementation agent.
 
 ## Establish The Feature
