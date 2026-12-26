@@ -465,7 +465,9 @@ dependency declaration. Runtime diagnostics report the packaged hook separately.
   (2.1.2)](https://www.curseforge.com/minecraft/mc-mods/aeinfinitybooster/files/9483357)
   requires AE2 15.4.0 or newer and Cloth Config 11.1.0 or newer. The compatible
   Fabric client uses AE2 15.1.0, so it leaves the booster out.
-  See [#785](https://github.com/cTux/ae2-crafting-time/issues/785).
+  A focused run with AE2 15.4.12 and Cloth Config 11.1.136 passed the extended
+  range and Crafting Status checks. The booster uses AE2's own screens, so
+  startup reports `no_owned_adapter`. See [#785](https://github.com/cTux/ae2-crafting-time/issues/785).
 - Advanced Peripherals has no recorded Fabric
   1.20.1 or NeoForge 26.1.2 release; NeoForge 1.21.1 uses an alpha.
 - AE2 Things uses the original Fabric release and a separate Forge/NeoForge

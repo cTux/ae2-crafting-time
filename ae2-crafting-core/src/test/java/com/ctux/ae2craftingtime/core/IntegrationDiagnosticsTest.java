@@ -9,6 +9,19 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class IntegrationDiagnosticsTest {
+    @Test void fabricBoosterUsesNativeAe2WithoutAnAdapter() {
+        for (boolean installed : List.of(true, false)) {
+            var events = new ArrayList<IntegrationDiagnostics.Event>();
+            new IntegrationDiagnostics("1.20.1-fabric", true,
+                    id -> installed && id.equals("aeinfinitybooster") ? "2.1.2" : null,
+                    Map.of(), events::add, "ae2craftingcore");
+            var reason = installed ? "no_owned_adapter" : "mod_absent";
+            assertTrue(events.stream().anyMatch(event -> event.message().contains("integration=aeinfinitybooster ")
+                    && event.message().contains("mode=compatibility-only variant=none")
+                    && event.message().contains("state=skipped reason=" + reason)));
+        }
+    }
+
     @Test void splitTimeReportOwnsPresentationWithoutClaimingCoreCpuHooks() {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", true, id -> "1", Map.of(),
