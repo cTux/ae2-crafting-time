@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "modrinthProjectId": "LyDZjvxd"
@@ -22,7 +22,7 @@
       "id": "guide",
       "stem": "ae2-crafting-guide",
       "modId": "ae2craftingguide",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "curseProjectId": 1891508,
       "curseSlug": "ae2-crafting-guide",
       "modrinthProjectId": null
@@ -64,19 +64,17 @@
   ],
   "changelogs": {
     "standalone": "### ADDED\n\n- Get Core, Time and the in-game guide in one JAR. Remove their separate JARs before installing Standalone. ([#936](https://github.com/cTux/ae2-crafting-time/issues/936))",
-    "core": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Server options keep syncing when you leave a world and join again. ([#882](https://github.com/cTux/ae2-crafting-time/issues/882))",
+    "core": "### IMPROVED\n\n- Server settings now explain which crafting CPUs support pausing jobs on Forge 1.20.1. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
     "monitor": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
-    "guide": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Fixed a startup warning about the missing minimum Mixin version. ([#859](https://github.com/cTux/ae2-crafting-time/issues/859))",
+    "guide": "### IMPROVED\n\n- The guide explains which addon CPUs can pause jobs on Forge 1.20.1 and how to enable the option. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
     "debug": "### ADDED\n\n- Crash reports show where a failure likely started and what you did just before it. ([#875](https://github.com/cTux/ae2-crafting-time/issues/875))\n- Diagnostics include recent crafting screens, requests and enabled features. ([#878](https://github.com/cTux/ae2-crafting-time/issues/878))\n\n### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
-    "time": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))"
+    "time": "### IMPROVED\n\n- Crafting Status follows the selected job when an addon supplies its own crafting CPU. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))"
   },
   "targetNotes": {
     "core": {
-      "1.21.1-neoforge": "### ADDED\n\n- Core now tracks jobs on NeoEco 21.2 execution CPUs and still supports 21.1. ([#457](https://github.com/cTux/ae2-crafting-time/issues/457))\n- Core now profiles Data Energistics Trinity crafting workers. ([#740](https://github.com/cTux/ae2-crafting-time/issues/740))"
-    },
-    "time": {
-      "1.21.1-neoforge": "### FIXED\n\n- Crafting estimates appear again with Applied Enhancements installed. ([#786](https://github.com/cTux/ae2-crafting-time/issues/786))",
-      "1.20.1-forge": "### FIXED\n\n- Crafting Tree can show plan summaries for Lightning Tech crafts. ([#789](https://github.com/cTux/ae2-crafting-time/issues/789))"
+      "1.20.1-forge": "### ADDED\n\n- You can pause and resume jobs on supported AdvancedAE, NeoEco AE and Lightning Tech CPUs when the server allows it. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
+      "1.20.1-fabric": "### FIXED\n\n- Startup diagnostics now recognize AEInfinityBooster. ([#785](https://github.com/cTux/ae2-crafting-time/issues/785))",
+      "1.21.1-neoforge": "### FIXED\n\n- Core now tracks Thunderbolt batch outputs on standard AE2 crafting CPUs. ([#796](https://github.com/cTux/ae2-crafting-time/issues/796))"
     }
   }
 }
