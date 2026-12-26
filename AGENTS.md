@@ -57,5 +57,4 @@ overflowing lists. Omit page controls. Preserve host styling on external screens
 ## Local skills
 
 Prefer the project-adapted skills in `.codex/skills/` over same-purpose global
-workflows. For their provenance, replacements, and tracker/domain configuration,
-see [Codex skills](docs/codex-skills.md).
+workflows. When using a global skill, apply the [AE2 rules for shared workflows](docs/codex-skills.md#shared-workflows).

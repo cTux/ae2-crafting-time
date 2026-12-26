@@ -1,8 +1,56 @@
 # Codex skills
 
-Project-local skills live in `.codex/skills/`. Prefer their project-adapted
-instructions over same-purpose global copies. Use `ask-matt` when you want help
-choosing a workflow; it reads the actual skill before recommending a route.
+Keep a skill in `.codex/skills/` when its steps depend on AE2, Minecraft,
+or this repository's tracker, documentation or Git workflow. Install reusable
+skills in `$CODEX_HOME/skills/`. Use `ask-matt` to choose a workflow.
+Prefer project skills when names overlap.
+
+## Project workflows
+
+Use the AE2 development, writing, release, test-driver, client smoke, Prism
+and guide-image skills for mod work. `prototype` uses Minecraft screen constraints.
+`pr` updates the PR created by the Git hook. `setup-matt-pocock-skills` checks
+the existing configuration without installing global tools.
+
+`to-spec` preserves the reviewed issue text, feature spec, technical design and
+implementation plan. Use `wayfinder` for open decisions, `to-tickets` to split
+the work and `triage` for incoming issues. The main agent owns implementation
+and review in both `implement` and `implement-spec`.
+
+Read the [tracker configuration](agents/issue-tracker.md),
+[triage mapping](agents/triage-labels.md) and [domain layout](agents/domain.md)
+as needed. Follow [AGENTS.md](../AGENTS.md) for Git, test ordering and labels.
+
+## Shared workflows
+
+Apply these rules with or without global skills.
+
+- For design, architecture reviews and terminology, read [the architecture](architecture.md),
+  the development skill and the relevant feature designs. Preserve client and
+  server ownership, pure Java logic, thin loader adapters, source-set reuse,
+  optional integrations, wire and NBT compatibility and all supported targets.
+  Keep decisions in the existing feature documents. Use the domain layout above
+  for agreed terms. A discussion alone doesn't authorize a refactor.
+- Keep reviews read-only unless fixes were requested. Report actionable findings
+  with paths and evidence. Keep required boundary tests.
+- Write regression tests before fixes. Wait for the hook-created PR before running
+  local checks. If needed, demonstrate failure safely afterward. Follow the
+  development skill's testing reference for Gradle, JUnit and boundary checks.
+  Validate documentation and static resources directly.
+- Diagnose with the prepared client or named Prism workflow on Ubuntu. Prefer
+  the PowerShell driver. Missing test interfaces don't waive coverage. Report
+  unavailable reproductions as unverified.
+- Check compatibility against primary sources and current upstream code.
+  Research alone doesn't authorize running downloads, publishing, changing
+  accounts or accessing credentials. Keep requested reports beside feature docs.
+- Follow `ae2-crafting-time-writing` for repository text, including agent
+  instructions, translations and release copy. Keep drafts unpublished until
+  approved. Preserve invocation policies, validate changed skills and check
+  discovery separately.
+- Preserve the post-commit workflow during retrospectives. Use `to-spec` for
+  workflow plans under `docs/<workflow-slug>/`. Planning doesn't lift `backlog`,
+  schedule work or start implementation. Ground lessons in supported Java
+  targets and keep personal notes outside tracked docs.
 
 ## Upstream and local rules
 
@@ -12,37 +60,3 @@ records its upstream path and revision. The MIT notice is retained in
 `.codex/skills/LICENSE.mattpocock`; the PR visuals also retain the HumanLayer
 notice in `.codex/skills/LICENSE.humanlayer` and their upstream credits.
 Review local adaptations before updating; do not overwrite them with a bulk refresh.
-
-All 20 engineering and seven productivity skills are included, plus five portable
-experimental skills: chief-of-staff, loop-me, writing-beats, writing-fragments,
-and writing-shape. These experiments retain explicit invocation and are adapted
-to project scope. The generic TypeScript, Claude-specific, course scaffolding,
-and Husky pre-commit skills do not apply to this Java/PowerShell project and are
-excluded. No `resolving-merge-conflicts` skill exists at the pinned revision.
-
-`to-spec` replaces `plan-new-feature`, retaining the reviewed GitHub issue, spec,
-technical design, implementation plan, and exact issue-text approval rules.
-`implement` replaces `implement-planned-feature`, retaining main-agent ownership
-of implementation and review. `implement-spec` handles ticket dependencies with
-the same ownership. `pr` combines upstream evidence/rollback guidance with the
-project's required PR sections and hook-created PR workflow.
-
-The specialized AE2 development, writing, release, test-driver, prepared client
-smoke, Prism modpack, and guide-image skills remain. Generic upstream skills
-complement them rather than replacing Minecraft-specific rules and checks.
-
-Read [tracker configuration](agents/issue-tracker.md),
-[triage mapping](agents/triage-labels.md), and [domain layout](agents/domain.md)
-when those workflows apply. `AGENTS.md` remains authoritative for Git, test
-ordering, and labels. Upstream role names are prose, not new GitHub labels.
-
-## Discovery and invocation
-
-Imported explicit-only skills retain `policy.allow_implicit_invocation: false`
-in `agents/openai.yaml`. `to-spec` and `implement` keep automatic discovery from
-the local skills they replace. Common disciplines remain automatically available.
-Use `$skill-name` to explicitly invoke an installed skill.
-
-These are repository-owned copies; global skills and plugin caches are unchanged.
-New skills become available on the next turn. File validation alone does not
-prove that a running chat has refreshed its skill catalog.

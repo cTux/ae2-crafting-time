@@ -1,6 +1,6 @@
 ---
 name: ask-matt
-description: Ask which skill or flow fits your situation. A router over the skills in this repo.
+description: Ask which skill or flow fits your situation. Choose among AE2 workflows and available global skills.
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-revision: 49dd158d1076134a641b33efb035946536778336
@@ -10,7 +10,9 @@ license: MIT
 
 # Ask Matt
 
-Help choose a skill for the current request. Read the candidate's `SKILL.md`
+Check project skills first, then installed global skills. If a global skill
+is missing, use the [AE2 guidance](../../../docs/codex-skills.md#shared-workflows)
+directly. Read the candidate's `SKILL.md`
 before recommending it. Recommend the shortest useful route, not the whole suite.
 
 - Unclear feature behavior: `grill-with-docs` for a requested design interview;
