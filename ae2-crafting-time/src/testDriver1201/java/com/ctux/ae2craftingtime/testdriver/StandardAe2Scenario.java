@@ -2407,6 +2407,7 @@ final class StandardAe2Scenario {
                             + " expected job=" + suspensionLargeId + " queued=" + suspensionUndispatched);
                 if (large.remaining() >= suspensionReturned) return false;
                 mark(checks, "in-flight-progress", true);
+                fixture.verifyBusyRejection(player);
                 fixture.checkNativeAction(true);
                 if (!fixture.submitSuspensionSmall(player)) return false;
                 var small = fixture.suspensionState(player, 1);
@@ -2737,6 +2738,7 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 24) {
             if (!server(minecraft, player -> {
+                fixture.observeCancel();
                 fixture.pumpSuspension(player);
                 return !fixture.suspensionState(player, 0).busy();
             })) return false;

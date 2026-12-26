@@ -122,6 +122,14 @@ final class StandardCraftFixture {
     }
     private ReplacementSuspensionFixture replacement;
 
+    void verifyBusyRejection(ServerPlayer player) {
+        if (replacement != null) replacement.verifyBusyRejection(player, suspensionCpu(player, 0).getGrid());
+    }
+
+    void observeCancel() {
+        if (replacement != null) replacement.observeCancel();
+    }
+
     void checkNativeAction(boolean enabled) {
         if (replacement != null) replacement.checkNativeAction(enabled);
     }
