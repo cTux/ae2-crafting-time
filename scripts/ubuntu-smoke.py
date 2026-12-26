@@ -127,6 +127,8 @@ def run(request, bundle, stage):
     local = stage / "bundle"
     stage_bundle(bundle, local)
     identity = suspension_identity(request, local)
+    if identity:
+        os.environ["AE2CT_SUSPENSION_VERSION"] = identity["version"]
     metadata = json.loads((local / "profile.json").read_text(encoding="utf-8-sig"))
     if (metadata["target"], metadata["profile"], metadata["java"]) != (target, profile, JAVA[target]):
         raise ValueError("Bundle does not match requested target, profile or Java")

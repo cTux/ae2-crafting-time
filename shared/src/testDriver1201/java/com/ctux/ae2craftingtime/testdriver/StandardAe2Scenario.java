@@ -2181,7 +2181,8 @@ final class StandardAe2Scenario {
             return false;
         }
         if (role.equals("beta") && suspensionStage == 4) {
-            if (!serverJob.suspended() || !CpuListTtcControl.request("stale-sent")) return false;
+            // The server only accepts this command while paused. Alpha can resume before Beta reads the ack.
+            if (!CpuListTtcControl.request("stale-sent")) return false;
             mark(checks, "stale-rejected", true);
             minecraft.player.closeContainer();
             suspensionStage = 5;
@@ -2402,7 +2403,8 @@ final class StandardAe2Scenario {
                 if (!large.busy() || !large.suspended() || !large.profilerSuspended()
                         || !large.jobId().equals(suspensionLargeId)
                         || large.undispatched() != suspensionUndispatched)
-                    throw new IllegalStateException("Paused CPU changed before in-flight return");
+                    throw new IllegalStateException("Paused CPU changed before in-flight return: " + large
+                            + " expected job=" + suspensionLargeId + " queued=" + suspensionUndispatched);
                 if (large.remaining() >= suspensionReturned) return false;
                 mark(checks, "in-flight-progress", true);
                 fixture.checkNativeAction(true);

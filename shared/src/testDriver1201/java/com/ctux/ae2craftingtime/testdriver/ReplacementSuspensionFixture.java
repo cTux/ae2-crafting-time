@@ -119,6 +119,11 @@ final class ReplacementSuspensionFixture {
         boolean paused = IntegrationRead.invoke(logic, "ae2craftingtime$suspended", Boolean.class);
         long waiting = busy ? IntegrationRead.invoke(logic, "getWaitingFor", Long.class, key) : 0;
         long remaining = busy ? IntegrationRead.field(job, "remainingAmount", Long.class) : 0;
+        // ECO 20.4.2 accepts machine output before delivering it to storage on its next tick.
+        if (busy && scenario.equals("neoeco-cpu") && "20.4.2".equals(System.getenv("AE2CT_SUSPENSION_VERSION"))) {
+            var buffered = IntegrationRead.field(job, "bufferedFinalOutput", Object.class);
+            waiting += IntegrationRead.field(buffered, "amount", Long.class);
+        }
         return new StandardCraftFixture.SuspensionState(busy ? id.toString() : "", busy, paused,
                 ProfilerBridge.isSuspended(scope()), remaining - waiting, waiting, remaining, output, raw,
                 input, produced);
