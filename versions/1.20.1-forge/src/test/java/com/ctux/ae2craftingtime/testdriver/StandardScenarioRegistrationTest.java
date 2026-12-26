@@ -17,7 +17,10 @@ class StandardScenarioRegistrationTest {
         for (var leaf : StandardAe2Scenario.CHECKS.keySet()) {
             assertTrue(StandardAe2Scenario.supports(leaf));
             var scenario = new StandardAe2Scenario(leaf, "world", directory, false);
-            assertTrue(scenario.checkpoint().startsWith("phase=PREPARE "), leaf);
+            if (leaf.equals("compact-hover-numbers"))
+                assertEquals("compact-hover=0:PREPARE", scenario.checkpoint());
+            else
+                assertTrue(scenario.checkpoint().startsWith("phase=PREPARE "), leaf);
             assertFalse(scenario.reconnectRequested(), leaf);
         }
     }
