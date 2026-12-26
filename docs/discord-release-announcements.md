@@ -29,7 +29,9 @@ repository Actions secret. Keep URLs out of logs and source files.
 | `debug-release-1.0.0` | #ae2-crafting-debug | `DISCORD_DEBUG_RELEASE_WEBHOOK_URL` |
 
 Publish one GitHub Release per mod with a three-part numeric version.
-Other tags are ignored. A missing secret stops delivery. CurseForge uploads
+Standalone ships on GitHub and CurseForge. Its `standalone-release-*` tags
+are ignored so players only get the usual Core, Time and Guide posts.
+Other unlisted tags are also ignored. A missing secret stops delivery. CurseForge uploads
 alone do not trigger announcements. Merge workflow changes into the default
 branch before publishing.
 

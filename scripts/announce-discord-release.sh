@@ -12,7 +12,7 @@ cf_dir="$(mktemp -d)"
 trap 'rm -rf "$cf_dir"' EXIT
 case "$RELEASE_PRODUCT" in
   time) matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}" ;;
-  monitor|core|guide|debug|standalone)
+  monitor|core|guide|debug)
     matrix_path="$cf_dir/targets"
     jq -e --arg id "$RELEASE_PRODUCT" --slurpfile split scripts/split-release.json '
       ($split[0].products[] | select(.id == $id)) as $mod |
@@ -161,7 +161,7 @@ for asset in release["assets"]:
 if targets != expected:
     raise SystemExit("Release assets do not match the approved targets")
 name = release.get("name") or release["tag_name"]
-label = "Issues Monitor" if product == "monitor" else "Time [Standalone]" if product == "standalone" else product.title()
+label = "Issues Monitor" if product == "monitor" else product.title()
 heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)
 content = "**" + heading + "**\n" + release["html_url"] + "\n\n"
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
