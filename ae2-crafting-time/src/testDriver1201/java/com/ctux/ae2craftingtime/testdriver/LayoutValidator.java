@@ -13,6 +13,15 @@ public final class LayoutValidator {
         return List.copyOf(failures);
     }
 
+    static boolean statusControlsFit(Rect screen, Rect panel, List<UiSnapshot.Widget> widgets) {
+        // AE2 crafting_status.json places selectCpuList outside the main panel.
+        var selector = new Rect(panel.x() - 94, panel.y() + 4, 94, 164);
+        return selector.inside(screen)
+                && widgets.stream().anyMatch(widget -> widget.type().endsWith(".TtcSortButton"))
+                && widgets.stream().anyMatch(widget -> widget.type().endsWith(".TabButton"))
+                && widgets.stream().allMatch(widget -> widget.bounds().inside(screen));
+    }
+
     public static List<String> validateBadges(UiSnapshot snapshot) {
         var failures = new ArrayList<String>();
         for (var badge : snapshot.badges()) {

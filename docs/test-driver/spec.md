@@ -303,7 +303,9 @@ and captures the matching full tooltip.
 The existing Status leaf covers effective scale 1, 2, and Auto with the native
 default font and a wider-amount fixture that keeps default ASCII glyphs. A
 separate Force Unicode check requests scale 1, records the native effective
-scale 2, and captures Auto with the actual option enabled. It saves and restores
+scale 2, and captures Auto with the actual option enabled. Use scale 2 to check
+the full CPU selector, toolbar and header. Keep Auto for the minimum-height
+panel check even when the native sidebar extends off screen. It saves and restores
 the font option, resource packs, and requested GUI scale. The old forced-uniform
 scale-1 screenshots remain failed evidence. The compact-off case captures four
 native lines at scale 1 using a seeded status entry; the stored-variant Plan

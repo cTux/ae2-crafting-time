@@ -1497,6 +1497,9 @@ final class StandardAe2Scenario {
             } else if (amountFontMode == 2) {
                 if (requested == 1 && expectedScale != 2)
                     throw new IllegalStateException("Native Unicode font did not promote GUI scale 1 to 2");
+                if (requested == 1 && !LayoutValidator.statusControlsFit(
+                        new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight()), snapshot.gui(), snapshot.widgets()))
+                    throw new IllegalStateException("Missing or clipped Status controls at scale 2: " + snapshot.widgets());
                 var image = requested == 1 ? "status-scale-unicode-requested-1-effective-2.png"
                         : "status-scale-unicode-auto.png";
                 screenshot.accept(image);
