@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Compare', 'Preview', 'Stage')][string]$Mode = 'Compare',
+    [ValidateSet('Compare', 'Preview', 'Stage', 'Verify')][string]$Mode = 'Compare',
     [string]$ApprovalDigest,
     [switch]$AuthorSettingsVerified,
     [switch]$AuthorFileListVerified,
@@ -178,6 +178,29 @@ if ($Mode -eq 'Compare') {
 } elseif ($Mode -eq 'Preview') {
     $preview | ConvertTo-Json -Depth 12
     Write-Host "Approval digest: $digest"
+} elseif ($Mode -eq 'Verify') {
+    if ($ApprovalDigest -ne $digest) { throw 'Expected the approved release digest' }
+    foreach ($id in $config.stageOrder) {
+        $version = $versions[$id]
+        $tag = if ($id -eq 'time') { "release-$version" } else { "$id-release-$version" }
+        $release = & gh release view $tag --repo cTux/ae2-crafting-time --json isDraft,assets | ConvertFrom-Json
+        if ($LASTEXITCODE -or !$release -or $release.isDraft) { throw "Unpublished release $tag" }
+        foreach ($row in $selected | Where-Object product -eq $id) {
+            $path = Join-Path $ReceiptDirectory "$id/$version/$($row.target).json"
+            $receipt = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            if ($receipt.status -ne 'accepted' -or !$receipt.fileId -or $receipt.approvalDigest -ne $digest -or
+                $receipt.destination -ne "curseforge:$($row.curseProjectId)" -or
+                $receipt.fileName -ne $row.fileName -or $receipt.sha256 -ne $row.sha256) {
+                throw "Unconfirmed CurseForge receipt for $($row.fileName)"
+            }
+            $asset = @($release.assets | Where-Object name -ceq $row.fileName)
+            if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$($row.sha256)") {
+                throw "GitHub asset mismatch for $($row.fileName)"
+            }
+        }
+        Write-Host "Verified $tag"
+    }
+    & (Join-Path $PSScriptRoot 'smoke-output.ps1') -Mode Clean -ReleaseCommit $source
 } else {
     if ($ApprovalDigest -ne $digest) { throw 'Approval digest does not match the current source, files, metadata and changelogs' }
     if (-not $AuthorSettingsVerified) { throw 'Confirm author-side project identity, public visibility, MIT license, and third-party distribution for all five projects first' }

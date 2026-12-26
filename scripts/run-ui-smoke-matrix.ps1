@@ -35,6 +35,11 @@ New-Item -ItemType Directory -Path $campaign -Force | Out-Null
 $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $campaign 'selection.json') -Encoding UTF8
 if ($plan.result -eq 'NOT_REQUIRED') { Write-Host 'NOT_REQUIRED: no runtime changes; normal checks still required'; return }
 & (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -ArchiveRoot $ArchiveRoot -Preflight
+$outputScript = Join-Path $PSScriptRoot 'smoke-output.ps1'
+$lease = & $outputScript -Mode Begin
+$bundles = @()
+$reports = @()
+try {
 $results = @()
 $commit = $plan.headSha
 $stopCampaign = $false
@@ -82,6 +87,7 @@ foreach ($targetEntry in $targets) {
                 -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Seal
         }
+        $bundles += $cache
         # Stage an immutable bundle per Ubuntu run.
         $bundle = Join-Path $report 'bundle'
         Copy-Item -LiteralPath $cache -Destination $bundle -Recurse
@@ -98,6 +104,7 @@ foreach ($targetEntry in $targets) {
             CasesBase64 = $casesBase64; BundleDirectory = $bundle; ProjectId = $runProjects; BaseOnly = [bool]$graph.baseOnly; Interactive = $Interactive }
         if ($runResourceFixtureOnly) { $arguments.ResourceFixtureOnly = $true }
         $arguments.StartupTimeoutSeconds = $StartupTimeoutSeconds
+        $reports += $live
         $clientExitConfirmed = $false
         & (Join-Path $PSScriptRoot 'invoke-ui-smoke-ubuntu.ps1') @arguments
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
@@ -187,6 +194,10 @@ foreach ($targetEntry in $targets) {
 }
 Write-Host "UI smoke campaign: $campaign"
 $gate = & (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -CampaignDirectory $campaign -ArchiveRoot $ArchiveRoot
+if ($gate.cleanupResult -eq 'PASS' -and $gate.archiveResult -eq 'PASS' -and !$stopCampaign) {
+    & $outputScript -Mode Record -Campaign $campaign -Archive $gate.archive -Live $reports -Bundles $bundles
+}
+} finally { $lease.Dispose() }
 Write-Host "Evidence gate: $($gate.overall); archive: $($gate.archive)"
 if ($gate.overall -eq 'FAIL') { exit 1 }
 if ($gate.overall -eq 'REVIEW_REQUIRED') { exit 2 }

@@ -646,6 +646,7 @@ try {
         if ($Monitor) { $versions = "monitor $versions" }
         Invoke-Git @("commit", "-m", "chore(release): $versions") | Out-Null
         Invoke-Git @("push") | Out-Null
+        & (Join-Path $PSScriptRoot 'smoke-output.ps1') -Mode Clean -ReleaseCommit $sourceCommit
     }
 }
 finally {

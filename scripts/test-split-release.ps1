@@ -79,7 +79,43 @@ try {
         (Test-Path (Join-Path $second 'time/2.0.1/completed.json')) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
+
+    # Run verification against copies, with no way to touch the real smoke queue.
+    $fixture = Join-Path $testRoot 'verify'
+    foreach ($dir in 'scripts','split','build') {
+        New-Item -ItemType Directory -Path (Join-Path $fixture $dir) -Force | Out-Null
+    }
+    foreach ($name in 'split-release.ps1','split-release.json','release-matrix.json') {
+        Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$fixture/scripts"
+    }
+    Copy-Item -LiteralPath "$root/split/version.properties" -Destination "$fixture/split"
+    Copy-Item -LiteralPath "$root/build/split-artifacts" -Recurse -Destination "$fixture/build"
+    'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
+        Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
+    $verifyScript = "$fixture/scripts/split-release.ps1"
+    $arguments = @{ApprovalDigest=$digest; ReceiptDirectory="$fixture/receipts"}
+    $global:failAt = -1
+    & $verifyScript -Mode Stage @arguments -AuthorSettingsVerified -AuthorFileListVerified
+    function script:gh {
+        $global:LASTEXITCODE = 0
+        @{isDraft=$false; assets=@($files | ForEach-Object {
+            @{name=$_.fileName; digest="sha256:$($_.sha256)"}
+        })} | ConvertTo-Json -Depth 4
+    }
+    $original = $files[-1].sha256
+    $files[-1].sha256 = 'wrong'
+    $errorText = $null
+    try { & $verifyScript -Mode Verify @arguments } catch { $errorText = $_.Exception.Message }
+    if ($errorText -notmatch 'GitHub asset mismatch') { throw "Unexpected verification result $errorText" }
+    $files[-1].sha256 = $original
+    $verified = @(& $verifyScript -Mode Verify @arguments)
+    if ($verified.Count -ne 1 -or $verified[0] -ne 'clean') { throw 'Verified deployment did not clean once' }
+    $arguments.ReceiptDirectory = $first
+    $errorText = $null
+    try { & $verifyScript -Mode Verify @arguments } catch { $errorText = $_.Exception.Message }
+    if ($errorText -notmatch 'Unconfirmed CurseForge receipt') { throw 'Partial deployment passed verification' }
 } finally {
+    Remove-Item Function:\gh -ErrorAction SilentlyContinue
     Remove-Item Function:\curl.exe -ErrorAction SilentlyContinue
     $env:CURSEFORGE_TOKEN = $priorToken
     if (Test-Path $testRoot) {
