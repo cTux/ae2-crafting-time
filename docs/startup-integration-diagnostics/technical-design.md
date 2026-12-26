@@ -106,7 +106,7 @@ installed on an unsupported target. No entire mod-list dump is needed.
 | AE2 Things / `ae2things` | F B N | Native storage/crafting path: CPU and AE2 UI hooks; no bespoke machine UI claim. N is unpinned. |
 | Expanded AE / `expandedae` | F N | Native CPU and AE2 UI hooks; annotate focused-only compatibility, never claim coexistence with OmniSequence. |
 | Network Analyser / `ae2netanalyser` | F B N X | Compatibility-only: INFO skipped with `no_owned_adapter`; version/presence is informational, not health verification. |
-| AEInfinityBooster / `aeinfinitybooster` | F N X | Compatibility-only range behavior: INFO skipped with `no_owned_adapter`; no range test at startup. |
+| AEInfinityBooster / `aeinfinitybooster` | F B N X | Startup reports `no_owned_adapter` when installed. The wireless terminal test checks range separately. |
 
 Validate IDs against existing fixtures and actual loader metadata during the
 implementation inventory check. Alternative IDs are aliases, not a second

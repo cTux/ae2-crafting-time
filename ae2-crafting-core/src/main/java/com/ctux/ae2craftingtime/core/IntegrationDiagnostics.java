@@ -55,7 +55,7 @@ public final class IntegrationDiagnostics {
             entry("ae2things", FBN, false, "shared-hooks", plus(CPU, UI)),
             entry("expandedae", FN, false, "shared-hooks", plus(CPU, UI)),
             entry("ae2netanalyser", ALL, false, "compatibility-only", List.of()),
-            entry("aeinfinitybooster", FNX, false, "compatibility-only", List.of()));
+            entry("aeinfinitybooster", ALL, false, "compatibility-only", List.of()));
 
     private static final class Capability {
         private State state;
