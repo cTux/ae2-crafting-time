@@ -1,0 +1,24 @@
+package com.ctux.ae2craftingtime.testdriver;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class StandardScenarioRegistrationTest {
+    @TempDir Path directory;
+
+    @Test void rejectsUnknownLeavesAndReportsTheChosenScenario() {
+        assertFalse(StandardAe2Scenario.supports("unknown"));
+        var error = assertThrows(IllegalArgumentException.class,
+                () -> new StandardAe2Scenario("unknown", "world", directory, false));
+        assertEquals("Unknown standard leaf: unknown", error.getMessage());
+        for (var leaf : StandardAe2Scenario.CHECKS.keySet()) {
+            assertTrue(StandardAe2Scenario.supports(leaf));
+            var scenario = new StandardAe2Scenario(leaf, "world", directory, false);
+            assertTrue(scenario.checkpoint().startsWith("phase=PREPARE "), leaf);
+            assertFalse(scenario.reconnectRequested(), leaf);
+        }
+    }
+}
