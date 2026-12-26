@@ -29,8 +29,16 @@ public record CraftingSuspensionS2C(CraftingSuspension.Snapshot snapshot) {
                     var player = Minecraft.getInstance().player;
                     if (player != null && player.containerMenu instanceof CraftingCPUMenu menu
                             && menu.containerId == packet.snapshot.containerId()
-                            && StatsRequestContext.cpuContext(menu) == packet.snapshot.cpuContext())
-                        ((CraftingSuspensionMenuState) menu).ae2craftingtime$acceptSuspension(packet.snapshot);
+                            && StatsRequestContext.cpuContext(menu) == packet.snapshot.cpuContext()) {
+                        var state = (CraftingSuspensionMenuState) menu;
+                        var previous = state.ae2craftingtime$suspensionSnapshot();
+                        state.ae2craftingtime$acceptSuspension(packet.snapshot);
+                        // A final return can end the job without an AE2 row delta.
+                        if (previous != null && previous.hasJob() && previous.supported()
+                                && !packet.snapshot.hasJob() && Minecraft.getInstance().screen instanceof
+                                appeng.client.gui.me.crafting.CraftingCPUScreen<?> screen && screen.getMenu() == menu)
+                            screen.postUpdate(appeng.menu.me.crafting.CraftingStatus.EMPTY);
+                    }
                 }));
         context.setPacketHandled(true);
     }

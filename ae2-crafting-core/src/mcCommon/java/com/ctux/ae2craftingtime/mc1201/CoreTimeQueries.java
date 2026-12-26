@@ -45,7 +45,9 @@ public final class CoreTimeQueries {
         if (selectedCpu != null && !(viewer.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu))
             return Optional.empty();
         if (context.cpu() == null && selectedCpu instanceof ICraftingCPU) {
-            if (CoreMenuAccess.trinityCpu((appeng.menu.me.crafting.CraftingCPUMenu) viewer.containerMenu)
+            if (!(viewer.containerMenu instanceof CoreMenuAccess.Replacements replacements
+                    && replacements.ae2craftingtime$replacement(grid) == selectedCpu)
+                    && CoreMenuAccess.trinityCpu((appeng.menu.me.crafting.CraftingCPUMenu) viewer.containerMenu)
                     != selectedCpu) return Optional.empty();
         } else if (context.cpu() == null && selectedCpu != null) {
             // The optional AdvancedAE CPU is not an ICraftingCPU. Verify the native
@@ -66,25 +68,26 @@ public final class CoreTimeQueries {
             // leave the service list. Send only an empty row response to clear old badges.
             return Optional.of(Rows.unlistedCpu());
         }
+        var scope = CoreMenuAccess.profileScope(viewer.containerMenu, selectedCpu);
         var entries = new ArrayList<StatsEntry>();
         var waiting = new HashMap<String, Long>();
         var reasons = new HashMap<String, CraftingBlockReason>();
         var chance = new HashMap<String, Integer>();
         long tick = viewer.level().getGameTime();
         var networkId = ProfilerBridge.networkId(grid);
-        var missing = ProfilerBridge.blockReasons(selectedCpu, grid, tick);
+        var missing = ProfilerBridge.blockReasons(scope, grid, tick);
         for (var key : keys) {
             var profile = new ProfileKey(networkId, key);
             if (missing.containsKey(profile)) reasons.put(key, missing.get(profile));
-            ProfilerBridge.chanceOutput(selectedCpu, profile).ifPresent(value -> chance.put(key, value));
-            ProfilerBridge.entry(profile, new ProfileKey(key), selectedCpu, tick).ifPresent(entries::add);
-            ProfilerBridge.waitingTicks(profile, selectedCpu, tick).ifPresent(value -> waiting.put(key, value));
+            ProfilerBridge.chanceOutput(scope, profile).ifPresent(value -> chance.put(key, value));
+            ProfilerBridge.entry(profile, new ProfileKey(key), scope, tick).ifPresent(entries::add);
+            ProfilerBridge.waitingTicks(profile, scope, tick).ifPresent(value -> waiting.put(key, value));
         }
         var amounts = RowStatsCollection.amounts(includeInventory, keys,
                 () -> grid.getStorageService().getInventory().getAvailableStacks(),
                 entry -> entry.getKey().getId().toString(), entry -> entry.getLongValue());
         return Optional.of(new Rows(entries, amounts, waiting, reasons, chance,
-                ProfilerBridge.remainingJobEstimate(selectedCpu, grid, tick), true));
+                ProfilerBridge.remainingJobEstimate(scope, grid, tick), true));
     }
 
     /** Whole-list estimates are still bounded by the caller's decoded request. */
@@ -93,7 +96,8 @@ public final class CoreTimeQueries {
         var context = CoreMenuAccess.current(viewer);
         if (context == null || context.grid() != grid || cpu == null ||
                 !grid.getCraftingService().getCpus().contains(cpu)) return Optional.empty();
-        return ProfilerBridge.remainingJobEstimate(cpu, grid, viewer.level().getGameTime());
+        return ProfilerBridge.remainingJobEstimate(CoreMenuAccess.profileScope(viewer.containerMenu, cpu),
+                grid, viewer.level().getGameTime());
     }
 
     private CoreTimeQueries() { }

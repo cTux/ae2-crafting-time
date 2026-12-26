@@ -42,7 +42,9 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
         }
         var level = player.serverLevel();
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var context = findSpace(level, terminal, NEMultiBlocks.COMPUTATION_SYSTEM_L9);
+        var context = "neoeco-cpu".equals(System.getenv("AE2CT_SUSPENSION_FIXTURE"))
+                ? suspensionBlueprint(player, terminal)
+                : findSpace(level, terminal, NEMultiBlocks.COMPUTATION_SYSTEM_L9);
         var host = (IInWorldGridNodeHost) level.getBlockEntity(terminal);
         var grid = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
                 .map(node -> node.getGrid()).findFirst().orElseThrow();
@@ -102,6 +104,15 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
                 .filter(ECOComputationDriveBlockEntity.class::isInstance)
                 .map(ECOComputationDriveBlockEntity.class::cast)
                 .forEach(drive -> drive.setCellStack(cell));
+        if ("neoeco-cpu".equals(System.getenv("AE2CT_SUSPENSION_FIXTURE"))) {
+            for (var pos : placement.blocks) {
+                if (!(level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host)) continue;
+                var node = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
+                        .findFirst().orElse(null);
+                if (node != null) System.out.println("AE2CT ECO endpoint=" + level.getBlockState(pos).getBlock()
+                        + " grid=" + (node.getGrid() == placement.grid()) + " active=" + node.isActive());
+            }
+        }
         var storage = placement.grid().getStorageService().getInventory();
         var cobblestone = AEItemKey.of(Items.COBBLESTONE);
         var source = IActionSource.ofPlayer(player);
@@ -127,6 +138,29 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
         var context = findSpace(level, terminal, definition);
         context.blocks.forEach(level::setBlockAndUpdate);
         return List.copyOf(context.blocks.keySet());
+    }
+
+    // Use the exposed face of the real computation interface and a saved cable from the controller.
+    private static BlueprintContext suspensionBlueprint(ServerPlayer player, BlockPos terminal) {
+        var level = player.serverLevel();
+        var definition = NEMultiBlocks.COMPUTATION_SYSTEM_L9;
+        var endpoint = terminal.south(7);
+        for (var facing : Direction.Plane.HORIZONTAL) {
+            var origin = blueprint(level, BlockPos.ZERO, facing, definition);
+            for (var part : origin.blocks.entrySet()) {
+                var id = level.registryAccess().registryOrThrow(Registries.BLOCK).getKey(part.getValue().getBlock());
+                if (id == null || !id.getPath().equals("computation_interface")) continue;
+                var candidate = blueprint(level, endpoint.subtract(part.getKey()), facing, definition);
+                if (candidate.blocks.keySet().stream().anyMatch(pos -> !level.isEmptyBlock(pos))) continue;
+                if (java.util.stream.IntStream.range(3, 7).mapToObj(terminal::south)
+                        .anyMatch(pos -> !level.isEmptyBlock(pos) || candidate.blocks.containsKey(pos))) continue;
+                for (int distance = 3; distance < 7; distance++)
+                    appeng.api.parts.PartHelper.setPart(level, terminal.south(distance), null, player,
+                            appeng.core.definitions.AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("No exposed ECO computation interface on suspension grid");
     }
 
     private static BlueprintContext findSpace(Level level, BlockPos terminal,

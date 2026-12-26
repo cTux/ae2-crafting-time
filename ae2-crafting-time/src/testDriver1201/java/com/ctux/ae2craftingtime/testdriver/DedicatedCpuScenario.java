@@ -9,6 +9,8 @@ import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.OptionFeature;
+import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
 import com.ctux.ae2craftingtime.integration.IntegrationMixinPlugin;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.google.gson.GsonBuilder;
@@ -558,10 +560,43 @@ public final class DedicatedCpuScenario {
         fixture.refreshCpuIdentities();
     }
 
-    private void stepSuspension(MinecraftServer server, ServerLevel level) {
+    private boolean restoredGrid(ServerPlayer observer, ServerLevel level) {
+        gridFixture.configureSuspension();
+        gridFixture.bindTerminal(new net.minecraft.core.BlockPos(origin.terminal().x() + 60,
+                ReplacementSuspensionFixture.requested() == null ? origin.terminal().y() : 200,
+                origin.terminal().z() + 1024));
+        level.setChunkForced(gridFixture.terminal.getX() >> 4, gridFixture.terminal.getZ() >> 4, true);
+        level.setChunkForced(gridFixture.terminal.east(12).getX() >> 4, gridFixture.terminal.getZ() >> 4, true);
+        return level.getBlockEntity(gridFixture.terminal) != null && gridFixture.suspensionRestoredReady(observer);
+    }
+
+    private void stepSuspension(MinecraftServer server, ServerLevel level) throws ReflectiveOperationException {
         if (!"1.20.1-forge".equals(target))
             throw new IllegalStateException("Crafting suspension connected proof requires Forge 1.20.1");
         CpuListTtcControl.validateDisposableServer(Path.of(""), target);
+        if (Boolean.getBoolean("ae2craftingtime.test.suspensionRecovery")) {
+            if (player == null) {
+                player = (ServerPlayer) Class.forName("net.minecraftforge.common.util.FakePlayerFactory")
+                        .getMethod("get", ServerLevel.class, GameProfile.class).invoke(null, level,
+                                new GameProfile(UUID.fromString("a27ed489-e2c1-4fa8-a110-ab742882a210"), "AdapterSmoke"));
+            }
+            if (!connectedPrepared && !restoredGrid(player, level)) return;
+            connectedPrepared = true;
+            gridFixture.pumpSuspension(player);
+            var job = gridFixture.suspensionState(player, 0);
+            if (!job.busy() || !job.jobId().equals(System.getProperty("ae2craftingtime.test.suspensionJob")))
+                throw new IllegalStateException("Recovery lost the paused job: " + job);
+            if (job.suspended() || job.undispatched() >= Long.getLong("ae2craftingtime.test.savedTasks")) return;
+            for (var feature : Set.of(OptionFeature.CRAFTING_SUSPENSION, OptionFeature.PROFILING,
+                    OptionFeature.ADVANCED_AE, OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH)) {
+                if (ServerOptionsRuntime.enabled(feature))
+                    throw new IllegalStateException("Recovery requires disabled " + feature);
+            }
+            suspensionEvidence = Map.of("jobId", job.jobId(), "undispatched", job.undispatched(),
+                    "suspended", job.suspended(), "networkOutput", job.networkOutput());
+            finish(server, "PASS", "");
+            return;
+        }
         var players = server.getPlayerList().getPlayers();
         if (!suspensionEvidence.isEmpty() && players.isEmpty()) {
             finish(server, "PASS", "");
@@ -576,13 +611,7 @@ public final class DedicatedCpuScenario {
         if (!connectedPrepared) {
             gridFixture.configureSuspension();
             if (suspensionReload) {
-                gridFixture.bindTerminal(new net.minecraft.core.BlockPos(origin.terminal().x() + 60,
-                        origin.terminal().y(), origin.terminal().z() + 1024));
-                level.setChunkForced(gridFixture.terminal.getX() >> 4, gridFixture.terminal.getZ() >> 4, true);
-                level.setChunkForced(gridFixture.terminal.east(12).getX() >> 4,
-                        gridFixture.terminal.getZ() >> 4, true);
-                if (level.getBlockEntity(gridFixture.terminal) == null
-                        || !gridFixture.suspensionRestoredReady(alpha)) return;
+                if (!restoredGrid(alpha, level)) return;
                 var loaded = gridFixture.suspensionState(alpha, 0);
                 var expected = System.getProperty("ae2craftingtime.test.suspensionJob", "");
                 if (!loaded.busy() || !loaded.suspended() || !loaded.jobId().equals(expected))

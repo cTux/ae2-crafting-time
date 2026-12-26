@@ -70,6 +70,41 @@ def stage_fixtures(root, stage, target):
         shutil.copytree(root / saves, stage / saves)
 
 
+def suspension_identity(request, bundle):
+    engine = request.get("SuspensionFixture")
+    if not engine:
+        return None
+    target = next(t for t in json.loads((ROOT / "scripts/run-client-versions.json").read_text())
+                  if t["id"] == "1.20.1-forge")
+    legacy = request.get("VerificationProfile") == "neoeco-20.3"
+    fixtures = {f["sha512"]: f for f in target["suspension_fixtures"] if f["engine"] == engine}
+    matches = []
+    for jar in (bundle / "mods").glob("*.jar"):
+        with jar.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha512").hexdigest()
+        if digest in fixtures:
+            matches.append(dict(fixtures[digest], filename=jar.name, head=request["HeadSha"]))
+    if len(matches) != 1 or (matches[0]["version"] == "20.3.0") != legacy:
+        raise ValueError("Expected one exact suspension artifact matching the requested profile")
+    return matches[0]
+
+
+def stage_suspension_server(source, destination):
+    # The original provisioned tree is immutable. The tree seal covers both Forge launchers.
+    stage_bundle(source, destination)
+    marker = destination / ".ae2-crafting-time-dedicated-fixture.json"
+    metadata = json.loads(marker.read_text(encoding="utf-8-sig"))
+    if metadata["target"] != "1.20.1-forge" or metadata["role"] != "source":
+        raise ValueError("Expected a prepared Forge 1.20.1 source")
+    launcher = metadata["launcher"]["path"]
+    if not re.fullmatch(r"libraries/net/minecraftforge/forge/1\.20\.1-[0-9.]+/(win|unix)_args.txt", launcher):
+        raise ValueError("Unexpected Forge launcher")
+    relative = launcher.replace("win_args.txt", "unix_args.txt")
+    metadata["launcher"] = dict(path=relative, sha256=hashlib.sha256((destination / relative).read_bytes()).hexdigest())
+    marker.chmod(0o600)
+    marker.write_text(json.dumps(metadata))
+
+
 def run(request, bundle, stage):
     if not re.fullmatch(r"[a-z0-9-]+", request["Scenario"]) or request["Target"] not in JAVA:
         raise ValueError("Invalid smoke target or scenario")
@@ -77,9 +112,23 @@ def run(request, bundle, stage):
     profile = "latest" if request["Latest"] else "compatible"
     relative = Path("build/ui-smoke") / target / profile / request["Scenario"]
     report = stage / relative
-    report.mkdir(parents=True)
+    connected = request.get("SuspensionServer")
+    if connected:
+        if target != "1.20.1-forge" or request["Scenario"] != "crafting-suspension" or request["Latest"]:
+            raise ValueError("Invalid connected suspension target")
+        if request.get("AcceptMinecraftEula") is not True:
+            raise ValueError("Connected execution requires explicit Minecraft EULA acceptance")
+        relative = relative.with_name("crafting-suspension-connected")
+        report = stage / relative
+        source = subprocess.check_output(["wslpath", "-au", connected], text=True).strip()
+        stage_suspension_server(Path(source), stage / "server")
+    else:
+        report.mkdir(parents=True)
     local = stage / "bundle"
     stage_bundle(bundle, local)
+    identity = suspension_identity(request, local)
+    if identity:
+        os.environ["AE2CT_SUSPENSION_VERSION"] = identity["version"]
     metadata = json.loads((local / "profile.json").read_text(encoding="utf-8-sig"))
     if (metadata["target"], metadata["profile"], metadata["java"]) != (target, profile, JAVA[target]):
         raise ValueError("Bundle does not match requested target, profile or Java")
@@ -98,6 +147,11 @@ def run(request, bundle, stage):
         if request[key]:
             args.append("-" + key)
     os.environ["JAVA_HOME"] = os.environ["JAVA_HOME_" + str(JAVA[target])]
+    if connected:
+        args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-connected-dedicated-ui-smoke.ps1",
+                "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report,
+                "-AcceptMinecraftEula", "-ServerDirectory", stage / "server", "-Target", target, "-Scenario", request["Scenario"],
+                "-HeadSha", request["HeadSha"], "-JavaHome", os.environ["JAVA_HOME"]]
     completed = False
     try:
         with subprocess.Popen(args, cwd=stage, start_new_session=True) as proc:
@@ -118,14 +172,21 @@ def run(request, bundle, stage):
         host = ROOT / relative
         if host.exists():
             host.rename(stage_archive(host))
-        shutil.copytree(report, host)
+        if not report.exists():
+            raise RuntimeError("Ubuntu runner exited before creating a report")
+        if identity:
+            (report / "suspension-fixture.json").write_text(json.dumps(identity, indent=2))
+        if connected:
+            shutil.copytree(report, host, ignore=shutil.ignore_patterns("libraries", "mods", "assets", "*.jar", "*.mca"))
+        else:
+            shutil.copytree(report, host)
         options = report.parent / "runtime/options.txt"
-        if options.exists() or completed:
+        if not connected and (options.exists() or completed):
             fps = [line for line in options.read_text().splitlines() if line.startswith("maxFps:")]
             (host / "fps.txt").write_text("\n".join(fps))
             if fps != ["maxFps:60"]:
                 raise RuntimeError("Minecraft did not retain the 60 FPS limit")
-    if not (host / "status.json").is_file():
+    if not (host / ("suspension-evidence.json" if connected else "status.json")).is_file():
         raise RuntimeError("Ubuntu runner exited without a status")
 
 
@@ -190,6 +251,12 @@ def main():
             os.environ[f"JAVA_HOME_{major}"] = f"/usr/lib/jvm/java-{major}-openjdk-amd64"
         os.environ.update(LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", LP_NUM_THREADS="12")
         request = json.loads(base64.b64decode(sys.argv[1]))
+        os.environ.pop("AE2CT_SUSPENSION_FIXTURE", None)
+        if engine := request.get("SuspensionFixture"):
+            if (request["Target"] != "1.20.1-forge" or request["Scenario"] != "crafting-suspension"
+                    or engine not in ("advancedae-cpu", "neoeco-cpu", "lightningtech-cpu")):
+                raise ValueError("Invalid replacement CPU suspension scenario")
+            os.environ["AE2CT_SUSPENSION_FIXTURE"] = engine
         bundle = subprocess.check_output(["wslpath", "-au", sys.argv[2]], text=True).strip()
         with scenario_window_space(request):
             run(request, Path(bundle), Path(tmp))

@@ -10,6 +10,51 @@ runner = runpy.run_path(str(Path(__file__).with_name("ubuntu-smoke.py")))
 
 
 class StagingTest(unittest.TestCase):
+    def test_suspension_profile_rejects_unknown_mismatched_and_duplicate_jars(self):
+        import json
+        versions = json.loads(Path(__file__).with_name("run-client-versions.json").read_text())
+        fixtures = next(t["suspension_fixtures"] for t in versions if t["id"] == "1.20.1-forge")
+        legacy = next(f for f in fixtures if f["version"] == "20.3.0")
+        request = {"SuspensionFixture": "neoeco-cpu", "HeadSha": "a" * 40}
+        identify = runner["suspension_identity"]
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            mods = bundle / "mods"
+            mods.mkdir()
+            (mods / "neoecoae-20.3.0.jar").touch()
+            with self.assertRaises(ValueError):
+                identify(request, bundle)
+            with patch("hashlib.file_digest") as digest:
+                digest.return_value.hexdigest.return_value = legacy["sha512"]
+                with self.assertRaises(ValueError):
+                    identify(request, bundle)
+                request["VerificationProfile"] = "neoeco-20.3"
+                self.assertEqual(identify(request, bundle)["version"], "20.3.0")
+                (mods / "duplicate.jar").touch()
+                with self.assertRaises(ValueError):
+                    identify(request, bundle)
+
+    def test_forge_copy_uses_linux_launcher_without_changing_source(self):
+        import json
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "original"
+            local = Path(tmp) / "local"
+            folder = "libraries/net/minecraftforge/forge/1.20.1-47.4.23/"
+            (source / folder).mkdir(parents=True)
+            (source / folder / "unix_args.txt").write_bytes(b"linux")
+            marker = ".ae2-crafting-time-dedicated-fixture.json"
+            data = {"target": "1.20.1-forge", "role": "source", "launcher": {"path": folder + "win_args.txt"}}
+            (source / marker).write_text(json.dumps(data))
+            runner["stage_suspension_server"](source, local)
+            self.assertEqual(json.loads((source / marker).read_text()), data)
+            self.assertEqual(json.loads((local / marker).read_text())["launcher"], {
+                "path": folder + "unix_args.txt", "sha256": hashlib.sha256(b"linux").hexdigest()})
+            data["launcher"]["path"] = "../win_args.txt"
+            (source / marker).write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Unexpected Forge launcher"):
+                runner["stage_suspension_server"](source, Path(tmp) / "invalid")
+
     @patch("subprocess.check_call")
     @patch("subprocess.check_output")
     def test_crafting_tree_window_space(self, read, write):

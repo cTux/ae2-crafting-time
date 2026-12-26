@@ -13,6 +13,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** The native AE2 menu is the authority for one player's current grid and CPU. */
 public final class CoreMenuAccess {
+    public interface Replacements {
+        ICraftingCPU ae2craftingtime$replacement(IGrid grid);
+        Object ae2craftingtime$profileScope(ICraftingCPU cpu);
+    }
+
+    public static Object profileScope(AbstractContainerMenu menu, Object cpu) {
+        return menu instanceof Replacements replacements && cpu instanceof ICraftingCPU actual
+                ? replacements.ae2craftingtime$profileScope(actual) : cpu;
+    }
+
     public record Context(IGrid grid, ICraftingCPU cpu, int menuId) { }
 
     public static long cpuContext(AbstractContainerMenu menu) {

@@ -356,6 +356,8 @@ modules.each { key, info ->
                 'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
                 'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi', 'CoreTimeQueries', 'CoreTimeCommands',
                 'CoreMenuAccess', 'CoreLocateOperation', 'CoreSuspensionOperation',
+                'ForgeSuspensionPlugin', 'ForgeSuspensionSelection', 'CraftingSuspensionResolver', 'NativePlayerPause',
+                'AdvancedCraftingSuspensionLogicMixin', 'NeoEcoCraftingSuspensionLogicMixin', 'LightningCraftingSuspensionLogicMixin', 'ReplacementCpuMenuMixin',
                 'CraftingSuspensionAccess', 'CraftingCPUMenuAccessor', 'CraftingSuspensionLogicMixin',
                 'IssueService', 'IssueStorage', 'NoSpaceProbe', 'GridNetworkIds',
                 'ProviderStartTracker', 'ProviderLocateRecords', 'AeKeyAmounts',

@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.service.MixinService;
 
 /** Early data-only selector; never loads an optional class to inspect its ABI. */
-public final class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
+public class CoreIntegrationMixinPlugin implements IMixinConfigPlugin {
     private static final boolean NEOECO_BRIDGE_CONTRACT = selectNeoEcoBridge();
     private static final IntegrationSelection SELECTION = new IntegrationSelection(
             CoreIntegrationCatalog.CANDIDATES, IntegrationPlatform.TARGET, IntegrationPlatform.isClient(),

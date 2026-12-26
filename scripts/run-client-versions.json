@@ -1,6 +1,12 @@
 [
   {
     "id": "1.20.1-forge",
+    "suspension_fixtures": [
+      {"engine": "advancedae-cpu", "version": "1.3.6-1.20.1", "sha512": "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920ff8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"},
+      {"engine": "neoeco-cpu", "version": "20.3.0", "sha512": "07da3cad9b513470e72834e88fbe02a4d44f38e2a851bab25d047202f67245189dba04be69bc205dd08521984ac625b5e6aafbae4012e76c04dcdafc533c9f19"},
+      {"engine": "neoeco-cpu", "version": "20.4.2", "sha512": "36ec97ef0d5b5226eaa58fa9e253a2fc24b8218207d12cd162ce913fb029be75bee8d2e4e352bbe64861c444e596bf50f5961b7c0bf028d86821544d2c2a1d8c"},
+      {"engine": "lightningtech-cpu", "version": "2.1.0-beta.4", "sha512": "d08720dce5b47ffc1df793c8eb0e0784dd23e67035e006e1091b3076f81fd49944bf7e0c0c2295028885d08075382fd1a950b23daa91a8406120b7c1b13e3834"}
+    ],
     "projects": [
       { "name": "Applied Botanics", "project_id": "545hUrw9", "mod_id": "appbot" },
       { "name": "AE2 Crafting Tree", "project_id": "a1RwDz90", "mod_id": "ae2ct" },

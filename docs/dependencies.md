@@ -602,9 +602,11 @@ with two clean server phases on one disposable world. Fabric and NeoForge
 retain their existing native crafting paths; the new Forge mixin configuration
 must not appear in their artifacts.
 
-Replacement-CPU suspension is a separate
-[planned Forge 1.20.1 extension](crafting-suspension/spec.md#replacement-addon-cpus)
-tracked in [#647](https://github.com/cTux/ae2-crafting-time/issues/647).
-AdvancedAE, NeoEco and LightningTech profiling support above does not yet imply
-suspension support. The plan reuses native player-pause state where available
-and adds an AdvancedAE backport; it changes no supported dependency minimums.
+For [#647](https://github.com/cTux/ae2-crafting-time/issues/647), Forge Core
+checks the installed JAR's SHA-512 and required bytecode before applying the
+[replacement CPU hooks](crafting-suspension/addon-evidence.md). AdvancedAE
+1.3.6-1.20.1 stores the player pause on its job. NeoEco AE 20.3.0 and 20.4.2
+and Lightning Tech 2.1.0-beta.4 reuse their player flags. NeoEco's internal
+suspension remains independent. Unlisted builds, including Lightning Tech
+beta.2 and beta.3, keep their existing profiling eligibility. No dependency
+minimum changes. The beta.4 pin identifies the tested artifact only.

@@ -120,7 +120,19 @@ final class StandardCraftFixture {
         cpuCount = 2;
         busyCpuCount = 2;
     }
+    private ReplacementSuspensionFixture replacement;
+
+    void checkNativeAction(boolean enabled) {
+        if (replacement != null) replacement.checkNativeAction(enabled);
+    }
+
+    Object suspensionScope(ServerPlayer player) {
+        return replacement == null ? suspensionCpu(player, 0) : replacement.scope();
+    }
+
     void configureSuspension() {
+        if (replacement == null && ReplacementSuspensionFixture.requested() != null)
+            replacement = new ReplacementSuspensionFixture(ReplacementSuspensionFixture.requested());
         suspensionScenario = true;
         cpuListScenario = true;
         cpuCount = 2;
@@ -204,7 +216,8 @@ final class StandardCraftFixture {
         var level = player.serverLevel();
         if (terminal == null) {
             checkpoint = "placing";
-            terminal = new BlockPos(marker.terminal().x() + 60, marker.terminal().y(), marker.terminal().z() + originShift);
+            terminal = new BlockPos(marker.terminal().x() + 60,
+                    replacement == null ? marker.terminal().y() : 200, marker.terminal().z() + originShift);
             for (var pos : BlockPos.betweenClosed(terminal.offset(cpuListScenario ? -(cpuCount * 2) : -3, -2, -3),
                     terminal.offset(cpuListScenario ? 13 : 9, 3, 3))) {
                 level.setBlockAndUpdate(pos, pos.getY() == terminal.getY() - 2
@@ -417,6 +430,12 @@ final class StandardCraftFixture {
                 throw new IllegalStateException("Suspension needs two blocking native furnace providers");
         }
         var service = cpus.get(0).getMainNode().getGrid().getCraftingService();
+        if (replacement != null && !suspensionLargeSubmitted
+                && !replacement.prepare(player, terminal, cpus.get(0).getMainNode().getGrid())) {
+            checkpoint = "waiting for " + ReplacementSuspensionFixture.requested() + " grid registration "
+                    + service.getCpus().stream().map(cpu -> cpu.getClass().getSimpleName()).toList();
+            return false;
+        }
         if (suspensionLargePlan == null) {
             suspensionLargePlan = service.beginCraftingCalculation(player.serverLevel(),
                     () -> IActionSource.ofMachine(cpus.get(0)), AEItemKey.of(Items.IRON_INGOT), suspensionLargeAmount,
@@ -427,8 +446,9 @@ final class StandardCraftFixture {
         if (!suspensionLargeSubmitted) {
             try {
                 var plan = suspensionLargePlan.get();
-                var result = service.submitJob(plan, null, cpus.get(0).getCluster(), false,
-                        IActionSource.ofPlayer(player));
+                var result = replacement == null
+                        ? service.submitJob(plan, null, cpus.get(0).getCluster(), false, IActionSource.ofPlayer(player))
+                        : replacement.submit(player, cpus.get(0).getMainNode().getGrid(), plan);
                 if (!result.successful()) {
                     var raw = AEItemKey.of(Items.RAW_IRON);
                     var drive = (DriveBlockEntity) player.serverLevel().getBlockEntity(terminal.east(2));
@@ -444,11 +464,14 @@ final class StandardCraftFixture {
             } catch (Exception failure) { throw new IllegalStateException("Large suspension plan failed", failure); }
             suspensionLargeSubmitted = true;
         }
-        return cpus.get(0).getCluster().isBusy();
+        checkpoint = "submitted " + service.getCpus().stream()
+                .map(cpu -> cpu.getClass().getSimpleName() + "=" + cpu.isBusy()).toList();
+        return replacement == null ? cpus.get(0).getCluster().isBusy()
+                : replacement.bind(cpus.get(0).getMainNode().getGrid());
     }
 
     void beginSuspensionCase(ServerPlayer player, int amount) {
-        if (amount < 1 || suspensionCpu(player, 0).isBusy())
+        if (amount < 1 || (replacement == null ? suspensionCpu(player, 0).isBusy() : replacement.busy()))
             throw new IllegalStateException("Suspension case needs an idle standard CPU");
         var storage = suspensionCpu(player, 0).getGrid().getStorageService().getInventory();
         suspensionArchivedOutput += storage.extract(AEItemKey.of(Items.IRON_INGOT), Long.MAX_VALUE,
@@ -502,7 +525,7 @@ final class StandardCraftFixture {
                     || !(player.serverLevel().getBlockEntity(terminal.east(offset).below()) instanceof FurnaceBlockEntity))
                 return false;
         }
-        return true;
+        return replacement == null || replacement.bind(cpus.get(0).getMainNode().getGrid());
     }
 
     long pumpSuspension(ServerPlayer player) {
@@ -549,6 +572,14 @@ final class StandardCraftFixture {
         }
         var storage = cluster.getGrid().getStorageService().getInventory();
         var key = AEItemKey.of(Items.IRON_INGOT);
+        if (index == 0 && replacement != null) {
+            var actual = replacement.state(key,
+                    storage.extract(key, Long.MAX_VALUE, Actionable.SIMULATE, IActionSource.empty()),
+                    storage.extract(AEItemKey.of(Items.RAW_IRON), Long.MAX_VALUE,
+                            Actionable.SIMULATE, IActionSource.empty()), input, output);
+            checkpoint = ReplacementSuspensionFixture.requested() + "=" + actual;
+            return actual;
+        }
         var state = new SuspensionState(logic.getLastLink() == null ? "" : logic.getLastLink().getCraftingID().toString(),
                 cluster.isBusy(), job.getBoolean("ae2craftingtime:suspended"), ProfilerBridge.isSuspended(cluster),
                 undispatched, logic.getWaitingFor(key), job.getLong("remainingAmount"),

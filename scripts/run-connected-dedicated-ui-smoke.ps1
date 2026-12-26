@@ -408,6 +408,7 @@ $campaignId = [guid]::NewGuid().ToString('N')
 $connectionEpoch = [guid]::NewGuid().ToString('N')
 $connectionFixture = [guid]::NewGuid().ToString('N')
 function Assert-ConnectedCopyLengths([string]$Source, [string]$Destination) {
+    if ($IsLinux) { return }
     foreach ($entry in @(Get-Item -LiteralPath $Source) + @(Get-ChildItem -LiteralPath $Source -Recurse -Force)) {
         $relative = $entry.FullName.Substring($Source.TrimEnd('\').Length).TrimStart('\')
         $path = if ($relative) { Join-Path $Destination $relative } else { $Destination }
@@ -586,6 +587,11 @@ if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
     }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $report 'dedicated-artifacts.json') -Encoding UTF8
 if ($AcceptMinecraftEula) {
     Set-Content -LiteralPath (Join-Path $resolvedServer 'eula.txt') -Value 'eula=true' -Encoding Ascii
+}
+if ($Scenario -eq 'crafting-suspension') {
+    # Alpha and Beta are ordinary players. Enable the feature before the disposable world loads.
+    $config = New-Item -ItemType Directory -Force -Path (Join-Path $copiedWorld 'serverconfig')
+    Set-Content -LiteralPath (Join-Path $config.FullName 'ae2craftingcore-server.toml') -Value 'craftingSuspension = true' -Encoding Ascii
 }
 if ($settingsScenario) {
     # The disposable offline server derives its own UUID from the login name.
@@ -843,6 +849,9 @@ try {
             if ((Get-FileHash -LiteralPath (Join-Path $mods $artifact.name) -Algorithm SHA256).Hash -ine $artifact.sha256)
                 { throw "Suspension artifact changed before reload: $($artifact.name)" }
         }
+        # Save a separate copy for startup recovery before either restart can change the job.
+        $recoveryWorld = Join-Path $resolvedServer 'ae2ct-disabled'
+        Copy-Item -LiteralPath $continuation.world -Destination $recoveryWorld -Recurse
         $phase2Args = @('-Dae2craftingtime.test.suspensionReload=true',
             "-Dae2craftingtime.test.suspensionJob=$($continuation.jobId)") + @($serverArgs | ForEach-Object {
             if ($_ -ceq "-Dae2ct.testDriver.serverResult=$serverResult") { "-Dae2ct.testDriver.serverResult=$phase2Result" }
@@ -893,11 +902,35 @@ try {
         }
         $secondClients = Read-SuspensionClientEvidence 2
         Copy-Item -LiteralPath (Join-Path $resolvedServer 'logs/latest.log') -Destination (Join-Path $report 'server-phase-2.log')
+        $phase2Process = [ordered]@{pid=$serverProcess.Id;startedAt=$serverStartedAt.ToString('o')
+            exitedAt=[DateTime]::UtcNow.ToString('o');exitCode=$serverProcess.ExitCode}
+        $serverProcess.Dispose()
+        $serverProcess = $null
+        $properties = Join-Path $resolvedServer 'server.properties'
+        (Get-Content -LiteralPath $properties) -replace '^level-name=.*$', 'level-name=ae2ct-disabled' |
+            Set-Content -LiteralPath $properties -Encoding Ascii
+        @('craftingSuspension = false','enabled = false','advancedAe = false','neoEco = false','ae2LightningTech = false') |
+            Set-Content -LiteralPath (Join-Path $recoveryWorld 'serverconfig/ae2craftingcore-server.toml') -Encoding Ascii
+        $recoveryResult = Join-Path $report 'server-recovery-result.json'
+        $recoveryArgs = Join-Path $report 'dedicated-recovery-java.args'
+        @('-Dae2craftingtime.test.suspensionRecovery=true',
+            "-Dae2craftingtime.test.savedTasks=$($phase1.suspensionEvidence.undispatched)") +
+            @((Get-Content -LiteralPath $phase2ArgsFile).Replace($phase2Result, $recoveryResult)) |
+            Set-Content -LiteralPath $recoveryArgs -Encoding Ascii
+        $serverProcess = Start-Process -FilePath $java -ArgumentList ($phase2Line.Replace($phase2ArgsFile, $recoveryArgs)) `
+            -PassThru @windowOptions -WorkingDirectory $resolvedServer -RedirectStandardOutput (Join-Path $report 'recovery.stdout.log') `
+            -RedirectStandardError (Join-Path $report 'recovery.stderr.log')
+        if (!$serverProcess.WaitForExit(180000) -or $serverProcess.ExitCode -ne 0) { throw 'Disabled startup recovery failed' }
+        $recovery = Get-Content -LiteralPath $recoveryResult -Raw | ConvertFrom-Json
+        if ($recovery.result -cne 'PASS' -or $recovery.suspensionEvidence.jobId -cne $continuation.jobId -or
+                $recovery.suspensionEvidence.suspended -ne $false -or
+                $recovery.suspensionEvidence.undispatched -ge $phase1.suspensionEvidence.undispatched) {
+            throw "Disabled startup failed to dispatch the saved job: $($recovery.error)"
+        }
         [ordered]@{ schema=1; target=$Target; headSha=$HeadSha; campaignId=$campaignId
             artifacts=$artifacts; continuation=$continuationPath; phase1=$phase1.suspensionEvidence
             phase2=$phase2.suspensionEvidence; firstServer=$phase1Process
-            secondServer=[ordered]@{pid=$serverProcess.Id;startedAt=$serverStartedAt.ToString('o')
-                exitedAt=[DateTime]::UtcNow.ToString('o');exitCode=$serverProcess.ExitCode}
+            secondServer=$phase2Process; recovery=$recovery.suspensionEvidence
             firstClients=$firstClients; secondClients=$secondClients } |
             ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $report 'suspension-evidence.json') -Encoding UTF8
         return
