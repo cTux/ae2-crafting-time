@@ -70,6 +70,25 @@ def stage_fixtures(root, stage, target):
         shutil.copytree(root / saves, stage / saves)
 
 
+def suspension_identity(request, bundle):
+    engine = request.get("SuspensionFixture")
+    if not engine:
+        return None
+    target = next(t for t in json.loads((ROOT / "scripts/run-client-versions.json").read_text())
+                  if t["id"] == "1.20.1-forge")
+    legacy = request.get("VerificationProfile") == "neoeco-20.3"
+    fixtures = {f["sha512"]: f for f in target["suspension_fixtures"] if f["engine"] == engine}
+    matches = []
+    for jar in (bundle / "mods").glob("*.jar"):
+        with jar.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha512").hexdigest()
+        if digest in fixtures:
+            matches.append(dict(fixtures[digest], filename=jar.name, head=request["HeadSha"]))
+    if len(matches) != 1 or (matches[0]["version"] == "20.3.0") != legacy:
+        raise ValueError("Expected one exact suspension artifact matching the requested profile")
+    return matches[0]
+
+
 def stage_suspension_server(source, destination):
     # The original provisioned tree is immutable. The tree seal covers both Forge launchers.
     stage_bundle(source, destination)
@@ -97,6 +116,8 @@ def run(request, bundle, stage):
     if connected:
         if target != "1.20.1-forge" or request["Scenario"] != "crafting-suspension" or request["Latest"]:
             raise ValueError("Invalid connected suspension target")
+        if request.get("AcceptMinecraftEula") is not True:
+            raise ValueError("Connected execution requires explicit Minecraft EULA acceptance")
         relative = relative.with_name("crafting-suspension-connected")
         report = stage / relative
         source = subprocess.check_output(["wslpath", "-au", connected], text=True).strip()
@@ -105,6 +126,7 @@ def run(request, bundle, stage):
         report.mkdir(parents=True)
     local = stage / "bundle"
     stage_bundle(bundle, local)
+    identity = suspension_identity(request, local)
     metadata = json.loads((local / "profile.json").read_text(encoding="utf-8-sig"))
     if (metadata["target"], metadata["profile"], metadata["java"]) != (target, profile, JAVA[target]):
         raise ValueError("Bundle does not match requested target, profile or Java")
@@ -127,7 +149,7 @@ def run(request, bundle, stage):
     if connected:
         args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-connected-dedicated-ui-smoke.ps1",
                 "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report,
-                "-ServerDirectory", stage / "server", "-Target", target, "-Scenario", request["Scenario"],
+                "-AcceptMinecraftEula", "-ServerDirectory", stage / "server", "-Target", target, "-Scenario", request["Scenario"],
                 "-HeadSha", request["HeadSha"], "-JavaHome", os.environ["JAVA_HOME"]]
     completed = False
     try:
@@ -151,6 +173,8 @@ def run(request, bundle, stage):
             host.rename(stage_archive(host))
         if not report.exists():
             raise RuntimeError("Ubuntu runner exited before creating a report")
+        if identity:
+            (report / "suspension-fixture.json").write_text(json.dumps(identity, indent=2))
         if connected:
             shutil.copytree(report, host, ignore=shutil.ignore_patterns("libraries", "mods", "assets", "*.jar", "*.mca"))
         else:

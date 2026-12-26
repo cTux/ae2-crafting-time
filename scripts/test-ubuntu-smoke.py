@@ -10,6 +10,30 @@ runner = runpy.run_path(str(Path(__file__).with_name("ubuntu-smoke.py")))
 
 
 class StagingTest(unittest.TestCase):
+    def test_suspension_profile_rejects_unknown_mismatched_and_duplicate_jars(self):
+        import json
+        versions = json.loads(Path(__file__).with_name("run-client-versions.json").read_text())
+        fixtures = next(t["suspension_fixtures"] for t in versions if t["id"] == "1.20.1-forge")
+        legacy = next(f for f in fixtures if f["version"] == "20.3.0")
+        request = {"SuspensionFixture": "neoeco-cpu", "HeadSha": "a" * 40}
+        identify = runner["suspension_identity"]
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            mods = bundle / "mods"
+            mods.mkdir()
+            (mods / "neoecoae-20.3.0.jar").touch()
+            with self.assertRaises(ValueError):
+                identify(request, bundle)
+            with patch("hashlib.file_digest") as digest:
+                digest.return_value.hexdigest.return_value = legacy["sha512"]
+                with self.assertRaises(ValueError):
+                    identify(request, bundle)
+                request["VerificationProfile"] = "neoeco-20.3"
+                self.assertEqual(identify(request, bundle)["version"], "20.3.0")
+                (mods / "duplicate.jar").touch()
+                with self.assertRaises(ValueError):
+                    identify(request, bundle)
+
     def test_forge_copy_uses_linux_launcher_without_changing_source(self):
         import json
         import hashlib

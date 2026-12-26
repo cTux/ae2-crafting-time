@@ -429,7 +429,7 @@ final class StandardCraftFixture {
                 throw new IllegalStateException("Suspension needs two blocking native furnace providers");
         }
         var service = cpus.get(0).getMainNode().getGrid().getCraftingService();
-        if (replacement != null && !replacement.prepare(player, terminal)) return false;
+        if (replacement != null && !replacement.prepare(player, terminal, cpus.get(0).getMainNode().getGrid())) return false;
         if (suspensionLargePlan == null) {
             suspensionLargePlan = service.beginCraftingCalculation(player.serverLevel(),
                     () -> IActionSource.ofMachine(cpus.get(0)), AEItemKey.of(Items.IRON_INGOT), suspensionLargeAmount,

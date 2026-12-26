@@ -8,6 +8,8 @@ param(
     [switch]$Latest,
     [ValidateSet('advancedae-cpu','neoeco-cpu','lightningtech-cpu')][string]$SuspensionFixture,
     [string]$SuspensionServer,
+    [switch]$AcceptMinecraftEula,
+    [ValidateSet('compatible','neoeco-20.3')][string]$VerificationProfile = 'compatible',
     [switch]$Interactive,
     [switch]$ResourceFixtureOnly,
     [int]$StartupTimeoutSeconds = 300
@@ -20,11 +22,17 @@ $seal = Get-Content -Raw -LiteralPath (Join-Path $bundle 'bundle-identity.json')
 $profile = if ($Latest) { 'latest' } else { 'compatible' }
 $null = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') -Mode Reuse -CacheDirectory $bundle -HeadSha $head -Fingerprint $seal.fingerprint -Target $Target -Profile $profile -GraphId $seal.graphId -BaseOnly:$BaseOnly -ProjectId $ProjectId
 $request = @{
+    VerificationProfile=$VerificationProfile
     SuspensionFixture=$SuspensionFixture; Target=$Target; Scenario=$Scenario; HeadSha=$head; CasesBase64=$CasesBase64
     StartupTimeoutSeconds=$StartupTimeoutSeconds; ProjectId=@($ProjectId)
     Latest=[bool]$Latest; Interactive=[bool]$Interactive; ResourceFixtureOnly=[bool]$ResourceFixtureOnly
 }
+if ($VerificationProfile -eq 'neoeco-20.3' -and $SuspensionFixture -ne 'neoeco-cpu') {
+    throw 'The neoeco-20.3 profile requires the NeoEco suspension fixture'
+}
 if ($SuspensionServer) {
+    if (!$AcceptMinecraftEula) { throw 'Connected execution requires explicit Minecraft EULA acceptance' }
+    $request.AcceptMinecraftEula = $true
     if ($Target -ne '1.20.1-forge' -or $Scenario -ne 'crafting-suspension' -or $Latest -or $Interactive) {
         throw 'Connected suspension requires the compatible Forge 1.20.1 crafting-suspension case'
     }

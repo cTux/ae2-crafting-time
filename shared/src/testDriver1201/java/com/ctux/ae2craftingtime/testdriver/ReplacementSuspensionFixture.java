@@ -35,8 +35,8 @@ final class ReplacementSuspensionFixture {
     }
 
     @SuppressWarnings("unchecked")
-    boolean prepare(ServerPlayer player, BlockPos terminal) {
-        if (ready) return true;
+    boolean prepare(ServerPlayer player, BlockPos terminal, IGrid grid) {
+        if (ready) return fixture.cpu(player, placement, grid) != null;
         if (fixture == null) {
             fixture = (AddonCpuFixture<Object>) AddonCpuFixture.create(scenario);
             placement = fixture.place(player, new FixtureMarker(1, "craft-plan", "ae2-crafting-time",
@@ -45,7 +45,8 @@ final class ReplacementSuspensionFixture {
             return false;
         }
         ready = fixture.finish(player, placement);
-        return ready;
+        // A formed controller may only register its worker on the next grid update.
+        return false;
     }
 
     ICraftingSubmitResult submit(ServerPlayer player, IGrid grid, ICraftingPlan plan) {
@@ -66,6 +67,9 @@ final class ReplacementSuspensionFixture {
         if (matches.isEmpty()) return false;
         if (matches.size() != 1) throw new IllegalStateException("Ambiguous replacement CPU");
         worker = matches.get(0);
+        System.out.println("AE2CT suspension engine=" + scenario + " worker=" + type
+                + " logic=" + logic().getClass().getName() + " job="
+                + IntegrationRead.invoke(logic(), "ae2craftingtime$jobId", java.util.UUID.class));
         return true;
     }
 
