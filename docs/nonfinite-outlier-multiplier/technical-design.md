@@ -23,7 +23,7 @@ Source evidence was inspected at
    `Math.min`/`Math.max` preserve NaN and clamp infinities to the config bounds.
 2. Both `shared/src/mc1201` and `shared/src/mc2612` `ProfilerBridge` copies
    construct their static profiler with that config value. In
-   `shared/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java`, the
+   `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java`, the
    constructor's `< 1.0` check admits NaN and positive infinity.
 3. `stats` is the only caller of `filteredSamples`. With fewer than five samples
    filtering is bypassed. At five, a NaN multiplier makes every sample fail the
@@ -40,7 +40,7 @@ These are source-established consequences, not a recorded Minecraft run.
 
 - Move the bounded double parsing decision into a small Minecraft-free
   `ConfigNumbers.parseDouble(String value, double fallback, double min,
-  double max)` helper under `shared/src/main/java/com/ctux/ae2craftingtime/core`.
+  double max)` helper under `<mod>/src/main/java/com/ctux/ae2craftingtime/core`.
   Parse once, return the supplied valid fallback for a nonfinite result or
   malformed text, and otherwise use the existing clamp. Fabric delegates to it.
   Its caller supplies finite fallback and bounds; no generic config framework

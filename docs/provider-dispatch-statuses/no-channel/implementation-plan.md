@@ -11,7 +11,7 @@ repair preserves AC-01 through AC-06 and adds the book/Wiki gates.
 
 ## 1. Extend the existing dispatch facts and evaluator
 
-Ownership: `shared/src/main/java/com/ctux/ae2craftingtime/core/
+Ownership: `<mod>/src/main/java/com/ctux/ae2craftingtime/core/
 {CraftingBlockReason,ProviderDispatchTracker}.java` and their existing tests.
 
 - Append the new block reason and attempt result; add a pure predicate for
@@ -33,11 +33,11 @@ and branch must remain covered by the existing 100% JaCoCo gate.
 
 ## 2. Observe the inactive-provider guard on every target
 
-Ownership: `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/
+Ownership: `<mod>/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/
 {ProviderDispatchContext,ProviderDispatchObserver}.java` and
 `mixin/PatternProviderLogicMixin.java`. Keep the native CPU observer in
 `mixin/CraftingCpuLogicMixin.java` and the AdvancedAE observer in
-`shared/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin/
+`ae2-crafting-core/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin/
 AdvancedCraftingCpuLogicMixin.java` as the shared entry paths.
 
 - Wrap exactly the `IManagedGridNode.isActive()Z` call in `pushPattern`,
@@ -82,9 +82,9 @@ Delivers AC-04/05/06 transport and static translation evidence.
 ## 4. Add and run actual channel-starvation scenarios
 
 Ownership: existing `DispatchStatusFixture` and dispatch scenario support in
-`shared/src/testDriver1201` and
+`ae2-crafting-time/src/testDriver1201` and
 `versions/26.1.2-neoforge/src/testDriver`, addon fixtures in
-`shared/src/testDriverAddons`, both driver runtimes, `SuitePlan`, and the
+`ae2-crafting-time/src/testDriverAddons`, both driver runtimes, `SuitePlan`, and the
 smoke selection/evidence files under `scripts`.
 
 Register `no-channel-status` with the host groups, impact rules, driver

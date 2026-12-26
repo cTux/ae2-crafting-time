@@ -28,7 +28,7 @@ respect suspension; masking screen text alone is insufficient.
 ## Forge state and hooks
 
 Add one small Minecraft-free `CraftingSuspension` state/policy class under
-`shared/src/main/java/.../core`, with full branch/line tests. It owns a boolean,
+`<mod>/src/main/java/.../core`, with full branch/line tests. It owns a boolean,
 validates desired-state requests and defines default/disable/reset transitions.
 A narrow interface implemented by the Forge logic mixin exposes that state to
 adapters. No registry of jobs, replacement scheduler or copied AE2 class.

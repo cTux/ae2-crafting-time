@@ -9,7 +9,7 @@ recorded in [runtime evidence](../ui-smoke-evidence.md#startup-integration-diagn
 
 ## 1. Fixed reporting model and inventory
 
-Create `shared/src/main/java/com/ctux/ae2craftingtime/core/IntegrationDiagnostics.java`
+Create `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/IntegrationDiagnostics.java`
 and focused tests under the existing `shared/src/test/java/.../core` package.
 Use the 26 integration rows from the design, fixed capability IDs, target masks,
 physical/logical side rules, and alternative mod-ID lookup. Represent native
@@ -36,7 +36,7 @@ repository's 100% shared line/branch coverage gate intact.
 
 ## 2. Loader context and registration evidence
 
-Add `IntegrationLog` in `shared/src/mcCommon/java/.../mc1201`. Keep the state model
+Add `IntegrationLog` in `<mod>/src/mcCommon/java/.../mc1201`. Keep the state model
 independent of SLF4J and pass only metadata values into it. Bind actual runtime
 metadata in all four `Ae2CraftingTime` entrypoints. Report context before setup
 and `phase=entrypoint_checks` once after available common registration work.

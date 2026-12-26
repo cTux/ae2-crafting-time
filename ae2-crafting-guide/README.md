@@ -1,9 +1,8 @@
 # Guide split ownership
 
-Guide 1.0.0 owns the existing `ae2craftingtime:guide` book identity,
+Guide owns the existing `ae2craftingtime:guide` book identity,
 `ae2craftingtime:guide_book` recipes, localized pages/images and optional
-NeoForge JEI discovery. Legacy sources remain available to legacy builds;
-split Time and Core do not package these files.
+NeoForge JEI discovery.
 
 On 1.21.1 NeoForge, the split Guide's JEI fallback also covers the exact
 GuideME 21.1.19 pin: its JAR has no JEI plugin or JEI API references. The

@@ -1,5 +1,13 @@
 # Running a Development Client
 
+After a smoke, the matrix removes the campaign, screenshots, archive and live
+reports once the client exits and validation finishes. The sealed bundle for
+the current commit can be reused. Add `-KeepEvidence` when you need to inspect
+screenshots after the command returns. Verified deployment clears retained
+evidence and bundles. Keep reusable server fixtures and saves. Paused runs,
+linked directories and unconfirmed client exits are protected.
+
+
 For a clean release download check, use `scripts/run-client.ps1` with
 `-ResolveOnly -Packaged -PublishedOnly`, a new `-RuntimeDirectory`, the
 `-Target`, a release `-VersionMatrix` and the selected `-ProjectId` values.

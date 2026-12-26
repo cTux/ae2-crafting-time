@@ -12,8 +12,8 @@ All paths below are repository-relative.
 
 | Source | Finding |
 | --- | --- |
-| `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java`, `resolveItem`, `renderFacePlatesAndIcons` | Looks only in `BuiltInRegistries.ITEM`; empty stacks draw red plates without icons. The comment explicitly names fluids. |
-| `shared/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java`, `resolveItem` | Same item-only lookup under the newer registry API. |
+| `ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java`, `resolveItem`, `renderFacePlatesAndIcons` | Looks only in `BuiltInRegistries.ITEM`; empty stacks draw red plates without icons. The comment explicitly names fluids. |
+| `ae2-crafting-time/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java`, `resolveItem` | Same item-only lookup under the newer registry API. |
 | `versions/1.20.1-forge` and `versions/1.21.1-neoforge`, `ProviderHighlightRender`; `versions/1.20.1-fabric`, `Ae2CraftingTimeClient` | All resolve the plain output ID through the older shared helper. |
 | `versions/26.1.2-neoforge`, `ProviderHighlightRender` | Red plates render separately; `onSubmitGeometry` skips empty item stacks and empty item render states. |
 | Both `ProfilerBridge` copies, `key`; shared `ProviderHighlightCodec` and `ProviderHighlightClient.Plate` | Output IDs come from `AEKey.getId().toString()`; highlight state carries no typed resource key. |

@@ -125,7 +125,7 @@ required for this content change.
 5. After the implementation commit hook creates the PR, run `checkGuideResources`,
    applicable resource processing/four-JAR checks, and `git diff --check`.
    Run `powershell -NoProfile -File scripts/test-export-guide-image.ps1` for
-   the image export workflow. Build the four `distMod` tasks named by
+   the image export workflow. Build the four `splitArtifacts` tasks named by
    `scripts/release-matrix.json`; resource processing alone does not prove JAR contents.
    Inspect packaged locale pages and image in all four distributions (S8, S9).
 6. After prerequisite checks and cheap validation pass, use the two renderer

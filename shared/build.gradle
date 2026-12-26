@@ -9,3 +9,9 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+
+// One JVM test and coverage suite for both modules' Minecraft-free code.
+['core', 'time'].each { mod ->
+    sourceSets.main.java.srcDir rootProject.file("ae2-crafting-$mod/src/main/java")
+    sourceSets.test.java.srcDir rootProject.file("ae2-crafting-$mod/src/test/java")
+}

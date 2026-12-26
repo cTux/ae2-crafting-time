@@ -33,7 +33,7 @@ and `OptionsScreen` enumerate features, so reuse their persistence, Done/Cancel,
 reset and pagination behavior. No loader config or server preference is needed.
 
 Keep symbol selection and translation-key/argument-position rules in pure Java
-under `shared/src/main/java`, with complete line/branch coverage. Use a small
+under `<mod>/src/main/java`, with complete line/branch coverage. Use a small
 component adapter in `mcCommon` for styled symbol-plus-value composition and
 known TTC translation traversal. Do not parse rendered English/Ukrainian prose.
 Preserve translation keys, fallback, argument order/count, siblings and styles.

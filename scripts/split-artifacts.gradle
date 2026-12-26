@@ -232,7 +232,7 @@ modules.each { key, info ->
     }
     if (key == 'time') {
         sourceSets.test.compileClasspath += sourceSets[productionSet].output
-        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output
+        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/shared/java')
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/client/shared/java')
         if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/neo/java')
@@ -745,6 +745,33 @@ tasks.register('checkSplitArtifacts') {
             def metadata = loader == 'fabric' ? 'fabric.mod.json' :
                     loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
             new java.util.jar.JarFile(artifact).withCloseable { jar ->
+                // Compare the final remapped archives with the owning source trees.
+                // Loader metadata and mixin configurations are transformed and checked separately.
+                def checkResource = { File source, String path ->
+                    def entry = jar.getJarEntry(path)
+                    if (entry == null || !jar.getInputStream(entry).withCloseable { Arrays.equals(it.bytes, source.bytes) })
+                        throw new GradleException("Missing or changed resource $path in $artifact")
+                }
+                def modRoot = rootProject.file(info.stem)
+                def common = key == 'monitor' ? 'shared/resources' : 'resources'
+                [new File(modRoot, common), new File(modRoot, target + '/resources')].each { dir ->
+                    fileTree(dir).matching { include 'assets/**', 'data/**' }.files.each { source ->
+                        def path = dir.toPath().relativize(source.toPath()).toString().replace(File.separator, '/')
+                        if (key == 'monitor' && path.startsWith('assets/ae2craftingtime/')) return
+                        checkResource(source, path)
+                        if (key == 'guide' && loader == 'fabric' && path.startsWith('assets/ae2craftingtime/guides/ae2craftingtime/guide/'))
+                            checkResource(source, path.replace('guides/ae2craftingtime/guide/', 'ae2guide/'))
+                    }
+                }
+                if (key == 'guide') {
+                    def monitor = rootProject.file('ae2-crafting-issues-monitor/shared/resources')
+                    ['guides/ae2craftingtime/guide'].plus(loader == 'fabric' ? ['ae2guide'] : []).each { layout ->
+                        ['', '_uk_ua/'].each { locale ->
+                            def path = "assets/ae2craftingtime/$layout/" + locale + 'monitor.md'
+                            checkResource(new File(monitor, path), path)
+                        }
+                    }
+                }
                 def names = jar.entries()*.name
                 def bootstrap = "com/ctux/split/${key}/Bootstrap.class".toString()
                 def core = key == 'core'

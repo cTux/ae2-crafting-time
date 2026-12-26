@@ -4,12 +4,12 @@ See the [canonical status and requirements](spec.md).
 
 ## Current behavior and affected paths
 
-- `shared/src/main/java/com/ctux/ae2craftingtime/core/TimeEstimate.java`
+- `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/TimeEstimate.java`
   rounds estimates upward to integer seconds before formatting, adds `?` for
   unreliable estimates, converts tick durations to seconds, and separately
   formats fractional sample ticks. Milliseconds cannot be recovered after the
   current whole-second rounding.
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`
+- `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`
   formats tooltip samples, normalized average/latest timings, estimates, and
   typical durations. `StatsChatServer.java` also formats estimates and samples.
   Change these together so chat and hover units agree.

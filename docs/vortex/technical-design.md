@@ -169,12 +169,12 @@ sound, or dialogue. Ordinary villagers remain untouched.
 
 ## Source Ownership
 
-- `shared/src/main/java`: immutable Vortex row/status/target values, bounded
+- `<mod>/src/main/java`: immutable Vortex row/status/target values, bounded
   aggregation helpers, row ordering, and pure tests.
-- `shared/src/mcCommon/java`: registry, collector, menu behavior, block/entity
+- `<mod>/src/mcCommon/java`: registry, collector, menu behavior, block/entity
   lifecycle shared across Minecraft-facing targets, client snapshot/highlight,
   and common resources.
-- `shared/src/mc1201/java` and `shared/src/mc2612/java`: AE2/Minecraft API
+- `<mod>/src/mc1201/java` and `<mod>/src/mc2612/java`: AE2/Minecraft API
   adapters and accessors where signatures differ.
 - `versions/<target>`: loader registrations, interaction hooks, packet records,
   payload registration, and loader-specific tests only.

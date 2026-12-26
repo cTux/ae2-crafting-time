@@ -29,7 +29,7 @@ Keep `TtcText` as component conversion, and test it and
 
 Use the existing test suite; do not add a testing framework. Check each new
 branch through formatter and composition tests rather than screenshots alone.
-Keep Minecraft-free decisions in `shared/src/main/java` with 100% line and
+Keep Minecraft-free decisions in `<mod>/src/main/java` with 100% line and
 branch coverage; keep Minecraft component/API conversion at the tested boundary.
 
 ## 2. Client option, badge rendering and bilingual resources
@@ -44,7 +44,7 @@ option or server configuration changes. No new packet or custom toggle is needed
 
 Own `CraftingRowState`, its existing core test, both
 `shared/src/{mc1201,mc2612}/java/com/ctux/ae2craftingtime/mc1201/mixin/AbstractTableRendererMixin.java`
-adapters, and `shared/src/main/resources/assets/ae2craftingtime/lang/{en_us,uk_ua}.json`.
+adapters, and `ae2-crafting-time/resources/assets/ae2craftingtime/lang/{en_us,uk_ua}.json`.
 
 - Register the summary key and reuse the existing width-limited badge path.
   Test widths 0, 89, 90, 91 and a very wide string. Preserve the recurrent badge

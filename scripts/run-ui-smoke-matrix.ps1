@@ -2,6 +2,7 @@ param(
     [switch]$Changed,
     [string]$BaseRef = 'origin/master',
     [switch]$PlanOnly,
+    [switch]$KeepEvidence,
     [string]$Target,
     [switch]$Latest,
     [switch]$SplitConflicts,
@@ -29,16 +30,17 @@ $plan = & (Join-Path $PSScriptRoot 'get-ui-smoke-plan.ps1') @planning
 if ($PlanOnly) { $plan | ConvertTo-Json -Depth 20; return }
 $targets = @($plan.targets)
 $profile = if ($Latest) { 'latest' } else { 'compatible' }
+if ($plan.result -eq 'NOT_REQUIRED') { Write-Host 'NOT_REQUIRED: no runtime changes; normal checks still required'; return }
+& (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -ArchiveRoot $ArchiveRoot -Preflight
 $runId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 $campaign = Join-Path $root "build/ui-smoke/campaigns/$runId/$profile"
 New-Item -ItemType Directory -Path $campaign -Force | Out-Null
 $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $campaign 'selection.json') -Encoding UTF8
-if ($plan.result -eq 'NOT_REQUIRED') { Write-Host 'NOT_REQUIRED: no runtime changes; normal checks still required'; return }
-& (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -ArchiveRoot $ArchiveRoot -Preflight
 $outputScript = Join-Path $PSScriptRoot 'smoke-output.ps1'
 $lease = & $outputScript -Mode Begin
 $bundles = @()
 $reports = @()
+$gate = $null
 try {
 $results = @()
 $commit = $plan.headSha
@@ -195,10 +197,15 @@ foreach ($targetEntry in $targets) {
 Write-Host "UI smoke campaign: $campaign"
 $gate = & (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -CampaignDirectory $campaign -ArchiveRoot $ArchiveRoot
 if ($gate.cleanupResult -eq 'PASS' -and $gate.archiveResult -eq 'PASS' -and !$stopCampaign) {
-    & $outputScript -Mode Record -Campaign $campaign -Archive $gate.archive -Live $reports -Bundles $bundles
+    & $outputScript -Mode Record -Campaign $campaign -Archive $gate.archive -Live $reports -Bundles $bundles -KeepEvidence:$KeepEvidence
 }
-} finally { $lease.Dispose() }
-Write-Host "Evidence gate: $($gate.overall); archive: $($gate.archive)"
+} finally {
+    $lease.Dispose()
+    & $outputScript -Mode Clean -AfterSmoke
+}
+Write-Host "Evidence gate: $($gate.overall)"
+if ($KeepEvidence) { Write-Host "Archive: $($gate.archive)" }
+foreach ($reason in $gate.reasons) { Write-Warning $reason }
 if ($gate.overall -eq 'FAIL') { exit 1 }
 if ($gate.overall -eq 'REVIEW_REQUIRED') { exit 2 }
 exit 0

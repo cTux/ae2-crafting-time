@@ -47,10 +47,13 @@ neoForge {
     }
 }
 
-sourceSets.main.java.srcDir '../../shared/src/main/java'
-sourceSets.main.java.srcDir '../../shared/src/mcCommon/java'
-sourceSets.main.java.srcDir '../../shared/src/neoforge/java'
-sourceSets.main.java.srcDir '../../shared/src/mc1201/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/neoforge/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mc1201/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mc1201/java'
 sourceSets.main.java.exclude '**/mixin/CraftingCpuEstimate1201Mixin.java'
 // The Searge-remapped chat mixin twin cannot be annotation-processed by this
 // toolchain (vanilla targets are official-named here); the 1.21.1 mixin
@@ -61,8 +64,9 @@ sourceSets.main.java.exclude '**/mixin/ChatTtcSymbolsMixinSrg.java'
 sourceSets.main.java.exclude '**/mixin/AbstractContainerScreenCpuTtcMixinSrg.java'
 sourceSets.main.java.exclude '**/mixin/CraftConfirmMenuMixinSrg.java'
 sourceSets.main.java.exclude '**/mixin/RowStatsJobMenuSyncMixinSrg.java'
-sourceSets.main.resources.srcDir '../../shared/src/main/resources'
 sourceSets.test.java.srcDir '../../shared/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-core/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-time/src/mc1201Test/java'
 
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
@@ -130,40 +134,6 @@ test {
     useJUnitPlatform()
 }
 
-tasks.named('processResources', ProcessResources).configure {
-    def props = [
-            mod_id                 : 'ae2craftingtime',
-            mod_name               : 'AE2 Crafting Time',
-            mod_version            : project.version,
-            mod_license            : 'MIT',
-            mod_authors            : 'ctux',
-            mod_description        : 'Shows when AE2 autocrafting should finish and helps you spot delays and bottlenecks.',
-            minecraft_version_range: '[1.21.1]',
-            neoforge_version_range : '[21.1.1,)',
-            loader_version_range   : '[1,)'
-    ]
-
-    inputs.properties props
-
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
-        expand props
-    }
-}
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'     : 'ae2craftingtime',
-                'Specification-Vendor'    : 'ctux',
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.version,
-                'Implementation-Vendor'   : 'ctux',
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-}
-
 // Separate companion: never add driver sources or libraries to the player mod.
 sourceSets { testDriver }
 sourceSets.testDriver.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -172,7 +142,7 @@ ext.testDriverLoader = 'neoforge'
 tasks.register('testDriverUnmappedJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar)
 apply from: rootProject.file('scripts/test-driver.gradle')
 sourceSets.testDriver.java.exclude { element ->
-    element.file.path.replace('\\', '/').contains('/shared/src/testDriver1201/') &&
+    element.file.path.replace('\\', '/').contains('/ae2-crafting-time/src/testDriver1201/') &&
             element.file.name in ['AppliedBotanicsFixture.java', 'Ae2ThingsFixture.java']
 }
 sourceSets.testDriver.resources.setSrcDirs(['src/testDriver/resources'])
@@ -231,7 +201,7 @@ tasks.register('checkTestDriverArtifacts') {
 
 tasks.named('test') { dependsOn tasks.named('checkTestDriverArtifacts') }
 
-sourceSets.testDriver.java.srcDir '../../shared/src/testDriverAddons/java'
+sourceSets.testDriver.java.srcDir '../../ae2-crafting-time/src/testDriverAddons/java'
 tasks.named('compileTestDriverJava') { classpath += configurations.neoEcoLegacyApi + configurations.neoEcoGridApi + configurations.neoEcoExecutionApi }
 
 apply from: rootProject.file('scripts/split-artifacts.gradle')

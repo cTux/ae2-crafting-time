@@ -78,6 +78,25 @@ try {
     & $clean -Mode Clean
     Assert-Present "$profile/linked" $false
     Assert-Present "$profile/modified/extra.txt" $true
+    $headCache = $cache.Replace('123456789abc',$release.Substring(0,12))
+    Write-Fixture "$headCache/bundle-identity.json" '{"bundleSha256":"cached"}'
+    Write-Fixture "$campaign/gate.json" $gate
+    Write-Fixture "$campaign/screenshots/check.png" 'image'
+    Write-Fixture "$archive/gate.json" $gate
+    Write-Fixture "$archive/review.png" 'image'
+    & $tool -Mode Record -Campaign $campaign -Archive $archive -Bundles @($headCache)
+    & $tool -Mode Clean -AfterSmoke
+    Assert-Present $campaign $false
+    Assert-Present $archive $false
+    Assert-Present $headCache $true
+    Write-Fixture "$campaign/gate.json" $gate
+    Write-Fixture "$campaign/review.png" 'image'
+    & $tool -Mode Record -Campaign $campaign -KeepEvidence
+    & $tool -Mode Clean -AfterSmoke
+    Assert-Present "$campaign/review.png" $true
+    & $tool -Mode Clean -ReleaseCommit $release
+    Assert-Present $campaign $false
+    Assert-Present $headCache $false
     Write-Host 'Smoke cleanup checks passed.'
 } finally {
     if ((Split-Path $temp -Leaf) -match '^ae2-output-[0-9a-f]{32}$' -and (Test-Path -LiteralPath $temp)) {

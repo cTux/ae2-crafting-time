@@ -256,11 +256,10 @@ class IntegrationBoundaryTest {
 
     @Test
     void everyConfigUsesTheSharedSelectorAndOwnsAllOptionalHooks() throws Exception {
-        var neoEcoConfig = "ae2craftingtime-neoeco-status.mixins.json";
-        var files = IntegrationPlatform.TARGET.equals("1.20.1-forge")
-                ? List.of("ae2craftingtime.mixins.json", "ae2craftingtime-expandedae.mixins.json",
-                        "ae2craftingtime-advancedae.mixins.json", neoEcoConfig)
-                : List.of("ae2craftingtime.mixins.json");
+        var neoEcoConfig = "ae2craftingtime-neoeco-status-split.mixins.json";
+        var files = new java.util.ArrayList<>(List.of("ae2craftingcore.mixins.json", "ae2craftingtime-split.mixins.json"));
+        if (!IntegrationPlatform.TARGET.equals("1.20.1-fabric")) files.add("ae2craftingcore-integrations.mixins.json");
+        if (IntegrationPlatform.TARGET.equals("1.20.1-forge")) files.add(neoEcoConfig);
         var clientHooks = Set.of("NeoEcoStatusGridMixin", "NeoEcoStatusCardMixin",
                 "LightningPlanScreenMixin", "LightningPlanTableMixin");
         var packages = new HashMap<String, String>();
@@ -269,20 +268,24 @@ class IntegrationBoundaryTest {
             try (var input = getClass().getResourceAsStream("/" + file)) {
                 assertNotNull(input, file);
                 var json = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
-                var pluginName = json.get("plugin").getAsString();
-                assertEquals(file.equals(neoEcoConfig)
-                        ? "com.ctux.ae2craftingtime.integration.NeoEcoStatusMixinPlugin"
-                        : IntegrationMixinPlugin.class.getName(), pluginName);
                 var mixinPackage = json.get("package").getAsString();
-                var plugin = Class.forName(pluginName).asSubclass(IntegrationMixinPlugin.class)
-                        .getConstructor().newInstance();
-                // Config loading must be safe before loader metadata exists.
-                plugin.onLoad(mixinPackage);
-                assertNull(plugin.getRefMapperConfig());
-                assertNull(plugin.getMixins());
-                plugin.acceptTargets(Set.of(), Set.of());
-                assertFalse(json.get("required").getAsBoolean());
-                assertEquals(1, json.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
+                boolean core = file.startsWith("ae2craftingcore");
+                boolean required = file.equals("ae2craftingcore.mixins.json");
+                boolean noSelector = required && Set.of("1.20.1-fabric", "26.1.2-neoforge").contains(IntegrationPlatform.TARGET);
+                assertEquals(!noSelector, json.has("plugin"), file);
+                if (!noSelector) {
+                    var pluginName = json.get("plugin").getAsString();
+                    assertEquals(core ? CoreIntegrationMixinPlugin.class.getName() : file.equals(neoEcoConfig)
+                            ? "com.ctux.ae2craftingtime.integration.NeoEcoStatusMixinPlugin" : IntegrationMixinPlugin.class.getName(), pluginName);
+                    var plugin = Class.forName(pluginName).asSubclass(org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin.class)
+                            .getConstructor().newInstance();
+                    plugin.onLoad(mixinPackage);
+                    assertNull(plugin.getRefMapperConfig());
+                    assertNull(plugin.getMixins());
+                    plugin.acceptTargets(Set.of(), Set.of());
+                }
+                assertEquals(required, json.get("required").getAsBoolean());
+                assertEquals(core ? 1 : 0, json.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
                 json.getAsJsonArray("mixins").forEach(m -> assertNull(packages.put(m.getAsString(), mixinPackage)));
                 if (json.has("client")) json.getAsJsonArray("client").forEach(m -> {
                     assertNull(packages.put(m.getAsString(), mixinPackage));
@@ -297,7 +300,9 @@ class IntegrationBoundaryTest {
                 "CPU list compatibility must stay in the proven core mixin config");
         assertFalse(clients.contains("CrazyAe2CpuListCompatibilityMixin"),
                 "CPU list compatibility must not target addon-private handlers");
-        for (var candidate : IntegrationCatalog.CANDIDATES) {
+        var shipped = new java.util.ArrayList<>(IntegrationCatalog.CANDIDATES);
+        shipped.addAll(com.ctux.ae2craftingtime.core.CoreIntegrationCatalog.CANDIDATES);
+        for (var candidate : shipped) {
             if (candidate.targets().contains(IntegrationPlatform.TARGET)) {
                 assertTrue(all.containsAll(candidate.mixins()), candidate.variant());
                 for (var mixin : candidate.mixins()) {
@@ -315,7 +320,7 @@ class IntegrationBoundaryTest {
             }
             boolean pseudo = node.invisibleAnnotations != null && node.invisibleAnnotations.stream()
                     .anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Pseudo;"));
-            if (pseudo) assertTrue(IntegrationCatalog.CANDIDATES.stream().anyMatch(c -> c.mixins().contains(mixin)), mixin);
+            if (pseudo) assertTrue(shipped.stream().anyMatch(c -> c.mixins().contains(mixin)), mixin);
             if (mixin.equals("CPUSelectionListOrderMixin")) {
                 var slice = node.methods.stream()
                         .filter(method -> method.name.equals("ae2craftingtime$sliceTtcFrame"))

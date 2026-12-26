@@ -29,7 +29,7 @@ not a claim that the proposed hooks have passed compiled or runtime tests.
 
 | Verified current code | Consequence for #216 |
 | --- | --- |
-| `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCpuLogicMixin.java` and `shared/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin/AdvancedCraftingCpuLogicMixin.java`: capture the pattern local and redirect the selected iterable's `iterator()` call. | Extend the existing observation point. Do not enumerate the original service lookup separately or add a competing redirect. The current `hasNext` boolean alone does not establish all alternatives. |
+| `ae2-crafting-core/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCpuLogicMixin.java` and `ae2-crafting-core/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin/AdvancedCraftingCpuLogicMixin.java`: capture the pattern local and redirect the selected iterable's `iterator()` call. | Extend the existing observation point. Do not enumerate the original service lookup separately or add a competing redirect. The current `hasNext` boolean alone does not establish all alternatives. |
 | Both `shared/src/{mc1201,mc2612}/java/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.java` variants: `observeProviders` also calls `ProviderStartTracker.noteDispatch`; `blockReasons` remembers every live reason as either NO POWER or NO PROVIDER. | Preserve provider-locate observation. Explicitly whitelist the two old reasons for persistence before adding new enum values, or every new reason would be saved as NO PROVIDER. |
 | `CraftProfiler.rememberedReasons(scope)` and both bridges, fixed in [#284](https://github.com/cTux/ae2-crafting-time/pull/284). | Preserve selected-scope suppression of remembered reasons for live pending outputs. Test recovery with remembered old reasons present. |
 | `CraftProfiler`, `ProfileStats`, and `StatsPacketCodec`, updated in [#287](https://github.com/cTux/ae2-crafting-time/pull/287); `CraftingJobEstimate`, updated in [#272](https://github.com/cTux/ae2-crafting-time/pull/272). | Keep tick-batched live completion intervals, sample amounts on the wire, and the server's critical-path total TTC. Dispatch failure is not a completed output or a throughput sample. |
@@ -216,7 +216,7 @@ The following evidence is from merged baseline
 [planned correction](spec.md#planned-warning-tooltip-controls-correction-437),
 not a completed runtime verification.
 
-`shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`
+`ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`
 injects at the return of AE2's `getEntryTooltip`. Its NO SPACE branch and
 non-null block-reason branch append their body and return before details/reset
 hints. `appendStatsTooltip` adds the locate hint only in its stall branch.

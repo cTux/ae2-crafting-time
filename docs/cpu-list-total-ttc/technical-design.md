@@ -14,12 +14,12 @@ Implements [the specification](spec.md) for
 Paths below are relative to the repository root. Java package paths below
 `shared/src/*/java` use `com/ctux/ae2craftingtime`.
 
-- `shared/src/mcCommon/java/.../mc1201/StatsRequestHandler.java` currently
+- `<mod>/src/mcCommon/java/.../mc1201/StatsRequestHandler.java` currently
   returns one `totalTtcSeconds` and `cpuContext`, for the selected CPU only.
 - `StatsRequestContext.cpuContext` combines menu container id and selected CPU
   serial. `current` resolves the actual server CPU and active grid, including
   the existing optional AdvancedAE selected-CPU fallback.
-- Both `shared/src/mc1201/java/.../mc1201/ProfilerBridge.java` and the `mc2612`
+- Both `<mod>/src/mc1201/java/.../mc1201/ProfilerBridge.java` and the `mc2612`
   equivalent expose `remainingJobSeconds(Object scope)`. This uses
   `core/CraftProfiler` and `core/CraftingJobEstimate`, the authoritative remaining
   dependency-path estimate. Do not add another estimator.

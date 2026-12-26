@@ -11,7 +11,7 @@ The historical #408 investigation was resolved by
 ## Current calculation and summary flow
 
 The common production hooks live under
-`shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/`. They observe AE2's
+`<mod>/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/`. They observe AE2's
 calculation rather than building a second graph from the recipe catalogue.
 
 1. `mixin/CraftingTreeNodeMixin` wraps the existing

@@ -47,7 +47,7 @@ also explains that routing can leave devices without channels even when spare
 capacity exists elsewhere. The tooltip deliberately avoids naming an exact
 cable or assuming a fixed capacity; use the node API, including channel modes.
 
-Current project behavior is confirmed in `shared/src/mcCommon/java/com/ctux/
+Current project behavior is confirmed in `<mod>/src/mcCommon/java/com/ctux/
 ae2craftingtime/mc1201/{ProviderDispatchObserver,ProviderDispatchContext}.java`
 and `mixin/PatternProviderLogicMixin.java`: the first observed provider check
 is the lock lookup, so inactivity exits with an unchecked frame and UNKNOWN.

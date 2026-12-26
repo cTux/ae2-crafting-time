@@ -28,7 +28,7 @@ description: Develop, debug, test, or port AE2 Crafting Time code and resources.
 ## Non-Negotiable Design Rules
 
 - Server owns profiling, retained samples, persistence, resets, accuracy, stalls, and aggregate stats. Client owns requests, cache, formatting, sort state, and input only.
-- Put every calculation, branch, parser, validation rule, and state transition that can be Minecraft-free in `shared/src/main/java`.
+- Put every calculation, branch, parser, validation rule, and state transition that can be Minecraft-free in `<mod>/src/main/java`.
 - Keep AE2/Minecraft and loader code as thin, branchless adapters wherever possible.
 - Reuse `mcCommon` across every target, `mc1201` across 1.20.1/1.21.1, `mc2612` for 26.1.2, and `neoforge` for both NeoForge targets plus Forge's existing optional CPU mixin subset. Add loader copies only when APIs require them.
 - Preserve the `networkId + outputId` profile identity, normalized item/fluid units, bounded packets, server-side trust decisions, and exact world-save compatibility.

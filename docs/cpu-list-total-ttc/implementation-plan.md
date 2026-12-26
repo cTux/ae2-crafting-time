@@ -20,7 +20,7 @@ and prepared-client smoke skills when executing this plan.
   target before choosing exact mixin descriptors.
 - Confirm `cpuSerialMap`, live grid membership, and actual profiler scope for
   native CPU entries, including already supported addon CPUs.
-- Own the menu accessor under `shared/src/mcCommon/java/.../mc1201/mixin`;
+- Own the menu accessor under `<mod>/src/mcCommon/java/.../mc1201/mixin`;
   widget hooks belong to the `mc1201` and `mc2612` source roots.
 - Deliverable: precise hooks consistent with the design, without selecting
   CPUs, replacing AE2's renderer, or changing estimation.
@@ -90,7 +90,7 @@ Before changing driver code, update `docs/test-driver/spec.md` and
 `docs/test-driver/technical-design.md` with the A1-A5 fixture, transitions,
 observations, and connected dedicated-server case described here. Extend the
 existing driver with the `cpu-list-total-ttc` scenario under
-`shared/src/testDriver1201` and the 26.1.2 test-driver boundary, and register it
+`ae2-crafting-time/src/testDriver1201` and the 26.1.2 test-driver boundary, and register it
 through the existing scenario/coverage path. This scenario is planned, not an
 existing runnable command. Use the prepared-client smoke skill and these exact
 target/profile pairs:

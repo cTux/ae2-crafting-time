@@ -19,8 +19,7 @@ loader metadata, runtime hooks, development-client pins, and compatibility claim
 
 ## Implementation boundary
 
-Use the existing relation construction in `scripts/deploy-changed.ps1` and
-`scripts/deploy-changed.sh`, following the release-matrix target identities.
+Use the existing relation construction in `scripts/split-release.ps1`, following the release-matrix target identities.
 Verify the official JECT project/slug and exact supported artifacts first.
 Both publishing paths must emit the same relationship for the same target.
 

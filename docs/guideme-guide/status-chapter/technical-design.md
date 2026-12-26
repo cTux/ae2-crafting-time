@@ -29,7 +29,7 @@ current code/history supersede that stale status line. Existing status specs
 define conditions and clearing. The screenshot gallery retains seven states.
 
 ```text
-shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/
+ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/
   index.md
   getting-started.md
   statuses/

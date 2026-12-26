@@ -23,7 +23,7 @@ Sources: [GuideME 20.1.15 `GuideItem`](https://github.com/AppliedEnergistics/Gui
 ## Shared content pipeline
 
 Keep the current Markdown in
-`shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/`.
+`ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/`.
 During resource processing:
 
 - Forge copies it to the GuideME guide-content location expected by the existing

@@ -50,7 +50,7 @@ constructor, callback, and destruction seams are present in the inspected
 ## Server classification
 
 Put classification in a Minecraft-free `PlanStoredVariantDetector` under
-`shared/src/main/java`, with a thin mcCommon adapter converting AE2 keys,
+`<mod>/src/main/java`, with a thin mcCommon adapter converting AE2 keys,
 primary identities, amounts, and original row indices. Run it after the native
 summary is created and again only after relevant storage notifications.
 
@@ -173,7 +173,7 @@ tooltip before the current `craftAmount <= 0` TTC guard so missing-only rows
 receive them.
 
 The single mcCommon `TtcText` supplies the three components from matching keys in
-`shared/src/main/resources/assets/ae2craftingtime/lang/{en_us,uk_ua}.json`.
+`ae2-crafting-time/resources/assets/ae2craftingtime/lang/{en_us,uk_ua}.json`.
 Do not replace AE2's Missing/Recurrent component, classify the warning as a TTC
 badge, or alter sorting. The flag follows the summary entry object when the
 screen sorts a copied list.

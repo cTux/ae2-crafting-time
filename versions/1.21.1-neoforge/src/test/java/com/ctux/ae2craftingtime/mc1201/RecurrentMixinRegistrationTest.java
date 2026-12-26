@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class RecurrentMixinRegistrationTest {
     @Test
     void registersEveryMixinRequiredByRecurrentPlanRendering() throws IOException {
-        var config = getClass().getClassLoader().getResourceAsStream("ae2craftingtime.mixins.json");
+        var config = getClass().getClassLoader().getResourceAsStream("ae2craftingtime-split.mixins.json");
         assertNotNull(config);
         try (config) {
             var text = new String(config.readAllBytes(), StandardCharsets.UTF_8);

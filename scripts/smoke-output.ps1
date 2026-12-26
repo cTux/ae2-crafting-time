@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Begin','Record','Prepare','Clean')][string]$Mode,
     [ValidatePattern('^[a-f0-9]{40}$')][string]$ReleaseCommit,
+    [switch]$AfterSmoke, [switch]$KeepEvidence,
     [string]$Campaign, [string]$Archive, [string[]]$Live, [string[]]$Bundles
 )
 $ErrorActionPreference = 'Stop'
@@ -107,7 +108,7 @@ if ($Mode -eq 'Record') {
             } elseif ($info.cleanupResult -ne 'PASS' -or $info.archiveResult -ne 'PASS' -or
                 $info.runId -ne (Split-Path (Split-Path $Campaign) -Leaf)) { continue }
             $items = @(Get-OutputFiles $full)
-            @{path=$full; stamp=Get-Stamp $items $full}
+            @{path=$full; stamp=Get-Stamp $items $full; keep=[bool]$KeepEvidence}
         } catch { Write-Warning "Skipped smoke output $full. $_" }
     }
     if ($records) {
@@ -119,7 +120,7 @@ if ($Mode -eq 'Record') {
 
 if (!(Test-Path -LiteralPath $queue)) { return }
 try { $lease = [IO.File]::Open($lock,'OpenOrCreate','ReadWrite','None') }
-catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred to the next deploy.'; return }
+catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred until the last active smoke finishes.'; return }
 try {
     $totals = @{ bytes=0L; screenshots=0 }
     if ($ReleaseCommit) {
@@ -129,6 +130,7 @@ try {
             Remove-Output $scratch @(Get-OutputFiles $scratch)
         }
     }
+    $head = if ($AfterSmoke) { (git -C $root rev-parse HEAD).Substring(0,12) }
     foreach ($file in Get-ChildItem -LiteralPath $queue -File -Filter '*.json') {
         if ($file.Name -notmatch '^[a-f0-9]{32}\.json$' -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
         $retry = $false
@@ -136,6 +138,11 @@ try {
             try {
                 $path = [IO.Path]::GetFullPath($record.path)
                 $kind = Get-OutputKind $path
+                if ($AfterSmoke -and ($record.keep -or ($kind -eq 'bundle' -and
+                        $path.Replace('\','/').Contains("/bundle-cache/$head/")))) {
+                    $retry = $true
+                    continue
+                }
                 $candidates = @($path)
                 if ($kind -eq 'live') {
                     $parent = Split-Path $path
@@ -158,5 +165,5 @@ try {
         }
         if (!$retry) { Remove-Item -LiteralPath $file.FullName }
     }
-    Write-Host "Deployment cleanup removed $($totals.bytes) bytes including $($totals.screenshots) screenshots."
+    Write-Host "Cleanup removed $($totals.bytes) bytes including $($totals.screenshots) screenshots."
 } finally { $lease.Dispose() }

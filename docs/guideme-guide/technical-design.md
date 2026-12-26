@@ -133,15 +133,14 @@ Add an optional `guideme` dependency to each modern module's
 
 Add GuideME project `Ck4E7v7R` as optional in the two modern Modrinth rows of
 `scripts/release-matrix.json`. The current CurseForge uploaders do not send
-file relations. In `Publish-CurseForge` in `scripts/deploy-changed.ps1` and
-`publish_curseforge` in `scripts/deploy-changed.sh`, when the row lists GuideME,
+file relations. In `scripts/split-release.ps1`, when the row lists GuideME,
 add `relations.projects` with required `applied-energistics-2` and optional
 `guideme` entries. Each uses `slug`; the types are `requiredDependency` and
 `optionalDependency`, as defined by the official
 [CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321).
 Include AE2 explicitly so these file relations retain the base dependency.
 Leave old-row payloads unchanged. Echo these relations in dry-run output and
-extend the existing `scripts/test-deploy-changed.ps1` and `.sh` checks to prove
+extend the existing `scripts/test-split-release.ps1` checks to prove
 both modern inclusion and old-row absence; do not perform a live upload.
 Update `docs/dependencies.md`; mark the book shipped in
 `docs/feature-coverage.md` only when implemented. No old-target dependency.
