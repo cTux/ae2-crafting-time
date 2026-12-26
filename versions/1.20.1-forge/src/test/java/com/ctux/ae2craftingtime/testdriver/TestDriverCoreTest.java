@@ -1601,7 +1601,7 @@ class TestDriverCoreTest {
                 new com.ctux.ae2craftingtime.core.TtcAccuracyStats(1, 1, 1, 0, 0, 1, 7, 20, 20, 1, 2),
                 new com.ctux.ae2craftingtime.core.TtcAccuracyStats(1, 0, .5, 0, 0, 0, 7, 20, 20, 2, 2),
                 new com.ctux.ae2craftingtime.core.TtcAccuracyStats(1, 1, 1, 0, 0, 1, 7, 20, 20, 2, 3),
-                new com.ctux.ae2craftingtime.core.TtcAccuracyStats(1, 1, 1, 0, 0, 1, 0, 20, 20, 2, 2))) {
+                new com.ctux.ae2craftingtime.core.TtcAccuracyStats(1, 1, 1, 0, 0, 1, 7, 0, 20, 2, 2))) {
             assertFalse(StandardAe2Scenario.galleryAccuracyReady(incomplete,
                     incomplete.fullyCoveredSampleCount() == 0));
         }
