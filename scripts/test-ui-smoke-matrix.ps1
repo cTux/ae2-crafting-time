@@ -229,7 +229,7 @@ try {
         $env:AE2CT_STATUS_CASE = $statusCase
         $env:AE2CT_FAILURE_EXIT_CODE = [string]$exitCode
         try {
-            $arguments = @('-NoProfile','-File',(Join-Path $scripts 'run-ui-smoke-matrix.ps1'),'-Target','1.20.1-forge','-Scenario','waiting-status','-ArchiveRoot',$archiveRoot)
+            $arguments = @('-NoProfile','-File',(Join-Path $scripts 'run-ui-smoke-matrix.ps1'),'-Target','1.20.1-forge','-Scenario','waiting-status','-ArchiveRoot',$archiveRoot,'-KeepEvidence')
             if ($Latest) { $arguments += '-Latest' }
             $null = & $shell @arguments
             $matrixExit = $LASTEXITCODE
@@ -286,6 +286,7 @@ try {
     }
     Write-Host 'UI smoke matrix checks passed'
 } finally {
+    Remove-Item -LiteralPath ($temp + '-resolver-calls.jsonl'),($temp + '-selection-resolver-calls.jsonl') -ErrorAction SilentlyContinue
     $resolved = [IO.Path]::GetFullPath($temp)
     if ($resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolved -Recurse -Force
