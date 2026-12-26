@@ -32,11 +32,13 @@ This covers [discussion #65](https://github.com/cTux/ae2-crafting-time/discussio
 - After the first dispatch, show the existing TTC or delayed state when its
   current rules apply.
 - Show the waiting line even when the output has no retained throughput samples.
-- Refresh the waiting state through the existing one-second stats request cycle.
+- Refresh waiting through the shared row queue. Each sent key has a one-second
+  cooldown. Large plans can take longer to refresh.
 - Before the first stats response arrives, keep the current behavior and show no
   waiting line. The first matching response may show `Waiting`.
-- Switching the selected crafting CPU clears the old waiting line until the
-  first matching response for the new CPU arrives.
+- Switching CPUs, replacing a job or reopening the screen clears Waiting and
+  Delayed until a reply for the current job arrives. The network keeps its
+  learned crafting times.
 - Give the waiting line its own neutral style. It does not join the green-to-red
   TTC color scale.
 - Treat a waiting row as unknown in shortest/longest TTC sorting because it has
@@ -82,8 +84,10 @@ separate job-level state.
 - The first matching stats response for a pending-only row shows `Waiting`.
 - Reopening the screen restores the server-owned waiting state after its first
   matching response.
-- Switching CPUs clears waiting state cached for the previous CPU before the
-  new CPU's rows request fresh state.
+- Direct CPU screens and terminal status screens reject replies from a previous
+  visit, even after switching back to the same CPU or reusing a menu ID.
+- An equal-sized replacement job for the same output never inherits Waiting
+  or Delayed from the previous job.
 - A row with old throughput samples still shows waiting before its first
   dispatch.
 - A row without throughput samples also shows waiting.

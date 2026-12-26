@@ -76,26 +76,24 @@ Only requested keys may appear in the map. Decode at most `PacketLimits.MAX_KEYS
 entries, keep output IDs within `MAX_OUTPUT_ID_LENGTH`, and reject negative tick
 values before storing them.
 
-The four loader packet records must change together because this changes the
-wire layout. Bump every affected compatibility boundary in the same commit:
-
-- 1.20.1 Forge channel protocol: `5` to `6`;
-- 1.20.1 Fabric snapshot payload ID: `stats_snapshot_v3` to
-  `stats_snapshot_v4`;
-- 1.21.1 and 26.1.2 NeoForge registrar version: `4` to `5`.
-
-The Fabric request and chat IDs stay unchanged because their layouts do not
-change. No persisted-data version changes because waiting state is never saved.
+All four loaders follow the [row packet contract](../server-client-stats.md#statsrequestc2s).
+The server checks the player's current menu, selected CPU and crafting-link
+UUID before reading stats from that menu's grid. Waiting ticks stay in memory.
 
 ## Client behavior
 
 `ClientStats` replaces waiting values for all requested keys just as it replaces
 network amounts. Omitted values remove stale state.
 
-The client shows no waiting line before its first response. The existing
-one-second request cycle fills and refreshes the cache. Opening the screen or
-switching the selected CPU clears cached waiting state and the request cooldown
-so the next visible rows request fresh state immediately.
+Direct CPU screens and terminal status screens use the same request session.
+Changing the connection, screen, menu, CPU or job clears the display cache,
+including waiting ticks and stalls. The server keeps its network history.
+Visible rows can queue again, subject to the 500 ms interval between batches.
+
+The client checks the session, sequence, requested and observed CPU contexts
+and job UUID before applying a reply. A late reply cannot restore an old
+waiting line, even if the player switches back to the same CPU or reopens a
+menu with the same ID. Until a matching reply arrives the row has no waiting line.
 
 `CraftingStatusTableRendererMixin` uses this order:
 

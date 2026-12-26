@@ -39,8 +39,8 @@ per sent key. Visible rows take the first 192 slots; waiting sort/total requests
 can use the remaining slots, then either queue can fill unused space. FIFO order
 keeps large lists rotating. The queue holds up to 4096 pending keys; render calls
 retry keys that could not yet enter it. More than 512 active keys refresh over
-multiple seconds rather than all at once. Screen, menu, CPU and connection
-changes discard queued context. The wire format is unchanged.
+multiple seconds rather than all at once. A new screen, menu, CPU selection,
+job or connection retires pending requests and invalidates replies in flight.
 
 The server rejects empty requests and separately limits each player to four
 packets and 512 IDs per second. Inventory enumeration and whole-job TTC run once
@@ -155,10 +155,10 @@ Rules:
   its own inventory observation and is unchanged.
 - Server replies with known stats for the player's active AE2 network and silently omits unknown keys.
 
-The row-stat wire boundary is Forge protocol `29`, NeoForge registrar `28` on
-both targets, and Fabric channels `stats_request_v5` / `stats_snapshot_v14`.
-Update both client and server. Older peers cannot negotiate this row-stat
-exchange; single-key clients must not silently hit the new four-packet limit.
+With Core handling settings, Time uses Forge protocol `30` and NeoForge
+registrar `29` on both targets. Fabric uses `stats_request_v5`,
+`stats_snapshot_v14` and `row_stats_job_v1`. A peer without Time can still
+connect. Only peers that negotiate support exchange row data.
 
 This follow-up builds on the batching from [#653](https://github.com/cTux/ae2-crafting-time/pull/653)
 and row-stat generation isolation from [#615](https://github.com/cTux/ae2-crafting-time/issues/615).
@@ -343,8 +343,8 @@ Rules:
   The packet layout appends a bounded optional typed key after `networkId`;
   older packets without that field retain a plate without an icon.
 
-Wire versions: Forge channel protocol `29`; Fabric uses `provider_highlight_v6`
-with the row-stat channels listed above; NeoForge registrars are `28`. The
+Forge and NeoForge use the [same versions as row stats](#statsrequestc2s).
+Fabric uses `provider_highlight_v6`. The
 chat provenance field has a marker before the optional typed key so old
 packets decode with no beam.
 
