@@ -454,6 +454,11 @@ not claim the current bilingual driver states have already been removed.
 
 ### Optional badge backgrounds (#696)
 
+Before capturing the status baseline, wait for the stone estimate and the
+smooth stone Waiting label. The first reply can replace both placeholders
+while the screen is open. Compare the row identities and text bounds against
+that baseline when the background is switched off and restored.
+
 Lifecycle and criteria: [spec](spec.md#optional-badge-backgrounds-696).
 
 At `dade951d3f4164bff1def705726bb5152f96b913`, `UiObservationStore` correctly
