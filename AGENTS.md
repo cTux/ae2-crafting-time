@@ -1,6 +1,11 @@
 # Repository Workflow
 
 - Work on a branch. Complete each fix or feature as one conventional commit.
+- After every merge, update the primary checkout (the first entry from
+  `git worktree list --porcelain`). Confirm it is on `master`, run
+  `git -C "<primary>" pull --ff-only origin master` and verify its HEAD
+  equals `origin/master` and contains the merge commit. Preserve local work.
+  If blocked, report the cause without resetting, stashing or switching branches.
 - Rebase only when the user explicitly requests it. A rebase does not require
   a full smoke run; choose verification from the actual changes and task scope.
 - Run `scripts/setup-git.ps1` once per clone. Its post-commit hook pushes each

@@ -82,13 +82,13 @@ try {
 
     # Run verification against copies, with no way to touch the real smoke queue.
     $fixture = Join-Path $testRoot 'verify'
-    foreach ($dir in 'scripts','split','build') {
+    foreach ($dir in 'scripts','gradle','build') {
         New-Item -ItemType Directory -Path (Join-Path $fixture $dir) -Force | Out-Null
     }
     foreach ($name in 'split-release.ps1','split-release.json','release-matrix.json') {
         Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$fixture/scripts"
     }
-    Copy-Item -LiteralPath "$root/split/version.properties" -Destination "$fixture/split"
+    Copy-Item -LiteralPath "$root/gradle/mod-versions.properties" -Destination "$fixture/gradle"
     Copy-Item -LiteralPath "$root/build/split-artifacts" -Recurse -Destination "$fixture/build"
     'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"

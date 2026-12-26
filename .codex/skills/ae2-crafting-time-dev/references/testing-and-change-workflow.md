@@ -22,7 +22,7 @@ For every executable change:
 - Include both sides of boolean conditions, switch cases, early returns, exceptional paths, min/max clamps, empty optionals, and collection limits.
 - Preserve 100% coverage while fixing a bug by adding a regression test that fails on the original code.
 - Keep loader, mixin, packet, NBT, and registration adapters as delegation plus API conversion. Extract any branch that can be pure.
-- For PowerShell, extend the closest deterministic self-test to execute every changed branch. Release automation uses `scripts/test-deploy-changed.ps1`; add a focused self-test for other scripts when none exists.
+- For PowerShell, extend the closest deterministic self-test to execute every changed branch. Release automation uses `scripts/test-split-release.ps1`; add a focused self-test for other scripts when none exists.
 - If necessary adapter behavior cannot be measured directly, add the closest boundary test and report the coverage limitation; do not call the work complete or claim 100% until the logic is covered.
 - Never lower thresholds, broaden exclusions, mark code generated, or add meaningless execution-only tests to make the number pass.
 
@@ -38,7 +38,7 @@ membership, dependency truth, links and paths, or release-matrix consistency.
 | 1.20.1/1.21.1 packet codecs and bounds | `shared/src/mc1201Test/java/.../StatsPacketTest.java`, included by target modules |
 | Loader SavedData formats | `versions/<target>/src/test/java/.../Ae2CraftingTimeSavedDataTest.java` |
 | Controller-derived network identity | `versions/1.20.1-forge/src/test/java/.../ProfilerBridgeTest.java` |
-| Release automation or matrix | `scripts/test-deploy-changed.ps1`; also use `ae2-crafting-time-release` |
+| Release automation or matrix | `scripts/test-split-release.ps1`; also use `ae2-crafting-time-release` |
 
 When adding a target, do not copy every test. Reuse shared test source sets, then add only API-boundary tests unique to that loader or Minecraft version.
 

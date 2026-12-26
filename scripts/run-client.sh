@@ -323,11 +323,11 @@ for pattern in "ae2ct-*.jar" "jei-*.jar"; do
 done
 
 if [ "$Target" = "1.20.1-forge" ] || [ "$Target" = "1.20.1-fabric" ] || [ "$Target" = "1.21.1-neoforge" ] || [ "$Target" = "26.1.2-neoforge" ]; then
-  mod_version="$(sed -n 's/^modVersion=//p' "$root/gradle.properties" | head -n 1)"
-  [ -n "$mod_version" ] || { echo "Missing modVersion in gradle.properties" >&2; exit 1; }
+  mod_version="$(sed -n 's/^timeVersion=//p' "$root/gradle/mod-versions.properties" | head -n 1)"
+  [ -n "$mod_version" ] || { echo "Missing timeVersion in gradle/mod-versions.properties" >&2; exit 1; }
   driver_name="ae2-crafting-time-$mod_version-$Loader-$Game-test-driver.jar"
-  "$root/gradlew" ":$Module:testDriverJar" "${runtimeArgs[@]}" "${GradleArgs[@]}"
-  driver_artifact="$root/build/test-driver/$driver_name"
+  "$root/gradlew" ":$Module:splitDrivers" "${runtimeArgs[@]}" "${GradleArgs[@]}"
+  driver_artifact="$root/build/split-drivers/$Target/$driver_name"
   [ -f "$driver_artifact" ] || { echo "Missing exact test-driver artifact $driver_artifact" >&2; exit 1; }
   for file in "$mods"/ae2-crafting-time-*-$Loader-$Game-test-driver.jar; do
     [ -e "$file" ] || continue

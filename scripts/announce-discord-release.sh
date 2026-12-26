@@ -12,8 +12,7 @@ cf_dir="$(mktemp -d)"
 trap 'rm -rf "$cf_dir"' EXIT
 case "$RELEASE_PRODUCT" in
   time) matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}" ;;
-  monitor) matrix_path="${MATRIX_PATH:-scripts/monitor-release-matrix.json}" ;;
-  core|guide|debug)
+  monitor|core|guide|debug)
     matrix_path="$cf_dir/targets"
     jq -e --arg id "$RELEASE_PRODUCT" --slurpfile split scripts/split-release.json '
       ($split[0].products[] | select(.id == $id)) as $mod |

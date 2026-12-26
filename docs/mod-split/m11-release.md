@@ -39,7 +39,7 @@ before uploads. Later publication still requires its release approval.
 
 The implementation base is M10 merge
 `9bfdc721c29da7d8bf40d68defcce5d63b269da3`. Split artifacts already build through
-`scripts/split-artifacts.gradle`, with versions in `split/version.properties`.
+`scripts/split-artifacts.gradle`, with versions in `gradle/mod-versions.properties`.
 The legacy deploy script only distinguishes Time and Monitor, publishes a
 GitHub release after uploads, and advances release state and versions. Do not
 use that path for unlisted staging.

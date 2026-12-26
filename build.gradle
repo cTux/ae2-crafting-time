@@ -319,13 +319,12 @@ tasks.named('test') {
     dependsOn tasks.named('checkGuideResources')
 }
 
-def monitorProperties = new Properties()
-file('ae2-crafting-issues-monitor/version.properties').withInputStream { monitorProperties.load(it) }
-def addonVersion = providers.gradleProperty('monitorVersion').getOrElse(monitorProperties.modVersion)
+def modVersions = new Properties()
+file('gradle/mod-versions.properties').withInputStream { modVersions.load(it) }
 
 allprojects {
     group = 'com.ctux.ae2craftingtime'
-    version = name.startsWith('monitor_') ? addonVersion : providers.gradleProperty('modVersion').get()
+    version = modVersions.timeVersion
 
     repositories {
         mavenCentral()

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "ae2issuesmonitor:block/monitor",
-    "top": "ae2issuesmonitor:block/monitor_cap",
-    "bottom": "ae2issuesmonitor:block/monitor_cap"
-  }
-}

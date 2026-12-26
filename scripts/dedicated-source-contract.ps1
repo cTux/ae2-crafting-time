@@ -186,13 +186,10 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
     # Only the exact milestone versions and selected target may be excluded.
     $targetParts = $Target.Split('-')
     $splitSuffix = "$($targetParts[1])-$($targetParts[0]).jar"
-    $splitConsumers = @("ae2-crafting-core-1.0.1-$splitSuffix",
-        "ae2-crafting-time-2.0.0-$splitSuffix", "ae2-crafting-guide-1.0.0-$splitSuffix",
-        "ae2-crafting-issues-monitor-1.1.1-$splitSuffix", "ae2-crafting-debug-1.0.0-$splitSuffix")
-    $legacyLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../gradle.properties') |
-        Where-Object { $_ -cmatch '^modVersion=' })
-    if ($legacyLine.Count -ne 1) { throw 'Legacy Time version is not unique' }
-    $splitConsumers += "ae2-crafting-time-$($legacyLine[0].Substring('modVersion='.Length))-$splitSuffix"
+    $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+    $splitConsumers = @("ae2-crafting-core-$($versions.coreVersion)-$splitSuffix",
+        "ae2-crafting-time-$($versions.timeVersion)-$splitSuffix", "ae2-crafting-guide-$($versions.guideVersion)-$splitSuffix",
+        "ae2-crafting-issues-monitor-$($versions.monitorVersion)-$splitSuffix", "ae2-crafting-debug-$($versions.debugVersion)-$splitSuffix")
     $splitArtifacts = @($splitConsumers) + @($splitConsumers | ForEach-Object { $_.Replace('.jar','-test-driver.jar') })
     if (@($files | Where-Object { $_.Name -like 'ae2-crafting-*.jar' -and $_.Name -cnotin $splitArtifacts }).Count) {
         throw 'Dedicated graph contains an unreviewed split artifact name or version'

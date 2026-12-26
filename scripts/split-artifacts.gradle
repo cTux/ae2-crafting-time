@@ -95,7 +95,7 @@ def target = project.projectDir.name
 def loader = target.split('-').last()
 def game = target.substring(0, target.lastIndexOf('-'))
 def versions = new Properties()
-rootProject.file('split/version.properties').withInputStream { versions.load(it) }
+rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
 def modules = [
         core: [id: 'ae2craftingcore', stem: 'ae2-crafting-core',
                description: 'Shares crafting history and settings across AE2 addons.'],
@@ -215,34 +215,34 @@ modules.each { key, info ->
         runtimeClasspath += output + compileClasspath
     }
     if (key == 'core') {
-        sourceSets[productionSet].java.srcDir rootProject.file('split/core/client/shared/java')
-        sourceSets[productionSet].java.srcDir rootProject.file("split/core/client/${game}/java")
-        sourceSets[productionSet].java.srcDir rootProject.file("split/core/client/${game == '26.1.2' ? 'modern' : 'legacy'}/java")
-        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('split/core/neo/java')
-        sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/shared/java')
-        sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${game}/java")
-        sourceSets[driverSet].java.srcDir rootProject.file("split/core/driver/${target}/java")
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/client/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-core/client/${game}/java")
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-core/client/${game == '26.1.2' ? 'modern' : 'legacy'}/java")
+        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/neo/java')
+        sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-core/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("ae2-crafting-core/driver/${game}/java")
+        sourceSets[driverSet].java.srcDir rootProject.file("ae2-crafting-core/driver/${target}/java")
         if (key == 'core' && loader != 'fabric')
-            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/advanced/java')
+            sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-core/driver/advanced/java')
         if (key == 'core' && game != '26.1.2' && loader != 'fabric')
-            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/emc/java')
+            sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-core/driver/emc/java')
         if (key == 'core' && game != '26.1.2' && loader != 'fabric')
-            sourceSets[driverSet].java.srcDir rootProject.file('split/core/driver/lightning/java')
+            sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-core/driver/lightning/java')
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
     }
     if (key == 'time') {
-        sourceSets[productionSet].java.srcDir rootProject.file('split/time/shared/java')
-        sourceSets[productionSet].java.srcDir rootProject.file('split/time/client/shared/java')
-        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('split/time/neo/java')
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/client/shared/java')
+        if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/neo/java')
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def owned = rootProject.file('split/time/source-ownership.txt').readLines('UTF-8')
+        def owned = rootProject.file('ae2-crafting-time/source-ownership.txt').readLines('UTF-8')
                 .findAll { it && !it.startsWith('#') }
         owned.each { sourceSets[productionSet].java.include(it.replace('.', '/') + '.java') }
-        sourceSets[productionSet].java.srcDir rootProject.file("split/time/${target}/java")
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-time/${target}/java")
         sourceSets[productionSet].java.include('com/ctux/split/time/**')
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
-        sourceSets[productionSet].resources.srcDir rootProject.file('split/time/resources')
-        sourceSets[productionSet].resources.srcDir rootProject.file("split/time/${target}/resources")
+        sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-time/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("ae2-crafting-time/${target}/resources")
         tasks.named('processSplitTimeResources', ProcessResources) {
             from(rootProject.file('docs/images/project-icon.png')) {
                 into 'assets/ae2craftingtime'
@@ -257,11 +257,11 @@ modules.each { key, info ->
         sourceSets[driverSet].compileClasspath += sourceSets.testDriver.output
     }
     if (key == 'guide') {
-        sourceSets[productionSet].java.srcDir rootProject.file('split/guide/shared/java')
-        sourceSets[productionSet].java.srcDir rootProject.file("split/guide/${target}/java")
-        sourceSets[productionSet].resources.srcDir rootProject.file('split/guide/resources')
-        sourceSets[productionSet].resources.srcDir rootProject.file("split/guide/${target}/resources")
-        def monitorGuideResources = rootProject.file('split/monitor/shared/resources')
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-guide/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-guide/${target}/java")
+        sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-guide/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("ae2-crafting-guide/${target}/resources")
+        def monitorGuideResources = rootProject.file('ae2-crafting-issues-monitor/shared/resources')
         tasks.named('processSplitGuideResources', ProcessResources) {
             from(monitorGuideResources) {
                 include 'assets/ae2craftingtime/guides/ae2craftingtime/guide/monitor.md'
@@ -273,47 +273,46 @@ modules.each { key, info ->
             }
         }
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
-        sourceSets[driverSet].java.srcDir rootProject.file('split/guide/driver/shared/java')
-        sourceSets[driverSet].java.srcDir rootProject.file("split/guide/driver/${target}/java")
+        sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-guide/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("ae2-crafting-guide/driver/${target}/java")
         sourceSets[driverSet].compileClasspath += sourceSets.splitCore.output
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
         if (loader == 'fabric') {
             loom.mixin.add sourceSets[productionSet], 'ae2craftingguide.refmap.json'
             tasks.named('processSplitGuideResources', ProcessResources) {
-                from(rootProject.file('split/guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')) {
+                from(rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')) {
                     into 'assets/ae2craftingtime/ae2guide'
                 }
             }
         }
-        sourceSets.test.java.srcDir rootProject.file('split/guide/test/java')
-        sourceSets.test.resources.srcDir rootProject.file('split/guide/test/resources')
+        sourceSets.test.java.srcDir rootProject.file('ae2-crafting-guide/test/java')
+        sourceSets.test.resources.srcDir rootProject.file('ae2-crafting-guide/test/resources')
         sourceSets.test.compileClasspath += sourceSets[productionSet].output
         sourceSets.test.runtimeClasspath += sourceSets[productionSet].output
     }
     if (key == 'monitor') {
-        sourceSets[productionSet].java.srcDir rootProject.file('split/monitor/shared/java')
-        if (game != '26.1.2') sourceSets[productionSet].java.srcDir rootProject.file('split/monitor/mc1201/java')
-        sourceSets[productionSet].java.srcDir rootProject.file("split/monitor/${target}/java")
-        sourceSets[productionSet].resources.srcDir rootProject.file('split/monitor/shared/resources')
-        sourceSets[productionSet].resources.srcDir rootProject.file("split/monitor/${target}/resources")
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/shared/java')
+        if (game != '26.1.2') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/mc1201/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-issues-monitor/${target}/java")
+        sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-issues-monitor/shared/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("ae2-crafting-issues-monitor/${target}/resources")
         tasks.named('processSplitMonitorResources', ProcessResources) {
             exclude 'assets/ae2craftingtime/guides/**'
             exclude 'assets/ae2craftingtime/ae2guide/**'
         }
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
-        sourceSets[driverSet].java.srcDir rootProject.file('split/monitor/driver/shared/java')
-        sourceSets[driverSet].java.srcDir rootProject.file("split/monitor/driver/${target}/java")
+        sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("ae2-crafting-issues-monitor/driver/${target}/java")
         sourceSets[driverSet].compileClasspath += sourceSets.splitCore.output + sourceSets.splitGuide.output +
                 sourceSets[productionSet].output
-        sourceSets.test.java.srcDir rootProject.file('ae2-crafting-issues-monitor/tests/java')
-        sourceSets.test.java.srcDir rootProject.file('split/monitor/test/java')
+        sourceSets.test.java.srcDir rootProject.file('ae2-crafting-issues-monitor/test/java')
         sourceSets.test.compileClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
         sourceSets.test.runtimeClasspath += sourceSets[productionSet].output + sourceSets.splitCore.output
     }
     if (key == 'debug') {
-        sourceSets[productionSet].java.srcDir rootProject.file('split/debug/shared/java')
-        sourceSets[productionSet].java.srcDir rootProject.file("split/debug/${target}/java")
-        sourceSets[productionSet].resources.srcDir rootProject.file('split/debug/resources')
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-debug/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-debug/${target}/java")
+        sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-debug/resources')
         if (loader == 'fabric') loom.mixin.add sourceSets[productionSet], 'ae2craftingdebug.refmap.json'
         if (loader == 'forge') {
             configurations.splitDebugAnnotationProcessor.extendsFrom configurations.annotationProcessor
@@ -327,13 +326,13 @@ modules.each { key, info ->
             }
         }
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
-        sourceSets[driverSet].java.srcDir rootProject.file('split/debug/driver/shared/java')
-        sourceSets[driverSet].java.srcDir rootProject.file("split/debug/driver/${target}/java")
+        sourceSets[driverSet].java.srcDir rootProject.file('ae2-crafting-debug/driver/shared/java')
+        sourceSets[driverSet].java.srcDir rootProject.file("ae2-crafting-debug/driver/${target}/java")
         sourceSets[driverSet].compileClasspath += sourceSets.splitCore.output
         sourceSets[driverSet].compileClasspath += sourceSets.splitCoreDriver.output
         sourceSets[driverSet].compileClasspath += sourceSets.splitTime.output +
                 sourceSets.splitMonitor.output + sourceSets.splitGuide.output
-        sourceSets.test.java.srcDir rootProject.file('split/debug/test/java')
+        sourceSets.test.java.srcDir rootProject.file('ae2-crafting-debug/test/java')
         sourceSets.test.compileClasspath += sourceSets[productionSet].output +
                 sourceSets[driverSet].output + sourceSets.splitCore.output
         sourceSets.test.runtimeClasspath += sourceSets[productionSet].output +
@@ -348,8 +347,8 @@ modules.each { key, info ->
                 tasks.named('compileSplitGuideJava')
     }
     if (key == 'core') {
-        sourceSets[productionSet].java.srcDir rootProject.file("split/core/${target}/java")
-        sourceSets[productionSet].java.srcDir rootProject.file('split/core/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-core/${target}/java")
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/shared/java')
         def coreNames = [
                 'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
                 'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
@@ -397,8 +396,8 @@ modules.each { key, info ->
         sourceSets[productionSet].java.include('com/ctux/split/core/CoreVersion.java')
         sourceSets[productionSet].java.include('com/ctux/split/core/client/**')
         sourceSets[productionSet].java.include('com/ctux/split/core/net/**')
-        sourceSets[productionSet].resources.srcDir rootProject.file('split/core/resources')
-        sourceSets[productionSet].resources.srcDir rootProject.file("split/core/${target}/resources")
+        sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-core/resources')
+        sourceSets[productionSet].resources.srcDir rootProject.file("ae2-crafting-core/${target}/resources")
         if (loader == 'fabric') {
             loom.mixin.add sourceSets[productionSet], 'ae2craftingcore.refmap.json'
         } else if (loader == 'forge') {
@@ -749,7 +748,7 @@ tasks.register('checkSplitArtifacts') {
                 def core = key == 'core'
                 def time = key == 'time'
                 def relocation = time ? timeRelocation() : [:]
-                def timeOwners = time ? rootProject.file('split/time/source-ownership.txt').readLines('UTF-8')
+                def timeOwners = time ? rootProject.file('ae2-crafting-time/source-ownership.txt').readLines('UTF-8')
                         .findAll { it && !it.startsWith('#') }
                         .collect { name -> relocation.getOrDefault(name.replace('.', '/'), name.replace('.', '/')) } as Set : [] as Set
                 def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
@@ -781,7 +780,7 @@ tasks.register('checkSplitArtifacts') {
                             'assets/ae2craftingtime/ae2guide/_uk_ua/monitor.md']
                     if (loader == 'fabric') {
                         allowedResources += ['ae2craftingguide.refmap.json']
-                        def nativePages = rootProject.file('split/guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')
+                        def nativePages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide')
                         nativePages.eachFileRecurse { file ->
                             if (file.isFile()) allowedResources += 'assets/ae2craftingtime/ae2guide/' +
                                     nativePages.toPath().relativize(file.toPath()).toString().replace('\\', '/')
@@ -1131,4 +1130,15 @@ tasks.register('checkSplitArtifacts') {
         output.parentFile.mkdirs()
         output.text = manifest.join('\n') + '\n'
     }
+}
+
+// Loader projects provide mappings and shared compiler inputs only.
+tasks.matching { it.name in ['jar', 'remapJar', 'reobfJar', 'shadowJar'] }.configureEach {
+    enabled = false
+}
+tasks.named('assemble') { dependsOn 'splitArtifacts' }
+tasks.named('checkTestDriverArtifacts') {
+    dependsOn productionJars.time, driverJars.time
+    ext.timeProduction = productionJars.time.flatMap { it.archiveFile }
+    ext.timeDriver = driverJars.time.flatMap { it.archiveFile }
 }

@@ -20,24 +20,37 @@ $bytes = [Text.Encoding]::UTF8.GetBytes("test mod")
 $sha512 = [Security.Cryptography.SHA512]::Create()
 try { $hash = ([BitConverter]::ToString($sha512.ComputeHash($bytes)) -replace "-", "").ToLowerInvariant() } finally { $sha512.Dispose() }
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
-$modVersion = ((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) "gradle.properties")) |
-    Where-Object { $_ -match '^modVersion=' } | Select-Object -First 1) -replace '^modVersion=', ''
-[IO.File]::WriteAllText((Join-Path $temp "gradle.properties"), "modVersion=$modVersion`n", [Text.UTF8Encoding]::new($false))
+New-Item -ItemType Directory -Path "$temp/gradle" -Force | Out-Null
+Copy-Item "$PSScriptRoot/../gradle/mod-versions.properties" "$temp/gradle"
+$versions = ConvertFrom-StringData (Get-Content "$temp/gradle/mod-versions.properties" -Raw)
+$modVersion = $versions.timeVersion
+$coreVersion = $versions.coreVersion
 [IO.File]::WriteAllText((Join-Path $temp "gradlew.bat"), @"
 @echo off
 >"%~dp0java-selection.txt" echo %JAVA_HOME%
 >>"%~dp0java-selection.txt" echo %*
 if defined AE2CT_DRIVER_BUILD_FAIL exit /b 9
-if not exist "%~dp0build\test-driver" mkdir "%~dp0build\test-driver"
->"%~dp0build\test-driver\ae2-crafting-time-$modVersion-forge-1.20.1-test-driver.jar" echo driver
->"%~dp0build\test-driver\ae2-crafting-time-$modVersion-fabric-1.20.1-test-driver.jar" echo driver
->"%~dp0build\test-driver\ae2-crafting-time-$modVersion-neoforge-1.21.1-test-driver.jar" echo driver
->"%~dp0build\test-driver\ae2-crafting-time-$modVersion-neoforge-26.1.2-test-driver.jar" echo driver
-if not exist "%~dp0dist" mkdir "%~dp0dist"
->"%~dp0dist\ae2-crafting-time-$modVersion-forge-1.20.1.jar" echo production
->"%~dp0dist\ae2-crafting-time-$modVersion-fabric-1.20.1.jar" echo production
->"%~dp0dist\ae2-crafting-time-$modVersion-neoforge-1.21.1.jar" echo production
->"%~dp0dist\ae2-crafting-time-$modVersion-neoforge-26.1.2.jar" echo production
+if not exist "%~dp0build\split-drivers\1.20.1-forge" mkdir "%~dp0build\split-drivers\1.20.1-forge"
+>"%~dp0build\split-drivers\1.20.1-forge\ae2-crafting-time-$modVersion-forge-1.20.1-test-driver.jar" echo artifact
+if not exist "%~dp0build\split-artifacts\1.20.1-forge" mkdir "%~dp0build\split-artifacts\1.20.1-forge"
+>"%~dp0build\split-artifacts\1.20.1-forge\ae2-crafting-time-$modVersion-forge-1.20.1.jar" echo artifact
+>"%~dp0build\split-artifacts\1.20.1-forge\ae2-crafting-core-$coreVersion-forge-1.20.1.jar" echo artifact
+if not exist "%~dp0build\split-drivers\1.20.1-fabric" mkdir "%~dp0build\split-drivers\1.20.1-fabric"
+>"%~dp0build\split-drivers\1.20.1-fabric\ae2-crafting-time-$modVersion-fabric-1.20.1-test-driver.jar" echo artifact
+if not exist "%~dp0build\split-artifacts\1.20.1-fabric" mkdir "%~dp0build\split-artifacts\1.20.1-fabric"
+>"%~dp0build\split-artifacts\1.20.1-fabric\ae2-crafting-time-$modVersion-fabric-1.20.1.jar" echo artifact
+>"%~dp0build\split-artifacts\1.20.1-fabric\ae2-crafting-core-$coreVersion-fabric-1.20.1.jar" echo artifact
+if not exist "%~dp0build\split-drivers\1.21.1-neoforge" mkdir "%~dp0build\split-drivers\1.21.1-neoforge"
+>"%~dp0build\split-drivers\1.21.1-neoforge\ae2-crafting-time-$modVersion-neoforge-1.21.1-test-driver.jar" echo artifact
+if not exist "%~dp0build\split-artifacts\1.21.1-neoforge" mkdir "%~dp0build\split-artifacts\1.21.1-neoforge"
+>"%~dp0build\split-artifacts\1.21.1-neoforge\ae2-crafting-time-$modVersion-neoforge-1.21.1.jar" echo artifact
+>"%~dp0build\split-artifacts\1.21.1-neoforge\ae2-crafting-core-$coreVersion-neoforge-1.21.1.jar" echo artifact
+if not exist "%~dp0build\split-drivers\26.1.2-neoforge" mkdir "%~dp0build\split-drivers\26.1.2-neoforge"
+>"%~dp0build\split-drivers\26.1.2-neoforge\ae2-crafting-time-$modVersion-neoforge-26.1.2-test-driver.jar" echo artifact
+if not exist "%~dp0build\split-artifacts\26.1.2-neoforge" mkdir "%~dp0build\split-artifacts\26.1.2-neoforge"
+>"%~dp0build\split-artifacts\26.1.2-neoforge\ae2-crafting-time-$modVersion-neoforge-26.1.2.jar" echo artifact
+>"%~dp0build\split-artifacts\26.1.2-neoforge\ae2-crafting-core-$coreVersion-neoforge-26.1.2.jar" echo artifact
+
 exit /b 0
 "@, [Text.UTF8Encoding]::new($false))
 $testMatrix = Join-Path $temp "run-client-versions.json"
@@ -129,6 +142,7 @@ try {
     }
     if (@($baseManifest | Where-Object { $_ -like '*test-driver.jar' }).Count -ne 1 -or
             @($baseManifest | Where-Object { $_ -like 'ae2-crafting-time-*.jar' -and $_ -notlike '*test-driver.jar' }).Count -ne 1 -or
+            "ae2-crafting-core-$coreVersion-forge-1.20.1.jar" -notin $baseManifest -or
             'XxWD5pD3.jar' -notin $baseManifest) {
         throw "Base-only packaged profile omitted AE2, production, or driver artifacts: $($baseManifest -join ', ')"
     }
