@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build and inspect all five mods and their test drivers
+      - name: Build and inspect all five mods, Standalone and test drivers
         run: bash ./gradlew checkAllSplitArtifacts
       - name: Check release packaging and verification
         run: pwsh ./scripts/test-split-release.ps1

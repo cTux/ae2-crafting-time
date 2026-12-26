@@ -1,7 +1,7 @@
 # Release
 
 Follow [release operations](mod-split/split-release-operations.md) to compare,
-preview, stage and verify the five products. Check all four loader targets per
+preview, stage and verify the enabled products. Check all four loader targets per
 product. Release only changed targets by default. Get approval for the exact files and text before publishing.
 
 Use [the product configuration](../scripts/split-release.json) for project IDs

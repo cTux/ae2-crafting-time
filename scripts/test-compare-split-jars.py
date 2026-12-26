@@ -1,5 +1,6 @@
 """Exercise version-only changes without editing production artifacts."""
 import io
+import json
 import runpy
 import zipfile
 from pathlib import Path
@@ -23,3 +24,42 @@ before = sample("1.0.9")
 assert before == sample("1.0.10")
 assert before != sample("1.0.10", dependency="1.1")
 assert before != sample("1.0.10", resource=b"changed")
+
+
+def bundle(day, content):
+    nested = io.BytesIO()
+    with zipfile.ZipFile(nested, "w") as mod:
+        mod.writestr(zipfile.ZipInfo("guide.md", (2026, 1, day, 0, 0, 0)), content)
+    outer = io.BytesIO()
+    with zipfile.ZipFile(outer, "w") as jar:
+        jar.writestr("fabric.mod.json", '{"version":"1.0.2"}')
+        jar.writestr("META-INF/jars/ae2-crafting-guide-1.0.1.jar", nested.getvalue())
+    return payload(outer, "standalone", "1.0.0")
+
+
+assert bundle(1, "book") == bundle(2, "book")
+assert bundle(1, "book") != bundle(1, "different")
+
+
+# Inspect the actual loader declarations independently of the packaging code.
+root = Path(__file__).resolve().parents[1]
+products = {p["id"]: p for p in json.loads((root / "scripts/split-release.json").read_bytes())["products"]}
+for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
+    folder = root / "build/split-artifacts" / row["id"]
+    suffix = f'-{row["loader"]}-{row["minecraftVersion"]}.jar'
+    names = {k: f'{p["stem"]}-{p["version"]}' for k, p in products.items()}
+    with zipfile.ZipFile(folder / (names["standalone"] + suffix)) as archive:
+        fabric = row["loader"] == "fabric"
+        meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
+        paths = [j["file" if fabric else "path"] for j in meta["jars"]]
+        assert len(paths) == (3 if row["minecraftVersion"] == "1.20.1" else 2)
+        for key in ("time", "guide"):
+            product = products[key]
+            path = next(path for path in paths if path.endswith("/" + names[key] + ".jar"))
+            assert archive.read(path) == (folder / (names[key] + suffix)).read_bytes()
+            if fabric:
+                assert meta["depends"][product["modId"]] == "=" + product["version"]
+            else:
+                record = next(j for j in meta["jars"] if j["path"] == path)
+                assert record["identifier"]["artifact"] == product["stem"]
+                assert record["version"]["artifactVersion"] == product["version"]

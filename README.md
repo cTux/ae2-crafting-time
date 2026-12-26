@@ -66,7 +66,12 @@
 
 ## Downloads & compatibility
 
-For Time 2.0.0, install AE2 and [AE2 Crafting Core](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-core)
+**AE2 Crafting Time [Standalone]** bundles Core, Time and Guide in one JAR.
+Remove those three separate files before installing it. Keep AE2 and either
+GuideME (Forge and NeoForge) or Fabric API (Fabric). Issues Monitor and Debug
+stay separate. The Mods screen still lists the three included mods.
+
+For the separate Time 2.x download, install AE2 and [AE2 Crafting Core](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-core)
 on each side where you install Time. Choose matching Minecraft and loader versions.
 If you already have a guide book or monitor block, keep its addon installed.
 [Read the upgrade steps and find all five downloads](docs/mod-split/upgrade.md)

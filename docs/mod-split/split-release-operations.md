@@ -1,6 +1,6 @@
 # Split release staging
 
-`scripts/split-release.ps1` checks all twenty production JARs in
+`scripts/split-release.ps1` checks the enabled production JARs in
 `build/split-artifacts`. By default it selects only changed mod and loader pairs.
 Use PowerShell 7.3+, Python 3 and an authenticated GitHub CLI. Compare lists
 the last stable GitHub asset for each pair and marks selected files. It walks
@@ -16,7 +16,7 @@ An empty preview means there's nothing to publish.
 
 To force a specific set, pass e.g. `-IncludeProduct core,time -IncludeTarget 1.20.1-forge`.
 Omit either filter to include every value on that axis. Use `-FullRelease` for
-all twenty files. Repeat the same options for Compare, Preview and Stage.
+all enabled files. Repeat the same options for Compare, Preview and Stage.
 Verify reads the approved selection from the Stage receipt directory because
 the published baselines will have moved.
 
@@ -24,6 +24,23 @@ For each partial product, include its exact `releaseBodyMarkers` comment from
 Preview in the approved GitHub release body. Discord checks the listed targets
 against the attached JARs and removes the comment before sending. Without the
 comment it requires all four targets.
+
+## Standalone
+
+Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
+`python`. Each target builds `ae2-crafting-time-standalone` from the final
+Core JAR with Time and Guide nested inside. Each mod keeps its own version.
+The download has a separate `standaloneVersion` and GitHub tag
+`standalone-release-<version>`. Announcements go to the Time channel.
+
+Preview with `./scripts/split-release.ps1 -Mode Preview -IncludeProduct standalone`.
+The [Standalone project](https://authors.curseforge.com/#/projects/1906288/files)
+has its own CurseForge ID. Ship all four targets together the first time
+so later comparisons have a baseline. During the initial moderation period,
+check that the project is listed in the author settings. Public visibility
+follows approval.
+
+## Review and stage
 
 Build on the host with the required Java 17, 21 and 25 installations and run
 the Gradle split artifact checks before previewing. Keep a copy of the build
@@ -59,7 +76,7 @@ if ([string]::IsNullOrWhiteSpace($env:CURSEFORGE_TOKEN)) { throw 'Missing CurseF
 .\scripts\split-release.ps1 -Mode Stage -ApprovalDigest '<approved digest>' -AuthorSettingsVerified -AuthorFileListVerified
 ```
 
-Stage uploads selected targets in Core, Time, Guide, Issues Monitor and Debug order. It
+Stage uploads selected targets in Core, Time, Guide, Issues Monitor, Debug and Standalone order. It
 places a local uncertain receipt before each request and changes it to accepted
 only after the author upload response contains a file ID. Keep `.split-release` backed up outside the
 instance. If a request or readback fails, inspect CurseForge and reconcile the
