@@ -45,8 +45,8 @@ the pack.
 
 ## Phase 3: Build and stage the test artifacts
 
-1. On the host, build `:mc_1_20_1_forge:distMod` and
-   `:mc_1_20_1_forge:testDriverJar` with verified Java toolchain paths.
+1. On the host, build `:mc_1_20_1_forge:splitArtifacts` and
+   `:mc_1_20_1_forge:splitDrivers` with verified Java toolchain paths.
 2. Record the commit, artifact names, and SHA-256 hashes.
 3. Share the exact session worktree with CodexVM, reusing only an exact existing
    share.

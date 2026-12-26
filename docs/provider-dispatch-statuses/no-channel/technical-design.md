@@ -145,7 +145,7 @@ implemented adapter. See the [implementation plan](implementation-plan.md).
 
 ## Book and Wiki delivery
 
-The canonical book lives under `shared/src/main/resources/assets/
+The canonical book lives under `ae2-crafting-guide/resources/assets/
 ae2craftingtime/guides/ae2craftingtime/guide/`. Add `statuses/no-channel.md`
 and its `_uk_ua` peer after NO POWER and before LOCKED, matching reason priority.
 Update both status indexes, adjacent page links and following navigation positions.

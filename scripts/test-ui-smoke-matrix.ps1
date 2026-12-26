@@ -44,9 +44,9 @@ param([string]$Target,[switch]$Latest)
 @'
 param([string]$Target,[switch]$Latest,[switch]$ResolveOnly,[switch]$Packaged,[string]$RuntimeDirectory,[string[]]$ProjectId,[switch]$BaseOnly)
 if (-not $ResolveOnly -or -not $Packaged) { throw 'Guest build path selected' }
-$graph = Split-Path -Leaf $RuntimeDirectory
-$cacheRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'build/ui-smoke/bundle-cache'
-if (($RuntimeDirectory.Substring($cacheRoot.Length).TrimStart('\','/') -split '[/\\]').Count -ne 6) { throw 'Cache selection expanded the Windows path budget' }
+$graph = Split-Path -Leaf (Split-Path -Parent $RuntimeDirectory)
+if ((Split-Path -Leaf $RuntimeDirectory) -ne 'resolving') { throw 'Resolver must stage inside the campaign' }
+if ($RuntimeDirectory.Length -gt 210) { throw 'Staging path exceeds the Windows path budget' }
 [pscustomobject]@{target=$Target;graph=$graph;baseOnly=[bool]$BaseOnly;projectId=@($ProjectId)} | ConvertTo-Json -Compress |
     Add-Content $env:AE2CT_RESOLVER_CALLS
 if ($Target -eq '1.20.1-fabric') { throw 'intentional resolution failure' }

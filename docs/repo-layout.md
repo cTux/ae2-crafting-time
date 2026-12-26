@@ -1,5 +1,10 @@
 # Repo Layout
 
+Each published mod has a root directory. In the paths below, `<mod>` means
+`ae2-crafting-core` or `ae2-crafting-time`. Guide, Issues Monitor and Debug keep
+their loader code, resources and drivers under their own roots. The shared
+Gradle project runs the portable tests and holds cross-mod test fixtures.
+
 ```text
 <mod>/src/main/java       Pure Java profiling, estimates, cache, and helpers
 <mod>/src/mcCommon/java   AE2/Minecraft code shared by every supported version

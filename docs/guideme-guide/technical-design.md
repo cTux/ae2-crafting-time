@@ -35,7 +35,7 @@ upstream main documentation explains authoring. Research is not an in-game test.
 ## Resource ownership
 
 ```text
-shared/src/main/resources/assets/ae2craftingtime/
+ae2-crafting-guide/resources/assets/ae2craftingtime/
   guideme_guides/guide.json
   guides/ae2craftingtime/guide/
     index.md

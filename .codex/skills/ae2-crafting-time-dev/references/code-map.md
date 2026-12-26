@@ -13,7 +13,7 @@ then recheck the current files because supported targets and upstream APIs move.
 | `<mod>/src/mc2612/java` | AE2 26 and Minecraft 26.1.2 ports of the API-sensitive adapters. |
 | `ae2-crafting-core/src/neoforge/java` | Config and integrations shared by NeoForge targets; Forge also includes the optional CPU mixin directory for AdvancedAE. |
 | `versions/<target>` | Loader entrypoints, networking registration and packet records, SavedData glue, metadata, target tests, and Gradle packaging. |
-| `shared/src/main/resources` | English and Ukrainian translations. |
+| `ae2-crafting-time/resources` | English and Ukrainian translations. |
 | `shared/src/mc1201/resources`, `versions/*/src/main/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
 | `scripts` | Git hook setup, development-client dependency resolution, multi-target builds, and release automation. |
 

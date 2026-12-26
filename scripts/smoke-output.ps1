@@ -133,14 +133,14 @@ try {
     $head = if ($AfterSmoke) { (git -C $root rev-parse HEAD).Substring(0,12) }
     foreach ($file in Get-ChildItem -LiteralPath $queue -File -Filter '*.json') {
         if ($file.Name -notmatch '^[a-f0-9]{32}\.json$' -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-        $retry = $false
+        $pending = @()
         foreach ($record in (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json)) {
             try {
                 $path = [IO.Path]::GetFullPath($record.path)
                 $kind = Get-OutputKind $path
                 if ($AfterSmoke -and ($record.keep -or ($kind -eq 'bundle' -and
                         $path.Replace('\','/').Contains("/bundle-cache/$head/")))) {
-                    $retry = $true
+                    $pending += $record
                     continue
                 }
                 $candidates = @($path)
@@ -159,11 +159,23 @@ try {
                     $items = @(Get-OutputFiles $candidate)
                     if ((Get-Stamp $items $candidate) -cne $record.stamp) { continue }
                     Remove-Output $candidate $items
+                    # Only prune empty, generated ancestors below the smoke root.
+                    if ($kind -ne 'archive') {
+                        $parent = Split-Path -Parent $candidate
+                        while ($parent.Replace('\','/') -match '/build/ui-smoke/.+') {
+                            if (Get-ChildItem -LiteralPath $parent -Force) { break }
+                            [IO.Directory]::Delete($parent,$false)
+                            $parent = Split-Path -Parent $parent
+                        }
+                    }
                     break
                 }
-            } catch { $retry = $true; Write-Warning "Smoke cleanup skipped $($record.path). $_" }
+            } catch { $pending += $record; Write-Warning "Smoke cleanup skipped $($record.path). $_" }
         }
-        if (!$retry) { Remove-Item -LiteralPath $file.FullName }
+        if (!$pending.Count) { Remove-Item -LiteralPath $file.FullName }
+        else {
+            ConvertTo-Json -InputObject $pending | Set-Content -LiteralPath $file.FullName -Encoding UTF8
+        }
     }
     Write-Host "Cleanup removed $($totals.bytes) bytes including $($totals.screenshots) screenshots."
 } finally { $lease.Dispose() }

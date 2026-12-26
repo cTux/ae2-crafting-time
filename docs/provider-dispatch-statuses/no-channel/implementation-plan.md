@@ -60,7 +60,7 @@ Delivers source/contract evidence for AC-01/02/03/06; it is not live UI proof.
 Ownership: shared `CraftingRowState`, `ClientStatsCache`, `StatsPacketCodec`,
 `TtcText`, `CraftingStatusTableRendererMixin`; both API variants of
 `ProfilerBridge`/`CraftingCPUScreenMixin`; each `versions/<target>`
-`StatsNetwork` and snapshot wrapper; `shared/src/main/resources/assets/
+`StatsNetwork` and snapshot wrapper; `ae2-crafting-time/resources/assets/
 ae2craftingtime/lang/{en_us,uk_ua}.json` and both GuideME status trees.
 
 - Apply the protocol increments in the design, preserving exact enum decoding,

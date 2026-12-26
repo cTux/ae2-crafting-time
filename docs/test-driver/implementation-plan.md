@@ -329,8 +329,8 @@ implementation; defer checks until the commit hook creates the PR.
    resolution. Retain failing evidence without the binding and passing evidence
    with it; do not use a source-text assertion as the causal proof.
 2. For **CL3**, run that regression and existing endpoint-policy checks, then
-   build `:mc_1_20_1_forge:testDriverJar` and
-   `:mc_26_1_2_neoforge:testDriverJar` on the host. Check both driver JARs and
+   build `:mc_1_20_1_forge:splitDrivers` and
+   `:mc_26_1_2_neoforge:splitDrivers` on the host. Check both driver JARs and
    corresponding production JARs against the existing artifact-isolation
    contract. The Forge build covers the shared endpoint; the other covers the
    native implementation. Keep dependency versions unchanged.
