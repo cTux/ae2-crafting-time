@@ -27,7 +27,7 @@ final class AdapterSmokePolicy {
             "neoeco-pending-cpu", "pending-accounting", "neoeco-long-batch-cpu", "batched-long");
 
     private static boolean coreData(String dependency) {
-        return dependency.equals("data_energistics") || dependency.equals("neoecoae") || dependency.equals("advanced_ae") || dependency.equals("ae2lt");
+        return dependency.equals("thunderbolt") || dependency.equals("data_energistics") || dependency.equals("neoecoae") || dependency.equals("advanced_ae") || dependency.equals("ae2lt");
     }
 
     static Map<String, IntegrationSelection.Decision> selectedAdapters() {

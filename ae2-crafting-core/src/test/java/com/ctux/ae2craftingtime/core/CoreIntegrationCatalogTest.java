@@ -15,6 +15,25 @@ import org.junit.jupiter.api.Test;
 
 class CoreIntegrationCatalogTest {
     @Test
+    void thunderboltDispatchMatchesOnlyTheExecutingJobAndUnwindsNestedFailures() {
+        var job = java.util.UUID.randomUUID();
+        var nested = java.util.UUID.randomUUID();
+        assertEquals(null, ThunderboltDispatch.owner(job));
+        assertEquals(7, new ThunderboltDispatch(job, "outer").execute(() -> {
+            assertEquals(null, ThunderboltDispatch.owner(null));
+            assertEquals(null, ThunderboltDispatch.owner(nested));
+            assertThrows(IllegalStateException.class, () -> new ThunderboltDispatch(nested, "inner").execute(() -> {
+                assertEquals("inner", ThunderboltDispatch.owner(nested));
+                assertEquals(null, ThunderboltDispatch.owner(job));
+                throw new IllegalStateException();
+            }));
+            assertEquals("outer", ThunderboltDispatch.owner(job));
+            return 7;
+        }));
+        assertEquals(null, ThunderboltDispatch.owner(job));
+    }
+
+    @Test
     void onlyReviewedExternalBindingsProceedToBytecodeInspection() {
         for (var version : List.of("20.5.9", "20.5.10", "20.5.11", "20.5.12"))
             assertTrue(CoreIntegrationCatalog.hasReviewedNeoEcoBinding(version));

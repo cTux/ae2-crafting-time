@@ -292,11 +292,11 @@ foreach ($id in $ids) {
                     projectId=@('1527395','1631756'); baseOnly=$false
                     reason='Lightning Tech jobs fail to serialize with Crafting Tree Refreshed (#789)'
                     adapterPolicy='Lightning Tech and Thunderbolt' }
-                $primary = @($primary | Where-Object { $_ -ne 'appliede-cpu' })
-                $graphs += [pscustomobject]@{ id='SyKS54UY'; profile='latest'; cases=@('appliede-cpu')
-                    projectId=@('SyKS54UY', '226410'); baseOnly=$false
-                    reason='Isolate the EMC dispatch from other ProjectE integrations'
-                    adapterPolicy='AppliedE and ProjectE' }
+                $cases += 'appliede-cpu'
+                $graphs += [pscustomobject]@{ id='appliede-thunderbolt'; profile='latest'; cases=@('appliede-cpu')
+                    projectId=@('SyKS54UY','226410','IZPmgTLT','1631756'); baseOnly=$false
+                    reason='Repeat the combined EMC check with Thunderbolt batch dispatch (#796)'
+                    adapterPolicy='AppliedE, ProjectE, ProjectCell and Thunderbolt' }
             }
             $primaryProjects = @(@($client.projects) + @($client.curseforge) |
                 ForEach-Object { [string]$_.project_id } | Where-Object { $_ -cnotin $excluded })

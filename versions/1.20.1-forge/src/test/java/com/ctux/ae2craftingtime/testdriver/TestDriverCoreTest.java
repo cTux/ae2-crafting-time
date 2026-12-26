@@ -1,5 +1,6 @@
 package com.ctux.ae2craftingtime.testdriver;
 
+import com.ctux.ae2craftingtime.core.IntegrationSelection;
 import com.ctux.ae2craftingtime.core.RequesterTtcLayout;
 import com.ctux.ae2craftingtime.mc1201.TtcText;
 import net.minecraft.client.Minecraft;
@@ -1381,6 +1382,11 @@ class TestDriverCoreTest {
     void smokeUsesThePackagedCataloguesOrderForEveryTarget() {
         assertEquals("external-cpu", SmokeAdapterCatalog.newest("1.20.1-forge").get("neoecoae"));
         assertEquals("external-bridge-20.5", SmokeAdapterCatalog.newest("1.20.1-forge", true).get("neoecoae"));
+        assertEquals("native-batch", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("thunderbolt"));
+        var batch = new IntegrationSelection.Decision("thunderbolt", "2.0.4", "native-batch", "selected",
+                java.util.Set.of(), java.util.List.of());
+        assertEquals(batch, AdapterSmokePolicy.mergeSelected(java.util.Map.of(),
+                java.util.Map.of("thunderbolt", batch)).get("thunderbolt"));
         assertEquals("grid-long", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
         assertEquals("advanced-cpu-26", SmokeAdapterCatalog.newest("26.1.2-neoforge", true).get("advanced_ae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric", true).get("ae2ct"));

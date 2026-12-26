@@ -160,6 +160,7 @@
     "neoecoae": ["neoeco-cpu", "neoeco-fastpath-cpu"],
     "advanced_ae": ["advancedae-cpu"],
     "ae2lt": ["lightningtech-cpu"],
+    "thunderbolt": ["appliede-cpu"],
     "merequester": ["merequester-screen"],
       "data_energistics": ["data-energistics-cpu", "data-energistics-trinity-cpu", "data-energistics-trinity-counted-cpu", "data-energistics-trinity-cancel-cpu", "data-energistics-trinity-global-option-cpu", "data-energistics-trinity-provider-cpu", "data-energistics-trinity-admission-cpu"],
     "molecularmanipulator": ["omnisequence-cpu"]

@@ -69,6 +69,11 @@ Thunderbolt 2.0.0-beta.4 expects a CPU storage formatter that AE2 no longer has.
 The newer release skips that hook when the method is missing. Update both mods
 together because Lightning Tech 2.1.0-beta.5 requires a pre-release of Thunderbolt.
 
+On NeoForge 1.21.1, Thunderbolt can dispatch AppliedE crafts outside AE2's
+normal CPU loop. Core tracks the outputs Thunderbolt registers for the active
+AE2 job. The split latest check runs AppliedE alongside ProjectCell, then
+repeats the furnace craft with Thunderbolt to check both paths ([#796](https://github.com/cTux/ae2-crafting-time/issues/796)).
+
 For [NeoEco 21.3.2 on NeoForge 1.21.1](https://github.com/cTux/ae2-crafting-time/issues/893),
 use [Lightning Tech 2.2.0-alpha](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/10358663)
 and [Thunderbolt 2.1.0-alpha](https://www.curseforge.com/minecraft/mc-mods/thunderbolt-core/files/10358614).

@@ -302,6 +302,10 @@ try {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
         $split = (& $planner -Repository $temp -Target $id -Latest -SplitConflicts).targets[0]
         if ($id -eq '1.21.1-neoforge') {
+            $emc = @($split.graphs | Where-Object { 'appliede-cpu' -cin $_.cases })
+            Assert ($emc.Count -eq 2 -and $emc[0].id -eq 'primary' -and 'projectcell-cpu' -cin $emc[0].cases -and
+                '1631756' -notin $emc[0].projectId -and $emc[1].id -eq 'appliede-thunderbolt' -and
+                $emc[1].projectId -join ',' -ceq 'SyKS54UY,226410,IZPmgTLT,1631756') 'Check AppliedE with and without Thunderbolt'
             foreach ($plan in $original,$split) {
                 Assert ('data-energistics-cpu' -cin $plan.cases -and
                     !@($plan.cases -clike 'data-energistics-trinity-*').Count) 'Keep pinned Trinity fixtures out of latest'

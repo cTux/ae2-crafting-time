@@ -19,6 +19,13 @@ public final class CoreIntegrationCatalog {
         IntegrationDataCatalog.CANDIDATES.stream()
                 .map(CoreIntegrationCatalog::guardExecutionAbi)
                 .forEach(data::add);
+        var view = "com/moakiee/thunderbolt/api/crafting/batch/BatchJobView";
+        data.add(new IntegrationSelection.Candidate("thunderbolt", "native-batch", Set.of("1.21.1-neoforge"),
+                false, Set.of("ThunderboltCpuMixin", "ThunderboltJobAccessor", "ThunderboltOutputMixin"),
+                List.of(method(view, "craftingId", "()Ljava/util/UUID;"),
+                        method(view, "insertWaitingFor", "(Lappeng/api/stacks/AEKey;J)V"),
+                        method("com/moakiee/thunderbolt/core/crafting/batch/ParallelBatchCpuHelper",
+                                "registerPatternOutputs", "(L" + view + ";Lappeng/api/crafting/IPatternDetails;JZ)V"))));
         CANDIDATES = List.copyOf(data);
     }
 
