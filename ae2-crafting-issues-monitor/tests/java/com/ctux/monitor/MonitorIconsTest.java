@@ -8,9 +8,9 @@ import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
 class MonitorIconsTest {
-    private record Pixel(int x, int y) {}
+    record Pixel(int x, int y) {}
 
-    private static class Raster implements MonitorView.Canvas {
+    static class Raster implements MonitorView.Canvas {
         final Set<Pixel> visible = new HashSet<>();
 
         @Override public void box(int x, int y, int width, int height, int color) {
@@ -25,17 +25,6 @@ class MonitorIconsTest {
 
         @Override public void icon(ItemStack item, int x, int y) {
             fail("Monitor symbols must not depend on an item texture");
-        }
-    }
-
-    @Test void filtersHaveDistinctSilhouettesInsideTheirTabs() {
-        var shapes = new HashSet<Set<Pixel>>();
-        for (int i = 0; i < 3; i++) {
-            var canvas = new Raster();
-            MonitorIcons.tab(canvas, i, 11, 20);
-            assertFalse(canvas.visible.isEmpty());
-            assertTrue(canvas.visible.stream().allMatch(p -> p.x >= 11 && p.x < 24 && p.y >= 20 && p.y < 33));
-            assertTrue(shapes.add(canvas.visible), "Filter " + i + " repeats a silhouette");
         }
     }
 
