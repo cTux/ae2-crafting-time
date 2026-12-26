@@ -31,7 +31,8 @@ Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
 `python`. Each target builds `ae2-crafting-time-standalone` from the final
 Core JAR with Time and Guide nested inside. Each mod keeps its own version.
 The download has a separate `standaloneVersion` and GitHub tag
-`standalone-release-<version>`. Announcements go to the Time channel.
+`standalone-release-<version>`. Publish it to GitHub and CurseForge without a
+separate Discord post. Core, Time and Guide keep their usual announcements.
 
 Preview with `./scripts/split-release.ps1 -Mode Preview -IncludeProduct standalone`.
 The [Standalone project](https://authors.curseforge.com/#/projects/1906288/files)
