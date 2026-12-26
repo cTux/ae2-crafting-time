@@ -56,7 +56,12 @@ cache holds libraries and assets. A run requires the exact resolved loader.
 A missing version blocks that run. The dispatcher verifies the sealed bundle,
 copies it and the fixtures into a fresh Linux directory, checks the copies,
 then runs the existing driver with an 8 GiB heap and llvmpipe. It serializes
-clients across worktrees. The driver records each JVM exit and the host
+clients across worktrees. Each prepared launch starts the desktop if needed
+and stops its own idle session on exit, including errors and cancellation.
+An existing desktop stays open. WSL stops the distribution automatically
+once the last client disconnects. The runner never forces a distribution
+to terminate. Check with **wsl.exe --list --running** after the idle delay.
+The driver records each JVM exit and the host
 archives results under build/ui-smoke/campaigns. Review screenshots and
 sidecars even when Java exits successfully.
 
