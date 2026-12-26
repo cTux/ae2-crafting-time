@@ -633,7 +633,7 @@ modules.each { key, info ->
 
 // Bundle the final loader-mapped artifacts, never the development outputs.
 def standalone = rootProject.layout.buildDirectory.file(
-        "split-artifacts/${target}/ae2-crafting-time-standalone-${versions.standaloneVersion}-${loader}-${game}.jar")
+        "split-artifacts/${target}/ae2-crafting-time-standalone-${versions.timeVersion}-${loader}-${game}.jar")
 def bundleInputs = ['core', 'time', 'guide'].collect { key -> productionJars[key].flatMap { it.archiveFile } }
 def bundler = rootProject.file('scripts/standalone.py')
 def standaloneJar = tasks.register('standaloneJar', Exec) {

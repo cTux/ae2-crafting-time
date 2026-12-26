@@ -16,6 +16,8 @@ def contents(target, core, time, guide):
     for key, jar in (("time", time), ("guide", guide)):
         stem = "ae2-crafting-" + key
         version = jar.name.removeprefix(stem + "-").split("-")[0]
+        if key == "time":
+            entries["META-INF/ae2-crafting-time-standalone.properties"] = f"version={version}\n".encode()
         path = f"{folder}/{stem}-{version}.jar"
         entries[path] = jar.read_bytes()
         if fabric:

@@ -12,6 +12,8 @@ if ($LASTEXITCODE) { throw 'Version comparison checks failed' }
 # Simulate a partial Core release followed by the previous complete set.
 $settings = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 $products = $settings.products
+$timeVersion = ($products | Where-Object id -eq 'time').version
+$products | Where-Object id -eq 'standalone' | Add-Member -NotePropertyName version -NotePropertyValue $timeVersion
 $matrix = Get-Content "$PSScriptRoot/release-matrix.json" -Raw | ConvertFrom-Json
 $mockReleases = @()
 $downloads = @{}
@@ -164,7 +166,7 @@ try {
     if ($files.Count -ne 4) { throw 'Expected four Standalone JARs' }
     foreach ($row in $files) {
         $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }
-        if ($row.product -ne 'standalone' -or $row.curseProjectId -ne 1906288 -or
+        if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
             ($row.curseRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             ($row.modrinthRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             $api -notin $row.archiveDependencies.id) { throw "Incorrect Standalone metadata for $($row.target)" }
