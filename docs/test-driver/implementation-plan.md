@@ -329,8 +329,8 @@ implementation; defer checks until the commit hook creates the PR.
    resolution. Retain failing evidence without the binding and passing evidence
    with it; do not use a source-text assertion as the causal proof.
 2. For **CL3**, run that regression and existing endpoint-policy checks, then
-   build `:mc_1_20_1_forge:testDriverJar` and
-   `:mc_26_1_2_neoforge:testDriverJar` on the host. Check both driver JARs and
+   build `:mc_1_20_1_forge:splitDrivers` and
+   `:mc_26_1_2_neoforge:splitDrivers` on the host. Check both driver JARs and
    corresponding production JARs against the existing artifact-isolation
    contract. The Forge build covers the shared endpoint; the other covers the
    native implementation. Keep dependency versions unchanged.
@@ -377,8 +377,8 @@ silently add infrastructure.
 2. Add driver-only Forge metadata, mixin config, refmap, and bootstrap under
    `versions/1.20.1-forge/src/testDriver` with mod ID
    `ae2craftingtime_test_driver` and an exact production-version dependency.
-3. Add the reobfuscated `testDriverJar` output under the root project's
-   `build/test-driver` directory. Keep `jar`, `reobfJar`, `distMod`, the release
+3. Add the reobfuscated `splitDrivers` output under the root project's
+   `build/split-drivers/<target>` directory. Keep `jar`, `reobfJar`, `splitArtifacts`, the release
    matrix, and production source sets unchanged.
 4. Pin the current official MCP Java SDK version that supports Java 17 and
    Streamable HTTP in the driver-only configuration. Package its runtime only
@@ -395,7 +395,7 @@ content is unchanged apart from the normal versioned build inputs.
 ## Phase 2: Install it in Forge development clients
 
 1. Update `scripts/run-client.ps1` and `scripts/run-client.sh` for target
-   `1.20.1-forge` to build `testDriverJar` with the selected profile's runtime
+   `1.20.1-forge` to build `splitDrivers` with the selected profile's runtime
    properties before `runClient`.
 2. Copy the exact artifact into the selected `run` or `run-latest`
    `resolved-mods` directory and include its filename in the managed manifest.

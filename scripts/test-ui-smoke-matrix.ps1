@@ -16,7 +16,7 @@ function Assert-ProcessRejected([string[]]$Arguments, [string]$Reason) {
 }
 New-Item -ItemType Directory -Path $scripts -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'run-ui-smoke-matrix.ps1'), (Join-Path $PSScriptRoot 'release-matrix.json') -Destination $scripts
-foreach ($file in @('get-ui-smoke-plan.ps1','get-ui-smoke-results.ps1','resource-fixture-contract.ps1','expand-ui-smoke-groups.ps1','run-client-versions.json',
+foreach ($file in @('smoke-output.ps1','get-ui-smoke-plan.ps1','get-ui-smoke-results.ps1','resource-fixture-contract.ps1','expand-ui-smoke-groups.ps1','run-client-versions.json',
         'use-ui-smoke-bundle-cache.ps1','get-ui-smoke-project-selection.ps1',
         'ui-smoke-impact.json','ui-smoke-groups.json','ui-smoke-coverage.json','ui-smoke-forge-suite.json',
         'ui-smoke-fabric-suite.json','ui-smoke-neoforge-suite.json','ui-smoke-neoforge-26.1.2-suite.json')) {
@@ -44,9 +44,9 @@ param([string]$Target,[switch]$Latest)
 @'
 param([string]$Target,[switch]$Latest,[switch]$ResolveOnly,[switch]$Packaged,[string]$RuntimeDirectory,[string[]]$ProjectId,[switch]$BaseOnly)
 if (-not $ResolveOnly -or -not $Packaged) { throw 'Guest build path selected' }
-$graph = Split-Path -Leaf $RuntimeDirectory
-$cacheRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'build/ui-smoke/bundle-cache'
-if (($RuntimeDirectory.Substring($cacheRoot.Length).TrimStart('\','/') -split '[/\\]').Count -ne 6) { throw 'Cache selection expanded the Windows path budget' }
+$graph = Split-Path -Leaf (Split-Path -Parent $RuntimeDirectory)
+if ((Split-Path -Leaf $RuntimeDirectory) -ne 'resolving') { throw 'Resolver must stage inside the campaign' }
+if ($RuntimeDirectory.Length -gt 210) { throw 'Staging path exceeds the Windows path budget' }
 [pscustomobject]@{target=$Target;graph=$graph;baseOnly=[bool]$BaseOnly;projectId=@($ProjectId)} | ConvertTo-Json -Compress |
     Add-Content $env:AE2CT_RESOLVER_CALLS
 if ($Target -eq '1.20.1-fabric') { throw 'intentional resolution failure' }
@@ -229,7 +229,7 @@ try {
         $env:AE2CT_STATUS_CASE = $statusCase
         $env:AE2CT_FAILURE_EXIT_CODE = [string]$exitCode
         try {
-            $arguments = @('-NoProfile','-File',(Join-Path $scripts 'run-ui-smoke-matrix.ps1'),'-Target','1.20.1-forge','-Scenario','waiting-status','-ArchiveRoot',$archiveRoot)
+            $arguments = @('-NoProfile','-File',(Join-Path $scripts 'run-ui-smoke-matrix.ps1'),'-Target','1.20.1-forge','-Scenario','waiting-status','-ArchiveRoot',$archiveRoot,'-KeepEvidence')
             if ($Latest) { $arguments += '-Latest' }
             $null = & $shell @arguments
             $matrixExit = $LASTEXITCODE
@@ -286,6 +286,7 @@ try {
     }
     Write-Host 'UI smoke matrix checks passed'
 } finally {
+    Remove-Item -LiteralPath ($temp + '-resolver-calls.jsonl'),($temp + '-selection-resolver-calls.jsonl') -ErrorAction SilentlyContinue
     $resolved = [IO.Path]::GetFullPath($temp)
     if ($resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolved -Recurse -Force

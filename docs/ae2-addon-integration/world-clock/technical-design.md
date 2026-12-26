@@ -9,10 +9,10 @@ Paths below are relative to the repository root.
 
 | Component | Current behavior |
 | --- | --- |
-| `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/ECOCraftingCpuLogicMixin.java` | One helper reads `TickHandler.getCurrentTick()` for submission, dispatch, accepted output, finish, capacity and delayed polling. Normal/long/int batch observers converge on `ae2craftingtime$dispatched`. |
-| `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/Ae2LtTimeWheelCraftingCpuLogicMixin.java` | The same process-clock helper serves submission, expected/completed output, finish, capacity and delayed polling. |
-| `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.java` | `collect` passes player world game time to delayed notification, block reasons, entries, waiting ticks and remaining estimates. `CpuTtcRequestHandler` also uses world time. |
-| `shared/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` | Waiting and delayed calculations subtract the supplied event and read timestamps. An origin mismatch can inflate or clamp the result. |
+| `ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/ECOCraftingCpuLogicMixin.java` | One helper reads `TickHandler.getCurrentTick()` for submission, dispatch, accepted output, finish, capacity and delayed polling. Normal/long/int batch observers converge on `ae2craftingtime$dispatched`. |
+| `ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/Ae2LtTimeWheelCraftingCpuLogicMixin.java` | The same process-clock helper serves submission, expected/completed output, finish, capacity and delayed polling. |
+| `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.java` | `collect` passes player world game time to delayed notification, block reasons, entries, waiting ticks and remaining estimates. `CpuTtcRequestHandler` also uses world time. |
+| `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` | Waiting and delayed calculations subtract the supplied event and read timestamps. An origin mismatch can inflate or clamp the result. |
 
 This establishes incompatible source clocks. A false native delayed state in
 either addon remains a hypothesis until measured; Trinity evidence is not proof.

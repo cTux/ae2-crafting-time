@@ -12,4 +12,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-all-versions
 
 Pull requests are tested through GitHub Actions.
 
-When the build finishes, the JARs are copied to `dist/`.
+The [five mods](mod-split/artifacts.md) build into
+`build/split-artifacts/<target>/`. Their test drivers go into
+`build/split-drivers/<target>/`.
+
+Keep `versions/`. Its four Gradle projects supply loader mappings, source
+adapters and tests. Each target's `build/` is generated and can be cleaned
+with Gradle when no builds are running. Check `run/` and `run-dev/` for
+saves and reusable fixtures before removing anything there.
+
+## Source ownership
+
+Core and Time each own their portable code in `src/main/java`, their
+version adapters in `src/mcCommon`, `src/mc1201`, `src/mc2612` or
+`src/neoforge`, and the corresponding tests. The `shared` Gradle project
+compiles both portable trees for unit tests and coverage. Cross-mod tests
+and integration fixtures stay in `shared/src`.
+
+`checkGuideResources` checks Guide's pages and uses Time's status translations.
+It runs `checkSplitArtifacts` on each loader to compare packaged assets and data
+with the product sources, including both Fabric guide paths. The files in
+`versions/<target>/compatibility` describe optional integration pins for
+the compatibility audit. The loader reads the metadata in the built JARs.

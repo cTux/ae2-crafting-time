@@ -50,13 +50,17 @@ neoForge {
     }
 }
 
-sourceSets.main.java.srcDir '../../shared/src/main/java'
-sourceSets.main.java.srcDir '../../shared/src/mcCommon/java'
-sourceSets.main.java.srcDir '../../shared/src/neoforge/java'
-sourceSets.main.java.srcDir '../../shared/src/mc2612/java'
-sourceSets.main.resources.srcDir '../../shared/src/main/resources'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/neoforge/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mc2612/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mc2612/java'
 
 sourceSets.test.java.srcDir '../../shared/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-core/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-time/src/mc1201Test/java'
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 
@@ -88,49 +92,6 @@ test {
     useJUnitPlatform()
 }
 
-tasks.named('processResources', ProcessResources).configure {
-    def props = [
-            mod_id                 : 'ae2craftingtime',
-            mod_name               : 'AE2 Crafting Time',
-            mod_version            : project.version,
-            mod_license            : 'MIT',
-            mod_authors            : 'ctux',
-            mod_description        : 'Shows when AE2 autocrafting should finish and helps you spot delays and bottlenecks.',
-            minecraft_version_range: '[26.1.2]',
-            neoforge_version_range : '[26.1.2.71,)',
-            loader_version_range   : '[1,)'
-    ]
-
-    inputs.properties props
-
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
-        expand props
-    }
-}
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'     : 'ae2craftingtime',
-                'Specification-Vendor'    : 'ctux',
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.version,
-                'Implementation-Vendor'   : 'ctux',
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-}
-
-def distModVersion = project.version.toString()
-
-tasks.register('distMod', Copy) {
-    dependsOn tasks.named('jar')
-    from tasks.named('jar').flatMap { it.archiveFile }
-    into rootProject.layout.projectDirectory.dir('dist')
-    rename { "ae2-crafting-time-${distModVersion}-neoforge-26.1.2.jar" }
-}
-
 // Separate companion: never add driver sources or libraries to the player mod.
 sourceSets { testDriver }
 sourceSets.testDriver.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -142,11 +103,11 @@ tasks.register('testDriverUnmappedJar', com.github.jengelman.gradle.plugins.shad
 apply from: rootProject.file('scripts/test-driver.gradle')
 sourceSets.testDriver.java.exclude { element ->
     def path = element.file.path.replace('\\', '/')
-    (path.contains('/shared/src/testDriver1201/') &&
+    (path.contains('/ae2-crafting-time/src/testDriver1201/') &&
             element.file.name in ['ChanceOutputFixture.java', 'ChanceOutputScenario.java']) ||
-    (path.contains('/shared/src/testDriver1201/') &&
+    (path.contains('/ae2-crafting-time/src/testDriver1201/') &&
             element.file.name in ['CraftPlanScenario.java', 'StandardCraftFixture.java', 'DriverScreenshots.java', 'ChatComponentAccessor.java', 'TestDriverRuntime.java', 'UiObservationStore.java', 'NoSpaceScenario.java', 'NoProviderScenario.java', 'NoPowerScenario.java', 'DispatchStatusFixture.java', 'NativeCpuFixture.java', 'WirelessTerminalFixture.java', 'Ae2ImportExportCardFixture.java', 'AeInfinityBoosterFixture.java', 'Ae2NetworkAnalyserFixture.java', 'ExtendedAeFixture.java', 'InteractiveMcpServer.java', 'AppliedBotanicsFixture.java', 'Ae2ThingsFixture.java', 'MegaCellsFixture.java', 'MeRequesterFixture.java', 'GuiGraphicsMixin.java', 'AbstractTableRendererMixin.java', 'CraftingStatusTableRendererObservationMixin.java', 'AEBaseScreenMixin.java', 'AEKeyRenderingMixin.java', 'CraftingTreeAmountObservationMixin.java', 'RenderSystemMixin.java', 'MEStorageScreenAccessor.java', 'CPUSelectionListObservationMixin.java']) ||
-            (path.contains('/shared/src/testDriverAddons/') && element.file.name == 'AdvancedAeStatusFixture.java')
+            (path.contains('/ae2-crafting-time/src/testDriverAddons/') && element.file.name == 'AdvancedAeStatusFixture.java')
 }
 sourceSets.testDriver.resources.setSrcDirs(['src/testDriver/resources'])
 
@@ -167,17 +128,11 @@ tasks.named('processTestDriverResources', ProcessResources) {
     inputs.property 'version', driverVersion
     filesMatching('META-INF/neoforge.mods.toml') { expand version: driverVersion }
 }
-tasks.register('testDriverJar', Copy) {
-    dependsOn tasks.named('testDriverUnmappedJar')
-    from tasks.named('testDriverUnmappedJar').flatMap { it.archiveFile }
-    into rootProject.layout.buildDirectory.dir('test-driver')
-}
 tasks.register('checkTestDriverArtifacts') {
     group = 'verification'
-    dependsOn tasks.named('jar'), tasks.named('testDriverJar')
     doLast {
-        def production = tasks.named('jar').get().archiveFile.get().asFile
-        def driver = tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile
+        def production = timeProduction.get().asFile
+        def driver = timeDriver.get().asFile
         def productionEntries = zipTree(production).files.collect { it.path.replace('\\', '/') }
         def driverEntries = zipTree(driver).files.collect { it.path.replace('\\', '/') }
         if (productionEntries.any { it.contains('testdriver/') || it.contains('ae2craftingtime_test_driver') }
@@ -185,23 +140,6 @@ tasks.register('checkTestDriverArtifacts') {
                 || !driverEntries.any { it.endsWith('/testdriver/TestDriverMod.class') }
                 || !driverEntries.any { it.endsWith('/META-INF/neoforge.mods.toml') }) {
             throw new GradleException('Invalid isolated NeoForge test-driver artifact')
-        }
-    }
-}
-['Production', 'Driver'].each { kind ->
-    def addon = project(':monitor_26_1_2_neoforge')
-    def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${addon.version}-neoforge-26.1.2${kind == 'Driver' ? '-test-driver' : ''}.jar"
-    def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
-    // Each target owns one file in the shared output directory.
-    tasks.register("monitor${kind}") {
-        def archive = addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar', Jar).flatMap { it.archiveFile }
-        def destination = outputDir.map { it.file(outputName) }
-        inputs.file(archive)
-        outputs.file(destination)
-        doLast {
-            java.nio.file.Files.copy(archive.get().asFile.toPath(), destination.get().asFile.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

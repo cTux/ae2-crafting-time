@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $runtimes = @(
-    'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
+    'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
     'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java'
 )
 $platforms = @(
@@ -12,12 +12,12 @@ $platforms = @(
     'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java'
 )
 $mixinConfigs = @(
-    'shared/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
+    'ae2-crafting-time/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
     'versions/1.21.1-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json',
     'versions/26.1.2-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json'
 )
-$accessor = 'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/mixin/JoinMultiplayerScreenAccessor.java'
-$scenario = 'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/CpuListTtcScenario.java'
+$accessor = 'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/mixin/JoinMultiplayerScreenAccessor.java'
+$scenario = 'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/CpuListTtcScenario.java'
 
 foreach ($relative in $runtimes) {
     $text = Get-Content -LiteralPath (Join-Path $root $relative) -Raw

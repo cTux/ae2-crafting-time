@@ -127,7 +127,7 @@ terminal continues into AE2's normal Crafting Plan and CPU-selection screens.
 
 `TtcText` and `StatsChatServer` build Minecraft translatable components instead
 of hard-coded player text. English and Ukrainian JSON files live together under
-`shared/src/main/resources/assets/ae2craftingtime/lang`, so every loader packages
+`ae2-crafting-time/resources/assets/ae2craftingtime/lang`, so every loader packages
 the same keys. Placeholders and key sets must stay matched.
 
 ## Registration Boundaries

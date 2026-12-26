@@ -114,6 +114,10 @@ else
 fi
 manifest="$mods/.ae2-crafting-time-run-mods.json"
 mkdir -p "$mods"
+if [ "$ResolveOnly" -ne 1 ]; then
+  echo "Use scripts/run-ui-smoke.ps1 for live checks on private Ubuntu" >&2
+  exit 1
+fi
 if [ -n "$VersionMatrix" ]; then matrix="$VersionMatrix"; else matrix="$script_dir/run-client-versions.json"; fi
 while IFS= read -r replaced; do provided+=("$replaced"); done < <(
   jq -r --arg target "$Target" '.[] | select(.id==$target) | .curseforge[]? | .replaces_project_id // empty' "$matrix")
@@ -323,11 +327,11 @@ for pattern in "ae2ct-*.jar" "jei-*.jar"; do
 done
 
 if [ "$Target" = "1.20.1-forge" ] || [ "$Target" = "1.20.1-fabric" ] || [ "$Target" = "1.21.1-neoforge" ] || [ "$Target" = "26.1.2-neoforge" ]; then
-  mod_version="$(sed -n 's/^modVersion=//p' "$root/gradle.properties" | head -n 1)"
-  [ -n "$mod_version" ] || { echo "Missing modVersion in gradle.properties" >&2; exit 1; }
+  mod_version="$(sed -n 's/^timeVersion=//p' "$root/gradle/mod-versions.properties" | head -n 1)"
+  [ -n "$mod_version" ] || { echo "Missing timeVersion in gradle/mod-versions.properties" >&2; exit 1; }
   driver_name="ae2-crafting-time-$mod_version-$Loader-$Game-test-driver.jar"
-  "$root/gradlew" ":$Module:testDriverJar" "${runtimeArgs[@]}" "${GradleArgs[@]}"
-  driver_artifact="$root/build/test-driver/$driver_name"
+  "$root/gradlew" ":$Module:splitDrivers" "${runtimeArgs[@]}" "${GradleArgs[@]}"
+  driver_artifact="$root/build/split-drivers/$Target/$driver_name"
   [ -f "$driver_artifact" ] || { echo "Missing exact test-driver artifact $driver_artifact" >&2; exit 1; }
   for file in "$mods"/ae2-crafting-time-*-$Loader-$Game-test-driver.jar; do
     [ -e "$file" ] || continue
@@ -342,16 +346,4 @@ if [ "${#managed[@]}" -eq 0 ]; then
   echo "[]" > "$manifest"
 else
   printf '%s\n' "${managed[@]}" | jq -R . | jq -s . > "$manifest"
-fi
-
-echo "mod AE2 Crafting Time (Gradle source set :$Module)"
-
-if [ "$ResolveOnly" -ne 1 ]; then
-  if [[ ! -v HYPRLAND_INSTANCE_SIGNATURE || "${GALLIUM_DRIVER:-}" != llvmpipe || "${WSL_DISTRO_NAME:-}" != Codex-Weaselway ]]; then
-    echo "Use scripts/run-ui-smoke.ps1 for private Ubuntu checks" >&2
-    exit 1
-  fi
-  gradlew="$root/gradlew"
-  "$gradlew" ":$Module:runClient" "${runtimeArgs[@]}" "${GradleArgs[@]}"
-  exit $?
 fi

@@ -2,6 +2,7 @@ param(
     [switch]$Changed,
     [string]$BaseRef = 'origin/master',
     [switch]$PlanOnly,
+    [switch]$KeepEvidence,
     [string]$Target,
     [switch]$Latest,
     [switch]$SplitConflicts,
@@ -29,12 +30,18 @@ $plan = & (Join-Path $PSScriptRoot 'get-ui-smoke-plan.ps1') @planning
 if ($PlanOnly) { $plan | ConvertTo-Json -Depth 20; return }
 $targets = @($plan.targets)
 $profile = if ($Latest) { 'latest' } else { 'compatible' }
+if ($plan.result -eq 'NOT_REQUIRED') { Write-Host 'NOT_REQUIRED: no runtime changes; normal checks still required'; return }
+& (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -ArchiveRoot $ArchiveRoot -Preflight
 $runId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 $campaign = Join-Path $root "build/ui-smoke/campaigns/$runId/$profile"
 New-Item -ItemType Directory -Path $campaign -Force | Out-Null
 $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $campaign 'selection.json') -Encoding UTF8
-if ($plan.result -eq 'NOT_REQUIRED') { Write-Host 'NOT_REQUIRED: no runtime changes; normal checks still required'; return }
-& (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -ArchiveRoot $ArchiveRoot -Preflight
+$outputScript = Join-Path $PSScriptRoot 'smoke-output.ps1'
+$lease = & $outputScript -Mode Begin
+$bundles = @()
+$reports = @()
+$gate = $null
+try {
 $results = @()
 $commit = $plan.headSha
 $stopCampaign = $false
@@ -77,11 +84,17 @@ foreach ($targetEntry in $targets) {
         if (Test-Path -LiteralPath (Join-Path $cache 'bundle-identity.json') -PathType Leaf) {
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Reuse
         } else {
-            & (Join-Path $PSScriptRoot 'run-client.ps1') -Target $row.target -Latest:$runLatest -NeoEcoPair:($graph.id -eq 'neoeco-lightning') -ResolveOnly -Packaged -RuntimeDirectory $cache -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
-            & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target $row.target -BundleDirectory $cache `
+            # Build under this campaign, so a failed resolver never leaves a partial cache.
+            $staging = Join-Path $report 'resolving'
+            & (Join-Path $PSScriptRoot 'run-client.ps1') -Target $row.target -Latest:$runLatest -NeoEcoPair:($graph.id -eq 'neoeco-lightning') -ResolveOnly -Packaged -RuntimeDirectory $staging -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
+            & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target $row.target -BundleDirectory $staging `
                 -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
+            $cacheParameters.CacheDirectory = $staging
             $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Seal
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $cache)) | Out-Null
+            [IO.Directory]::Move($staging,$cache)
         }
+        $bundles += $cache
         # Stage an immutable bundle per Ubuntu run.
         $bundle = Join-Path $report 'bundle'
         Copy-Item -LiteralPath $cache -Destination $bundle -Recurse
@@ -122,6 +135,7 @@ foreach ($targetEntry in $targets) {
             throw 'Recorded client exit is unconfirmed; refusing to launch another client'
         }
         $clientExitConfirmed = $true
+        $reports += $live
         if ($status.phase -ne 'passed') { $result = 'FAIL'; throw $status.message }
         $fixtureTarget = if ($row.target -like '*-neoforge') { $row.target } else { '1.20.1-forge' }
         & (Join-Path $PSScriptRoot 'get-ui-smoke-environment.ps1') -Target $row.target -ArtifactHashes (Join-Path $report 'artifact-hashes.json') -Evidence (Join-Path $report 'run/evidence') -FixtureDirectory (Join-Path $root "versions/$fixtureTarget/run/saves/ae2-crafting-time") |
@@ -154,6 +168,7 @@ foreach ($targetEntry in $targets) {
                 if ($recordedStatus.message) { $message = $recordedStatus.message }
                 $result = if ($Latest) { 'DIAGNOSTIC_FAILURE' } else { 'FAIL' }
                 $clientExitConfirmed = $true
+                $reports += $live
             }
         }
         $leaves = @(& (Join-Path $PSScriptRoot 'get-ui-smoke-results.ps1') -Target $row.target -Profile $profile -Scenarios $runCases -Evidence (Join-Path $report 'run/evidence') -ExpectedAdapters (Join-Path $report 'bundle/expected-adapters.json'))
@@ -187,7 +202,16 @@ foreach ($targetEntry in $targets) {
 }
 Write-Host "UI smoke campaign: $campaign"
 $gate = & (Join-Path $PSScriptRoot 'complete-ui-smoke-evidence.ps1') -CampaignDirectory $campaign -ArchiveRoot $ArchiveRoot
-Write-Host "Evidence gate: $($gate.overall); archive: $($gate.archive)"
+if ($gate.cleanupResult -eq 'PASS' -and $gate.archiveResult -eq 'PASS' -and $clientExitConfirmed) {
+    & $outputScript -Mode Record -Campaign $campaign -Archive $gate.archive -Live $reports -Bundles $bundles -KeepEvidence:$KeepEvidence
+}
+} finally {
+    $lease.Dispose()
+    & $outputScript -Mode Clean -AfterSmoke
+}
+Write-Host "Evidence gate: $($gate.overall)"
+if ($KeepEvidence) { Write-Host "Archive: $($gate.archive)" }
+foreach ($reason in $gate.reasons) { Write-Warning $reason }
 if ($gate.overall -eq 'FAIL') { exit 1 }
 if ($gate.overall -eq 'REVIEW_REQUIRED') { exit 2 }
 exit 0

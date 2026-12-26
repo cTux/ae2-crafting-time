@@ -34,7 +34,7 @@ through Prism into **Codex**. Blocked-mod downloads must finish with every row
 green; skipping files creates an invalid graph.
 
 After AE2 eligibility succeeds, select the `1.20.1-forge` row from
-`scripts/release-matrix.json`. Build its `distMod` and `testDriverJar` tasks on
+`scripts/release-matrix.json`. Build its `splitArtifacts` and `splitDrivers` tasks on
 the host. Stage the managed instance on guest-local NTFS, run
 `scripts/set-prism-java.ps1` against that exact staged directory, replace only
 old enabled AE2 Crafting Time production/driver copies, and compare SHA-256

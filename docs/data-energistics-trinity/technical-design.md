@@ -20,10 +20,10 @@ implements `ICraftingCPU`. CPU zero coordinates submission through
 `TrinityDataCoreCraftingRuntime`; nonzero workers run
 [`TrinityDataCoreCpuLogic`](https://github.com/ModularMCLib/DataEnergistics/blob/9eefdd72b8fde5c88d26642ae152b420ecd24135/src/main/java/com/fish_dan_/data_energistics/common/crafting/trinity/execution/cpu/TrinityDataCoreCpuLogic.java).
 That class does not extend AE2 `CraftingCpuLogic`. Therefore the native
-`shared/src/mcCommon/java/.../mixin/CraftingCpuLogicMixin.java` cannot supply
+`<mod>/src/mcCommon/java/.../mixin/CraftingCpuLogicMixin.java` cannot supply
 Trinity dispatch, output, finish, submit or capacity observations.
 
-`ProfilerBridge` in `shared/src/mc1201/java` already accepts an `Object` scope.
+`ProfilerBridge` in `<mod>/src/mc1201/java` already accepts an `Object` scope.
 `CpuTtcRequestHandler.collect` passes each listed `ICraftingCPU` directly to
 `ProfilerBridge.remainingJobEstimate(cpu, grid, tick)`. Use the exact worker
 instance everywhere; do not key the bridge by its logic object or coordinator.
@@ -60,7 +60,7 @@ Use compile-only Data classes where signatures require them; never add a require
 runtime dependency or package the addon. The existing test-driver dependency can
 remain test-only unless production signatures need the same coordinate.
 Put all arithmetic, deduplication and lifecycle decisions in covered pure Java
-under `shared/src/main/java/.../core`; keep mixins as observation and conversion.
+under `<mod>/src/main/java/.../core`; keep mixins as observation and conversion.
 
 The following are the required observation seams, not permission to copy native
 CPU hooks verbatim. Names refer to `TrinityDataCoreCpuLogic` unless qualified.

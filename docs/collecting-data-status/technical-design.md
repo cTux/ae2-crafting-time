@@ -95,12 +95,12 @@ sample count would be misleading.
 
 ## Files expected to change during implementation
 
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftConfirmTableRendererMixin.java`
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`
-- `shared/src/main/resources/assets/ae2craftingtime/lang/en_us.json`
-- `shared/src/main/resources/assets/ae2craftingtime/lang/uk_ua.json`
-- `shared/src/mc1201Test/java/com/ctux/ae2craftingtime/mc1201/TtcTextTest.java`
+- `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`
+- `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftConfirmTableRendererMixin.java`
+- `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`
+- `ae2-crafting-time/resources/assets/ae2craftingtime/lang/en_us.json`
+- `ae2-crafting-time/resources/assets/ae2craftingtime/lang/uk_ua.json`
+- `ae2-crafting-time/src/mc1201Test/java/com/ctux/ae2craftingtime/mc1201/TtcTextTest.java`
 
 No loader-specific Java file should change. `mcCommon` supplies the behavior to
 all supported targets.

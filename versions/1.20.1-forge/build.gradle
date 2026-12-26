@@ -65,20 +65,18 @@ sourceSets.test.runtimeClasspath += sourceSets.testDriver.output
 mixin {
     add sourceSets.main, 'ae2craftingtime.refmap.json'
     add sourceSets.testDriver, 'ae2craftingtime_test_driver.refmap.json'
-    config 'ae2craftingtime.mixins.json'
-    config 'ae2craftingtime-expandedae.mixins.json'
-    config 'ae2craftingtime-advancedae.mixins.json'
-    config 'ae2craftingtime-suspension.mixins.json'
-    config 'ae2craftingtime-neoeco-status.mixins.json'
 }
 
-sourceSets.main.java.srcDir '../../shared/src/main/java'
-sourceSets.main.java.srcDir '../../shared/src/mcCommon/java'
-sourceSets.main.java.srcDir '../../shared/src/mc1201/java'
-sourceSets.main.java.srcDir '../../shared/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin'
-sourceSets.main.resources.srcDir '../../shared/src/main/resources'
-sourceSets.main.resources.srcDir '../../shared/src/mc1201/resources'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mc1201/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mc1201/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/neoforge/java/com/ctux/ae2craftingtime/mc1201/mixin'
 sourceSets.test.java.srcDir '../../shared/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-core/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-time/src/mc1201Test/java'
 
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
@@ -160,31 +158,13 @@ dependencies {
     testDriverAnnotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
-
 test {
     useJUnitPlatform()
 }
 
-tasks.named('processResources', ProcessResources).configure {
+tasks.named('processResources') {
     dependsOn tasks.named('compileJava')
     from layout.buildDirectory.file('mixin/ae2craftingtime.refmap.json')
-    def props = [
-            mod_id                 : 'ae2craftingtime',
-            mod_name               : 'AE2 Crafting Time',
-            mod_version            : project.version,
-            mod_license            : 'MIT',
-            mod_authors            : 'ctux',
-            mod_description        : 'Shows when AE2 autocrafting should finish and helps you spot delays and bottlenecks.',
-            minecraft_version_range: '[1.20.1,1.21)',
-            forge_version_range    : '[47.1.3,)',
-            loader_version_range   : '[47,)'
-    ]
-
-    inputs.properties props
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand props
-    }
 }
 
 tasks.named('processTestDriverResources', ProcessResources).configure {
@@ -200,32 +180,6 @@ tasks.named('processTestDriverResources', ProcessResources).configure {
     }
 }
 
-tasks.named('jar', Jar).configure {
-    filesMatching('ae2craftingtime.refmap.json') { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-    manifest {
-        attributes([
-                'Specification-Title'     : 'ae2craftingtime',
-                'Specification-Vendor'    : 'ctux',
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.version,
-                'Implementation-Vendor'   : 'ctux',
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                'MixinConfigs'            : 'ae2craftingtime.mixins.json,ae2craftingtime-expandedae.mixins.json,ae2craftingtime-advancedae.mixins.json,ae2craftingtime-suspension.mixins.json,ae2craftingtime-neoeco-status.mixins.json'
-        ])
-    }
-}
-
-def distModVersion = project.version.toString()
-
-tasks.register('distMod', Copy) {
-    dependsOn tasks.named('reobfJar')
-    from tasks.named('reobfJar')
-    into rootProject.layout.projectDirectory.dir('dist')
-    rename { "ae2-crafting-time-${distModVersion}-forge-1.20.1.jar" }
-}
-
-def testDriverFileName = "ae2-crafting-time-${project.version}-forge-1.20.1-test-driver.jar"
 ext.testDriverLoader = 'forge'
 tasks.register('testDriverUnmappedJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar)
 apply from: rootProject.file('scripts/test-driver.gradle')
@@ -236,46 +190,12 @@ testDriverUnmappedJar.configure {
     from layout.buildDirectory.file('mixin/ae2craftingtime_test_driver.refmap.json')
 }
 
-['Production', 'Driver'].each { kind ->
-    def addon = project(':monitor_1_20_1_forge')
-    def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${addon.version}-forge-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
-    def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
-    def raw = tasks.register("monitor${kind}Unmapped", Jar) {
-        from { addon.sourceSets[source].output }
-        archiveFileName = outputName
-        destinationDirectory = layout.buildDirectory.dir('monitor-unmapped')
-    }
-    def mapped = obfuscation.reobfuscate(raw, sourceSets.main) {
-        dependsOn tasks.named('compileTestDriverJava')
-        archiveFileName = outputName
-        destinationDirectory = outputDir
-    }
-    tasks.register("monitor${kind}") { dependsOn mapped }
-}
-
-def reobfTestDriverJar = obfuscation.reobfuscate(testDriverUnmappedJar, sourceSets.testDriver) {
-    archiveFileName = testDriverFileName
-    destinationDirectory = rootProject.layout.buildDirectory.dir('test-driver')
-}
-
-tasks.named('reobfJar') {
-    dependsOn tasks.named('compileTestDriverJava')
-}
-
-tasks.named('testDriverJar') {
-    group = 'build'
-    description = 'Builds the isolated Forge 1.20.1 UI test-driver mod.'
-    dependsOn reobfTestDriverJar
-}
-
 tasks.register('checkTestDriverArtifacts') {
     group = 'verification'
-    dependsOn tasks.named('reobfJar'), reobfTestDriverJar
     doLast {
-        def production = tasks.named('reobfJar').get().archiveFile.get().asFile
-        def driver = reobfTestDriverJar.get().archiveFile.get().asFile
-        [zipTree(production).matching { include 'ae2craftingtime.refmap.json' }.singleFile,
+        def production = timeProduction.get().asFile
+        def driver = timeDriver.get().asFile
+        [zipTree(production).matching { include 'ae2craftingtime-split.refmap.json' }.singleFile,
          layout.buildDirectory.file('resources/main/ae2craftingtime.refmap.json').get().asFile].each { refmap ->
             if (!new groovy.json.JsonSlurper().parse(refmap).mappings) {
                 throw new GradleException("Missing production mixin mappings: ${refmap}")
@@ -304,7 +224,7 @@ tasks.named('test') {
     systemProperty 'ae2craftingtime.test.driverJar', driverJar.get().asFile.absolutePath
 }
 
-sourceSets.testDriver.java.srcDir '../../shared/src/testDriverAddons/java'
+sourceSets.testDriver.java.srcDir '../../ae2-crafting-time/src/testDriverAddons/java'
 
 tasks.named('testDriverUnmappedJar') {
     manifest.attributes 'MixinConfigs': 'ae2craftingtime_test_driver.mixins.json,ae2craftingtime_test_driver_neoeco.mixins.json'

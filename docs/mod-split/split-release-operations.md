@@ -1,11 +1,8 @@
 # Split release staging
 
-`scripts/split-release.ps1` is separate from the legacy Time and Monitor deploy
-paths. It never calls the GitHub release, Discord or Modrinth publishers and does
-not change `split/version.properties` or legacy release state. It compares all
-twenty production JARs in `build/split-artifacts`; only Core 1.0.1 and Issues Monitor 1.1.1
-enter its eight-file CurseForge preview. Monitor needs Core 1.0.1 or newer in
-the 1.x series for scrolling. Publish Core first.
+`scripts/split-release.ps1` compares the twenty production JARs in
+`build/split-artifacts`; all twenty enter the CurseForge preview.
+Publish Core first, then Time, Guide, Issues Monitor and Debug.
 
 Build on the host with the required Java 17, 21 and 25 installations and run
 the Gradle split artifact checks before previewing. Keep a copy of the build
@@ -15,7 +12,8 @@ change after the M10 build and preview again.
 
 ```powershell
 .\scripts\split-release.ps1 -Mode Compare
-.\scripts\split-release.ps1 -Mode Preview > split-preview.txt
+$scratch = .\scripts\smoke-output.ps1 -Mode Prepare
+.\scripts\split-release.ps1 -Mode Preview > "$scratch/split-preview.txt"
 ```
 
 The comparison records parsed dependency ranges from every archive, proposed
@@ -23,11 +21,11 @@ CurseForge and Modrinth required relations, and unresolved optional or unknown
 Modrinth mappings. Confirm the loader declarations, game versions,
 dependencies and no-driver condition for every archive. Check the live
 CurseForge project and file metadata, and resolve unknown Modrinth project IDs
-before claiming those comparisons passed. Check both CurseForge author
+before claiming those comparisons passed. Check all five CurseForge author
 pages for project identity, public visibility, MIT license and enabled
 third-party distribution. Keep those settings unchanged.
 
-Review the exact eight filenames, hashes, dependency relations and changelogs
+Review the exact twenty filenames, hashes, dependency relations and changelogs
 in the preview. The maintainer must approve that exact text and JAR set. After
 approval, load the user-scoped CurseForge token without printing it. Stage sends
 the token to curl on standard input, keeping it out of the process arguments. Run Stage
@@ -40,7 +38,7 @@ if ([string]::IsNullOrWhiteSpace($env:CURSEFORGE_TOKEN)) { throw 'Missing CurseF
 .\scripts\split-release.ps1 -Mode Stage -ApprovalDigest '<approved digest>' -AuthorSettingsVerified -AuthorFileListVerified
 ```
 
-Stage uploads Core's four targets, then Issues Monitor's four. It
+Stage uploads Core's four targets, then four targets for each addon. It
 places a local uncertain receipt before each request and changes it to accepted
 only after the author upload response contains a file ID. Keep `.split-release` backed up outside the
 instance. If a request or readback fails, inspect CurseForge and reconcile the
@@ -55,5 +53,15 @@ file has no receipt. Any changed JAR, metadata, note or source revision needs a
 new preview and approval.
 
 After moderation, verify each download against its preview hash. Record the
-file IDs, GitHub releases and Discord workflow results in #871. Follow the
+file IDs, GitHub releases and Discord workflow results in #916. Follow the
 [release approval and announcement rules](../release.md) for each mod.
+
+Finish every split deployment on the approved source revision after verifying
+moderation, downloads and Discord. Use the same receipt directory as Stage.
+Verification checks the accepted receipts and the published GitHub JAR hashes.
+It automatically clears temporary smoke output, including screenshots, only
+after every product passes. Never repeat Stage to retry verification.
+
+```powershell
+.\scripts\split-release.ps1 -Mode Verify -ApprovalDigest '<approved digest>'
+```

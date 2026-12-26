@@ -19,23 +19,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build all version JARs
-        run: bash ./scripts/build-all-versions.sh
-      - name: Build monitor JARs
-        run: bash ./scripts/build-all-versions.sh "" scripts/monitor-release-matrix.json
-      - name: Check split bootstrap JARs
+      - name: Build and inspect all five mods and their test drivers
         run: bash ./gradlew checkAllSplitArtifacts
-      - uses: actions/upload-artifact@v7
-        with:
-          name: monitor-jars
-          path: dist/monitor/*.jar
-          if-no-files-found: error
-          retention-days: 7
-      - name: List built JARs
-        run: ls -l dist/*.jar
+      - name: Check release packaging and verification
+        run: pwsh ./scripts/test-split-release.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: mod-jars
-          path: dist/*.jar
+          path: build/split-artifacts/*/*.jar
           if-no-files-found: error
           retention-days: 7

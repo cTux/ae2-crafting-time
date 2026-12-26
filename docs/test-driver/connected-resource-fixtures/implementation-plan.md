@@ -47,7 +47,7 @@ The older qualification sections below do not define this repair's campaign.
    `./gradlew.bat :shared:test :shared:jacocoTestReport`. Run
    `./scripts/test-resource-fixture-contract.ps1` for retained evidence and its
    integrated/connected validators, extending it if the evidence contract changes.
-   Build `distMod` and `testDriverJar` for `mc_1_20_1_forge`, `fabric_1_20_1`,
+   Build `splitArtifacts` and `splitDrivers` for `mc_1_20_1_forge`, `fabric_1_20_1`,
    `mc_1_21_1_neoforge` and `mc_26_1_2_neoforge`; run each target's
    `checkTestDriverArtifacts` where registered. Preserve all coverage gates and
    cover every changed decision; report Minecraft-facing coverage limits.

@@ -18,10 +18,10 @@ evidence for regression targets, not fresh verification.
 | Repository evidence | Finding and design consequence |
 | --- | --- |
 | [Shared pre-26 mixins](../../shared/src/mc1201/resources/ae2craftingtime.mixins.json), [1.21.1 mixins](../../versions/1.21.1-neoforge/src/main/resources/ae2craftingtime.mixins.json), [26.1.2 mixins](../../versions/26.1.2-neoforge/src/main/resources/ae2craftingtime.mixins.json) | No configuration plugin currently chooses variants. `required: false`, `@Pseudo`, and optional injections do not express mutual exclusion. |
-| [Old Tree widget](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeWidgetMixin.java), [new Tree widget](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeNewWidgetMixin.java) | Both are listed. The old target is `com.neuvillette.ae2ct.gui.CraftingTreeWidget`; the new target is `com.vcwdfca.ae2ct.gui.CraftingTreeWidget`. Node access, tooltip method, click return type, and spacing behavior differ. This is already additive support, but selection relies on which classes exist. |
-| [NeoEco CPU mixin](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/ECOCraftingCpuLogicMixin.java) | One redirect targets three `recordPushedPattern` descriptors. History `58a19dcf`, `205f5265`, and `27f2cce1` identifies the accounting-object, Forge long/boolean, and NeoForge integer-batch contracts. Explicit dispatch variants can preserve them without several competing redirects. |
+| [Old Tree widget](../../ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeWidgetMixin.java), [new Tree widget](../../ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeNewWidgetMixin.java) | Both are listed. The old target is `com.neuvillette.ae2ct.gui.CraftingTreeWidget`; the new target is `com.vcwdfca.ae2ct.gui.CraftingTreeWidget`. Node access, tooltip method, click return type, and spacing behavior differ. This is already additive support, but selection relies on which classes exist. |
+| [NeoEco CPU mixin](../../ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/ECOCraftingCpuLogicMixin.java) | One redirect targets three `recordPushedPattern` descriptors. History `58a19dcf`, `205f5265`, and `27f2cce1` identifies the accounting-object, Forge long/boolean, and NeoForge integer-batch contracts. Explicit dispatch variants can preserve them without several competing redirects. |
 | [Forge build](../../versions/1.20.1-forge/build.gradle), [extra AdvancedAE config](../../versions/1.20.1-forge/src/main/resources/ae2craftingtime-advancedae.mixins.json) | Forge packages AdvancedAE through an additional config and a shared source directory. Both configs must share the same selection state. |
-| [Lightning Tech mixin](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/Ae2LtTimeWheelCraftingCpuLogicMixin.java), [ME Requester mixin](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/MERequesterScreenMixin.java) | Each currently has one adapter. Do not manufacture historical variants without an actual distinct supported contract. Lightning Tech's returned-output fix is a correctness change, not evidence that an old bug must be retained. |
+| [Lightning Tech mixin](../../ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/Ae2LtTimeWheelCraftingCpuLogicMixin.java), [ME Requester mixin](../../ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/MERequesterScreenMixin.java) | Each currently has one adapter. Do not manufacture historical variants without an actual distinct supported contract. Lightning Tech's returned-output fix is a correctness change, not evidence that an old bug must be retained. |
 | [Dependencies](../dependencies.md), [campaign evidence](../mod-automation-coverage.md) | The curated Forge NeoEco pin is 20.3.0; Project Infinity records 20.4.0 and 20.4.2. Both sides of that contract change need regression proof. Source inspection alone does not identify the first released version of every Tree package. |
 | [Startup diagnostics design](../startup-integration-diagnostics/technical-design.md) | At this research baseline, #193 was planned; its current delivery and verification are tracked in the [diagnostics spec](../startup-integration-diagnostics/spec.md). Its inventory and observed-capability states must consume selection results rather than select a second time. |
 
@@ -71,11 +71,11 @@ new library. Mixin and ASM are already part of the loader toolchain.
 
 Use three small seams, with no game-class references in their static state:
 
-1. `core/IntegrationSelection.java` under `shared/src/main/java`: immutable
+1. `core/IntegrationSelection.java` under `<mod>/src/main/java`: immutable
    candidate/decision values and deterministic first-compatible selection. Plain
    strings, target/side values, ordered lists, and compatibility booleans only.
    Reuse JUnit in `shared/src/test/java` for decision tests.
-2. `integration/IntegrationMixinPlugin.java` under `shared/src/mcCommon/java`
+2. `integration/IntegrationMixinPlugin.java` under `<mod>/src/mcCommon/java`
    (package `com.ctux.ae2craftingtime.integration`, outside the Mixin package):
    the fixed catalogue, bounded bytecode probes, process-local decisions, and
    `IMixinConfigPlugin` implementation. Share decisions across plugin instances.
@@ -653,7 +653,7 @@ counted/reusable dispatch and Trinity execution are separate source-audit paths,
 not evidence that native CPU profiling is broken.
 
 Publishing currently constructs CurseForge relations in both
-`scripts/deploy-changed.ps1` and `scripts/deploy-changed.sh`. Add the target-scoped
+`scripts/split-release.ps1`. Add the target-scoped
 `data-energistics:optionalDependency` relation to both construction and dry-run
 output, preserving AE2/GuideME relations. No verified Modrinth identity is assumed.
 Use existing release self-checks to assert presence on 1.21.1 and absence elsewhere;

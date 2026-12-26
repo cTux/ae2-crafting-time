@@ -28,7 +28,6 @@ when preparing artifacts for a client or modpack smoke test.
 7. Before retrying an upload, inspect the platform error and confirm whether it
    created a partial version, GitHub release, local state, or version bump.
 8. Write multipart JSON only through the script's BOM-free `Write-Json` helper.
-   Keep the no-BOM regression check in `test-deploy-changed.ps1`.
    Send JSON-valued multipart fields with `curl --form-string`, never `-F`;
    semicolons in JSON are otherwise parsed as multipart attributes. Keep file
    attachments on `-F`.
@@ -42,8 +41,10 @@ when preparing artifacts for a client or modpack smoke test.
     notes under `all` and row-specific notes under exact release-matrix ids;
     never send a loader- or Minecraft-specific note to an unrelated JAR. Use a
     manual changelog whenever automatic conversion lacks full source-issue URLs.
-    Keep a generated changelog file outside the worktree so the real deploy's
-    clean-tree gate accepts it, and use that unchanged file for dry run and deploy.
+    Run `$scratch = ./scripts/smoke-output.ps1 -Mode Prepare` in the release
+    checkout. Use that ignored directory for temporary notes, previews,
+    screenshot crops and verification downloads. Use the same changelog
+    file for dry run and deploy. Keep receipts and permanent copies outside it.
 11. End every GitHub and Discord release-note item with its linked source GitHub
     issue, for example `([#111](https://github.com/cTux/ae2-crafting-time/issues/111))`.
     Use one source link per bullet; do not combine several issues into one item.
@@ -68,7 +69,14 @@ when preparing artifacts for a client or modpack smoke test.
     title and body and for every affected versioned JAR's changelog on each
     selected platform. Do not upload until all text is approved; rerun the
     preview and approval if the text or affected JAR set changes.
-13. In the final report, immediately after the completed-work list, list every
+13. Finish every split deployment with the Verify step in
+    [split release operations](../../../docs/mod-split/split-release-operations.md)
+    on the approved source revision with the original receipt directory. It
+    automatically cleans completed smoke output across worktrees. Check the
+    cleanup summary and report deferred items. Keep reusable server fixtures,
+    release receipts and published assets. Remove task-owned temporary release
+    previews, duplicate downloads and screenshot crops after verification.
+14. In the final report, immediately after the completed-work list, list every
     versioned JAR deployed to CurseForge or Modrinth with its changelog. When
     both services received the same JAR and changelog, list the file once, name
     both services, and show the changelog once. Split entries only when the
@@ -79,7 +87,7 @@ when preparing artifacts for a client or modpack smoke test.
 After changing the deploy script or matrix:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-deploy-changed.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
 ```
 
 After changing Gradle release tasks or artifact naming:

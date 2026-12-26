@@ -333,15 +333,15 @@ foreach ($pattern in @("ae2ct-*.jar", "jei-*.jar")) {
 }
 
 if ($Target -in @("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")) {
-    $modVersion = ((Get-Content -LiteralPath (Join-Path $root "gradle.properties")) |
-        Where-Object { $_ -match '^modVersion=' } | Select-Object -First 1) -replace '^modVersion=', ''
-    if (-not $modVersion) { throw "Missing modVersion in gradle.properties" }
+    $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath (Join-Path $root 'gradle/mod-versions.properties'))
+    $modVersion = $versions.timeVersion
+    if (!$modVersion -or !$versions.coreVersion) { throw 'Missing Time or Core version' }
     $driverName = "ae2-crafting-time-$modVersion-$($profile.Loader)-$($profile.Game)-test-driver.jar"
-    $buildTasks = @("$($profile.Module):testDriverJar")
-    if ($Packaged) { $buildTasks += "$($profile.Module):distMod" }
+    $buildTasks = @("$($profile.Module):splitDrivers")
+    if ($Packaged) { $buildTasks += "$($profile.Module):splitArtifacts" }
     & (Join-Path $root "gradlew.bat") @buildTasks @runtimeArgs @GradleArgs
     if ($LASTEXITCODE -ne 0) { throw "Test-driver build failed" }
-    $driverArtifact = Join-Path $root "build\test-driver\$driverName"
+    $driverArtifact = Join-Path $root "build\split-drivers\$Target\$driverName"
     if (-not (Test-Path -LiteralPath $driverArtifact -PathType Leaf)) {
         throw "Missing exact test-driver artifact $driverArtifact"
     }
@@ -351,11 +351,13 @@ if ($Target -in @("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-ne
     $managed.Add($driverName)
     if ($Packaged) {
         $productionName = "ae2-crafting-time-$modVersion-$($profile.Loader)-$($profile.Game).jar"
-        Copy-Item -LiteralPath (Join-Path $root "dist\$productionName") -Destination (Join-Path $mods $productionName) -Force
-        $managed.Add($productionName)
+        $coreName = "ae2-crafting-core-$($versions.coreVersion)-$($profile.Loader)-$($profile.Game).jar"
+        foreach ($name in $coreName, $productionName) {
+            Copy-Item -LiteralPath (Join-Path $root "build/split-artifacts/$Target/$name") -Destination $mods -Force
+            $managed.Add($name)
+            Write-Host "mod $name"
+        }
     }
     Write-Host "mod $driverName"
 }
 [IO.File]::WriteAllText($manifest, ($managed | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
-if ($Packaged) { Write-Host "mod $productionName" }
-else { Write-Host "mod AE2 Crafting Time (Gradle source set :$($profile.Module))" }

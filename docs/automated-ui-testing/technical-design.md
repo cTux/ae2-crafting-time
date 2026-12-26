@@ -127,11 +127,11 @@ invariants. Keep the dispatcher fake and the matrix/finalizer real.
 For [#382](https://github.com/cTux/ae2-crafting-time/issues/382), compare candidates
 against the existing flow at `eebd492ba74d6f5f3a28d590e0a644a85b1c8bb0`:
 [matrix runner](../../scripts/run-ui-smoke-matrix.ps1) → prepared guest launch →
-[driver runtime](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java)
+[driver runtime](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java)
 → result validation and evidence archive. The runner owns selection and process
 lifecycle; the driver owns world readiness, deterministic actions and assertions.
 
-Inspect the existing [interactive endpoint](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
+Inspect the existing [interactive endpoint](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
 and its [26.1.2 implementation](../../versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
 before proposing another bridge. They expose state, screen, UI snapshot,
 screenshot, logs and quit tools, not arbitrary clicks or fixture loading. Keep
@@ -331,10 +331,10 @@ Repository baseline: `728e279edbfd33925a16469e0531ea6afabe8461`, inspected
 | Evidence | Finding and consequence |
 | --- | --- |
 | [`run-ui-smoke-matrix.ps1`](../../scripts/run-ui-smoke-matrix.ps1) | Already builds immutable bundles on the host and dispatches sequentially; target selection currently uses only `-Target`, with one scenario string shared across selected targets. Add planning before this loop. |
-| [`StandardAe2Scenario`](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/StandardAe2Scenario.java) | One phase machine owns 18 check names; DELAYED is phase 15, after plan/status sorting and resets. Merely exposing phase 15 would depend on earlier mutations. |
-| [`StandardCraftFixture`](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/StandardCraftFixture.java) | Reusable real AE2 grid and two furnaces. `prepare`, `seed`, `pump`, `cpu`, and fresh-sample observations already cover setup and real completion. |
-| [`SuitePlan`](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/SuitePlan.java), [`TestDriverRuntime`](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java), [`prepare-ui-smoke-suite.ps1`](../../scripts/prepare-ui-smoke-suite.ps1) | Existing flat ordered cases, unique worlds, per-case results and world transitions provide the needed isolation. Both plan validators cap the list at 32. |
-| [`DriverResult`](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/DriverResult.java), [`run-ui-smoke.ps1`](../../scripts/run-ui-smoke.ps1) | Driver and host each validate exact required checks; the host also requires specific screenshots. Update both, not just scenario registration. |
+| [`StandardAe2Scenario`](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/StandardAe2Scenario.java) | One phase machine owns 18 check names; DELAYED is phase 15, after plan/status sorting and resets. Merely exposing phase 15 would depend on earlier mutations. |
+| [`StandardCraftFixture`](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/StandardCraftFixture.java) | Reusable real AE2 grid and two furnaces. `prepare`, `seed`, `pump`, `cpu`, and fresh-sample observations already cover setup and real completion. |
+| [`SuitePlan`](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/SuitePlan.java), [`TestDriverRuntime`](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java), [`prepare-ui-smoke-suite.ps1`](../../scripts/prepare-ui-smoke-suite.ps1) | Existing flat ordered cases, unique worlds, per-case results and world transitions provide the needed isolation. Both plan validators cap the list at 32. |
+| [`DriverResult`](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/DriverResult.java), [`run-ui-smoke.ps1`](../../scripts/run-ui-smoke.ps1) | Driver and host each validate exact required checks; the host also requires specific screenshots. Update both, not just scenario registration. |
 | [`get-ui-smoke-coverage.ps1`](../../scripts/get-ui-smoke-coverage.ps1) | Coverage entries refer to a single scenario. Group coverage must aggregate all required leaves, while focused campaigns leave unrelated cases unrun. |
 | [`26.1.2 build`](../../versions/26.1.2-neoforge/build.gradle), [`test-driver.gradle`](../../scripts/test-driver.gradle) | Even 26.1.2 consumes selected `testDriver1201` classes, including the standard flow. Folder names alone cannot infer target ownership; exclusions and target replacements matter. |
 
@@ -418,12 +418,12 @@ applies, and ambiguity unions targets rather than choosing one.
 | Path/category | Target ownership | Behavior selection |
 | --- | --- | --- |
 | `versions/<target>/src/main/**`, target fixture or driver | Exact target | Reviewed behavior mapping, otherwise full target |
-| `shared/src/main/java/**`, `shared/src/mcCommon/**`, common resources | All four | Specific rule below or full |
+| `<mod>/src/main/java/**`, `shared/src/mcCommon/**`, common resources | All four | Specific rule below or full |
 | `shared/src/mc1201/**` | Forge/Fabric 1.20.1 and NeoForge 1.21.1 | Specific rule or full |
 | `shared/src/mc2612/**` | NeoForge 26.1.2 | Specific rule or full |
 | `shared/src/neoforge/**` | Both NeoForge targets | Specific rule or full |
-| `shared/src/testDriver1201/**` | All actual consumers, conservatively all four unless an exclusion is explicitly validated | A dedicated leaf/fixture selects its cases; shared orchestration selects full |
-| `shared/src/testDriverAddons/**` | Forge 1.20.1 and NeoForge 1.21.1 where included | Integration case intersected with declared support; shared code selects full consumers |
+| `ae2-crafting-time/src/testDriver1201/**` | All actual consumers, conservatively all four unless an exclusion is explicitly validated | A dedicated leaf/fixture selects its cases; shared orchestration selects full |
+| `ae2-crafting-time/src/testDriverAddons/**` | Forge 1.20.1 and NeoForge 1.21.1 where included | Integration case intersected with declared support; shared code selects full consumers |
 | Target `build.gradle` or loader metadata | Target | Full target |
 | Root/shared build logic, wrapper, release/client/coverage/impact/catalogue data, smoke launch and validation scripts | All four | Full, including newest-adapter focused obligations |
 | `StallDiagnostic.java` | Its consuming targets | `delayed-status` including tooltip assertions |
@@ -607,7 +607,7 @@ a later build cannot replace files while a guest reads them.
 | Target adapters | Loader activation, Minecraft input APIs, fixture APIs and framebuffer capture |
 
 All four targets have separate development-only driver artifacts under
-`build/test-driver`. Their version must match the installed production mod.
+`build/split-drivers/<target>`. Their version must match the installed production mod.
 Existing artifact checks reject driver classes and mod IDs in production JARs;
 release discovery accepts only production filenames. Explicit test properties
 and a valid disposable-world marker are required for activation.

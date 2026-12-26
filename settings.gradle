@@ -35,9 +35,3 @@ include ':mc_1_21_1_neoforge'
 project(':mc_1_21_1_neoforge').projectDir = file('versions/1.21.1-neoforge')
 include ':mc_26_1_2_neoforge'
 project(':mc_26_1_2_neoforge').projectDir = file('versions/26.1.2-neoforge')
-
-['1.20.1-forge', '1.20.1-fabric', '1.21.1-neoforge', '26.1.2-neoforge'].each { target ->
-    def path = ':monitor_' + target.replaceAll('[.-]', '_')
-    include path
-    project(path).projectDir = file("ae2-crafting-issues-monitor/${target}")
-}

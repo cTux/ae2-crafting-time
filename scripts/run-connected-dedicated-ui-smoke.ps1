@@ -34,6 +34,9 @@ param(
     [switch]$KeepClientAlive
 )
 $ErrorActionPreference = 'Stop'
+$modVersions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+$timeVersion = $modVersions.timeVersion
+$coreVersion = $modVersions.coreVersion
 if ($ObservationMode -and ((!$NativeWorldDirectory -and !$CoreSeedOnly) -or $Prewarm -or $ResourceFixtureOnly)) {
     throw 'Observation requires a stopped native world and no scenario-specific fixture mode'
 }
@@ -196,9 +199,9 @@ if (!$coreScenario) {
     $support = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'mods') -File -Filter 'ae2-crafting-core-*.jar')
     if ($support.Count) {
         $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
-        if ($support.Count -ne 1 -or $support[0].Name -cne "ae2-crafting-core-1.0.1-$suffix.jar" -or
-                @($allArtifacts | Where-Object { $_.Name -cnotmatch '^ae2-crafting-time-2\.0\.0-' }).Count) {
-            throw 'Split Time UI graph requires exact Core 1.0.1 and Time 2.0.0 production/driver artifacts'
+        if ($support.Count -ne 1 -or $support[0].Name -cne "ae2-crafting-core-$coreVersion-$suffix.jar" -or
+                @($allArtifacts | Where-Object { $_.Name -cnotlike "ae2-crafting-time-$timeVersion-*" }).Count) {
+            throw 'Split Time UI graph requires current Core and Time production/driver artifacts'
         }
         $splitTimeSupport = @([ordered]@{path=$support[0].FullName;name=$support[0].Name;
             sha256=(Get-FileHash -LiteralPath $support[0].FullName -Algorithm SHA256).Hash})
@@ -216,7 +219,7 @@ if ($coreScenario) {
         $consumerJars = @($allSplit | Where-Object { $_.Name.StartsWith($entry.Value, [StringComparison]::Ordinal) })
         if ($consumerJars.Count -gt 1) { throw "Duplicate Core consumer $($entry.Key)" }
         if (!$consumerJars.Count) { continue }
-        $consumerVersion = switch ($entry.Key) { 'time' { '2.0.0' }; 'monitor' { '1.1.1' }; default { '1.0.0' } }
+        $consumerVersion = $modVersions["$($entry.Key)Version"]
         $consumerTarget = $Target.Split('-')
         $expectedName = "$($entry.Value)$consumerVersion-$($consumerTarget[1])-$($consumerTarget[0]).jar"
         if ($consumerJars[0].Name -cne $expectedName) { throw "Wrong split consumer version/target: $($consumerJars[0].Name)" }
@@ -261,7 +264,7 @@ if ($coreScenario) {
     $expectedConsumerCount = if ($CoreGraph) { $(if($CoreWithTime){1}else{0}) } else { $null }
     if (($settingsScenario -and $coreConsumers.Count -ne 0) -or
             ($timeScenario -and ($coreConsumers.Count -ne 1 -or
-                $coreConsumers[0].name -cnotlike 'ae2-crafting-time-2.0.0-*.jar')) -or
+                $coreConsumers[0].name -cnotlike "ae2-crafting-time-$timeVersion-*.jar")) -or
             ($CoreGraph -and ($coreConsumers.Count -ne $expectedConsumerCount -or
             ($CoreWithTime -and $coreConsumers[0].name -notlike 'ae2-crafting-time-*.jar'))) -or
             (!$CoreGraph -and !$settingsScenario -and !$timeScenario -and $coreConsumers.Count -notin @(0,4)) -or
@@ -311,12 +314,12 @@ if ($timeScenario) {
         if ($Target -like '*-fabric') {
             $driverInfo = $driverMetadata | ConvertFrom-Json
             if ($driverInfo.id -cne 'ae2craftingtime_test_driver' -or
-                    $driverInfo.depends.ae2craftingtime -cne '2.0.0' -or
+                    $driverInfo.depends.ae2craftingtime -cne $timeVersion -or
                     $driverInfo.depends.ae2craftingcore -cne '>=1.0.0 <2') {
                 throw 'Time test driver metadata does not bind the split Time/Core graph'
             }
         } elseif ($driverMetadata -cnotmatch 'modId="ae2craftingtime_test_driver"' -or
-                $driverMetadata -cnotmatch '(?m)^modId="ae2craftingtime"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[2\.0\.0\]"' -or
+                $driverMetadata -cnotmatch ('(?m)^modId="ae2craftingtime"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[' + [regex]::Escape($timeVersion) + '\]"') -or
                 $driverMetadata -cnotmatch '(?m)^modId="ae2craftingcore"\r?\n(?:mandatory=true|type="REQUIRED")\r?\nversionRange="\[1\.0\.0,2\)"') {
             throw 'Time test driver metadata does not bind the split Time/Core graph'
         }
@@ -790,8 +793,8 @@ try {
     if (!$ready) { throw 'Dedicated server did not finish startup' }
     if ($timeScenario) {
         $startupText = Get-Content -LiteralPath $serverLog -Raw
-        foreach ($required in @('AE2 split bootstrap: ae2craftingcore 1.0.1',
-                'AE2 split bootstrap: ae2craftingtime 2.0.0',
+        foreach ($required in @("AE2 split bootstrap: ae2craftingcore $coreVersion",
+                "AE2 split bootstrap: ae2craftingtime $timeVersion",
                 "TIME_ENGINE presentation_context target=$Target side=dedicated_server",
                 'TIME_ENGINE owner_registered owner=ae2craftingtime',
                 'TIME_ENGINE warning_sink_installed', 'TIME_ENGINE locate_command_registered')) {

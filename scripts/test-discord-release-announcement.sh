@@ -243,8 +243,8 @@ done
 
 # Monitor releases use the same formatter with an isolated matrix and channel.
 export RELEASE_PRODUCT=monitor RELEASE_TAG=monitor-release-1.0.0
-jq 'map(.curseProjectId="1234567")' \
-  "$root/scripts/monitor-release-matrix.json" >"$MATRIX_PATH"
+unset MATRIX_PATH
+jq 'map(.changelog="Monitor release")' "$root/scripts/release-matrix.json" >"$test_dir/matrix.json"
 python3 - "$test_dir" <<'PY'
 import json, pathlib, sys
 path = pathlib.Path(sys.argv[1])

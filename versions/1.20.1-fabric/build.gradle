@@ -32,12 +32,15 @@ loom {
     }
 }
 
-sourceSets.main.java.srcDir '../../shared/src/main/java'
-sourceSets.main.java.srcDir '../../shared/src/mcCommon/java'
-sourceSets.main.java.srcDir '../../shared/src/mc1201/java'
-sourceSets.main.resources.srcDir '../../shared/src/main/resources'
-sourceSets.main.resources.srcDir '../../shared/src/mc1201/resources'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/main/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mcCommon/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mc1201/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mc1201/java'
 sourceSets.test.java.srcDir '../../shared/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-core/src/mc1201Test/java'
+sourceSets.test.java.srcDir '../../ae2-crafting-time/src/mc1201Test/java'
 
 repositories {
     mavenCentral()
@@ -91,27 +94,6 @@ test {
     useJUnitPlatform()
 }
 
-def distModVersion = project.version.toString()
-
-tasks.named('processResources', ProcessResources).configure {
-    inputs.property 'version', distModVersion
-
-    from('../../shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide') {
-        into 'assets/ae2craftingtime/ae2guide'
-    }
-
-    filesMatching('fabric.mod.json') {
-        expand version: distModVersion
-    }
-}
-
-tasks.register('distMod', Copy) {
-    dependsOn tasks.named('remapJar')
-    from tasks.named('remapJar').flatMap { it.archiveFile }
-    into rootProject.layout.projectDirectory.dir('dist')
-    rename { "ae2-crafting-time-${distModVersion}-fabric-1.20.1.jar" }
-}
-
 // The companion uses the same mapped Minecraft/AE2 classes without joining main.
 sourceSets { testDriver }
 loom {
@@ -141,38 +123,12 @@ tasks.named('processTestDriverResources', ProcessResources) {
     filesMatching('fabric.mod.json') { expand version: driverVersion }
 }
 
-['Production', 'Driver'].each { kind ->
-    def addon = project(':monitor_1_20_1_fabric')
-    def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${addon.version}-fabric-1.20.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
-    def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
-    tasks.register("monitor${kind}", net.fabricmc.loom.task.RemapJarTask) {
-        def raw = addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar')
-        dependsOn raw
-        inputFile = raw.flatMap { it.archiveFile }
-        archiveFileName = outputName
-        destinationDirectory = outputDir
-        addNestedDependencies = false
-    }
-}
-
-def remapTestDriverJar = tasks.register('testDriverJar', net.fabricmc.loom.task.RemapJarTask) {
-    group = 'build'
-    description = 'Builds the isolated Fabric 1.20.1 UI test-driver mod.'
-    dependsOn tasks.named('testDriverUnmappedJar')
-    inputFile = tasks.named('testDriverUnmappedJar').flatMap { it.archiveFile }
-    archiveFileName = "ae2-crafting-time-${project.version}-fabric-1.20.1-test-driver.jar"
-    destinationDirectory = rootProject.layout.buildDirectory.dir('test-driver')
-    addNestedDependencies = false
-}
-
 tasks.register('checkTestDriverArtifacts') {
     group = 'verification'
-    dependsOn tasks.named('remapJar'), remapTestDriverJar
     doLast {
-        def production = tasks.named('remapJar').get().archiveFile.get().asFile
-        def driver = remapTestDriverJar.get().archiveFile.get().asFile
-        [production: 'ae2craftingtime.refmap.json', driver: 'ae2craftingtime_test_driver.refmap.json'].each { name, refmap ->
+        def production = timeProduction.get().asFile
+        def driver = timeDriver.get().asFile
+        [production: 'ae2craftingtime-split.refmap.json', driver: 'ae2craftingtime_test_driver.refmap.json'].each { name, refmap ->
             def artifact = name == 'production' ? production : driver
             def mappings = zipTree(artifact).matching { include refmap }.singleFile
             def parsedMappings = new groovy.json.JsonSlurper().parse(mappings).mappings
@@ -184,7 +140,7 @@ tasks.register('checkTestDriverArtifacts') {
                 def errors = new StringWriter()
                 def javap = java.util.spi.ToolProvider.findFirst('javap').orElseThrow()
                 def result = javap.run(new PrintWriter(output), new PrintWriter(errors), '-classpath',
-                        artifact.absolutePath, '-p', '-v', 'com.ctux.ae2craftingtime.mc1201.mixin.CPUSelectionListMixin')
+                        artifact.absolutePath, '-p', '-v', 'com.ctux.split.time.internal.mc1201.mixin.CPUSelectionListMixin')
                 def bytecode = output.toString()
                 def callbackStart = bytecode.indexOf('ae2craftingtime$drawTtc(')
                 def callback = callbackStart < 0 ? '' : bytecode.substring(callbackStart)

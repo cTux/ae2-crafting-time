@@ -14,7 +14,7 @@ if ($parseErrors.Count) { throw 'Connected runner has invalid PowerShell syntax'
 $forgeReceiptParts = @('CORE_DRIVER forge_suspension authorized=true stale_rejected=true ',
     'context_rejected=true container_rejected=true disabled_rejected=true ',
     'custom_types_rejected=true off_thread_rejected=true bridge_signatures=true')
-$driverText = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/core/driver/shared/java/com/ctux/split/core/driver/CoreDriverScenario.java') -Raw
+$driverText = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../ae2-crafting-core/driver/shared/java/com/ctux/split/core/driver/CoreDriverScenario.java') -Raw
 $runnerReceiptStart = $runnerText.IndexOf($forgeReceiptParts[0], [StringComparison]::Ordinal)
 $driverReceiptStart = $driverText.IndexOf($forgeReceiptParts[0], [StringComparison]::Ordinal)
 if ($runnerReceiptStart -lt 0 -or $driverReceiptStart -lt 0) {
@@ -63,7 +63,7 @@ try {
         -BundleDirectory 'C:\absent-bundle' -ReportDirectory 'C:\absent-report'
 } catch { $invalidRemoval = $_.Exception.Message -like '*Core-only engine path*' }
 if (!$invalidRemoval) { throw 'Time removal proof must reject a Time-bearing graph before reading source paths' }
-foreach ($contract in @('ae2-crafting-time-2.0.0-', 'ae2craftingtime_test_driver',
+foreach ($contract in @('ae2-crafting-time-$timeVersion-', 'ae2craftingtime_test_driver',
         'TIME_ENGINE owner_registered owner=ae2craftingtime', 'TIME_ENGINE warning_sink_installed',
         'TIME_ENGINE locate_command_registered', 'Time test driver metadata does not bind the split Time/Core graph',
         'com/ctux/split/time/internal/mc1201/StatsRequestHandler.class',

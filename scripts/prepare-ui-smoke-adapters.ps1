@@ -41,13 +41,11 @@ if ($core.Count -gt 1) { throw 'Adapter preflight needs one exact Core artifact'
 $split = $core.Count -eq 1
 if ($split) {
     $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
-    if ($core[0].Name -cne "ae2-crafting-core-1.0.1-$suffix.jar") {
-        throw 'Split adapter preflight requires the exact target Core 1.0.1 artifact'
+    $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+    if ($core[0].Name -cne "ae2-crafting-core-$($versions.coreVersion)-$suffix.jar") {
+        throw 'Adapter preflight requires the exact current Core artifact'
     }
-    $versionLine = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../split/version.properties') |
-        Where-Object { $_ -cmatch '^timeVersion=' })
-    if ($versionLine.Count -ne 1) { throw 'Split Time version is not unique' }
-    $timeVersion = $versionLine[0].Substring('timeVersion='.Length)
+    $timeVersion = $versions.timeVersion
     if ($production[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-'))).jar" -or
             $driver[0].Name -cne "ae2-crafting-time-$timeVersion-$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))-test-driver.jar") {
         throw 'Split Time bundle does not contain the exact current version'

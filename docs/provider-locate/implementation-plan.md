@@ -124,7 +124,7 @@ run local tests before the hook-created implementation PR exists.
    a separately documented prerequisite or explicit authority before expanding
    this issue.
 2. **Select the display.** Add the smallest pure selection operation under
-   `shared/src/main/java` and a separate rendering view in
+   `<mod>/src/main/java` and a separate rendering view in
    `ProviderHighlightClient`. Retain raw `plates()` and every delayed identity.
    Select the first retained candidate per dimension/position, collapsing
    duplicate positions while preserving other positions and dimensions.

@@ -141,7 +141,7 @@ must use this production lifecycle, not the test driver's positional rebind.
 ## Adapter placement
 
 Keep shared profiler access in the existing `mc1201` and `mc2612` bridges.
-Put the pure state decisions above in `shared/src/main/java`. Add thin
+Put the pure state decisions above in `<mod>/src/main/java`. Add thin
 persistence mixins beside the existing target integrations, with exact method
 descriptors; do not duplicate their dispatch/profiling code.
 

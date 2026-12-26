@@ -41,7 +41,7 @@ existing request path.
   guard for Minecraft 1.20.1 and 1.21.1.
 - `shared/src/mc2612/.../mixin/CraftingCPUScreenMixin.java`: apply the same guard
   for Minecraft 26.1.2.
-- `shared/src/testDriver1201/.../StandardAe2Scenario.java`: make the shared
+- `ae2-crafting-time/src/testDriver1201/.../StandardAe2Scenario.java`: make the shared
   `craft-lifecycle` completion observation reject a remaining header TTC. This
   driver is reused by every release-matrix target.
 

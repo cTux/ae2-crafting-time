@@ -6,7 +6,7 @@ Lifecycle: see the [canonical scope status](spec.md).
 
 Investigation base: `8ddcc38dc15829242c0a915c91a92f9b3f20b16b` on `master`.
 
-`shared/src/main/java/com/ctux/ae2craftingtime/core/ServerConfigFile.java` and `ClientConfigFile.java` are the shared serialization boundary. Each save method writes a title followed by settings without descriptions. `OptionFeature` defines boolean keys and ownership; `FeatureOptions` defines their defaults. `ServerConfig` and `ClientConfig` define numeric validation, color keys and defaults.
+`ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/ServerConfigFile.java` and `ClientConfigFile.java` are the shared serialization boundary. Each save method writes a title followed by settings without descriptions. `OptionFeature` defines boolean keys and ownership; `FeatureOptions` defines their defaults. `ServerConfig` and `ClientConfig` define numeric validation, color keys and defaults.
 
 All four loader entrypoints call the `mcCommon` runtimes. `ServerOptionsRuntime.initialize` resolves the world-root server file and delegates to `ServerConfigFile.load`. Loading prefers the world file, otherwise reads known legacy keys, then saves only if the world file is absent. `ClientOptionsRuntime.initialize` loads the client file or legacy `showInTree` without saving.
 
@@ -40,7 +40,7 @@ Keep `OptionFeature` names/order, packet encoding, defaults, validation and clie
 
 Before implementation, Step 5 delivers the reviewed scope documents and the English/Ukrainian GuideME configuration guidance, and publishes equivalent wiki guidance. Describe existing ownership/editing behavior accurately; do not claim new generated comments have shipped before implementation. The implementation can subsequently mention the delivered comment behavior when appropriate.
 
-Canonical pages are `shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/features/configuration.md` and its `_uk_ua/features/configuration.md` counterpart. Wiki pages are `Feature-Configuration.md` and `Ukrainian-Feature-Configuration.md` in the separate `ae2-crafting-time.wiki.git` repository. Strip GuideME frontmatter and preserve existing wiki links and unrelated prose. Refresh the wiki before editing; the investigated revision was `72d4e7b6b071b6133761a1cb17b21e939896d4fe`. Record the published revision and read back both live pages.
+Canonical pages are `ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/features/configuration.md` and its `_uk_ua/features/configuration.md` counterpart. Wiki pages are `Feature-Configuration.md` and `Ukrainian-Feature-Configuration.md` in the separate `ae2-crafting-time.wiki.git` repository. Strip GuideME frontmatter and preserve existing wiki links and unrelated prose. Refresh the wiki before editing; the investigated revision was `72d4e7b6b071b6133761a1cb17b21e939896d4fe`. Record the published revision and read back both live pages.
 
 No issue-body update is required: #590 already describes this scope and excludes the separate startup and edit defects.
 

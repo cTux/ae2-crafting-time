@@ -134,9 +134,8 @@ def run(request, bundle, stage):
         raise ValueError("Bundle does not match requested target, profile or Java")
     manifest = prepare(target, metadata["loader"], stage / "prepared")
     shutil.copytree(ROOT / "scripts", stage / "scripts")
-    for name in ("gradle.properties", "split/version.properties"):
-        (stage / name).parent.mkdir(exist_ok=True)
-        shutil.copyfile(ROOT / name, stage / name)
+    (stage / "gradle").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "gradle/mod-versions.properties", stage / "gradle/mod-versions.properties")
     stage_fixtures(ROOT, stage, target)
     args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-ui-smoke.ps1",
             "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report]

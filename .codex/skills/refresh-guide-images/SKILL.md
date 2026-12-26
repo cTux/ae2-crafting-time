@@ -30,7 +30,7 @@ this changes display size, not the information in the original capture. Confirm
 this behavior against the supported GuideME versions when they change.
 
 Update `docs/images/README.md`, other gallery references, and every screenshot
-page under `shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide`,
+page under `ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide`,
 including `_uk_ua`. Keep paired locale images identical. Preserve branding PNGs.
 Update `checkGuideResources` image-extension checks when changing formats.
 

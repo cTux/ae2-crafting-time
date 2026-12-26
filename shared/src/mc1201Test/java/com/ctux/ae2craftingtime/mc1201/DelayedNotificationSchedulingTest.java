@@ -35,7 +35,13 @@ class DelayedNotificationSchedulingTest {
             assertFalse(Arrays.stream(method.instructions.toArray()).anyMatch(insn ->
                     insn instanceof MethodInsnNode call && call.name.equals("sync")));
         }
-        var entrypoint = read(Ae2CraftingTime.class);
+        var bootstrap = read(com.ctux.split.time.Bootstrap.class);
+        assertTrue(bootstrap.methods.stream().flatMap(m -> Arrays.stream(m.instructions.toArray())).anyMatch(insn ->
+                insn instanceof MethodInsnNode call && call.owner.endsWith("/TimeRuntime") && call.name.equals("tick")
+                || insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode lambda
+                        && Arrays.stream(lambda.bsmArgs).anyMatch(arg -> arg instanceof org.objectweb.asm.Handle handle
+                                && handle.getOwner().endsWith("/TimeRuntime") && handle.getName().equals("tick"))));
+        var entrypoint = read(com.ctux.split.time.TimeRuntime.class);
         assertTrue(entrypoint.methods.stream().flatMap(m -> Arrays.stream(m.instructions.toArray())).anyMatch(insn ->
                 insn instanceof MethodInsnNode call && call.owner.endsWith("/DelayedNotificationServer")
                         && call.name.equals("flush")));

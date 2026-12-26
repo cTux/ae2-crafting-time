@@ -5,21 +5,12 @@ Time 2.0.0, Guide 1.0.0, Monitor 1.1.0 and Debug 1.0.0 each require AE2 and Core
 On Fabric, Guide, Monitor and Debug also require Fabric API. On Forge and
 NeoForge, Guide requires GuideME.
 
-The legacy `ae2-crafting-issues-monitor` 1.0.x addon requires matching AE2 Crafting
-Time and AE2 installations on the server and client. It has its own test driver
-on Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2. Only install that
-driver for disposable development worlds. It checks creative search on all four
-targets and can check JEI search on Forge 1.20.1. See [monitor coverage](crafting-issues-monitor/implementation-plan.md).
-On Forge and NeoForge, the [monitor recipe](../ae2-crafting-issues-monitor/README.md#crafting)
-requires GuideME for the TTC guide. The monitor still loads without GuideME.
-Fabric uses AE2's bundled guide. TTC has no dependency on the monitor or Flux Networks.
-
-The independent Monitor 1.1.0 build requires AE2 and split Core directly, with
+Issues Monitor requires AE2 and split Core directly, with
 Fabric API on Fabric. It does not require the split Time or Guide addon. You need
 AE2 Crafting Guide to craft a new Monitor. Compatible AE2 pins may still require GuideME
 as an upstream dependency. The split Monitor test driver requires the exact
 Monitor version and is only for marked disposable development worlds. See
-[split Monitor ownership](../split/monitor/README.md).
+[split Monitor ownership](../ae2-crafting-issues-monitor/README.md).
 
 The split Core bootstrap has a separate development driver on all four targets.
 It builds a native AE2 CPU, drive, provider and furnace in a marked disposable

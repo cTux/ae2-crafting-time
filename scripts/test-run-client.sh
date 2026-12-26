@@ -22,18 +22,19 @@ for major in 17 21 25; do
   export "JAVA_HOME_$major=$temp/jdk $major"
 done
 sha="$(printf 'test mod' | sha512sum | awk '{print $1}')"
-mod_version="$(sed -n 's/^modVersion=//p' "$script_dir/../gradle.properties" | head -n 1)"
-printf 'modVersion=%s\n' "$mod_version" > "$temp/gradle.properties"
+mod_version="$(sed -n 's/^timeVersion=//p' "$script_dir/../gradle/mod-versions.properties" | head -n 1)"
+mkdir -p "$temp/gradle"
+printf 'timeVersion=%s\n' "$mod_version" > "$temp/gradle/mod-versions.properties"
 cat > "$temp/gradlew" <<GRADLE_EOF
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "\$JAVA_HOME" "\$@" > "\$(dirname "\$0")/java-selection.txt"
 [ -z "\${AE2CT_DRIVER_BUILD_FAIL:-}" ] || exit 9
-mkdir -p "\$(dirname "\$0")/build/test-driver"
-printf driver > "\$(dirname "\$0")/build/test-driver/ae2-crafting-time-$mod_version-forge-1.20.1-test-driver.jar"
-printf driver > "\$(dirname "\$0")/build/test-driver/ae2-crafting-time-$mod_version-fabric-1.20.1-test-driver.jar"
-printf driver > "\$(dirname "\$0")/build/test-driver/ae2-crafting-time-$mod_version-neoforge-1.21.1-test-driver.jar"
-printf driver > "\$(dirname "\$0")/build/test-driver/ae2-crafting-time-$mod_version-neoforge-26.1.2-test-driver.jar"
+mkdir -p "\$(dirname "\$0")/build/split-drivers/"{1.20.1-forge,1.20.1-fabric,1.21.1-neoforge,26.1.2-neoforge}
+printf driver > "\$(dirname "\$0")/build/split-drivers/1.20.1-forge/ae2-crafting-time-$mod_version-forge-1.20.1-test-driver.jar"
+printf driver > "\$(dirname "\$0")/build/split-drivers/1.20.1-fabric/ae2-crafting-time-$mod_version-fabric-1.20.1-test-driver.jar"
+printf driver > "\$(dirname "\$0")/build/split-drivers/1.21.1-neoforge/ae2-crafting-time-$mod_version-neoforge-1.21.1-test-driver.jar"
+printf driver > "\$(dirname "\$0")/build/split-drivers/26.1.2-neoforge/ae2-crafting-time-$mod_version-neoforge-26.1.2-test-driver.jar"
 GRADLE_EOF
 chmod +x "$temp/gradlew"
 

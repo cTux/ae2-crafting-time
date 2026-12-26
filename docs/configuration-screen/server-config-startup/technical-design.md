@@ -10,8 +10,8 @@ That loader reads a regular world file, otherwise known legacy common-file keys,
 
 Sources:
 
-- `shared/src/main/java/com/ctux/ae2craftingtime/core/ServerConfigFile.java` and its matching `shared/src/test/java` test;
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ServerOptionsRuntime.java`;
+- `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/ServerConfigFile.java` and its matching `shared/src/test/java` test;
+- `ae2-crafting-core/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ServerOptionsRuntime.java`;
 - `versions/<target>/src/main/java/com/ctux/ae2craftingtime/mc1201/Ae2CraftingTime.java` on all four targets.
 
 Both `ProfilerBridge` variants and notification, stats and calculation consumers read the same runtime model and need no changes. Client-only initialization does not invoke logical-server startup.
