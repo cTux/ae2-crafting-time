@@ -609,6 +609,6 @@ if [[ "$Deploy" = "1" && "$DryRun" != "1" && "$rc" -gt 0 ]]; then
   git_run commit -m "chore(release): $versions_str"
   git_run push
   if [[ -d "$(git rev-parse --git-common-dir)/ae2ct-smoke-output" ]]; then
-    pwsh -NoProfile -File "$script_dir/smoke-output.ps1" -Mode Clean
+    pwsh -NoProfile -File "$script_dir/smoke-output.ps1" -Mode Clean -ReleaseCommit "$sourceCommit"
   fi
 fi

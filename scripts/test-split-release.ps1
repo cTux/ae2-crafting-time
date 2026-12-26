@@ -90,7 +90,7 @@ try {
     }
     Copy-Item -LiteralPath "$root/split/version.properties" -Destination "$fixture/split"
     Copy-Item -LiteralPath "$root/build/split-artifacts" -Recurse -Destination "$fixture/build"
-    'param($Mode); if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
+    'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
     $verifyScript = "$fixture/scripts/split-release.ps1"
     $arguments = @{ApprovalDigest=$digest; ReceiptDirectory="$fixture/receipts"}

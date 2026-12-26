@@ -14,7 +14,8 @@ change after the M10 build and preview again.
 
 ```powershell
 .\scripts\split-release.ps1 -Mode Compare
-.\scripts\split-release.ps1 -Mode Preview > split-preview.txt
+$scratch = .\scripts\smoke-output.ps1 -Mode Prepare
+.\scripts\split-release.ps1 -Mode Preview > "$scratch/split-preview.txt"
 ```
 
 The comparison records parsed dependency ranges from every archive, proposed

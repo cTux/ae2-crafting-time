@@ -97,6 +97,11 @@ release state, and pushes the branch.
 
 ## Cleanup after deployment
 
+Before making previews, run `$scratch = ./scripts/smoke-output.ps1 -Mode Prepare`.
+Use that disposable directory for temporary notes, screenshot crops and
+verification downloads. Keep permanent release assets and receipts outside
+it. The directory is scoped to the checkout and source commit.
+
 A successful deploy clears the completed smoke runs recorded by this clone,
 including linked worktrees and custom archive destinations. The legacy
 scripts do this after the release commit is pushed. For split releases,
@@ -109,7 +114,7 @@ It leaves changed directories, active runs, reusable server fixtures, release
 JARs and receipts alone. Keep anything needed beyond publication outside the
 smoke directories. If another campaign holds the lock, cleanup waits until
 the next deployment. To retry cleanup alone after verification, run
-`pwsh -NoProfile -File scripts/smoke-output.ps1 -Mode Clean`.
+`pwsh -NoProfile -File scripts/smoke-output.ps1 -Mode Clean -ReleaseCommit <source-sha>`.
 
 ## Release notes and names
 

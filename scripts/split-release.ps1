@@ -200,7 +200,7 @@ if ($Mode -eq 'Compare') {
         }
         Write-Host "Verified $tag"
     }
-    & (Join-Path $PSScriptRoot 'smoke-output.ps1') -Mode Clean
+    & (Join-Path $PSScriptRoot 'smoke-output.ps1') -Mode Clean -ReleaseCommit $source
 } else {
     if ($ApprovalDigest -ne $digest) { throw 'Approval digest does not match the current source, files, metadata and changelogs' }
     if (-not $AuthorSettingsVerified) { throw 'Confirm author-side project identity, public visibility, MIT license, and third-party distribution for all five projects first' }

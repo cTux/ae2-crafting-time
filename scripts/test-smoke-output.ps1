@@ -21,6 +21,12 @@ try {
     if ($LASTEXITCODE) { throw 'Could not prepare test worktree' }
     $clean = Join-Path $other 'scripts/smoke-output.ps1'
     & $clean -Mode Clean
+    $scratch = & $clean -Mode Prepare
+    Write-Fixture "$scratch/crop.png" 'preview'
+    Write-Fixture "$scratch/downloads/core.jar" 'download'
+    $release = git -C $repo rev-parse HEAD
+    & $clean -Mode Clean -ReleaseCommit ('a' * 40)
+    Assert-Present $scratch $true
     $lease = & $tool -Mode Begin
     try {
         $base = Join-Path $repo 'build/ui-smoke'
@@ -48,7 +54,8 @@ try {
         Write-Fixture "$temp/custom/other.png" 'unrelated'
         $live = @('plan','modified','fixture','paused','busy','linked') | ForEach-Object { "$profile/$_" }
         & $tool -Mode Record -Campaign $campaign -Archive $archive -Live $live -Bundles @($cache)
-        & $clean -Mode Clean
+        & $clean -Mode Clean -ReleaseCommit $release
+        Assert-Present $scratch $true
         Assert-Present $campaign $true
     } finally { $lease.Dispose() }
 
@@ -61,7 +68,8 @@ try {
     $type = if ($env:OS -eq 'Windows_NT') { 'Junction' } else { 'SymbolicLink' }
     New-Item -ItemType $type -Path $link -Target "$temp/.codex-dedicated-fixtures" | Out-Null
     try {
-        & $clean -Mode Clean
+        & $clean -Mode Clean -ReleaseCommit $release
+        Assert-Present $scratch $false
         foreach ($p in $campaign,$archive,$cache,"$rotated/plan") { Assert-Present $p $false }
         foreach ($p in $live + @("$temp/custom/other.png","$temp/.codex-dedicated-fixtures/server.jar")) {
             Assert-Present $p $true

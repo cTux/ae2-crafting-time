@@ -42,8 +42,10 @@ when preparing artifacts for a client or modpack smoke test.
     notes under `all` and row-specific notes under exact release-matrix ids;
     never send a loader- or Minecraft-specific note to an unrelated JAR. Use a
     manual changelog whenever automatic conversion lacks full source-issue URLs.
-    Keep a generated changelog file outside the worktree so the real deploy's
-    clean-tree gate accepts it, and use that unchanged file for dry run and deploy.
+    Run `$scratch = ./scripts/smoke-output.ps1 -Mode Prepare` in the release
+    checkout. Use that ignored directory for temporary notes, previews,
+    screenshot crops and verification downloads. Use the same changelog
+    file for dry run and deploy. Keep receipts and permanent copies outside it.
 11. End every GitHub and Discord release-note item with its linked source GitHub
     issue, for example `([#111](https://github.com/cTux/ae2-crafting-time/issues/111))`.
     Use one source link per bullet; do not combine several issues into one item.
