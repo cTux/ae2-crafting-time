@@ -66,6 +66,26 @@ try {
     if (@($splitEco.psobject.Properties).Count -ne 1 -or $splitEco.neoecoae -cne 'external-bridge-20.5') {
         throw 'Split NeoEco adapter expectation did not use Core catalogue'
     }
+    Install-TestArtifacts '1.21.1-neoforge'
+    $profilePath = Join-Path $temp 'profile.json'
+    $neo = @{ Target='1.21.1-neoforge'; BundleDirectory=$temp }
+    $prepare = Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1'
+    foreach ($profile in 'compatible','latest') {
+        @{profile=$profile} | ConvertTo-Json | Set-Content -LiteralPath $profilePath
+        & $prepare @neo
+        $adapters = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
+        if (!$adapters.advanced_ae -or [bool]$adapters.data_energistics -ne ($profile -eq 'latest') -or
+                [bool]$adapters.data_energistics_trinity_ui -ne ($profile -eq 'latest')) {
+            throw "Wrong Trinity expectations for $profile primary graph"
+        }
+        & $prepare @neo -ProjectId 1565514
+        $focused = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
+        if ($focused.data_energistics -cne 'trinity-3-3-5' -or
+                $focused.data_energistics_trinity_ui -cne 'trinity-material-3-3-5') {
+            throw "Missing focused Trinity checks for $profile"
+        }
+    }
+    Remove-Item -LiteralPath $profilePath
     foreach($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
     Install-TestArtifacts $target
     foreach($native in @($true)+$(if($target -in @('1.20.1-forge','1.21.1-neoforge')){@($false)}else{@()})) {

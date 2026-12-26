@@ -66,19 +66,27 @@ if (!$BaseOnly) {
         $expected[$Matches[1]] = $Matches[2]
     }
     if (!$expected.Count) { throw 'No adapter catalogue entries for target' }
+    $profiles = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
+    $client = $profiles | Where-Object id -CEQ $Target
     if ($ProjectId) {
-        $profiles = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
-        $selected = @($profiles | Where-Object id -eq $Target | ForEach-Object { @($_.projects) + @($_.curseforge) } |
+        $selected = @(@($client.projects) + @($client.curseforge) |
             Where-Object project_id -in $ProjectId | ForEach-Object mod_id)
         if ($selected -ccontains 'data_energistics') { $selected += 'data_energistics_trinity_ui' }
         foreach ($dependency in @($expected.Keys)) {
             if ($dependency -notin $selected) { $expected.Remove($dependency) }
         }
+    } elseif ($Target -ceq '1.21.1-neoforge') {
+        # The compatible primary graph runs native lifecycle cases without Trinity.
+        $profilePath = Join-Path $BundleDirectory 'profile.json'
+        $data = $client.curseforge | Where-Object mod_id -CEQ 'data_energistics'
+        if ($data.compatible_full_profile -eq $false -and (Test-Path -LiteralPath $profilePath) -and
+                (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).profile -ceq 'compatible') {
+            $expected.Remove('data_energistics')
+            $expected.Remove('data_energistics_trinity_ui')
+        }
     }
     if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
-        $profiles = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'run-client-versions.json') -Raw | ConvertFrom-Json
-        $pins = @($profiles | Where-Object id -CEQ $Target | ForEach-Object { $_.curseforge } |
-            Where-Object project_id -EQ 1086241)
+        $pins = @($client.curseforge | Where-Object project_id -EQ 1086241)
         if ($pins.Count -ne 1) { throw 'Crafting Tree original pin is not unique' }
         $expected['ae2ct'] = Resolve-UiSmokeTreeAdapter $Target $mods $pins[0] `
             'e3972c2eadbb643c2be9ad0d4bf409f32c8aa60774084ac7c27593af41be555fc4fceaa7004a6198a14caa8dd878cd7a94a7374408520e3aeaa26231b3470bf6'
