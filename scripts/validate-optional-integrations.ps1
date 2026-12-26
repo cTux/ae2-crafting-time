@@ -23,13 +23,13 @@ function Get-TomlOptionals([string]$path) {
 
 function Get-MetadataOptionals($row) {
     if ($row.loader -eq "fabric") {
-        $metadata = Get-Content -LiteralPath (Join-Path $Root "$($row.projectDir)\src\main\resources\fabric.mod.json") -Raw | ConvertFrom-Json
+        $metadata = Get-Content -LiteralPath (Join-Path $Root "$($row.projectDir)\compatibility\fabric.mod.json") -Raw | ConvertFrom-Json
         $result = [ordered]@{}
         foreach ($property in $metadata.suggests.PSObject.Properties) { $result[$property.Name] = [string]$property.Value }
         return $result
     }
     $name = if ($row.loader -eq "forge") { "mods.toml" } else { "neoforge.mods.toml" }
-    return Get-TomlOptionals (Join-Path $Root "$($row.projectDir)\src\main\resources\META-INF\$name")
+    return Get-TomlOptionals (Join-Path $Root "$($row.projectDir)\compatibility\$name")
 }
 
 function Get-Minimum([string]$range) {

@@ -258,19 +258,19 @@ tasks.register('checkGuideResources') {
                 'versions/26.1.2-neoforge': ['minecraft:book', 'ae2:certus_quartz_crystal', 'minecraft:clock']
         ]
         targets.each { target, expectedIngredients ->
-            def recipe = parse("$target/src/main/resources/data/ae2craftingtime/recipe/guide_book.json")
+            def recipe = parse("ae2-crafting-guide/${new File(target).name}/resources/data/ae2craftingtime/recipe/guide_book.json")
             def ingredients = recipe.ingredients.collect { it instanceof Map ? it.item : it }
             require(recipe.type == 'minecraft:crafting_shapeless' && ingredients == expectedIngredients, "Wrong guide recipe ingredients: $target")
             require(recipe.result.id == 'guideme:guide' && recipe.result.count == 1, "Wrong guide recipe result: $target")
             require(recipe.result.components['guideme:guide_id'] == 'ae2craftingtime:guide', "Missing guide identity: $target")
             require(recipe['neoforge:conditions'] == [[type: 'neoforge:mod_loaded', modid: 'guideme']], "Guide recipe must be optional: $target")
 
-            def metadata = file("$target/src/main/resources/META-INF/neoforge.mods.toml").getText('UTF-8')
+            def metadata = file("$target/compatibility/neoforge.mods.toml").getText('UTF-8')
             require((metadata =~ /(?s)modId="guideme"\s+type="OPTIONAL"\s+versionRange="\[[^"]+,\)"\s+ordering="AFTER"\s+side="BOTH"/).find(), "Wrong GuideME metadata: $target")
         }
 
         def forgeTarget = 'versions/1.20.1-forge'
-        def forgeRecipe = parse("$forgeTarget/src/main/resources/data/ae2craftingtime/recipes/guide_book.json")
+        def forgeRecipe = parse("ae2-crafting-guide/${new File(forgeTarget).name}/resources/data/ae2craftingtime/recipes/guide_book.json")
         require(forgeRecipe.type == 'forge:conditional' && forgeRecipe.recipes.size() == 1, 'Forge guide recipe must be conditional')
         def forgeEntry = forgeRecipe.recipes[0]
         require(forgeEntry.conditions == [[type: 'forge:mod_loaded', modid: 'guideme']], 'Forge guide recipe must require GuideME')
@@ -278,19 +278,17 @@ tasks.register('checkGuideResources') {
         require(forgeInner.type == 'minecraft:crafting_shapeless'
                 && forgeInner.ingredients*.item == ['minecraft:book', 'ae2:certus_quartz_crystal', 'minecraft:clock'], 'Wrong Forge guide ingredients')
         require(forgeInner.result == [item: 'guideme:guide', count: 1, nbt: '{guideId:"ae2craftingtime:guide"}'], 'Wrong Forge legacy guide identity')
-        def forgeMetadata = file("$forgeTarget/src/main/resources/META-INF/mods.toml").getText('UTF-8')
+        def forgeMetadata = file("$forgeTarget/compatibility/mods.toml").getText('UTF-8')
         require((forgeMetadata =~ /(?s)modId = "guideme"\s+mandatory = false\s+versionRange = "\[20\.1\.15,\)"\s+ordering = "AFTER"\s+side = "BOTH"/).find(), 'Wrong Forge GuideME metadata')
 
         def fabricTarget = 'versions/1.20.1-fabric'
-        def fabricRecipe = parse("$fabricTarget/src/main/resources/data/ae2craftingtime/recipes/guide_book.json")
+        def fabricRecipe = parse("ae2-crafting-guide/${new File(fabricTarget).name}/resources/data/ae2craftingtime/recipes/guide_book.json")
         require(fabricRecipe.type == 'minecraft:crafting_shapeless'
                 && fabricRecipe.ingredients*.item == ['minecraft:book', 'ae2:certus_quartz_crystal', 'minecraft:clock'], 'Wrong Fabric guide ingredients')
         require(fabricRecipe.result == [item: 'minecraft:book', count: 1], 'Wrong Fabric guide result')
-        require(parse("$fabricTarget/src/main/resources/ae2craftingtime_fabric.mixins.json").mixins == ['CraftingTimeGuideRecipeMixin'],
+        require(parse('ae2-crafting-guide/1.20.1-fabric/resources/ae2craftingguide.mixins.json').mixins == ['GuideRecipeMixin'],
                 'Fabric guide recipe marker mixin is missing')
-        require(parse("$fabricTarget/src/main/resources/fabric.mod.json").mixins.contains('ae2craftingtime_fabric.mixins.json'),
-                'Fabric guide recipe marker mixin is not registered')
-        require(!file("$fabricTarget/src/main/resources/fabric.mod.json").getText('UTF-8').contains('guideme'), 'Fabric must not declare GuideME')
+        // checkSplitArtifacts verifies loader registration and GuideME dependencies in the final JARs.
 
         fileTree(guideDirectory).files.each { source ->
             def page = relativePath(guideDirectory, source)
@@ -319,13 +317,12 @@ tasks.named('test') {
     dependsOn tasks.named('checkGuideResources')
 }
 
-def monitorProperties = new Properties()
-file('ae2-crafting-issues-monitor/version.properties').withInputStream { monitorProperties.load(it) }
-def addonVersion = providers.gradleProperty('monitorVersion').getOrElse(monitorProperties.modVersion)
+def modVersions = new Properties()
+file('gradle/mod-versions.properties').withInputStream { modVersions.load(it) }
 
 allprojects {
     group = 'com.ctux.ae2craftingtime'
-    version = name.startsWith('monitor_') ? addonVersion : providers.gradleProperty('modVersion').get()
+    version = modVersions.timeVersion
 
     repositories {
         mavenCentral()

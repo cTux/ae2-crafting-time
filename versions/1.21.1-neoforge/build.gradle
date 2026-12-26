@@ -164,15 +164,6 @@ tasks.named('jar', Jar).configure {
     }
 }
 
-def distModVersion = project.version.toString()
-
-tasks.register('distMod', Copy) {
-    dependsOn tasks.named('jar')
-    from tasks.named('jar').flatMap { it.archiveFile }
-    into rootProject.layout.projectDirectory.dir('dist')
-    rename { "ae2-crafting-time-${distModVersion}-neoforge-1.21.1.jar" }
-}
-
 // Separate companion: never add driver sources or libraries to the player mod.
 sourceSets { testDriver }
 sourceSets.testDriver.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -216,17 +207,11 @@ tasks.named('processTestDriverResources', ProcessResources) {
     inputs.property 'version', driverVersion
     filesMatching('META-INF/neoforge.mods.toml') { expand version: driverVersion }
 }
-tasks.register('testDriverJar', Copy) {
-    dependsOn tasks.named('testDriverUnmappedJar')
-    from tasks.named('testDriverUnmappedJar').flatMap { it.archiveFile }
-    into rootProject.layout.buildDirectory.dir('test-driver')
-}
 tasks.register('checkTestDriverArtifacts') {
     group = 'verification'
-    dependsOn tasks.named('jar'), tasks.named('testDriverJar')
     doLast {
-        def production = tasks.named('jar').get().archiveFile.get().asFile
-        def driver = tasks.named('testDriverUnmappedJar').get().archiveFile.get().asFile
+        def production = timeProduction.get().asFile
+        def driver = timeDriver.get().asFile
         def productionEntries = zipTree(production).files.collect { it.path.replace('\\', '/') }
         def driverEntries = zipTree(driver).files.collect { it.path.replace('\\', '/') }
         def driverMixins = new groovy.json.JsonSlurper().parseText(
@@ -240,23 +225,6 @@ tasks.register('checkTestDriverArtifacts') {
                 || !driverMixins.client.contains('CpuTtcRequestsMixin')
                 || !driverMixins.client.contains('CPUSelectionListObservationMixin')) {
             throw new GradleException('Invalid isolated NeoForge test-driver artifact')
-        }
-    }
-}
-['Production', 'Driver'].each { kind ->
-    def addon = project(':monitor_1_21_1_neoforge')
-    def source = kind == 'Driver' ? 'testDriver' : 'main'
-    def outputName = "ae2-crafting-issues-monitor-${addon.version}-neoforge-1.21.1${kind == 'Driver' ? '-test-driver' : ''}.jar"
-    def outputDir = rootProject.layout.buildDirectory.dir(kind == 'Driver' ? 'test-driver' : 'monitor')
-    // Each target owns one file in the shared output directory.
-    tasks.register("monitor${kind}") {
-        def archive = addon.tasks.named(kind == 'Driver' ? 'driverJar' : 'jar', Jar).flatMap { it.archiveFile }
-        def destination = outputDir.map { it.file(outputName) }
-        inputs.file(archive)
-        outputs.file(destination)
-        doLast {
-            java.nio.file.Files.copy(archive.get().asFile.toPath(), destination.get().asFile.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

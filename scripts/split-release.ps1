@@ -11,7 +11,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $config = Get-Content (Join-Path $PSScriptRoot 'split-release.json') -Raw | ConvertFrom-Json
 $targets = @(Get-Content (Join-Path $PSScriptRoot 'release-matrix.json') -Raw | ConvertFrom-Json)
 $versions = @{}
-Get-Content (Join-Path $root 'split/version.properties') | ForEach-Object {
+Get-Content (Join-Path $root 'gradle/mod-versions.properties') | ForEach-Object {
     if ($_ -match '^([a-z]+)Version=(\d+\.\d+\.\d+)$') { $versions[$Matches[1]] = $Matches[2] }
 }
 

@@ -4,10 +4,17 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ('ae2ct-adapters-' + [guid]::NewGui
 try {
     $mods = Join-Path $temp 'mods'
     New-Item -ItemType Directory -Path $mods -Force | Out-Null
-    $version = ((Get-Content (Join-Path $root 'gradle.properties')) | Where-Object { $_ -match '^modVersion=' }) -replace '^modVersion=', ''
-    if (!$version) { throw 'Missing modVersion' }
-    Copy-Item (Join-Path $root "build/test-driver/ae2-crafting-time-$version-forge-1.20.1-test-driver.jar") $mods
-    Copy-Item (Join-Path $root "dist/ae2-crafting-time-$version-forge-1.20.1.jar") $mods
+    $versions = ConvertFrom-StringData (Get-Content "$root/gradle/mod-versions.properties" -Raw)
+    function Install-TestArtifacts($target) {
+        $game, $loader = $target.Split('-')
+        $time = "ae2-crafting-time-$($versions.timeVersion)-$loader-$game"
+        $core = "ae2-crafting-core-$($versions.coreVersion)-$loader-$game"
+        Get-ChildItem -LiteralPath $mods -File -Filter 'ae2-crafting-*.jar' | Remove-Item
+        Copy-Item "$root/build/split-drivers/$target/$time-test-driver.jar" $mods
+        Copy-Item "$root/build/split-artifacts/$target/$time.jar" $mods
+        Copy-Item "$root/build/split-artifacts/$target/$core.jar" $mods
+    }
+    Install-TestArtifacts '1.20.1-forge'
     $adapterSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Raw
     $parseErrors = $null
     $adapterAst = [Management.Automation.Language.Parser]::ParseInput($adapterSource, [ref]$null, [ref]$parseErrors)
@@ -55,25 +62,12 @@ try {
     $full = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
     if (@($full.psobject.Properties).Count -lt 5 -or $full.advanced_ae -ne 'advanced-cpu-1201') { throw 'Full catalogue expectation' }
     & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $temp -ProjectId udZtKfzP
-    $legacyEco = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
-    if (@($legacyEco.psobject.Properties).Count -ne 1 -or $legacyEco.neoecoae -cne 'external-cpu') {
-        throw 'Legacy NeoEco adapter expectation changed'
-    }
-    $split = Join-Path $temp 'split'
-    $splitMods = Join-Path $split 'mods'
-    New-Item -ItemType Directory -Path $splitMods -Force | Out-Null
-    foreach ($name in @('ae2-crafting-core-1.0.1-forge-1.20.1.jar',
-            'ae2-crafting-time-2.0.0-forge-1.20.1.jar')) {
-        Copy-Item -LiteralPath (Join-Path $root "build/split-artifacts/1.20.1-forge/$name") -Destination $splitMods
-    }
-    Copy-Item -LiteralPath (Join-Path $root 'build/split-drivers/1.20.1-forge/ae2-crafting-time-2.0.0-forge-1.20.1-test-driver.jar') `
-        -Destination $splitMods
-    & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target 1.20.1-forge -BundleDirectory $split -ProjectId udZtKfzP
-    $splitEco = Get-Content (Join-Path $split 'expected-adapters.json') -Raw | ConvertFrom-Json
+    $splitEco = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
     if (@($splitEco.psobject.Properties).Count -ne 1 -or $splitEco.neoecoae -cne 'external-bridge-20.5') {
         throw 'Split NeoEco adapter expectation did not use Core catalogue'
     }
     foreach($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
+    Install-TestArtifacts $target
     foreach($native in @($true)+$(if($target -in @('1.20.1-forge','1.21.1-neoforge')){@($false)}else{@()})) {
         $parameters=@{Target=$target;BundleDirectory=$temp;BaseOnly=$native}
         if(!$native){$parameters.ProjectId=@('IiATswDj')}

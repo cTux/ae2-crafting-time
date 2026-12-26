@@ -28,7 +28,6 @@ when preparing artifacts for a client or modpack smoke test.
 7. Before retrying an upload, inspect the platform error and confirm whether it
    created a partial version, GitHub release, local state, or version bump.
 8. Write multipart JSON only through the script's BOM-free `Write-Json` helper.
-   Keep the no-BOM regression check in `test-deploy-changed.ps1`.
    Send JSON-valued multipart fields with `curl --form-string`, never `-F`;
    semicolons in JSON are otherwise parsed as multipart attributes. Keep file
    attachments on `-F`.
@@ -88,7 +87,7 @@ when preparing artifacts for a client or modpack smoke test.
 After changing the deploy script or matrix:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-deploy-changed.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
 ```
 
 After changing Gradle release tasks or artifact naming:

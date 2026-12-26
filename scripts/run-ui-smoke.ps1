@@ -696,8 +696,8 @@ try {
         if ($result.result -eq "FAIL" -and $result.failure) {
             throw "UI-smoke driver failed: step=$($result.failure.step) code=$($result.failure.code) expected=$($result.failure.expected) observed=$($result.failure.observed)"
         }
-        $modVersion = ((Get-Content -LiteralPath (Join-Path $root "gradle.properties")) |
-            Where-Object { $_ -match '^modVersion=' } | Select-Object -First 1) -replace '^modVersion=', ''
+        $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath (Join-Path $root 'gradle/mod-versions.properties'))
+        $modVersion = $versions.timeVersion
         if ($caseScenario -eq "neoeco-baseline-cpu") { $modVersion = "1.3.1" }
         $managedPath = Join-Path $runtime "$modsDirectory\.ae2-crafting-time-run-mods.json"
         if (!(Test-Path -LiteralPath $managedPath -PathType Leaf)) {
@@ -708,11 +708,7 @@ try {
         $coreNames = @($managedNames | Where-Object { $_ -like 'ae2-crafting-core-*.jar' -and
             $_ -notlike '*-test-driver.jar' })
         if ($coreNames.Count) {
-            $timeLines = @(Get-Content -LiteralPath (Join-Path $root 'split/version.properties') |
-                Where-Object { $_ -cmatch '^timeVersion=' })
-            if ($timeLines.Count -ne 1) { throw 'Split Time version is not unique' }
-            $modVersion = $timeLines[0].Substring('timeVersion='.Length)
-            $expectedCore = "ae2-crafting-core-1.0.1-$loader-$game.jar"
+            $expectedCore = "ae2-crafting-core-$($versions.coreVersion)-$loader-$game.jar"
             $expectedTime = "ae2-crafting-time-$modVersion-$loader-$game.jar"
             $expectedDriver = "ae2-crafting-time-$modVersion-$loader-$game-test-driver.jar"
             if ($coreNames.Count -ne 1 -or $coreNames[0] -cne $expectedCore -or

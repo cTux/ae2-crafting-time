@@ -96,7 +96,7 @@ Read [release.md](release.md) first.
 Check automation with:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-deploy-changed.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
 ```
 
 Do not add a release matrix row until its Gradle module builds a real jar.

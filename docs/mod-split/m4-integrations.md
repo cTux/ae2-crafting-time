@@ -116,7 +116,7 @@ shutdown. Do not launch the VM during planning.
 
 ## Driver adaptation and acceptance
 
-Extend `split/core/driver/shared/java/com/ctux/split/core/driver/CoreDriverScenario.java`
+Extend `ae2-crafting-core/driver/shared/java/com/ctux/split/core/driver/CoreDriverScenario.java`
 and its version platform adapters. Reuse native behavior portions of the existing
 Forge NeoEco baseline/pending/FastPath/status, LightningTech, AppMek, AppliedFlux,
 AdvancedPeripherals and ExpandedAE fixtures; N equivalents include

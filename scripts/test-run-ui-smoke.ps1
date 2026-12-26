@@ -158,7 +158,8 @@ $fixtureGroups = Get-Content -LiteralPath $fixtureGroupsPath -Raw | ConvertFrom-
 $fixtureGroups.groups.'standard-ae2' = @($fixtureGroups.groups.'standard-ae2' |
     Where-Object { $_ -notin @('cpu-list-total-ttc', 'standard-status-controls') })
 $fixtureGroups | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $fixtureGroupsPath -Encoding UTF8
-[IO.File]::WriteAllText((Join-Path $temp "gradle.properties"), "modVersion=1.1.0`n", [Text.UTF8Encoding]::new($false))
+New-Item -ItemType Directory -Force "$temp/gradle" | Out-Null
+[IO.File]::WriteAllText((Join-Path $temp "gradle/mod-versions.properties"), "timeVersion=1.1.0`n", [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $source ".ae2-crafting-time-test-fixture.json"), @'
 {"schema":1,"scenario":"craft-plan","sourceFixtureId":"ae2-crafting-time","disposableWorldId":"SOURCE_ONLY",
  "terminal":{"x":1,"y":2,"z":3,"face":"SOUTH"},"outputId":"minecraft:furnace"}
