@@ -28,6 +28,11 @@ jar_count=0
 
 for attempt in {1..12}; do
   release_json="$(gh api "repos/$REPOSITORY/releases/$RELEASE_ID")"
+  # Older releases have no marker and must still supply the full matrix.
+  marker="$(jq -r '.body // ""' <<<"$release_json" | grep -oE '<!-- release-targets: [a-z0-9.,-]+ -->' || true)"
+  if [[ -n "$marker" ]]; then
+    expected_jars="$(awk -F, '{print NF}' <<<"$marker")"
+  fi
   jar_count="$(jq '[.assets[] | select(.name | endswith(".jar"))] | length' <<<"$release_json")"
   if ((jar_count == expected_jars)); then
     break
@@ -113,6 +118,16 @@ tag_version = release["tag_name"].rsplit("-", 1)[-1]
 targets = set()
 rows = []
 body = release.get("body") or ""
+expected = {entry["id"] for entry in matrix}
+if "<!-- release-targets:" in body:
+    markers = re.findall(r"<!-- release-targets: ([a-z0-9.,-]+) -->", body)
+    if len(markers) != 1 or body.count("<!-- release-targets:") != 1:
+        raise SystemExit("Invalid release target marker")
+    selected = markers[0].split(",")
+    if len(set(selected)) != len(selected) or not set(selected) <= expected:
+        raise SystemExit("Unexpected release targets")
+    expected = set(selected)
+    body = body.replace("<!-- release-targets: " + markers[0] + " -->", "").rstrip()
 # Older releases used a visible paragraph to signal the same choice.
 skip_marker = "<!-- skip-modrinth -->"
 modrinth_skipped = skip_marker in body or "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in body
@@ -143,6 +158,8 @@ for asset in release["assets"]:
         row += " (" + ", ".join(links) + ")"
     rows.append(row)
 
+if targets != expected:
+    raise SystemExit("Release assets do not match the approved targets")
 name = release.get("name") or release["tag_name"]
 label = "Issues Monitor" if product == "monitor" else product.title()
 heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)

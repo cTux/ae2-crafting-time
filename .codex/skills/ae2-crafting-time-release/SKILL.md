@@ -21,7 +21,10 @@ when preparing artifacts for a client or modpack smoke test.
 3. Read [the writing skill](../ae2-crafting-time-writing/SKILL.md) before
    changing changelogs, release notes, or text published to CurseForge,
    Modrinth, or GitHub.
-4. Treat `scripts/release-matrix.json` as the source of truth.
+4. Check every row in `scripts/release-matrix.json`. Follow the split release
+   operations guide and publish only changed product and loader pairs by
+   default. Use explicit overrides only when requested. Include the preview's
+   target comment in each partial GitHub release body. Stop on an empty plan.
 5. Keep jar names loader-explicit. Do not add a matrix row until its module
    builds a real jar.
 6. Run the release self-check after script or matrix edits.

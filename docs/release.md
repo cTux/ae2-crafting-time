@@ -2,7 +2,7 @@
 
 Follow [release operations](mod-split/split-release-operations.md) to compare,
 preview, stage and verify the five products. Check all four loader targets per
-product. Get approval for the exact files and text before publishing.
+product. Release only changed targets by default. Get approval for the exact files and text before publishing.
 
 Use [the product configuration](../scripts/split-release.json) for project IDs
 and release notes, [the loader matrix](../scripts/release-matrix.json) for
@@ -70,7 +70,7 @@ smoke directories. If another campaign holds the lock, the last campaign perform
 
 After it succeeds:
 
-1. Verify the GitHub Release contains one loader-explicit JAR for every matrix row.
+1. Verify the GitHub Release contains one loader-explicit JAR for every approved target and no other JARs.
 2. If uploading to Modrinth, verify each new version is listed with the expected loader and game version.
 3. Confirm CurseForge accepted every upload. Public visibility can lag, and the author upload token may not be authorized for the public files read endpoint.
 4. Merge the hook-created release PR and verify `origin/master` contains the next patch `modVersion`.
