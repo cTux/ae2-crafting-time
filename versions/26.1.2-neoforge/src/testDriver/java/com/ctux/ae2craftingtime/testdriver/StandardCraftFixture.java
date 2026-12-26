@@ -846,6 +846,8 @@ final class StandardCraftFixture {
 
     Object suspensionScope(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void checkNativeAction(boolean enabled) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
+    void verifyBusyRejection(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
+    void observeCancel() { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void configureSuspension() { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void enableSuspension(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
     void updateCoreServerFeature(ServerPlayer player,
