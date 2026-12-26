@@ -15,6 +15,17 @@ $preview = & $script -Mode Preview 6>&1 2>&1
 if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval digest: [0-9a-f]{64}$' }).Count) {
     throw 'Split preview lacks an approval digest'
 }
+$files = ($preview[0] | ConvertFrom-Json).files
+if ($files.Count -ne 20) { throw 'Expected all five products' }
+foreach ($file in $files) {
+    $notes = $file.uploadMetadata.changelog
+    if (!$notes -or $notes -ne $file.changelog -or
+        (($notes -match '#740') -ne ($file.product -eq 'core' -and $file.target -eq '1.21.1-neoforge')) -or
+        (($notes -match '#789') -ne ($file.product -eq 'time' -and $file.target -eq '1.20.1-forge')) -or
+        (($notes -match '#786') -ne ($file.product -eq 'time' -and $file.target -eq '1.21.1-neoforge'))) {
+        throw "Unexpected notes for $($file.fileName)"
+    }
+}
 $digest = [regex]::Match(([string]::Join("`n", @($preview))), 'Approval digest: ([0-9a-f]{64})').Groups[1].Value
 $errorText = $null
 try { & $script -Mode Stage -ApprovalDigest ('0' * 64) -AuthorSettingsVerified 2>&1 | Out-Null }
@@ -48,9 +59,9 @@ try {
     try { & $script -Mode Stage -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
     catch { $errorText = $_.Exception.Message }
     if ($errorText -notmatch 'simulated rejection' -or $global:uploadCount -ne 2) { throw 'Mocked partial upload did not stop at the failed response' }
-    $coreReceipts = @(Get-ChildItem (Join-Path $first 'core/1.0.1') -Filter '*.json')
-    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first 'core/1.0.1/completed.json'))) { throw 'Partial Core upload advanced completion' }
-    $pending = Get-Content (Join-Path $first 'core/1.0.1/1.20.1-fabric.json') -Raw | ConvertFrom-Json
+    $coreReceipts = @(Get-ChildItem (Join-Path $first 'core/1.0.2') -Filter '*.json')
+    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first 'core/1.0.2/completed.json'))) { throw 'Partial Core upload advanced completion' }
+    $pending = Get-Content (Join-Path $first 'core/1.0.2/1.20.1-fabric.json') -Raw | ConvertFrom-Json
     if ($pending.status -ne 'uncertain' -or $pending.error -notmatch 'simulated rejection' -or $pending.error -match 'offline-test-token') {
         throw 'Failed upload receipt lost its sanitized diagnostic'
     }
@@ -64,8 +75,8 @@ try {
     $global:failAt = 5
     try { & $script -Mode Stage -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne 5 -or -not (Test-Path (Join-Path $second 'core/1.0.1/completed.json')) -or
-        (Test-Path (Join-Path $second 'monitor/1.1.1/completed.json')) -or (Test-Path (Join-Path $second 'debug'))) {
+    if ($global:uploadCount -ne 5 -or -not (Test-Path (Join-Path $second 'core/1.0.2/completed.json')) -or
+        (Test-Path (Join-Path $second 'time/2.0.1/completed.json')) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
 } finally {
