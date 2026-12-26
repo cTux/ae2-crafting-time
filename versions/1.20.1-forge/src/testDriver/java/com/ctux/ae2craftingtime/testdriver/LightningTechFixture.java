@@ -73,17 +73,21 @@ final class LightningTechFixture extends AddonCpuFixture<LightningTechFixture.Pl
                     // Align an exposed port with a physical, restart-safe cable from the controller.
                     var port = blocks.entrySet().stream().filter(e -> e.getValue().is(
                             ModBlocks.TIANSHU_SUPERCOMPUTER_PORT.get())).findFirst().orElseThrow().getKey();
-                    var delta = terminal.south(8).subtract(port);
-                    if (java.util.stream.IntStream.range(3, 8).mapToObj(terminal::south)
-                            .anyMatch(pos -> blocks.containsKey(pos.subtract(delta)) || !player.serverLevel().isEmptyBlock(pos)))
-                        continue;
-                    if (blocks.keySet().stream().anyMatch(pos -> !player.serverLevel().isEmptyBlock(pos.offset(delta))))
-                        continue;
-                    blocks.forEach((pos, state) -> player.serverLevel().setBlockAndUpdate(pos.offset(delta), state));
-                    for (int i = 3; i < 8; i++)
-                        appeng.api.parts.PartHelper.setPart(player.serverLevel(), terminal.south(i), null, player,
-                                appeng.core.definitions.AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
-                    return new Placement(controller.offset(delta), terminal);
+                    var anchor = terminal.south(2);
+                    for (var side : List.of(Direction.UP, Direction.DOWN, Direction.SOUTH)) {
+                        var delta = anchor.relative(side, 10).subtract(port);
+                        if (java.util.stream.IntStream.range(1, 10).mapToObj(i -> anchor.relative(side, i))
+                                .anyMatch(pos -> blocks.containsKey(pos.subtract(delta))
+                                        || !player.serverLevel().isEmptyBlock(pos))) continue;
+                        if (blocks.keySet().stream().anyMatch(pos -> !player.serverLevel().isEmptyBlock(pos.offset(delta))))
+                            continue;
+                        blocks.forEach((pos, state) -> player.serverLevel().setBlockAndUpdate(pos.offset(delta), state));
+                        for (int i = 1; i < 10; i++)
+                            appeng.api.parts.PartHelper.setPart(player.serverLevel(), anchor.relative(side, i), null, player,
+                                    appeng.core.definitions.AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
+                        return new Placement(controller.offset(delta), terminal);
+                    }
+                    continue;
                 }
                 var provider = controller.above(10);
                 blocks.put(provider, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
