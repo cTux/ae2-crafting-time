@@ -1483,9 +1483,15 @@ class TestDriverCoreTest {
                 DriverResult.requiredChecks(ProviderDispatchStatusScenario.NO_CHANNEL));
         assertTrue(DriverResult.requiredChecks(ProviderDispatchStatusScenario.NO_CHANNEL)
                 .containsAll(List.of("channel-starved", "no-samples", "reboot-boundary", "job-completed")));
-        assertFalse(ProviderDispatchStatusScenario.statusRowsReady(List.of()));
+        var channel = ProviderDispatchStatusScenario.NO_CHANNEL;
+        assertFalse(ProviderDispatchStatusScenario.statusRowsReady(List.of(), channel, 5, false));
+        assertTrue(ProviderDispatchStatusScenario.statusRowsReady(List.of(), channel, 5, true));
+        assertTrue(ProviderDispatchStatusScenario.statusRowsReady(List.of(), channel, 6, false));
+        assertFalse(ProviderDispatchStatusScenario.statusRowsReady(List.of(), channel, 7, false));
+        assertFalse(ProviderDispatchStatusScenario.statusRowsReady(List.of(),
+                ProviderDispatchStatusScenario.LOCKED, 6, true));
         assertTrue(ProviderDispatchStatusScenario.statusRowsReady(List.of(
-                new UiSnapshot.Row("minecraft:diamond", 64, 0, null, List.of()))));
+                new UiSnapshot.Row("minecraft:diamond", 64, 0, null, List.of())), channel, 3, false));
     }
 
     @Test

@@ -55,8 +55,9 @@ final class ProviderDispatchStatusScenario {
                 || NO_CHANNEL.equals(scenario);
     }
 
-    static boolean statusRowsReady(List<UiSnapshot.Row> rows) {
-        return !rows.isEmpty();
+    static boolean statusRowsReady(List<UiSnapshot.Row> rows, String scenario, int phase, boolean pending) {
+        // AE2 can hide the CPU as soon as the server removes power.
+        return !rows.isEmpty() || (NO_CHANNEL.equals(scenario) && (phase == 6 || (phase == 5 && pending)));
     }
 
     static List<String> checks(String scenario) {
@@ -91,7 +92,8 @@ final class ProviderDispatchStatusScenario {
         }
         var snapshot = UiObservationStore.latest();
         if (!(minecraft.screen instanceof CraftingCPUScreen<?> screen) || snapshot == null
-                || !snapshot.screen().equals(screen.getClass().getName()) || !statusRowsReady(snapshot.rows())
+                || !snapshot.screen().equals(screen.getClass().getName())
+                || !statusRowsReady(snapshot.rows(), scenario, phase, operation != null)
                 || !frames.observe(phase)) return false;
         if (phase == 3) {
             checks.put("screen", true);
@@ -144,7 +146,7 @@ final class ProviderDispatchStatusScenario {
                 phase++;
             } else if (phase == 6 && (operation != null || recovered(snapshot))
                     && serverStep(minecraft, player -> fixture.providerPowered(player, false)
-                            && fixture.setPower(player, true))) {
+                            && !fixture.jobCompleted(player) && fixture.setPower(player, true))) {
                 checks.put("power-loss-suppressed", true);
                 screenshot.accept("no-channel-power-loss.png");
                 phase++;

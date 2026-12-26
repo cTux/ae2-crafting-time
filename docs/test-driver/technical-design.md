@@ -1396,6 +1396,10 @@ successful dispatch, return the output and wait for the job to finish. Repeat
 with a healthy duplicate pattern and the negative/lifecycle controls in the
 [implementation plan](../provider-dispatch-statuses/no-channel/implementation-plan.md#4-add-and-run-actual-channel-starvation-scenarios).
 Restore channel mode and clear fixture blocks, jobs and samples during teardown.
+A direct CPU screen may lose its rows as soon as the power cell is removed.
+Drain the pending removal and check the outage even with an empty table.
+Only restore power after checking the provider node and the unfinished job.
+All other steps, including the next warning check, require populated rows.
 
 Keep each asynchronous server action pending until completion; issue UI actions
 once and poll readiness with existing progress deadlines. Register the leaf in

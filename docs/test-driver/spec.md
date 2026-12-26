@@ -1418,6 +1418,9 @@ visible English NO CHANNEL badge/tooltip. Restore the route, observe the badge
 clear, return actual output and require job completion. Verify a healthy
 same-pattern alternative suppresses the warning and cover the specified
 negative-state, mixed-row and lifecycle cases without seeding diagnostic maps.
+During power loss, AE2 may hide every row. Require a busy server job, an
+unpowered provider and no channel warning before restoring power. Require
+visible rows and the channel warning again after recovery.
 
 Run direct status/recovery on all four native targets and all three applicable
 AdvancedAE targets, retaining actual CPU/adapter identity. Missing AdvancedAE
