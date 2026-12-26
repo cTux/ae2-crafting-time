@@ -117,8 +117,8 @@ function Get-ModrinthRelations($item, $target) {
 }
 
 if ($targets.Count -ne 4 -or $config.products.Count -ne 5 -or
-    (@($config.stageOrder) -join ',') -ne 'core,monitor') { throw 'Unexpected split selection or target matrix' }
-foreach ($pair in @(@('core', 1891504), @('monitor', 1884429))) {
+    (@($config.stageOrder) -join ',') -ne 'core,time,guide,monitor,debug') { throw 'Unexpected split selection or target matrix' }
+foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508), @('monitor', 1884429), @('debug', 1891511))) {
     if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
         throw "Unexpected CurseForge destination for $($pair[0])"
     }
@@ -133,6 +133,9 @@ foreach ($item in $config.products) {
         $path = Join-Path $root "build/split-artifacts/$($target.id)/$fileName"
         if (-not (Test-Path -LiteralPath $path)) { throw "Missing production artifact: $path" }
         $archiveDependencies = @(Assert-Artifact $item $target $path)
+        $notes = $config.changelogs.($item.id)
+        $extra = $config.targetNotes.($item.id).($target.id)
+        if ($extra) { $notes += "`n`n$extra" }
         $rows += [ordered]@{
             product = $item.id; target = $target.id; version = $item.version
             sourceRevision = $source; fileName = $fileName
@@ -143,10 +146,10 @@ foreach ($item in $config.products) {
             modrinthProjectId = $item.modrinthProjectId
             modrinthRelations = @(Get-ModrinthRelations $item $target)
             modrinthComparison = 'pending: no verified split dependency model or destination'
-            changelog = if ($item.id -in $config.stageOrder) { $config.changelogs.($item.id) } else { $null }
+            changelog = $notes
             uploadMetadata = if ($item.id -in $config.stageOrder) {
                 [ordered]@{
-                    changelog = $config.changelogs.($item.id); changelogType = 'markdown'
+                    changelog = $notes; changelogType = 'markdown'
                     displayName = [IO.Path]::GetFileNameWithoutExtension($fileName)
                     gameVersionNames = @($target.minecraftVersion, $target.loaderName, 'Client', 'Server')
                     releaseType = 'release'; isMarkedForManualRelease = $false
@@ -159,8 +162,8 @@ foreach ($item in $config.products) {
 $selected = @($rows | Where-Object { $_.product -in $config.stageOrder } |
     Sort-Object @{ Expression = { [array]::IndexOf(@($config.stageOrder), $_.product) } },
         @{ Expression = { [array]::IndexOf(@($targets.id), $_.target) } })
-if ($versions.core -ne '1.0.1' -or $versions.monitor -ne '1.1.1') { throw 'Expected Core 1.0.1 and Issues Monitor 1.1.1' }
-if ($rows.Count -ne 20 -or $selected.Count -ne 8 -or @($selected | Where-Object { $_.curseProjectId -notin @(1891504,1884429) }).Count) {
+if (($config.products.version -join ',') -ne '1.0.2,2.0.1,1.0.1,1.1.2,1.0.1') { throw 'Unexpected patch versions' }
+if ($rows.Count -ne 20 -or $selected.Count -ne 20) {
     throw 'Split selection guard failed'
 }
 $preview = [ordered]@{ sourceRevision = $source; stageOrder = @($config.stageOrder); files = $selected }
@@ -177,7 +180,7 @@ if ($Mode -eq 'Compare') {
     Write-Host "Approval digest: $digest"
 } else {
     if ($ApprovalDigest -ne $digest) { throw 'Approval digest does not match the current source, files, metadata and changelogs' }
-    if (-not $AuthorSettingsVerified) { throw 'Confirm author-side project identity, public visibility, MIT license, and third-party distribution for both projects first' }
+    if (-not $AuthorSettingsVerified) { throw 'Confirm author-side project identity, public visibility, MIT license, and third-party distribution for all five projects first' }
     if (-not $AuthorFileListVerified) { throw 'Confirm author-side file lists contain no selected filename and accepted receipts match their file IDs before staging' }
     if (-not $env:CURSEFORGE_TOKEN) { throw 'CURSEFORGE_TOKEN is required for staging' }
     if ($PSVersionTable.PSVersion -lt [version]'7.3') { throw 'Stage requires PowerShell 7.3+ for exact curl multipart argument passing' }

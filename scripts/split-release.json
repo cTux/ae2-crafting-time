@@ -1,16 +1,72 @@
 {
   "products": [
-    { "id": "core", "stem": "ae2-crafting-core", "modId": "ae2craftingcore", "version": "1.0.1", "curseProjectId": 1891504, "curseSlug": "ae2-crafting-core", "modrinthProjectId": null },
-    { "id": "time", "stem": "ae2-crafting-time", "modId": "ae2craftingtime", "version": "2.0.0", "curseProjectId": 1591476, "curseSlug": "ae2-crafting-time", "modrinthProjectId": "LyDZjvxd" },
-    { "id": "guide", "stem": "ae2-crafting-guide", "modId": "ae2craftingguide", "version": "1.0.0", "curseProjectId": 1891508, "curseSlug": "ae2-crafting-guide", "modrinthProjectId": null },
-    { "id": "monitor", "stem": "ae2-crafting-issues-monitor", "modId": "ae2issuesmonitor", "version": "1.1.1", "curseProjectId": 1884429, "curseSlug": "ae2-crafting-issues-monitor", "modrinthProjectId": null },
-    { "id": "debug", "stem": "ae2-crafting-debug", "modId": "ae2craftingdebug", "version": "1.0.0", "curseProjectId": 1891511, "curseSlug": "ae2-crafting-debug", "modrinthProjectId": null }
+    {
+      "id": "core",
+      "stem": "ae2-crafting-core",
+      "modId": "ae2craftingcore",
+      "version": "1.0.2",
+      "curseProjectId": 1891504,
+      "curseSlug": "ae2-crafting-core",
+      "modrinthProjectId": null
+    },
+    {
+      "id": "time",
+      "stem": "ae2-crafting-time",
+      "modId": "ae2craftingtime",
+      "version": "2.0.1",
+      "curseProjectId": 1591476,
+      "curseSlug": "ae2-crafting-time",
+      "modrinthProjectId": "LyDZjvxd"
+    },
+    {
+      "id": "guide",
+      "stem": "ae2-crafting-guide",
+      "modId": "ae2craftingguide",
+      "version": "1.0.1",
+      "curseProjectId": 1891508,
+      "curseSlug": "ae2-crafting-guide",
+      "modrinthProjectId": null
+    },
+    {
+      "id": "monitor",
+      "stem": "ae2-crafting-issues-monitor",
+      "modId": "ae2issuesmonitor",
+      "version": "1.1.2",
+      "curseProjectId": 1884429,
+      "curseSlug": "ae2-crafting-issues-monitor",
+      "modrinthProjectId": null
+    },
+    {
+      "id": "debug",
+      "stem": "ae2-crafting-debug",
+      "modId": "ae2craftingdebug",
+      "version": "1.0.1",
+      "curseProjectId": 1891511,
+      "curseSlug": "ae2-crafting-debug",
+      "modrinthProjectId": null
+    }
   ],
-  "stageOrder": ["core", "monitor"],
+  "stageOrder": [
+    "core",
+    "time",
+    "guide",
+    "monitor",
+    "debug"
+  ],
   "changelogs": {
-    "core": "### IMPROVED\n\n- Switch between Client and Server tabs and scroll with the wheel or scrollbar. Done and Cancel stay in view. ([#860](https://github.com/cTux/ae2-crafting-time/issues/860))\n- The background dims while settings are open. ([#862](https://github.com/cTux/ae2-crafting-time/issues/862))\n- The active tab connects to the panel. ([#864](https://github.com/cTux/ae2-crafting-time/issues/864))\n- Toggles and input fields line up in one column. ([#868](https://github.com/cTux/ae2-crafting-time/issues/868))",
-    "monitor": "### CHANGED\n\n- Crafting a new monitor requires the book from AE2 Crafting Guide. Existing monitors still work without Guide. Tabs now read Current, Resolved and History. ([#857](https://github.com/cTux/ae2-crafting-time/issues/857))\n\n### IMPROVED\n\n- Scroll through up to 100 issues with the wheel or scrollbar. Update Core to 1.0.1 or later in the 1.x series. ([#866](https://github.com/cTux/ae2-crafting-time/issues/866))\n- The active tab connects to the panel. ([#864](https://github.com/cTux/ae2-crafting-time/issues/864))",
-    "guide": "### ADDED\n\n- The in-game crafting guide is now an optional addon. Install Core and AE2 too. Forge and NeoForge also need GuideME. Fabric uses AE2's built-in guide and needs Fabric API.\n\n### CHANGED\n\n- Do not use Core with AE2 Crafting Time older than 2.0.0 or AE2 Crafting Issues Monitor older than 1.1.0. Upgrade together or restore your original mod set and world backup.",
-    "debug": "### ADDED\n\n- Debug adds optional diagnostics for AE2 crafting issues. Install Core and AE2 first. Fabric also needs Fabric API.\n\n### CHANGED\n\n- Do not use Core with AE2 Crafting Time older than 2.0.0 or AE2 Crafting Issues Monitor older than 1.1.0. Upgrade together or restore your original mod set and world backup."
+    "core": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Server options keep syncing when you leave a world and join again. ([#882](https://github.com/cTux/ae2-crafting-time/issues/882))",
+    "monitor": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
+    "guide": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Fixed a startup warning about the missing minimum Mixin version. ([#859](https://github.com/cTux/ae2-crafting-time/issues/859))",
+    "debug": "### ADDED\n\n- Crash reports show where a failure likely started and what you did just before it. ([#875](https://github.com/cTux/ae2-crafting-time/issues/875))\n- Diagnostics include recent crafting screens, requests and enabled features. ([#878](https://github.com/cTux/ae2-crafting-time/issues/878))\n\n### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
+    "time": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))"
+  },
+  "targetNotes": {
+    "core": {
+      "1.21.1-neoforge": "### ADDED\n\n- Core now tracks jobs on NeoEco 21.2 execution CPUs and still supports 21.1. ([#457](https://github.com/cTux/ae2-crafting-time/issues/457))\n- Core now profiles Data Energistics Trinity crafting workers. ([#740](https://github.com/cTux/ae2-crafting-time/issues/740))"
+    },
+    "time": {
+      "1.21.1-neoforge": "### FIXED\n\n- Crafting estimates appear again with Applied Enhancements installed. ([#786](https://github.com/cTux/ae2-crafting-time/issues/786))",
+      "1.20.1-forge": "### FIXED\n\n- Crafting Tree can show plan summaries for Lightning Tech crafts. ([#789](https://github.com/cTux/ae2-crafting-time/issues/789))"
+    }
   }
 }
