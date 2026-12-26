@@ -1473,6 +1473,28 @@ suspension through Options/Done and waits for native recovery. Supplemental
 CS-6, permission and file-reload checks are listed in the
 [feature design](../crafting-suspension/technical-design.md#supplemental-runtime-checks-after-the-automated-leaf).
 
+### Forge replacement CPUs (#647)
+
+Run the same leaf with `scripts/invoke-ui-smoke-ubuntu.ps1` and
+`-SuspensionFixture advancedae-cpu`, `neoeco-cpu` or `lightningtech-cpu`.
+Use a separate sealed bundle for NeoEco 20.3.0 and pass
+`-VerificationProfile neoeco-20.3`. The default NeoEco profile requires
+20.4.2. The runner hashes the staged JARs against `suspension_fixtures` in
+the Forge version matrix. It rejects a missing or ambiguous match and saves
+the filename, version, hash and commit in `suspension-fixture.json`.
+
+For two clients, supply `-SuspensionServer` with the matching sealed source.
+Pass `-AcceptMinecraftEula` only after explicit acceptance. The private
+desktop runner verifies a Linux-local copy, selects the sealed Forge Unix
+launcher and checks that all client and server dependencies match. It saves
+the connected report separately under `crafting-suspension-connected`.
+
+The first request runs on the addon's physical structure. The driver selects
+the busy worker through Crafting Status, follows the original job UUID and
+checks the corresponding profiler scope. The smaller request stays on a
+standard CPU. The native player-pause checks also exercise the world switch
+and preserve NeoEco's independent internal suspension.
+
 ## Compact hover numbers (#677)
 
 The integrated `compact-hover-numbers` leaf seeds five independent server-owned
