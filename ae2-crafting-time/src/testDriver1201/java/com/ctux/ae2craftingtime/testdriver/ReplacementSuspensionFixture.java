@@ -66,11 +66,22 @@ final class ReplacementSuspensionFixture {
             // The four-item cancellation case needs a seed quota to enter native soft cancellation.
             try {
                 var loop = Class.forName("com.moakiee.thunderbolt.core.crafting.plan.LoopCraftingPlan");
+                var rule = Class.forName("com.moakiee.thunderbolt.core.crafting.loop.CraftingCpuRestrictedPattern");
+                var host = IntegrationRead.field(target, "host", Object.class);
+                var onlyThisHost = java.lang.reflect.Proxy.newProxyInstance(rule.getClassLoader(),
+                        new Class<?>[]{rule}, (proxy, method, args) -> switch (method.getName()) {
+                            case "acceptsCraftingCpu" -> args[0] == host;
+                            case "equals" -> proxy == args[0];
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            default -> "Suspension fixture time wheel";
+                        });
                 var raw = appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.RAW_IRON);
                 plan = (ICraftingPlan) loop.getConstructor(appeng.crafting.CraftingPlan.class,
                         java.util.List.class, java.util.Map.class, java.util.Map.class, java.util.List.class)
-                        .newInstance(plan, java.util.List.of(), java.util.Map.of(raw, 1L),
+                        .newInstance(plan, java.util.List.of(onlyThisHost), java.util.Map.of(raw, 1L),
                                 java.util.Map.of(), java.util.List.of());
+                return IntegrationRead.invoke(target, "submitJob", ICraftingSubmitResult.class, grid, plan,
+                        IActionSource.ofPlayer(player), null);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Cannot prepare Lightning Tech seed return", error);
             }
