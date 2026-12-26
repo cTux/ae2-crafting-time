@@ -10,7 +10,6 @@ function Get-PublishedTargets {
             if ($release.draft -or $release.prerelease) { continue }
             if ($release.tag_name -cnotmatch '^(?:(core|guide|monitor|debug|standalone)-)?release-(\d+\.\d+\.\d+)$') { continue }
             $id = if ($Matches[1]) { $Matches[1] } else { 'time' }
-            if ($id -notin $config.stageOrder) { continue }
             $version = $Matches[2]
             if (!$latest[$id]) { $latest[$id] = $version }
             $item = $config.products | Where-Object id -eq $id
@@ -29,8 +28,9 @@ function Get-PublishedTargets {
         if ($releases.Count -lt 30) { break }
     }
     # Only the new distribution can have no baseline. Never hide missing established assets.
-    $first = 'standalone' -in $config.stageOrder -and !$latest.standalone
-    if ($published.Count -ne ($rows.Count - $(if ($first) { $targets.Count } else { 0 }))) { throw 'Incomplete GitHub release history for the split matrix' }
+    $expected = $rows.Count
+    if (!$latest.standalone) { $expected -= $targets.Count }
+    if ($published.Count -ne $expected) { throw 'Incomplete GitHub release history for the split matrix' }
     return @{ assets=$published; latest=$latest }
 }
 

@@ -44,22 +44,23 @@
       "curseProjectId": 1891511,
       "curseSlug": "ae2-crafting-debug",
       "modrinthProjectId": null
+    },
+    {
+      "id": "standalone",
+      "stem": "ae2-crafting-time-standalone",
+      "version": "1.0.0",
+      "curseProjectId": 1906288,
+      "curseSlug": "ae2-crafting-time-standalone",
+      "modrinthProjectId": null
     }
   ],
-  "standalone": {
-    "id": "standalone",
-    "stem": "ae2-crafting-time-standalone",
-    "version": "1.0.0",
-    "curseProjectId": null,
-    "curseSlug": "ae2-crafting-time-standalone",
-    "modrinthProjectId": null
-  },
   "stageOrder": [
     "core",
     "time",
     "guide",
     "monitor",
-    "debug"
+    "debug",
+    "standalone"
   ],
   "changelogs": {
     "standalone": "### ADDED\n\n- Get Core, Time and the in-game guide in one JAR. Remove their separate JARs before installing Standalone. ([#936](https://github.com/cTux/ae2-crafting-time/issues/936))",

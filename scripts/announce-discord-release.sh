@@ -15,7 +15,7 @@ case "$RELEASE_PRODUCT" in
   monitor|core|guide|debug|standalone)
     matrix_path="$cf_dir/targets"
     jq -e --arg id "$RELEASE_PRODUCT" --slurpfile split scripts/split-release.json '
-      (($split[0].products[], $split[0].standalone) | select(.id == $id)) as $mod |
+      ($split[0].products[] | select(.id == $id)) as $mod |
       map({id, loader, minecraftVersion, modName: $mod.stem,
            curseProjectId: $mod.curseProjectId, curseSlug: $mod.curseSlug,
            modrinthProjectId: $mod.modrinthProjectId})

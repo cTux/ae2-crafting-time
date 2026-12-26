@@ -34,11 +34,11 @@ The download has a separate `standaloneVersion` and GitHub tag
 `standalone-release-<version>`. Announcements go to the Time channel.
 
 Preview with `./scripts/split-release.ps1 -Mode Preview -IncludeProduct standalone`.
-Until the CurseForge project exists, this explicit preview works but staging is
-blocked and normal releases skip the bundle. Check the project slug and set
-`standalone.curseProjectId` in `scripts/split-release.json` to its own verified
-ID. This enables automatic selection. Ship all four targets together the first
-time so later comparisons have a baseline. Repeat the preview after registration.
+The [Standalone project](https://authors.curseforge.com/#/projects/1906288/files)
+has its own CurseForge ID. Ship all four targets together the first time
+so later comparisons have a baseline. During the initial moderation period,
+check that the project is listed in the author settings. Public visibility
+follows approval.
 
 ## Review and stage
 

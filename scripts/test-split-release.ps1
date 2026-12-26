@@ -12,7 +12,6 @@ if ($LASTEXITCODE) { throw 'Version comparison checks failed' }
 # Simulate a partial Core release followed by the previous complete set.
 $settings = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 $products = $settings.products
-if ($settings.standalone.curseProjectId) { $products += $settings.standalone }
 $matrix = Get-Content "$PSScriptRoot/release-matrix.json" -Raw | ConvertFrom-Json
 $mockReleases = @()
 $downloads = @{}
@@ -142,19 +141,22 @@ try {
     'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
     $verifyScript = "$fixture/scripts/split-release.ps1"
-    # Simulate registration and a first release with no previous bundle tag.
+    # Simulate a first release with no previous bundle tag.
     $originalHistory = $mockReleases
     $mockReleases = @($mockReleases | Where-Object { $_.tag_name -notlike 'standalone-*' })
-    $settings.standalone.curseProjectId = $null
-    Write-Output ($settings | ConvertTo-Json -Depth 8) | Set-Content "$fixture/scripts/split-release.json"
-    $bundlePreview = & $verifyScript -Mode Preview -IncludeProduct standalone 6>&1
-    $bundleArgs = @{ ApprovalDigest=("$($bundlePreview[1])" -replace '^Approval digest: ',''); ReceiptDirectory="$fixture/bundle" }
+    $mockReleases[0].assets[0].digest = $priorCore[0].digest
+    $initial = & $verifyScript -Mode Preview 6>&1
+    $initialFiles = ($initial[0] | ConvertFrom-Json).files
+    if ($initialFiles.Count -ne 4 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
+        throw 'Only Standalone should lack a baseline'
+    }
+    $mockReleases[0].assets[0].digest = $priorCore[1].digest
+    $one = & $verifyScript -Mode Preview -IncludeProduct standalone -IncludeTarget 1.20.1-forge 6>&1
+    $bundleArgs = @{ ApprovalDigest=("$($one[1])" -replace '^Approval digest: ',''); ReceiptDirectory="$fixture/bundle" }
     $errorText = $null
-    try { & $verifyScript -Mode Stage -IncludeProduct standalone @bundleArgs -AuthorSettingsVerified -AuthorFileListVerified }
+    try { & $verifyScript -Mode Stage -IncludeProduct standalone -IncludeTarget 1.20.1-forge @bundleArgs -AuthorSettingsVerified -AuthorFileListVerified }
     catch { $errorText = $_.Exception.Message }
-    if ($errorText -notmatch 'Register the Standalone') { throw "Unregistered upload guard failed: $errorText" }
-    $settings.standalone.curseProjectId = 99999999
-    $settings | ConvertTo-Json -Depth 8 | Set-Content "$fixture/scripts/split-release.json"
+    if ($errorText -notmatch 'First Standalone release') { throw "Partial initial release guard failed: $errorText" }
     $bundlePreview = & $verifyScript -Mode Preview -IncludeProduct standalone 6>&1
     $bundleArgs.ApprovalDigest = "$($bundlePreview[1])" -replace '^Approval digest: ',''
     $originalFiles = $files
@@ -162,7 +164,7 @@ try {
     if ($files.Count -ne 4) { throw 'Expected four Standalone JARs' }
     foreach ($row in $files) {
         $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }
-        if ($row.product -ne 'standalone' -or $row.curseProjectId -ne 99999999 -or
+        if ($row.product -ne 'standalone' -or $row.curseProjectId -ne 1906288 -or
             ($row.curseRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             ($row.modrinthRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             $api -notin $row.archiveDependencies.id) { throw "Incorrect Standalone metadata for $($row.target)" }
@@ -172,7 +174,6 @@ try {
     & $verifyScript -Mode Verify @bundleArgs | Out-Null
     $files = $originalFiles
     $mockReleases = $originalHistory
-    Copy-Item "$PSScriptRoot/split-release.json" "$fixture/scripts" -Force
     $arguments = @{ApprovalDigest=$digest; ReceiptDirectory="$fixture/receipts"}
     $global:failAt = -1
     $partialArgs = @{ApprovalDigest=("$($partial[1])" -replace '^Approval digest: ',''); ReceiptDirectory="$fixture/partial"}

@@ -181,7 +181,7 @@ release = {
 }
 release["body"] = {
     "over": "x" * 2001,
-    "unicode": "ðŸ˜€" * 1001,
+    "unicode": "😀" * 1001,
     "long": "x" * 6500,
     "multiimage": "![one](https://example/one.png)\n![two](https://example/two.png)",
 }[case]
@@ -284,7 +284,7 @@ unset MATRIX_PATH
 for product in core guide debug standalone; do
   export RELEASE_PRODUCT="$product" RELEASE_TAG="$product-release-1.0.0"
   jq --arg id "$product" --arg tag "$RELEASE_TAG" --slurpfile split scripts/split-release.json '
-    (($split[0].products[], $split[0].standalone) | select(.id == $id)) as $mod |
+    ($split[0].products[] | select(.id == $id)) as $mod |
     ("https://github.com/cTux/ae2-crafting-time/releases/") as $base |
     {tag_name:$tag, html_url:($base+"tag/"+$tag), body:$split[0].changelogs[$id],
      assets:map(($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |

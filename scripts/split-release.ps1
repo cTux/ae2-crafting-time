@@ -131,27 +131,18 @@ function Get-ModrinthRelations($item, $target) {
     return $relations
 }
 
-if ($targets.Count -ne 4 -or $config.products.Count -ne 5 -or
-    (@($config.stageOrder) -join ',') -ne 'core,time,guide,monitor,debug') { throw 'Unexpected split selection or target matrix' }
-foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508), @('monitor', 1884429), @('debug', 1891511))) {
+if ($targets.Count -ne 4 -or $config.products.Count -ne 6 -or
+    (@($config.stageOrder) -join ',') -ne 'core,time,guide,monitor,debug,standalone') { throw 'Unexpected split selection or target matrix' }
+foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508), @('monitor', 1884429), @('debug', 1891511), @('standalone', 1906288))) {
     if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
         throw "Unexpected CurseForge destination for $($pair[0])"
     }
 }
-# Keep the existing release train usable while the new project awaits registration.
-$bundle = $config.standalone
-if ($bundle.curseProjectId -or 'standalone' -in $IncludeProduct) {
-    if ($bundle.id -ne 'standalone' -or ($bundle.curseProjectId -and
-        ($bundle.curseProjectId -notmatch '^[1-9][0-9]+$' -or $bundle.curseProjectId -in $config.products.curseProjectId))) {
-        throw 'Invalid Standalone CurseForge destination'
-    }
-    $config.products += $bundle
-    $config.stageOrder += 'standalone'
-}
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
 $rows = @()
-foreach ($item in $config.products) {
+foreach ($productId in $config.stageOrder) {
+    $item = $config.products | Where-Object id -eq $productId
     if ($item.version -ne $versions[$item.id]) { throw "Version mismatch for $($item.id)" }
     foreach ($target in $targets) {
         $fileName = "$($item.stem)-$($item.version)-$($target.loader)-$($target.minecraftVersion).jar"
@@ -267,7 +258,6 @@ if ($Mode -eq 'Compare') {
     $PSNativeCommandUseErrorActionPreference = $false
     if ((git status --porcelain)) { throw 'Stage requires a clean worktree' }
     foreach ($id in $order) {
-        if ($id -eq 'standalone' -and !$bundle.curseProjectId) { throw 'Register the Standalone CurseForge project before staging' }
         if ($id -eq 'standalone' -and !$history.latest[$id] -and
             @($selected | Where-Object product -eq $id).Count -ne $targets.Count) { throw 'First Standalone release requires all targets' }
         if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $id above $($history.latest[$id]) before staging" }
