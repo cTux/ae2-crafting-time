@@ -170,8 +170,10 @@ final class ReplacementSuspensionFixture {
         var job = IntegrationRead.field(logic, "job", Object.class);
         var id = IntegrationRead.invoke(logic, "ae2craftingtime$jobId", java.util.UUID.class);
         boolean paused = IntegrationRead.invoke(logic, "ae2craftingtime$suspended", Boolean.class);
-        long waiting = busy ? IntegrationRead.invoke(logic, "getWaitingFor", Long.class, key) : 0;
-        long remaining = busy ? IntegrationRead.field(job, "remainingAmount", Long.class) : 0;
+        // The time wheel stays busy returning inventory after soft cancellation removes the job.
+        boolean returningStock = sawSoftCancel && job == null;
+        long waiting = busy && !returningStock ? IntegrationRead.invoke(logic, "getWaitingFor", Long.class, key) : 0;
+        long remaining = busy && !returningStock ? IntegrationRead.field(job, "remainingAmount", Long.class) : 0;
         // ECO 20.4.2 accepts machine output before delivering it to storage on its next tick.
         if (busy && scenario.equals("neoeco-cpu") && "20.4.2".equals(System.getenv("AE2CT_SUSPENSION_VERSION"))) {
             var buffered = IntegrationRead.field(job, "bufferedFinalOutput", Object.class);
