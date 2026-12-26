@@ -24,6 +24,26 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 class IntegrationBoundaryTest {
     @Test
+    void contractInspectionRetainsOverloadsStaticFlagsAndPerCallerMultiplicity() {
+        var node = new ClassNode();
+        node.superName = "example/Parent";
+        node.visitField(Opcodes.ACC_PRIVATE, "logic", "Lexample/Logic;", null, null);
+        var first = node.visitMethod(Opcodes.ACC_STATIC, "run", "()V", null, null);
+        first.visitInsn(Opcodes.NOP);
+        first.visitMethodInsn(Opcodes.INVOKESTATIC, "example/Worker", "dispatch", "()V", false);
+        first.visitMethodInsn(Opcodes.INVOKESTATIC, "example/Worker", "dispatch", "()V", false);
+        var second = node.visitMethod(Opcodes.ACC_PUBLIC, "run", "(I)V", null, null);
+        second.visitMethodInsn(Opcodes.INVOKESTATIC, "example/Worker", "dispatch", "()V", false);
+
+        var members = IntegrationBytecode.describe(node).members();
+        assertEquals(List.of("Lexample/Logic;"), members.get("field:logic"));
+        assertEquals(List.of("()V", "(I)V"), members.get("method:run"));
+        assertEquals(List.of("()V"), members.get("static:method:run"));
+        assertEquals(List.of("2"), members.get("call:run()V->example/Worker#dispatch()V"));
+        assertEquals(List.of("1"), members.get("call:run(I)V->example/Worker#dispatch()V"));
+    }
+
+    @Test
     void legacyAddonProfilingUsesWorldClockAtEveryEventAndRestoreSeam() throws Exception {
         var config = JsonParser.parseReader(new InputStreamReader(
                 getClass().getResourceAsStream("/ae2craftingtime.mixins.json"), StandardCharsets.UTF_8))

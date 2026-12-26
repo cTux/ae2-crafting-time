@@ -4,7 +4,10 @@ import static com.ctux.ae2craftingtime.integration.ProviderOverwriteSelection.Va
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.Opcodes;
 
 class ProviderOverwriteSelectionTest {
@@ -30,6 +33,54 @@ class ProviderOverwriteSelectionTest {
                 ProviderOverwriteSelection.select("1.20.1-forge", body(true, false, true)));
         assertEquals(UNSUPPORTED_OVERWRITE,
                 ProviderOverwriteSelection.select("1.21.1-neoforge", body(true, false, false)));
+    }
+
+    @Test
+    void missingOrDuplicatedDispatchCallsDisableOnlyTheAffectedObserver() {
+        for (boolean neo : new boolean[]{false, true}) {
+            var target = neo ? "1.21.1-neoforge" : "1.20.1-forge";
+            var original = body(true, neo, false);
+            for (var name : java.util.List.of("isActive", "getCraftingLockedReason", "acceptsPlans",
+                    "pushPattern", "add", "expandedae$adapterAcceptsAll", "onlyHasPatternInput", "containsPatternInput")) {
+                for (boolean duplicate : new boolean[]{false, true}) {
+                    var node = parse(original);
+                    var instructions = node.methods.get(0).instructions;
+                    var call = java.util.Arrays.stream(instructions.toArray())
+                            .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast)
+                            .filter(c -> c.name.equals(name)).findFirst().orElseThrow();
+                    if (duplicate) instructions.insert(call, call.clone(java.util.Map.of()));
+                    else instructions.remove(call);
+                    assertEquals(UNSUPPORTED_OVERWRITE, ProviderOverwriteSelection.select(target, encode(node)),
+                            target + " " + name + " duplicate=" + duplicate);
+                }
+            }
+        }
+    }
+
+    @Test
+    void anUnrelatedAnnotationOrOverloadDoesNotReplaceTheNativeObserver() {
+        for (var change : java.util.List.of("name", "descriptor", "annotation")) {
+            var node = parse(body(true, false, false));
+            var method = node.methods.get(0);
+            switch (change) {
+                case "name" -> method.name = "other";
+                case "descriptor" -> method.desc = "()Z";
+                case "annotation" -> method.visibleAnnotations.get(0).desc = "Lexample/Other;";
+            }
+            assertEquals(NATIVE, ProviderOverwriteSelection.select("1.20.1-forge", encode(node)), change);
+        }
+    }
+
+    private static ClassNode parse(byte[] bytes) {
+        var node = new ClassNode();
+        new ClassReader(bytes).accept(node, 0);
+        return node;
+    }
+
+    private static byte[] encode(ClassNode node) {
+        var writer = new ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     private static byte[] body(boolean overwrite, boolean neo, boolean changed) {
