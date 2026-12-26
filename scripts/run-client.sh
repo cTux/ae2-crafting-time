@@ -114,6 +114,10 @@ else
 fi
 manifest="$mods/.ae2-crafting-time-run-mods.json"
 mkdir -p "$mods"
+if [ "$ResolveOnly" -ne 1 ]; then
+  echo "Use scripts/run-ui-smoke.ps1 for live checks on private Ubuntu" >&2
+  exit 1
+fi
 if [ -n "$VersionMatrix" ]; then matrix="$VersionMatrix"; else matrix="$script_dir/run-client-versions.json"; fi
 while IFS= read -r replaced; do provided+=("$replaced"); done < <(
   jq -r --arg target "$Target" '.[] | select(.id==$target) | .curseforge[]? | .replaces_project_id // empty' "$matrix")
@@ -342,16 +346,4 @@ if [ "${#managed[@]}" -eq 0 ]; then
   echo "[]" > "$manifest"
 else
   printf '%s\n' "${managed[@]}" | jq -R . | jq -s . > "$manifest"
-fi
-
-echo "mod AE2 Crafting Time (Gradle source set :$Module)"
-
-if [ "$ResolveOnly" -ne 1 ]; then
-  if [[ ! -v HYPRLAND_INSTANCE_SIGNATURE || "${GALLIUM_DRIVER:-}" != llvmpipe || "${WSL_DISTRO_NAME:-}" != Codex-Weaselway ]]; then
-    echo "Use scripts/run-ui-smoke.ps1 for private Ubuntu checks" >&2
-    exit 1
-  fi
-  gradlew="$root/gradlew"
-  "$gradlew" ":$Module:runClient" "${runtimeArgs[@]}" "${GradleArgs[@]}"
-  exit $?
 fi

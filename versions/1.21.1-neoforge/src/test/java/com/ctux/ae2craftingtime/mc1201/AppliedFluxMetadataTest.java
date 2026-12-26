@@ -29,7 +29,7 @@ class AppliedFluxMetadataTest {
     })
     void acceptsSupportedDeclaredVersions(String target, String filename, String version,
                                           boolean accepted) throws Exception {
-        Path metadata = Path.of("..", target, "src/main/resources/META-INF", filename);
+        Path metadata = Path.of("..", target, "compatibility", filename);
         Config config = new TomlParser().parse(Files.readString(metadata));
         List<Config> dependencies = config.get(List.of("dependencies", "${mod_id}"));
         Config appflux = dependencies.stream()

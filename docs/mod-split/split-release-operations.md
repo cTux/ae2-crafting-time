@@ -1,9 +1,7 @@
 # Split release staging
 
-`scripts/split-release.ps1` is separate from the legacy Time and Monitor deploy
-paths. It never calls the GitHub release, Discord or Modrinth publishers and does
-not change `gradle/mod-versions.properties` or legacy release state. It compares all
-twenty production JARs in `build/split-artifacts`; all twenty enter the CurseForge preview.
+`scripts/split-release.ps1` compares the twenty production JARs in
+`build/split-artifacts`; all twenty enter the CurseForge preview.
 Publish Core first, then Time, Guide, Issues Monitor and Debug.
 
 Build on the host with the required Java 17, 21 and 25 installations and run

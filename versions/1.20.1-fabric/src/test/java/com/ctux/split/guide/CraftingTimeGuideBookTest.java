@@ -1,4 +1,4 @@
-package com.ctux.ae2craftingtime.mc1201;
+package com.ctux.split.guide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

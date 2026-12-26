@@ -231,6 +231,8 @@ modules.each { key, info ->
         sourceSets[driverSet].compileClasspath += sourceSets[productionSet].output
     }
     if (key == 'time') {
+        sourceSets.test.compileClasspath += sourceSets[productionSet].output
+        sourceSets.test.runtimeClasspath += sourceSets[productionSet].output
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/shared/java')
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/client/shared/java')
         if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/neo/java')
