@@ -1,8 +1,29 @@
 # Split release staging
 
-`scripts/split-release.ps1` compares the twenty production JARs in
-`build/split-artifacts`; all twenty enter the CurseForge preview.
-Publish Core first, then Time, Guide, Issues Monitor and Debug.
+`scripts/split-release.ps1` checks all twenty production JARs in
+`build/split-artifacts`. By default it selects only changed mod and loader pairs.
+Use PowerShell 7.3+, Python 3 and an authenticated GitHub CLI. Compare lists
+the last stable GitHub asset for each pair and marks selected files. It walks
+back through partial releases and checks downloaded files against GitHub's
+SHA-256 digests. Missing history or a bad download stops the comparison.
+
+ZIP timestamps, compression, entry order and the mod's own generated version
+numbers don't trigger a release. Changes to classes, resources or dependencies
+do. Check the resulting files before bumping only the selected products in
+`gradle/mod-versions.properties` and `scripts/split-release.json`. Update their
+notes, rebuild and preview again. Stage requires a newer product version.
+An empty preview means there's nothing to publish.
+
+To force a specific set, pass e.g. `-IncludeProduct core,time -IncludeTarget 1.20.1-forge`.
+Omit either filter to include every value on that axis. Use `-FullRelease` for
+all twenty files. Repeat the same options for Compare, Preview and Stage.
+Verify reads the approved selection from the Stage receipt directory because
+the published baselines will have moved.
+
+For each partial product, include its exact `releaseBodyMarkers` comment from
+Preview in the approved GitHub release body. Discord checks the listed targets
+against the attached JARs and removes the comment before sending. Without the
+comment it requires all four targets.
 
 Build on the host with the required Java 17, 21 and 25 installations and run
 the Gradle split artifact checks before previewing. Keep a copy of the build
@@ -21,11 +42,11 @@ CurseForge and Modrinth required relations, and unresolved optional or unknown
 Modrinth mappings. Confirm the loader declarations, game versions,
 dependencies and no-driver condition for every archive. Check the live
 CurseForge project and file metadata, and resolve unknown Modrinth project IDs
-before claiming those comparisons passed. Check all five CurseForge author
+before claiming those comparisons passed. Check the selected CurseForge author
 pages for project identity, public visibility, MIT license and enabled
 third-party distribution. Keep those settings unchanged.
 
-Review the exact twenty filenames, hashes, dependency relations and changelogs
+Review the selected filenames, hashes, dependency relations and changelogs
 in the preview. The maintainer must approve that exact text and JAR set. After
 approval, load the user-scoped CurseForge token without printing it. Stage sends
 the token to curl on standard input, keeping it out of the process arguments. Run Stage
@@ -38,7 +59,7 @@ if ([string]::IsNullOrWhiteSpace($env:CURSEFORGE_TOKEN)) { throw 'Missing CurseF
 .\scripts\split-release.ps1 -Mode Stage -ApprovalDigest '<approved digest>' -AuthorSettingsVerified -AuthorFileListVerified
 ```
 
-Stage uploads Core's four targets, then four targets for each addon. It
+Stage uploads selected targets in Core, Time, Guide, Issues Monitor and Debug order. It
 places a local uncertain receipt before each request and changes it to accepted
 only after the author upload response contains a file ID. Keep `.split-release` backed up outside the
 instance. If a request or readback fails, inspect CurseForge and reconcile the
@@ -46,14 +67,14 @@ file ID and metadata manually. Do not delete or edit an uncertain receipt and
 rerun blindly. Read every accepted file ID back in the CurseForge Authors UI;
 the author upload token is not a `api.curseforge.com` API key. Before staging or
 resuming, confirm the exact author-side file lists and every existing receipt.
-A product's `completed.json` is written only after all four
+A product's `completed.json` is written only after all selected
 targets have accepted receipts; this is **staging completion**, not moderator
 approval, downloadable files or public release. Stop if an already uploaded
 file has no receipt. Any changed JAR, metadata, note or source revision needs a
 new preview and approval.
 
 After moderation, verify each download against its preview hash. Record the
-file IDs, GitHub releases and Discord workflow results in #916. Follow the
+file IDs, GitHub releases and Discord workflow results in the release issue. Follow the
 [release approval and announcement rules](../release.md) for each mod.
 
 Finish every split deployment on the approved source revision after verifying

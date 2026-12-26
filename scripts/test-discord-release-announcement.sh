@@ -241,6 +241,17 @@ for wrong in ae2-crafting-core-1.1.1-fabric-1.20.1.jar ae2-crafting-time-1.1.1-f
   [[ ! -s "$test_dir/payloads.jsonl" ]]
 done
 
+for target in test-fabric test-forge; do
+  jq --arg target "$target" '.body=("Partial release\n<!-- release-targets: "+$target+" -->")' \
+    "$test_dir/partial-fixture.json" >"$test_dir/release.json"
+  if [[ "$target" == test-forge ]]; then
+    (source "$root/scripts/announce-discord-release.sh")
+    [[ "$(wc -l <"$test_dir/payloads.jsonl")" -eq 1 ]]
+    ! grep -q 'release-targets' "$test_dir/payloads.jsonl"
+  elif (source "$root/scripts/announce-discord-release.sh"); then exit 1; fi
+done
+: >"$test_dir/payloads.jsonl"
+
 # Monitor releases use the same formatter with an isolated matrix and channel.
 export RELEASE_PRODUCT=monitor RELEASE_TAG=monitor-release-1.0.0
 unset MATRIX_PATH
