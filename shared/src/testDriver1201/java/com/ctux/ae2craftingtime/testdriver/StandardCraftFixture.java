@@ -430,7 +430,12 @@ final class StandardCraftFixture {
                 throw new IllegalStateException("Suspension needs two blocking native furnace providers");
         }
         var service = cpus.get(0).getMainNode().getGrid().getCraftingService();
-        if (replacement != null && !replacement.prepare(player, terminal, cpus.get(0).getMainNode().getGrid())) return false;
+        if (replacement != null && !suspensionLargeSubmitted
+                && !replacement.prepare(player, terminal, cpus.get(0).getMainNode().getGrid())) {
+            checkpoint = "waiting for " + ReplacementSuspensionFixture.requested() + " grid registration "
+                    + service.getCpus().stream().map(cpu -> cpu.getClass().getSimpleName()).toList();
+            return false;
+        }
         if (suspensionLargePlan == null) {
             suspensionLargePlan = service.beginCraftingCalculation(player.serverLevel(),
                     () -> IActionSource.ofMachine(cpus.get(0)), AEItemKey.of(Items.IRON_INGOT), suspensionLargeAmount,
@@ -459,6 +464,8 @@ final class StandardCraftFixture {
             } catch (Exception failure) { throw new IllegalStateException("Large suspension plan failed", failure); }
             suspensionLargeSubmitted = true;
         }
+        checkpoint = "submitted " + service.getCpus().stream()
+                .map(cpu -> cpu.getClass().getSimpleName() + "=" + cpu.isBusy()).toList();
         return replacement == null ? cpus.get(0).getCluster().isBusy()
                 : replacement.bind(cpus.get(0).getMainNode().getGrid());
     }

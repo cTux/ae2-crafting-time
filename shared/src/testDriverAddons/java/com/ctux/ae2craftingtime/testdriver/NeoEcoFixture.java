@@ -104,6 +104,15 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
                 .filter(ECOComputationDriveBlockEntity.class::isInstance)
                 .map(ECOComputationDriveBlockEntity.class::cast)
                 .forEach(drive -> drive.setCellStack(cell));
+        if ("neoeco-cpu".equals(System.getenv("AE2CT_SUSPENSION_FIXTURE"))) {
+            for (var pos : placement.blocks) {
+                if (!(level.getBlockEntity(pos) instanceof IInWorldGridNodeHost host)) continue;
+                var node = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
+                        .findFirst().orElse(null);
+                if (node != null) System.out.println("AE2CT ECO endpoint=" + level.getBlockState(pos).getBlock()
+                        + " grid=" + (node.getGrid() == placement.grid()) + " active=" + node.isActive());
+            }
+        }
         var storage = placement.grid().getStorageService().getInventory();
         var cobblestone = AEItemKey.of(Items.COBBLESTONE);
         var source = IActionSource.ofPlayer(player);
@@ -140,7 +149,7 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
             var origin = blueprint(level, BlockPos.ZERO, facing, definition);
             for (var part : origin.blocks.entrySet()) {
                 var id = level.registryAccess().registryOrThrow(Registries.BLOCK).getKey(part.getValue().getBlock());
-                if (id == null || !id.getPath().equals("computation_network_switch") && !id.getPath().equals("computation_system_l9")) continue;
+                if (id == null || !id.getPath().equals("computation_network_switch")) continue;
                 var candidate = blueprint(level, endpoint.subtract(part.getKey()), facing, definition);
                 if (candidate.blocks.keySet().stream().anyMatch(pos -> !level.isEmptyBlock(pos))) continue;
                 if (java.util.stream.IntStream.range(3, 7).mapToObj(terminal::south)
