@@ -72,10 +72,18 @@ together because Lightning Tech 2.1.0-beta.5 requires a pre-release of Thunderbo
 For [NeoEco 21.3.2 on NeoForge 1.21.1](https://github.com/cTux/ae2-crafting-time/issues/893),
 use [Lightning Tech 2.2.0-alpha](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/10358663)
 and [Thunderbolt 2.1.0-alpha](https://www.curseforge.com/minecraft/mc-mods/thunderbolt-core/files/10358614).
-Thunderbolt alpha.2 removed the planning method NeoEco calls. The
-`neoeco-lightning` group in `-SplitConflicts` checks both CPUs and NeoEco
-batch crafting together. The separate Lightning Tech group and the full
-latest client still use the latest files.
+With this pair and AE2 19.2.20, each CPU returned one item and NeoEco
+FastPath returned all 64 items in a batch.
+
+Lightning Tech 2.2.0-alpha.3 and Thunderbolt 2.1.0-alpha.3 work together
+without NeoEco. With NeoEco 21.3.2 installed, the full latest client fails
+before the CPU tests. Thunderbolt 2.1.0-alpha.2 moved `createSession` to
+the parent class, but NeoEco's mixin still looks for it directly on
+`ThunderboltV2PlanningEngine`.
+
+Run `-SplitConflicts` to check both CPUs and FastPath with the working
+pair in the `neoeco-lightning` group. The separate Lightning Tech group
+and the full latest client still use the latest files.
 
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
