@@ -1,5 +1,6 @@
 package com.ctux.ae2craftingtime.testdriver;
 
+import com.ctux.ae2craftingtime.core.IntegrationSelection;
 import com.ctux.ae2craftingtime.core.RequesterTtcLayout;
 import com.ctux.ae2craftingtime.mc1201.TtcText;
 import net.minecraft.client.Minecraft;
