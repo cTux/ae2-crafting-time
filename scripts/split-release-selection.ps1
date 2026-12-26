@@ -8,8 +8,9 @@ function Get-PublishedTargets {
         $releases = @($response | ConvertFrom-Json)
         foreach ($release in $releases) {
             if ($release.draft -or $release.prerelease) { continue }
-            if ($release.tag_name -cnotmatch '^(?:(core|guide|monitor|debug)-)?release-(\d+\.\d+\.\d+)$') { continue }
+            if ($release.tag_name -cnotmatch '^(?:(core|guide|monitor|debug|standalone)-)?release-(\d+\.\d+\.\d+)$') { continue }
             $id = if ($Matches[1]) { $Matches[1] } else { 'time' }
+            if ($id -notin $config.stageOrder) { continue }
             $version = $Matches[2]
             if (!$latest[$id]) { $latest[$id] = $version }
             $item = $config.products | Where-Object id -eq $id
@@ -27,7 +28,9 @@ function Get-PublishedTargets {
         }
         if ($releases.Count -lt 30) { break }
     }
-    if ($published.Count -ne $rows.Count) { throw 'Incomplete GitHub release history for the split matrix' }
+    # Only the new distribution can have no baseline. Never hide missing established assets.
+    $first = 'standalone' -in $config.stageOrder -and !$latest.standalone
+    if ($published.Count -ne ($rows.Count - $(if ($first) { $targets.Count } else { 0 }))) { throw 'Incomplete GitHub release history for the split matrix' }
     return @{ assets=$published; latest=$latest }
 }
 
@@ -37,6 +40,7 @@ function Get-ChangedFiles($history) {
     $pairs = @()
     foreach ($row in $rows) {
         $old = $history.assets["$($row.product)/$($row.target)"]
+        if (!$old) { $row.fileName; continue }
         if ($row.sha256 -eq $old.hash) { continue }
         $path = Join-Path $cache $old.hash
         if (!(Test-Path -LiteralPath $path)) {

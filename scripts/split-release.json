@@ -46,6 +46,14 @@
       "modrinthProjectId": null
     }
   ],
+  "standalone": {
+    "id": "standalone",
+    "stem": "ae2-crafting-time-standalone",
+    "version": "1.0.0",
+    "curseProjectId": null,
+    "curseSlug": "ae2-crafting-time-standalone",
+    "modrinthProjectId": null
+  },
   "stageOrder": [
     "core",
     "time",
@@ -54,6 +62,7 @@
     "debug"
   ],
   "changelogs": {
+    "standalone": "### ADDED\n\n- Get Core, Time and the in-game guide in one JAR. Remove their separate JARs before installing Standalone. ([#936](https://github.com/cTux/ae2-crafting-time/issues/936))",
     "core": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Server options keep syncing when you leave a world and join again. ([#882](https://github.com/cTux/ae2-crafting-time/issues/882))",
     "monitor": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
     "guide": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))\n\n### FIXED\n\n- Fixed a startup warning about the missing minimum Mixin version. ([#859](https://github.com/cTux/ae2-crafting-time/issues/859))",

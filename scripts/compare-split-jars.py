@@ -1,5 +1,6 @@
 """Compare the payload of each split JAR, independent of ZIP packing and release version."""
 import hashlib
+import io
 import json
 import sys
 import zipfile
@@ -16,6 +17,14 @@ def payload(path, product, version):
             if name in entries:
                 raise ValueError(f"Duplicate entry {name} in {path}")
             data = jar.read(entry)
+            if product == "standalone" and name.endswith(".jar") and "/ae2-crafting-" in name:
+                # Nested ZIP timestamps can change on every build.
+                entries[name] = payload(io.BytesIO(data), "nested", version.decode())
+                continue
+            if product == "standalone":
+                # Core owns the outer metadata. Its version is independent of the bundle.
+                entries[name] = hashlib.sha256(data).digest()
+                continue
             if name == "fabric.mod.json":
                 metadata = json.loads(data)
                 metadata.pop("version")

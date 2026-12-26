@@ -41,6 +41,18 @@ function Read-ZipText($archive, [string]$name) {
 }
 
 function Assert-Artifact($item, $target, [string]$path) {
+    if ($item.id -eq 'standalone') {
+        $parts = foreach ($id in 'core','time','guide') {
+            $part = $config.products | Where-Object id -eq $id
+            Join-Path (Split-Path -Parent $path) "$($part.stem)-$($part.version)-$($target.loader)-$($target.minecraftVersion).jar"
+        }
+        & python "$PSScriptRoot/standalone.py" verify $target.id $path @parts
+        if ($LASTEXITCODE) { throw "Invalid Standalone bundle: $path" }
+        # These exact three files have already passed the individual archive checks.
+        return $rows | Where-Object { $_.target -eq $target.id -and $_.product -in 'core','time','guide' } |
+            ForEach-Object { $_.archiveDependencies } | Where-Object { $_.id -notin 'ae2craftingcore','ae2craftingtime' } |
+            Sort-Object { $_.id } -Unique
+    }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($path)
     try {
@@ -101,19 +113,19 @@ function Assert-Artifact($item, $target, [string]$path) {
 
 function Get-Relations($item, $target) {
     $slugs = @('applied-energistics-2')
-    if ($item.id -ne 'core') { $slugs += 'ae2-crafting-core' }
-    if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') { $slugs += 'guideme' }
-    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug')) { $slugs += 'fabric-api' }
+    if ($item.id -notin 'core','standalone') { $slugs += 'ae2-crafting-core' }
+    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric') { $slugs += 'guideme' }
+    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) { $slugs += 'fabric-api' }
     return @($slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } })
 }
 
 function Get-ModrinthRelations($item, $target) {
     $relations = @([ordered]@{ slug = 'applied-energistics-2'; projectId = 'XxWD5pD3'; type = 'required' })
-    if ($item.id -ne 'core') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
-    if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') {
+    if ($item.id -notin 'core','standalone') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
+    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric') {
         $relations += [ordered]@{ slug = 'guideme'; projectId = 'Ck4E7v7R'; type = 'required' }
     }
-    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug')) {
+    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) {
         $relations += [ordered]@{ slug = 'fabric-api'; projectId = 'P7dR8mSH'; type = 'required' }
     }
     return $relations
@@ -125,6 +137,16 @@ foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508),
     if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
         throw "Unexpected CurseForge destination for $($pair[0])"
     }
+}
+# Keep the existing release train usable while the new project awaits registration.
+$bundle = $config.standalone
+if ($bundle.curseProjectId -or 'standalone' -in $IncludeProduct) {
+    if ($bundle.id -ne 'standalone' -or ($bundle.curseProjectId -and
+        ($bundle.curseProjectId -notmatch '^[1-9][0-9]+$' -or $bundle.curseProjectId -in $config.products.curseProjectId))) {
+        throw 'Invalid Standalone CurseForge destination'
+    }
+    $config.products += $bundle
+    $config.stageOrder += 'standalone'
 }
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
@@ -162,7 +184,7 @@ foreach ($item in $config.products) {
         }
     }
 }
-if ($rows.Count -ne 20 -or @($targets.id | Sort-Object -Unique).Count -ne 4) { throw 'Invalid release matrix' }
+if ($rows.Count -ne ($config.products.Count * 4) -or @($targets.id | Sort-Object -Unique).Count -ne 4) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
 if ($FullRelease -and ($IncludeProduct -or $IncludeTarget)) { throw 'Choose either a full release or explicit targets' }
 foreach ($id in $IncludeProduct) { if ($id -notin $config.stageOrder) { throw "Unknown product $id" } }
@@ -245,7 +267,10 @@ if ($Mode -eq 'Compare') {
     $PSNativeCommandUseErrorActionPreference = $false
     if ((git status --porcelain)) { throw 'Stage requires a clean worktree' }
     foreach ($id in $order) {
-        if ([version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $id above $($history.latest[$id]) before staging" }
+        if ($id -eq 'standalone' -and !$bundle.curseProjectId) { throw 'Register the Standalone CurseForge project before staging' }
+        if ($id -eq 'standalone' -and !$history.latest[$id] -and
+            @($selected | Where-Object product -eq $id).Count -ne $targets.Count) { throw 'First Standalone release requires all targets' }
+        if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $id above $($history.latest[$id]) before staging" }
     }
     Write-Json $planPath @($selected.fileName)
     foreach ($id in $order) {

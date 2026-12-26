@@ -10,7 +10,9 @@ $before = if (Test-Path -LiteralPath $receipts) {
 if ($LASTEXITCODE) { throw 'Version comparison checks failed' }
 
 # Simulate a partial Core release followed by the previous complete set.
-$products = (Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json).products
+$settings = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
+$products = $settings.products
+if ($settings.standalone.curseProjectId) { $products += $settings.standalone }
 $matrix = Get-Content "$PSScriptRoot/release-matrix.json" -Raw | ConvertFrom-Json
 $mockReleases = @()
 $downloads = @{}
@@ -55,15 +57,15 @@ if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Exp
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug)"' }).Count -ne 20) {
-    throw 'Split comparison must cover twenty product/target pairs'
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne ($products.Count * 4)) {
+    throw 'Split comparison must cover all product/target pairs'
 }
 $preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
 if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval digest: [0-9a-f]{64}$' }).Count) {
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 20) { throw 'Expected all five products' }
+if ($files.Count -ne ($products.Count * 4)) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $notes = $notesConfig.changelogs.($file.product)
@@ -132,7 +134,7 @@ try {
     foreach ($dir in 'scripts','gradle','build') {
         New-Item -ItemType Directory -Path (Join-Path $fixture $dir) -Force | Out-Null
     }
-    foreach ($name in 'split-release.ps1','split-release-selection.ps1','compare-split-jars.py','split-release.json','release-matrix.json') {
+    foreach ($name in 'split-release.ps1','split-release-selection.ps1','compare-split-jars.py','standalone.py','split-release.json','release-matrix.json') {
         Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$fixture/scripts"
     }
     Copy-Item -LiteralPath "$root/gradle/mod-versions.properties" -Destination "$fixture/gradle"
@@ -140,6 +142,37 @@ try {
     'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
     $verifyScript = "$fixture/scripts/split-release.ps1"
+    # Simulate registration and a first release with no previous bundle tag.
+    $originalHistory = $mockReleases
+    $mockReleases = @($mockReleases | Where-Object { $_.tag_name -notlike 'standalone-*' })
+    $settings.standalone.curseProjectId = $null
+    Write-Output ($settings | ConvertTo-Json -Depth 8) | Set-Content "$fixture/scripts/split-release.json"
+    $bundlePreview = & $verifyScript -Mode Preview -IncludeProduct standalone 6>&1
+    $bundleArgs = @{ ApprovalDigest=("$($bundlePreview[1])" -replace '^Approval digest: ',''); ReceiptDirectory="$fixture/bundle" }
+    $errorText = $null
+    try { & $verifyScript -Mode Stage -IncludeProduct standalone @bundleArgs -AuthorSettingsVerified -AuthorFileListVerified }
+    catch { $errorText = $_.Exception.Message }
+    if ($errorText -notmatch 'Register the Standalone') { throw "Unregistered upload guard failed: $errorText" }
+    $settings.standalone.curseProjectId = 99999999
+    $settings | ConvertTo-Json -Depth 8 | Set-Content "$fixture/scripts/split-release.json"
+    $bundlePreview = & $verifyScript -Mode Preview -IncludeProduct standalone 6>&1
+    $bundleArgs.ApprovalDigest = "$($bundlePreview[1])" -replace '^Approval digest: ',''
+    $originalFiles = $files
+    $files = ($bundlePreview[0] | ConvertFrom-Json).files
+    if ($files.Count -ne 4) { throw 'Expected four Standalone JARs' }
+    foreach ($row in $files) {
+        $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }
+        if ($row.product -ne 'standalone' -or $row.curseProjectId -ne 99999999 -or
+            ($row.curseRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
+            ($row.modrinthRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
+            $api -notin $row.archiveDependencies.id) { throw "Incorrect Standalone metadata for $($row.target)" }
+    }
+    $global:failAt = -1
+    & $verifyScript -Mode Stage -IncludeProduct standalone @bundleArgs -AuthorSettingsVerified -AuthorFileListVerified
+    & $verifyScript -Mode Verify @bundleArgs | Out-Null
+    $files = $originalFiles
+    $mockReleases = $originalHistory
+    Copy-Item "$PSScriptRoot/split-release.json" "$fixture/scripts" -Force
     $arguments = @{ApprovalDigest=$digest; ReceiptDirectory="$fixture/receipts"}
     $global:failAt = -1
     $partialArgs = @{ApprovalDigest=("$($partial[1])" -replace '^Approval digest: ',''); ReceiptDirectory="$fixture/partial"}

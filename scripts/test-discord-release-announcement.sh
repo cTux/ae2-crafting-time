@@ -85,6 +85,7 @@ check_route release-1.1.1 time DISCORD_RELEASE_WEBHOOK_URL
 check_route monitor-release-1.0.0 monitor DISCORD_MONITOR_RELEASE_WEBHOOK_URL
 check_route core-release-1.0.0 core DISCORD_CORE_RELEASE_WEBHOOK_URL
 check_route guide-release-1.0.0 guide DISCORD_GUIDE_RELEASE_WEBHOOK_URL
+check_route standalone-release-1.0.0 standalone DISCORD_RELEASE_WEBHOOK_URL
 check_route debug-release-1.0.0 debug DISCORD_DEBUG_RELEASE_WEBHOOK_URL
 for tag in other-release-1.0.0 core-release-x release-1.0.0-extra; do
   [[ -z "$(bash scripts/discord-release-route.sh "$tag")" ]]
@@ -180,7 +181,7 @@ release = {
 }
 release["body"] = {
     "over": "x" * 2001,
-    "unicode": "😀" * 1001,
+    "unicode": "ðŸ˜€" * 1001,
     "long": "x" * 6500,
     "multiimage": "![one](https://example/one.png)\n![two](https://example/two.png)",
 }[case]
@@ -280,10 +281,10 @@ if (export RELEASE_PRODUCT=time RELEASE_TAG=release-1.0.0; source "$root/scripts
 fi
 [[ ! -s "$test_dir/payloads.jsonl" ]]
 unset MATRIX_PATH
-for product in core guide debug; do
+for product in core guide debug standalone; do
   export RELEASE_PRODUCT="$product" RELEASE_TAG="$product-release-1.0.0"
   jq --arg id "$product" --arg tag "$RELEASE_TAG" --slurpfile split scripts/split-release.json '
-    ($split[0].products[] | select(.id == $id)) as $mod |
+    (($split[0].products[], $split[0].standalone) | select(.id == $id)) as $mod |
     ("https://github.com/cTux/ae2-crafting-time/releases/") as $base |
     {tag_name:$tag, html_url:($base+"tag/"+$tag), body:$split[0].changelogs[$id],
      assets:map(($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |
@@ -292,7 +293,10 @@ for product in core guide debug; do
   echo '{}' >"$test_dir/cfwidget.json"
   : >"$test_dir/payloads.jsonl"
   (source "$root/scripts/announce-discord-release.sh")
-  jq -se --arg mod "$product" --arg title "${product^}" --slurpfile release "$test_dir/release.json" '
+  title="${product^}"
+  slug="$product"
+  if [[ "$product" == standalone ]]; then title="Time [Standalone]"; slug=time-standalone; fi
+  jq -se --arg mod "$slug" --arg title "$title" --slurpfile release "$test_dir/release.json" '
     length == 1 and (.[0].content |
       startswith("**AE2 Crafting "+$title+" 1.0.0**") and contains($release[0].body) and
       (split("/download/") | length == 5) and
