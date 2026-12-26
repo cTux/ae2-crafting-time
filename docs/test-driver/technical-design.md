@@ -1469,6 +1469,13 @@ desktop runner verifies a Linux-local copy, selects the sealed Forge Unix
 launcher and checks that all client and server dependencies match. It saves
 the connected report separately under `crafting-suspension-connected`.
 
+Before restarting, the runner copies the stopped world. It boots that copy
+with suspension, profiling and addon diagnostics off. The same job must send
+more work without a player pressing Resume, then finish with 64 ingots in
+storage, two raw iron left and both furnaces empty of inputs and outputs.
+The recovery report records the queue size at the first new dispatch and
+the final stock after completion.
+
 The first request runs on the addon's physical structure. The driver selects
 the busy worker through Crafting Status, follows the original job UUID and
 checks the corresponding profiler scope. The smaller request stays on a

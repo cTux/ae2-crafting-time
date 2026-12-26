@@ -584,16 +584,29 @@ public final class DedicatedCpuScenario {
             connectedPrepared = true;
             gridFixture.pumpSuspension(player);
             var job = gridFixture.suspensionState(player, 0);
-            if (!job.busy() || !job.jobId().equals(System.getProperty("ae2craftingtime.test.suspensionJob")))
-                throw new IllegalStateException("Recovery lost the paused job: " + job);
-            if (job.suspended() || job.undispatched() >= Long.getLong("ae2craftingtime.test.savedTasks")) return;
+            if (job.busy()) {
+                if (!job.jobId().equals(System.getProperty("ae2craftingtime.test.suspensionJob")))
+                    throw new IllegalStateException("Recovery changed the paused job: " + job);
+                if (job.suspended()) {
+                    if (!suspensionJob.isEmpty()) throw new IllegalStateException("Recovered job paused again");
+                    return;
+                }
+                if (suspensionJob.isEmpty() && job.undispatched() < Long.getLong("ae2craftingtime.test.savedTasks")) {
+                    suspensionJob = job.jobId();
+                    suspensionUndispatched = job.undispatched();
+                }
+                return;
+            }
+            if (suspensionJob.isEmpty() || job.suspended() || job.networkOutput() != 64 || job.networkRaw() != 2
+                    || job.furnaceInput() != 0 || job.furnaceOutput() != 0)
+                throw new IllegalStateException("Recovery did not conserve the original batch: " + job);
             for (var feature : Set.of(OptionFeature.CRAFTING_SUSPENSION, OptionFeature.PROFILING,
                     OptionFeature.ADVANCED_AE, OptionFeature.NEO_ECO, OptionFeature.AE2_LIGHTNING_TECH)) {
                 if (ServerOptionsRuntime.enabled(feature))
                     throw new IllegalStateException("Recovery requires disabled " + feature);
             }
-            suspensionEvidence = Map.of("jobId", job.jobId(), "undispatched", job.undispatched(),
-                    "suspended", job.suspended(), "networkOutput", job.networkOutput());
+            suspensionEvidence = Map.of("jobId", suspensionJob, "undispatched", suspensionUndispatched,
+                    "suspended", job.suspended(), "networkOutput", job.networkOutput(), "networkRaw", job.networkRaw());
             finish(server, "PASS", "");
             return;
         }

@@ -920,10 +920,11 @@ try {
         $serverProcess = Start-Process -FilePath $java -ArgumentList ($phase2Line.Replace($phase2ArgsFile, $recoveryArgs)) `
             -PassThru @windowOptions -WorkingDirectory $resolvedServer -RedirectStandardOutput (Join-Path $report 'recovery.stdout.log') `
             -RedirectStandardError (Join-Path $report 'recovery.stderr.log')
-        if (!$serverProcess.WaitForExit(180000) -or $serverProcess.ExitCode -ne 0) { throw 'Disabled startup recovery failed' }
+        if (!$serverProcess.WaitForExit(600000) -or $serverProcess.ExitCode -ne 0) { throw 'Disabled startup recovery failed' }
         $recovery = Get-Content -LiteralPath $recoveryResult -Raw | ConvertFrom-Json
         if ($recovery.result -cne 'PASS' -or $recovery.suspensionEvidence.jobId -cne $continuation.jobId -or
                 $recovery.suspensionEvidence.suspended -ne $false -or
+                $recovery.suspensionEvidence.networkOutput -ne 64 -or $recovery.suspensionEvidence.networkRaw -ne 2 -or
                 $recovery.suspensionEvidence.undispatched -ge $phase1.suspensionEvidence.undispatched) {
             throw "Disabled startup failed to dispatch the saved job: $($recovery.error)"
         }
