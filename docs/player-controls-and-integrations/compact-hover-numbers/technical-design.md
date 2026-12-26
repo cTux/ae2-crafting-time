@@ -6,7 +6,7 @@ See the [specification](spec.md) for canonical status, behavior and holds.
 
 Source inspected at `fd876649f4f38fde308e47538b7281db16b2f71f`:
 
-- `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`:
+- `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java`:
   `statsLines` sends both throughput values through `rate`, currently
   `String.format(Locale.ROOT, "%.2f", value)`. `rate` also serves slowdown and
   accuracy text, so globally changing it would expand this feature accidentally.
@@ -30,7 +30,7 @@ Source inspected at `fd876649f4f38fde308e47538b7281db16b2f71f`:
 
 Retain server profiler -> snapshot -> client cache -> `statsLines`. Add a small
 Minecraft-free `ThroughputNumbers` helper in
-`shared/src/main/java/com/ctux/ae2craftingtime/core/` with `compact(double)` and
+`<mod>/src/main/java/com/ctux/ae2craftingtime/core/` with `compact(double)` and
 `full(double)`. Both reject nonpositive/nonfinite input as `?`.
 
 Use `BigDecimal.valueOf(value)` for decimal display only. It represents the
@@ -83,7 +83,7 @@ Add the English and Ukrainian option label at
 `config.ae2craftingtime.client_help` toggle tooltip in `OptionsScreen`; no
 per-option description key or renderer is added. Explain the behavior in the
 TOML comment and player guides instead. Update the control hint and changed
-chat placeholders in `shared/src/main/resources/assets/ae2craftingtime/lang/`.
+chat placeholders in `ae2-crafting-time/resources/assets/ae2craftingtime/lang/`.
 The suffix policy is language-independent; unit labels remain localized.
 Use the established generic screen rather than adding a dedicated settings page.
 

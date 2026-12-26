@@ -50,7 +50,7 @@ another mod/Node bridge across four targets; mcpfabric adds loader ports before
 qualification. Neither cost is justified by an observed coordination saving.
 
 The repository also already has an authenticated, interactive-only MCP endpoint
-for [1.20.1 through 1.21.1](../../shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
+for [1.20.1 through 1.21.1](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
 and [26.1.2](../../versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java).
 It exposes state, screen, UI snapshot, screenshot, logs and quit over streamable
 HTTP. It uses a generated bearer token, loopback ephemeral port, request/response

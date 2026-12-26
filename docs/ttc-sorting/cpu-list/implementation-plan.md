@@ -103,7 +103,7 @@ head, required CI is green, and the documents match the observed result.
 
 ### 1. Extend the bounded cache and prove the ordering rules
 
-Ownership: `shared/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java`,
+Ownership: `ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java`,
 `TtcSort.java` only if necessary, and their tests under `shared/src/test/java`.
 
 - Separate complete observed CPU membership from each 32-entry request.
@@ -131,7 +131,7 @@ time and a non-starvation assertion independent of queue implementation.
 
 ### 2. Bind one display list to the native widget
 
-Ownership: `shared/src/mcCommon/java/.../mc1201/CpuTtcClient.java`, new
+Ownership: `<mod>/src/mcCommon/java/.../mc1201/CpuTtcClient.java`, new
 `mixin/CPUSelectionListOrderMixin.java`, the existing `mc1201` and `mc2612`
 `CraftingCPUScreenMixin` / `CPUSelectionListMixin`, and each target's client
 mixin registration. Java package prefix is `com/ctux/ae2craftingtime`.

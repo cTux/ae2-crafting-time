@@ -30,7 +30,7 @@ try {
     Invoke-FixtureGit @('config','core.hooksPath','disabled-hooks')
     Invoke-FixtureGit @('config','core.protectNTFS','false')
     Put 'README.md' 'baseline'
-    $lang = 'shared/src/main/resources/assets/ae2craftingtime/lang/en_us.json'
+    $lang = 'ae2-crafting-time/resources/assets/ae2craftingtime/lang/en_us.json'
     Put $lang '{"text.ae2craftingtime.ttc_delayed":"DELAYED","other":"value"}'
     Put 'versions/1.20.1-forge/src/main/Old.java' 'old'
     Invoke-FixtureGit @('add','.')
@@ -57,11 +57,11 @@ try {
     Clean
     foreach ($pair in @(
         @('versions/1.20.1-forge/src/main/New.java',1),
-        @('shared/src/mc1201/java/Packet.java',3),
-        @('shared/src/mc2612/java/Packet.java',1),
-        @('shared/src/neoforge/java/Packet.java',2),
-        @('shared/src/testDriver1201/java/UnclassifiedScenario.java',4),
-        @('shared/src/testDriverAddons/java/Fixture.java',2),
+        @('ae2-crafting-time/src/mc1201/java/Packet.java',3),
+        @('ae2-crafting-time/src/mc2612/java/Packet.java',1),
+        @('ae2-crafting-core/src/neoforge/java/Packet.java',2),
+        @('ae2-crafting-time/src/testDriver1201/java/UnclassifiedScenario.java',4),
+        @('ae2-crafting-time/src/testDriverAddons/java/Fixture.java',2),
         @('other/StallDiagnostic.java',4),
         @('unknown space ü.txt',4))) {
         Put $pair[0] 'changed'
@@ -70,7 +70,7 @@ try {
         Assert (@($plan.targets | Where-Object mode -ne 'full').Count -eq 0) 'Unknown runtime must widen'
         Clean
     }
-    Put 'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/NoSpaceScenario.java' 'shared fixture'
+    Put 'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/NoSpaceScenario.java' 'shared fixture'
     $sharedFixture = Plan
     Assert ($sharedFixture.targets.Count -eq 3 -and '26.1.2-neoforge' -notin $sharedFixture.targets.target) 'Replaced fixture must exclude 26.1.2'
     Clean
@@ -78,7 +78,7 @@ try {
     $nativeFixture = Plan
     Assert ($nativeFixture.targets.Count -eq 1 -and $nativeFixture.targets[0].target -eq '26.1.2-neoforge') 'Native replacement must select only 26.1.2'
     Clean
-    Put 'shared/src/main/java/com/ctux/ae2craftingtime/core/CraftingSuspension.java' 'Forge-only native state'
+    Put 'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftingSuspension.java' 'Forge-only native state'
     $suspensionCore = Plan
     Assert ($suspensionCore.targets.Count -eq 1 -and $suspensionCore.targets[0].target -eq '1.20.1-forge') 'Suspension core must own only Forge'
     Assert ($suspensionCore.targets[0].mode -eq 'focused' -and $suspensionCore.targets[0].cases.Count -eq 1 -and
@@ -91,7 +91,7 @@ try {
     Clean
     foreach ($fixture in @('StandardAe2Scenario','StandardCraftFixture','DedicatedCpuScenario',
             'CraftPlanScenario','DriverProgress','CpuListTtcControl')) {
-        Put "shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/$fixture.java" 'suspension fixture'
+        Put "ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/$fixture.java" 'suspension fixture'
         $fixturePlan = Plan
         Assert (@($fixturePlan.targets | Where-Object { $_.target -eq '1.20.1-forge' -and
                     'crafting-suspension' -cin $_.cases }).Count -eq 1) "$fixture must select Forge suspension"
@@ -104,7 +104,7 @@ try {
     Reject { & "$PSScriptRoot/expand-ui-smoke-groups.ps1" -Target 26.1.2-neoforge -Scenarios crafting-suspension } `
         'NeoForge 26 must reject the Forge-only suspension case'
     Clean
-    Put 'shared/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'delayed'
+    Put 'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'delayed'
     $plan = Plan
     Assert ($plan.targets.Count -eq 4) 'Dedicated delayed file must reach all targets'
     Assert (@($plan.targets | Where-Object { $_.graphs.Count -ne 1 }).Count -eq 0) 'Focused core cases must keep one compatible graph'
@@ -115,10 +115,10 @@ try {
     Assert (@($plan.targets | Where-Object mode -eq 'focused').Count -eq 3) 'Mixed changes must union'
     Clean
     foreach ($path in @(
-            'shared/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java',
-            'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ClientStats.java',
-            'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
-            'shared/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
+            'ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java',
+            'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ClientStats.java',
+            'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
+            'ae2-crafting-time/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
             'versions/1.20.1-fabric/src/main/java/com/ctux/ae2craftingtime/mc1201/Ae2CraftingTimeClient.java',
             'versions/1.20.1-forge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
             'versions/1.21.1-neoforge/build.gradle',
@@ -148,14 +148,14 @@ try {
             "$runner must not schedule Forge-only suspension on other targets"
         Clean
     }
-    Put 'shared/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java' 'shared CPU-list change'
+    Put 'ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/CpuTtcCache.java' 'shared CPU-list change'
     Put 'scripts/run-connected-dedicated-ui-smoke.ps1' 'shared runner change'
     $mixedRunner = Plan
     Assert ($mixedRunner.targets.Count -eq 4 -and @($mixedRunner.targets | Where-Object {
                 $_.target -eq '1.20.1-forge' -and @($_.cases).Count -eq 2 }).Count -eq 1) `
         'Mixed CPU-list and runner changes must keep Forge suspension scoped'
     Clean
-    Put 'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java' 'only delayed method changed'
+    Put 'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java' 'only delayed method changed'
     Assert ((Plan).targets[0].cases.Count -eq 13) 'Never narrow mixed renderers by keywords'
     Clean
     Put $lang '{"text.ae2craftingtime.ttc_delayed":"late","other":"value"}'
@@ -207,7 +207,7 @@ try {
     Invoke-FixtureGit @('rm','versions/1.20.1-forge/src/main/Old.java')
     Assert ((Plan).targets[0].target -eq '1.20.1-forge') 'Deleted path must retain ownership'
     Clean
-    Put 'shared/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'committed'
+    Put 'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'committed'
     Invoke-FixtureGit @('add','.')
     Invoke-FixtureGit @('commit','-m','changed')
     Assert ((Plan).targets[0].cases[0] -eq 'delayed-status') 'Committed change missing'
@@ -442,14 +442,14 @@ try {
     Reject { & $expand -Target '26.1.2-neoforge' -Scenarios 'merequester-read-recovery' } 'Unavailable 26 Requester must remain unsupported'
     Clean
     foreach ($path in @(
-        'shared/src/main/java/com/ctux/ae2craftingtime/core/ThroughputNumbers.java',
-        'shared/src/main/java/com/ctux/ae2craftingtime/core/OptionFeature.java',
-        'shared/src/main/java/com/ctux/ae2craftingtime/core/ClientConfigFile.java',
-        'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java',
-        'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsChatServer.java',
-        'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftConfirmTableRendererMixin.java',
-        'shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java',
-        'shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/CompactHoverNumbersScenario.java')) {
+        'ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/ThroughputNumbers.java',
+        'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/OptionFeature.java',
+        'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/ClientConfigFile.java',
+        'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/TtcText.java',
+        'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsChatServer.java',
+        'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftConfirmTableRendererMixin.java',
+        'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java',
+        'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/CompactHoverNumbersScenario.java')) {
         Put $path 'changed'
         Assert (@((Plan).targets | Where-Object { 'compact-hover-numbers' -notin $_.cases }).Count -eq 0) "Missing compact hover selection: $path"
         Clean
@@ -460,10 +460,10 @@ try {
     Assert (@($hoverLanguage.targets | Where-Object { 'compact-hover-numbers' -notin $_.cases }).Count -eq 0) 'English hover label must select native hover on every target'
     Assert (@($hoverLanguage.targets | Where-Object { $_.target -in @('1.20.1-fabric','26.1.2-neoforge') -and 'crafting-tree-screen' -in $_.cases }).Count -eq 0) 'Absent Tree must remain excluded'
     Clean
-    Put 'shared/src/main/resources/assets/ae2craftingtime/lang/uk_ua.json' '{}'
+    Put 'ae2-crafting-time/resources/assets/ae2craftingtime/lang/uk_ua.json' '{}'
     Assert ((Plan).result -eq 'NOT_REQUIRED') 'Ukrainian-only text must not select compact hover or conflict with behavior rules'
     Clean
-    Put 'shared/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'changed'
+    Put 'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'changed'
     Assert ('compact-hover-numbers' -notin (Plan).targets.cases) 'Unrelated diagnostics must not select compact hover'
     Clean
     foreach ($targetId in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {

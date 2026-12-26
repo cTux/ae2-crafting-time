@@ -7,7 +7,7 @@ Implement [#318](https://github.com/cTux/ae2-crafting-time/issues/318) from the
 
 ## 1. Add prioritized shared sorting
 
-- Extend `shared/src/main/java/com/ctux/ae2craftingtime/core/TtcSort.java` with
+- Extend `ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/TtcSort.java` with
   one copy-sorting entry point that accepts a priority predicate and an active
   TTC mode without changing the current Crafting Status call.
 - Compare priority before TTC. Preserve stable incoming order when TTC sorting

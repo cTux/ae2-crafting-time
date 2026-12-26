@@ -24,17 +24,17 @@ Adding only a comparator would sort mostly unknown values outside the viewport.
 
 Paths use `com/ctux/ae2craftingtime` below each Java source root.
 
-- `shared/src/mc1201/java/.../mc1201/mixin/CraftingCPUScreenMixin.java` and its
+- `<mod>/src/mc1201/java/.../mc1201/mixin/CraftingCPUScreenMixin.java` and its
   `mc2612` counterpart own mode `2`, cycle `2 -> 0 -> 1 -> 2`, and sort only
   `CraftingStatusEntry` item rows through `TtcSort.copySorted`.
 - Both `CPUSelectionListMixin` variants request six visible serials plus the
   selected serial at `updateBeforeRender` return. Badge drawing already looks
   up the particular row's serial.
-- `shared/src/main/java/.../core/CpuTtcCache.java` caps the tracked views at 32,
+- `<mod>/src/main/java/.../core/CpuTtcCache.java` caps the tracked views at 32,
   sends at most once per second, replaces the whole cache on each response,
   and expires the batch after three seconds. Rotating calls to it unchanged
   would discard earlier pages and invalidate in-flight responses on scrolling.
-- `shared/src/mcCommon/java/.../mc1201/CpuTtcClient.java` binds the cache to an
+- `<mod>/src/mcCommon/java/.../mc1201/CpuTtcClient.java` binds the cache to an
   open menu. `ClientStats.totalTtcSeconds()` uses that same cache for the
   selected title, so changing cache semantics also affects the title.
 - `CpuTtcPacketCodec` accepts at most 32 distinct positive serials.
@@ -261,7 +261,7 @@ existing handshake and Fabric channel-availability checks.
 
 Register the new ordering mixin in the client list for all four targets. Keep
 badge drawing in `mc1201` / `mc2612`; keep pure ordering and request decisions
-in `shared/src/main/java`, with `mcCommon` converting AE2 data and binding the
+in `<mod>/src/main/java`, with `mcCommon` converting AE2 data and binding the
 screen. Preserve Fabric remapping of existing Minecraft-returning name hooks.
 Build at minimum dependencies and verify the pinned prepared clients above;
 source inspection alone does not prove Mixin application to transformed jars.

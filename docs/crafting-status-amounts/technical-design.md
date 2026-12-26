@@ -9,7 +9,7 @@ The [research](research.md) records inspected upstream versions and limits.
 to three translated components. Its separate `getEntryTooltip` uses full amounts.
 
 Keep composition in
-`shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`.
+`ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java`.
 Both `mc1201` and `mc2612` copies of `AbstractTableRendererMixin` already draw
 badges through their version's `TtcBadge`; do not replace the table renderer.
 `CraftingRowState.isBadge` is the shared badge-key registry.
@@ -21,7 +21,7 @@ badges through their version's `TtcBadge`; do not replace the table renderer.
    Read stored, active and pending directly from the menu entry. Keep the
    existing `appendTtc` gate unchanged, including its server disable behavior.
 2. Add the pure string formatter to the existing core `CraftingRowState` class
-   in `shared/src/main/java`. Pass the three
+   in `<mod>/src/main/java`. Pass the three
    raw amounts and their key-formatted `AmountFormat.SLOT` strings; inspect each
    amount independently with `> 0`. Emit the specification's cases without a
    sum, parsing localized text, unit conversion, or a new formatter framework.

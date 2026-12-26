@@ -22,7 +22,7 @@ highlighting (`ProfilerBridge` and `DelayedNotificationServer`),
 `CraftConfirmMenuMixin` including the Forge SRG counterpart, and
 `StoredVariantMenuState`. All server custom sends use `StatsNetwork`.
 
-`shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ClientOptionsRuntime.java`
+`ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ClientOptionsRuntime.java`
 enables features when the server-options snapshot is absent. That absence currently
 means both waiting for a snapshot and no supporting server. It is not a capability.
 The confirm/status table mixins also read `COMPACT_STATUS_AMOUNTS` directly from
@@ -46,7 +46,7 @@ Server guards are per recipient; one unsupported client must not suppress anothe
 client's updates or server profiling.
 
 Expose connection support to the shared client runtime. Keep any independently
-testable compatibility and state decisions in `shared/src/main/java`, with thin
+testable compatibility and state decisions in `<mod>/src/main/java`, with thin
 Minecraft/loader adapters. Effective feature checks must require support, and
 direct renderer preferences must use those effective checks. Do not change saved
 preferences to implement fallback. CPU support must use the same connection fact.

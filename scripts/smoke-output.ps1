@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Begin','Record','Prepare','Clean')][string]$Mode,
     [ValidatePattern('^[a-f0-9]{40}$')][string]$ReleaseCommit,
+    [switch]$AfterSmoke, [switch]$KeepEvidence,
     [string]$Campaign, [string]$Archive, [string[]]$Live, [string[]]$Bundles
 )
 $ErrorActionPreference = 'Stop'
@@ -107,7 +108,7 @@ if ($Mode -eq 'Record') {
             } elseif ($info.cleanupResult -ne 'PASS' -or $info.archiveResult -ne 'PASS' -or
                 $info.runId -ne (Split-Path (Split-Path $Campaign) -Leaf)) { continue }
             $items = @(Get-OutputFiles $full)
-            @{path=$full; stamp=Get-Stamp $items $full}
+            @{path=$full; stamp=Get-Stamp $items $full; keep=[bool]$KeepEvidence}
         } catch { Write-Warning "Skipped smoke output $full. $_" }
     }
     if ($records) {
@@ -118,24 +119,49 @@ if ($Mode -eq 'Record') {
 }
 
 if (!(Test-Path -LiteralPath $queue)) { return }
+# A deployment can finish while a different worktree is running a smoke.
+# Publish its cleanup request atomically before attempting the exclusive lock.
+if ($ReleaseCommit) {
+    $request = Join-Path $queue ("deploy-$ReleaseCommit-" + [guid]::NewGuid().ToString('N'))
+    [IO.File]::WriteAllText("$request.tmp",$root)
+    [IO.File]::Move("$request.tmp",$request)
+}
 try { $lease = [IO.File]::Open($lock,'OpenOrCreate','ReadWrite','None') }
-catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred to the next deploy.'; return }
+catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred until the last active smoke finishes.'; return }
 try {
     $totals = @{ bytes=0L; screenshots=0 }
-    if ($ReleaseCommit) {
-        $scratch = Join-Path $root "build/release-temp/$ReleaseCommit"
-        if (Test-Path -LiteralPath (Join-Path $scratch '.release-scratch') -PathType Leaf) {
-            Assert-PlainPath $scratch
-            Remove-Output $scratch @(Get-OutputFiles $scratch)
+    $requests = @(Get-ChildItem -LiteralPath $queue -File -Filter 'deploy-*' | Where-Object {
+        $_.Name -cmatch '^deploy-[a-f0-9]{40}-[a-f0-9]{32}$' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
+    })
+    if ($requests.Count) {
+        $AfterSmoke = $false
+        $worktrees = @(git -C $root worktree list --porcelain | Where-Object { $_.StartsWith('worktree ') } |
+            ForEach-Object { [IO.Path]::GetFullPath($_.Substring(9)) })
+        foreach ($request in $requests) {
+            $checkout = [IO.File]::ReadAllText($request.FullName)
+            if ($checkout -notin $worktrees) { throw 'Release cleanup requires a registered worktree' }
+            $commit = $request.Name.Substring(7,40)
+            $scratch = Join-Path $checkout "build/release-temp/$commit"
+            if (Test-Path -LiteralPath (Join-Path $scratch '.release-scratch') -PathType Leaf) {
+                Assert-PlainPath $scratch
+                Remove-Output $scratch @(Get-OutputFiles $scratch)
+            }
+            Remove-Item -LiteralPath $request.FullName
         }
     }
+    $head = if ($AfterSmoke) { (git -C $root rev-parse HEAD).Substring(0,12) }
     foreach ($file in Get-ChildItem -LiteralPath $queue -File -Filter '*.json') {
         if ($file.Name -notmatch '^[a-f0-9]{32}\.json$' -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-        $retry = $false
+        $pending = @()
         foreach ($record in (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json)) {
             try {
                 $path = [IO.Path]::GetFullPath($record.path)
                 $kind = Get-OutputKind $path
+                if ($AfterSmoke -and ($record.keep -or ($kind -eq 'bundle' -and
+                        $path.Replace('\','/').Contains("/bundle-cache/$head/")))) {
+                    $pending += $record
+                    continue
+                }
                 $candidates = @($path)
                 if ($kind -eq 'live') {
                     $parent = Split-Path $path
@@ -152,11 +178,23 @@ try {
                     $items = @(Get-OutputFiles $candidate)
                     if ((Get-Stamp $items $candidate) -cne $record.stamp) { continue }
                     Remove-Output $candidate $items
+                    # Only prune empty, generated ancestors below the smoke root.
+                    if ($kind -ne 'archive') {
+                        $parent = Split-Path -Parent $candidate
+                        while ($parent.Replace('\','/') -match '/build/ui-smoke/.+') {
+                            if (Get-ChildItem -LiteralPath $parent -Force) { break }
+                            [IO.Directory]::Delete($parent,$false)
+                            $parent = Split-Path -Parent $parent
+                        }
+                    }
                     break
                 }
-            } catch { $retry = $true; Write-Warning "Smoke cleanup skipped $($record.path). $_" }
+            } catch { $pending += $record; Write-Warning "Smoke cleanup skipped $($record.path). $_" }
         }
-        if (!$retry) { Remove-Item -LiteralPath $file.FullName }
+        if (!$pending.Count) { Remove-Item -LiteralPath $file.FullName }
+        else {
+            ConvertTo-Json -InputObject $pending | Set-Content -LiteralPath $file.FullName -Encoding UTF8
+        }
     }
-    Write-Host "Deployment cleanup removed $($totals.bytes) bytes including $($totals.screenshots) screenshots."
+    Write-Host "Cleanup removed $($totals.bytes) bytes including $($totals.screenshots) screenshots."
 } finally { $lease.Dispose() }

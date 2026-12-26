@@ -48,8 +48,8 @@ adapter and replaces #350's earlier exclusion.
 Reuse `TimeEstimate.hasMeasuredProgress`: progress exists only when
 `remainingItems < startItems`. Change the existing
 `ae2craftingtime$appendStatusTotalTtc` hook in the
-[mc1201 mixin](../../shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCPUScreenMixin.java)
-and its [mc2612 counterpart](../../shared/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCPUScreenMixin.java).
+[mc1201 mixin](../../ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCPUScreenMixin.java)
+and its [mc2612 counterpart](../../ae2-crafting-time/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCPUScreenMixin.java).
 Apply the guard whenever status exists, without restricting it to the terminal
 subclass. Rebuild the zero-progress base using
 `getGuiDisplayName(GuiText.CraftingStatus.text())`, then append AE2's can't-store

@@ -35,11 +35,11 @@ owner mismatch, or lookup from the edited draft is a blocking regression.
 Lifecycle and criteria: [focused scope](spec.md#client-section-reset-defaults-608).
 Investigation baseline: `09268a42fa1d41f5cfedea8e0d9aed9c9f1e125c`.
 
-In `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/OptionsScreen.java`,
+In `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/OptionsScreen.java`,
 `init()` filters features by client owner and selected group, then creates fresh
 `FeatureOptions` defaults for tooltips. Its reset callback instead passes literal
 `true` to `setEnabled`, overriding the four Off defaults owned by
-`shared/src/main/java/com/ctux/ae2craftingtime/core/FeatureOptions.java`.
+`ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/FeatureOptions.java`.
 Reuse `defaults.enabled(feature)` in that existing loop. No new defaults table,
 reset abstraction, loader copy, or configuration format is needed.
 

@@ -16,7 +16,7 @@ AE2's existing Status rows estimate active plus scheduled output with
 `AeKeyAmounts`, `TimeEstimate` and the network's learned stats. Reuse that amount
 conversion and the common client TTC formatter. Only numeric learned TTC and its
 existing display preferences are in scope. NeoEco owns its waiting and processing
-labels. [AE2 Status renderer](../../../../shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java)
+labels. [AE2 Status renderer](../../../../ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java)
 
 ## Server and wire
 

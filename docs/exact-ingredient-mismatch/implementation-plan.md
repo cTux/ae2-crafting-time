@@ -32,7 +32,7 @@ and the selected runtime graph.
 ## 2. Classify rows and model replacement updates
 
 Own pure-Java `PlanStoredVariantDetector` and update/lifecycle state under
-`shared/src/main/java`, with tests under `shared/src/test/java`. Keep AE2
+`<mod>/src/main/java`, with tests under `shared/src/test/java`. Keep AE2
 conversion in mcCommon. Build positive exact-key and primary-item sets from
 one snapshot; return original positive missing item-row indices only when a
 near-match exists and the exact key does not. Cover exact-only, exact-plus-near,

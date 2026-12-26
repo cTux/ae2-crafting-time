@@ -412,9 +412,9 @@ and direction, so different outputs use the same center, scale and depth.
 
 | Current source | Relevant boundary |
 | --- | --- |
-| `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/DelayedNotificationServer.java` | Sends one automatic plate per newly delayed output. All four S2C handlers call `showPlate`; recovery clears only the matching identity. |
+| `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/DelayedNotificationServer.java` | Sends one automatic plate per newly delayed output. All four S2C handlers call `showPlate`; recovery clears only the matching identity. |
 | Both `ProfilerBridge` copies in `shared/src/mc1201` and `shared/src/mc2612` | Finish/cancel cleanup and login resync preserve independent output lifetimes. No change needed here. |
-| `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightClient.java` | Owns retained order, raw plate snapshots, position trimming and session cleanup. Add a separate rendering view here; retain the raw `plates()` contract used by tests and the driver. |
+| `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightClient.java` | Owns retained order, raw plate snapshots, position trimming and session cleanup. Add a separate rendering view here; retain the raw `plates()` contract used by tests and the driver. |
 | Forge 1.20.1 and NeoForge 1.21.1 `ProviderHighlightRender`, Fabric 1.20.1 `Ae2CraftingTimeClient` | Currently loop over raw plates, then call the mc1201 `ProviderHighlightShapes.renderFacePlatesAndIcons`. |
 | NeoForge 26.1.2 `ProviderHighlightRender` | Both `onRenderLevelStage` and `onSubmitGeometry` independently loop over raw plates. Both must consume the same selection rule. |
 | Both `ProviderHighlightShapes` copies and shared `ProviderFaceIcons` | Already center icons and select camera-facing faces. Preserve these geometry and buffer boundaries. |
@@ -427,7 +427,7 @@ losers or change their positions, timestamps or network/output identity.
 Different dimensions never compete. Apply the current nonblank-output gate
 before selection; do not filter by successful item-registry resolution.
 
-Keep the selection operation Minecraft-free in `shared/src/main/java`, with
+Keep the selection operation Minecraft-free in `<mod>/src/main/java`, with
 tests under `shared/src/test/java`. The shared client adapter converts positions
 to that operation's value representation and returns selected render entries.
 Use ordinary ordered collections; no new dependency, persistent winner cache,
@@ -572,8 +572,8 @@ state. Restore the pose stack and let pipeline setup/teardown own render state.
 
 | Owned seam | Planned change |
 | --- | --- |
-| `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java` | Add the beam draw entry point using the older filled-shape API. Keep API differences in loader adapters where necessary. |
-| `shared/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java` | Equivalent camera-relative geometry for the newer render API. |
+| `ae2-crafting-time/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java` | Add the beam draw entry point using the older filled-shape API. Keep API differences in loader adapters where necessary. |
+| `ae2-crafting-time/src/mc2612/java/com/ctux/ae2craftingtime/mc1201/ProviderHighlightShapes.java` | Equivalent camera-relative geometry for the newer render API. |
 | Forge 1.20.1 and NeoForge 1.21.1 `ProviderHighlightRender` | Submit beams from selected live chat edges in their existing world stage, with a beam-specific render type. |
 | Fabric 1.20.1 `Ae2CraftingTimeClient` | Same selection and geometry in `AFTER_TRANSLUCENT`; keep its dedicated immediate buffer and flush before return. |
 | NeoForge 26.1.2 `ProviderHighlightRender` | Draw beams once in `onRenderLevelStage` using a dedicated pipeline. Do not submit them again in the separate item-only `onSubmitGeometry` pass. |

@@ -372,7 +372,7 @@ Integrated failures abort and stop the disposable server; no override is saved.
 
 `SuiteFixture.restore()` restores world, inventory and profile state, not server
 options. Keep cleanup local to recurrence rather than broadening suite reset.
-All four targets share this fixture and both callers from `shared/src/testDriver1201`;
+All four targets share this fixture and both callers from `ae2-crafting-time/src/testDriver1201`;
 26.1.2's native adapter exclusions do not replace these classes. No production
 mixin, protocol, pattern or per-loader configuration fix is needed.
 
@@ -506,7 +506,7 @@ Integrated and connected dedicated modes share fixture transitions and client
 assertions. Dedicated setup runs on the disposable server, then the matching
 prepared client opens that grid normally. Both modes record target, profile,
 dependency/adapter identity, artifact hashes, server totals, and client values.
-The 1.20.1/1.21.1 implementation lives in `shared/src/testDriver1201`; the
+The 1.20.1/1.21.1 implementation lives in `ae2-crafting-time/src/testDriver1201`; the
 26.1.2 source set keeps only its changed registry, rendering, and connection APIs.
 
 The `recurrent-plan` standard-AE2 leaf owns a managed native crafting provider
@@ -745,7 +745,7 @@ require the same client menu to clear its synchronized warning.
 
 ## Fabric 1.20.1 port
 
-The shared `shared/src/testDriver1201` source set owns the existing scenario
+The shared `ae2-crafting-time/src/testDriver1201` source set owns the existing scenario
 state machine, observation mixins, suite orchestration, and portable fixtures.
 Forge and Fabric keep separate entrypoints and loader adapters. Forge forwards
 render events; Fabric uses screen render events and a driver-only end-of-frame
@@ -795,7 +795,7 @@ diagnostic shortcut and executes the complete two-process flow.
 Reuse the shared driver state machine, observations, result checks, and suite
 orchestration. NeoForge owns its client entrypoint, changed addon APIs, and
 Minecraft 1.21.1 data-component boundaries. Identical addon fixtures live in
-`shared/src/testDriverAddons`, included by Forge and NeoForge only. Its companion uses ModDev's mapped
+`ae2-crafting-time/src/testDriverAddons`, included by Forge and NeoForge only. Its companion uses ModDev's mapped
 compile classpath and a separate Shadow artifact; NeoForge uses named runtime
 classes, so the driver needs no Forge reobfuscation or Fabric remapping.
 
@@ -823,26 +823,6 @@ that actual craft. `ui-smoke-neoforge-26.1.2-suite.json` owns the exact pinned
 scenario list. The existing runner and VM dispatcher retain their process,
 world cleanup, evidence, and independent result-validation contracts.
 
-## Original Forge implementation evidence
-
-- `:mc_1_20_1_forge` already owns the Forge 1.20.1 client, Java 17 toolchain,
-  AE2 dependency, production source sets, reobfuscation, and `distMod` task.
-- `scripts/run-client.ps1` already resolves compatible or latest dependencies
-  from `scripts/run-client-versions.json` and selects an isolated run directory
-  through `runtimeRunDirectory`.
-- Production Crafting Plan behavior is contributed by
-  `CraftConfirmScreenMixin`, `CraftConfirmTableRendererMixin`,
-  `AbstractTableRendererMixin`, `TtcSortButton`, `ClientStatsRequests`, and
-  `StatsChatMessages`.
-- `distMod` copies one explicitly named production JAR into `dist`; release and
-  deploy scripts derive published artifacts from `release-matrix.json`.
-- The repository has no Forge 1.20.1 fixture, driver source set, UI-smoke
-  runner, or MCP dependency to reuse.
-
-The design therefore adds one isolated source set and one runner to the existing
-Forge module. It does not change production Java, packets, persistence, or the
-release matrix.
-
 ## Build and source ownership
 
 Add `testDriver` Java and resource source sets in
@@ -854,11 +834,11 @@ versions/1.20.1-forge/src/testDriver/resources/
 ```
 
 The source set compiles against `sourceSets.main.output` and the Forge/AE2
-compile classpath. `testDriverJar` packages only `testDriver.output`, applies
+compile classpath. `splitDrivers` packages only `testDriver.output`, applies
 the normal Forge reobfuscation step, and writes to the root project:
 
 ```text
-build/test-driver/
+build/split-drivers/1.20.1-forge/
   ae2-crafting-time-<mod-version>-forge-1.20.1-test-driver.jar
 ```
 
@@ -870,7 +850,7 @@ inert without the explicit test option. It relies on the matching production
 mod for AE2 compatibility instead of declaring a narrower AE2 range.
 
 The driver has its own mixin config and refmap. No driver directory is added to
-`sourceSets.main`, `jar`, `reobfJar`, or `distMod`. The MCP SDK is pinned only in
+`sourceSets.main`, `jar`, `reobfJar`, or `splitArtifacts`. The MCP SDK is pinned only in
 the driver configuration and included only in the driver artifact. Use the official Java
 SDK and its Streamable HTTP server transport; do not implement JSON-RPC framing
 or protocol negotiation by hand. Verify and pin a Java 17-compatible SDK version
@@ -886,7 +866,7 @@ scripts/run-client.sh -Target 1.20.1-forge
 ```
 
 For the Forge 1.20.1 target, each shared script resolves the selected profile,
-runs `:mc_1_20_1_forge:testDriverJar` with the same runtime version properties,
+runs `:mc_1_20_1_forge:splitDrivers` with the same runtime version properties,
 removes other `ae2-crafting-time-*-forge-1.20.1-test-driver.jar` files from that
 profile's managed mod directory, and copies the exact artifact to:
 
@@ -1234,7 +1214,7 @@ driver, and log reads are fixed to the current runtime's `latest.log` with a
 ### Embedded context loader (#353)
 
 Both `InteractiveMcpServer.createTomcat` implementations call `Tomcat.addContext`
-without assigning a parent loader: one in `shared/src/testDriver1201`, the other
+without assigning a parent loader: one in `ae2-crafting-time/src/testDriver1201`, the other
 in `versions/26.1.2-neoforge/src/testDriver`. Their construction callers are the
 corresponding `TestDriverRuntime` constructors, gated by `options.interactive()`.
 `scripts/test-driver.gradle` shades Tomcat 11.0.10 and MCP 2.0.1 into the driver.

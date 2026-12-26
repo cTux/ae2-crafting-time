@@ -70,7 +70,7 @@ Implementation contract: [technical design](technical-design.md).
 
 Add a `compact-hover-numbers` leaf to the shared `StandardAe2Scenario` check
 registry and dispatch, with a focused `CompactHoverNumbersScenario` helper under
-`shared/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/`. Extend
+`ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/`. Extend
 `TestDriverCoreTest` for leaf registration and mandatory result checks. Add the
 leaf to the `standard-ae2` group in `scripts/ui-smoke-groups.json` and its
 visual contract in `scripts/ui-smoke-visuals.json`; group expansion supplies it
@@ -85,7 +85,7 @@ existing runner and evidence archive, not a new launch script.
 Add `scripts/ui-smoke-impact.json` rules selecting the leaf for changes to
 `ThroughputNumbers`, `OptionFeature`, `ClientConfigFile`, `TtcText`,
 `StatsChatServer`, both native renderer mixins, the new driver helper, and
-`shared/src/main/resources/assets/ae2craftingtime/lang/en_us.json`.
+`ae2-crafting-time/resources/assets/ae2craftingtime/lang/en_us.json`.
 Keep `uk_ua.json` under the existing `ukrainian` noRuntime rule and static locale
 validation; never match it with a behavior rule. Add a planner test proving a
 Ukrainian-only change causes no rule conflict and selects no visual smoke leaf.

@@ -14,7 +14,7 @@ class AdvancedAeMixinRegistrationTest {
         assertNotNull(loader.getResource(
                 "com/ctux/ae2craftingtime/mc1201/mixin/AdvancedCraftingCpuLogicMixin.class"));
 
-        var config = loader.getResourceAsStream("ae2craftingtime-advancedae.mixins.json");
+        var config = loader.getResourceAsStream("ae2craftingcore-integrations.mixins.json");
         assertNotNull(config);
         try (config) {
             assertTrue(new String(config.readAllBytes(), StandardCharsets.UTF_8)

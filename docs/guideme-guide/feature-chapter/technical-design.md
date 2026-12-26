@@ -19,7 +19,7 @@ four-target transformations; `docs/images/README.md` records screenshot origin
 and seeded/live limits. Planned features and contributor tooling stay excluded.
 
 ```text
-shared/src/main/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/
+ae2-crafting-guide/resources/assets/ae2craftingtime/guides/ae2craftingtime/guide/
   index.md                            # add Chapters 2 and 3 links
   getting-started.md                  # add chapter links
   features/

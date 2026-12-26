@@ -895,7 +895,7 @@ load with a different AE2 Crafting Time version. It accepts every AE2 version
 allowed by the matching production mod so the same driver can run the
 compatible and latest development profiles.
 
-The driver artifact is written under `build/test-driver`, never `dist`. It does
+The driver artifact is written under `build/split-drivers/<target>`, never `dist`. It does
 not embed production AE2 Crafting Time classes. Player JARs and published
 artifacts must not contain driver classes, resources, metadata, or dependencies.
 
@@ -1326,7 +1326,7 @@ client exit, and fatal log entries. Missing or invalid output is a failure.
 ## Acceptance criteria
 
 - The dedicated build task creates only the version-matched driver under
-  `build/test-driver`.
+  `build/split-drivers/<target>`.
 - The Forge 1.20.1 compatible and latest development launchers install that
   exact driver in their selected `resolved-mods` directory, remove stale driver
   versions, and stop if installation fails.

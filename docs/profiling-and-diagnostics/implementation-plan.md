@@ -21,8 +21,8 @@ This replaces the earlier presentation-only implementation plan.
 
 ## 1. Implement and exercise the pure collection state machine
 
-Own `shared/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` and
-`shared/src/test/java/com/ctux/ae2craftingtime/core/CraftProfilerTest.java`.
+Own `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` and
+`ae2-crafting-core/src/test/java/com/ctux/ae2craftingtime/core/CraftProfilerTest.java`.
 Replace whole-window retention with the design's cursor/bucket/flush path and
 same-tick tail amendment. Update all callers/tests of `complete`'s result. Remove
 obsolete cumulative preview/rebuild behavior; preserve pending CPU attribution,
@@ -56,7 +56,7 @@ Exit: all collection, confidence, and lifecycle traces pass without Minecraft.
 
 ## 2. Wire server ticking, saved history, and existing UI refresh
 
-Own both `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.java`
+Own both `ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.java`
 and the matching `mc2612` copy. Stop per-completion full snapshots; add a shared
 flush entry point and keep both adapters behaviorally identical.
 

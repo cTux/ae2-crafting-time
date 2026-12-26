@@ -14,8 +14,7 @@ tasks.register('checkAllSplitArtifacts') {
 tasks.register('checkGuideResources') {
     group = 'verification'
     description = 'Checks the optional GuideME book resources and target boundaries.'
-    dependsOn ':fabric_1_20_1:processResources', ':mc_1_20_1_forge:processResources',
-            ':mc_1_21_1_neoforge:processResources', ':mc_26_1_2_neoforge:processResources'
+    dependsOn subprojects.findAll { it.name != 'shared' }.collect { it.path + ':checkSplitArtifacts' }
 
     doLast {
         def require = { boolean condition, String message ->
@@ -24,13 +23,14 @@ tasks.register('checkGuideResources') {
             }
         }
         def parse = { String path -> new JsonSlurper().parse(file(path)) }
-        def guideRoot = 'shared/src/main/resources/assets/ae2craftingtime'
+        def guideRoot = 'ae2-crafting-guide/resources/assets/ae2craftingtime'
         def guide = parse("$guideRoot/guideme_guides/guide.json")
         require(guide.item_settings.display_name.translate == 'guide.ae2craftingtime.name', 'Wrong guide title key')
         require(guide.item_settings.model == 'minecraft:item/book', 'Guide must use the vanilla book model')
 
-        def english = parse("$guideRoot/lang/en_us.json")
-        def ukrainian = parse("$guideRoot/lang/uk_ua.json")
+        def timeRoot = 'ae2-crafting-time/resources/assets/ae2craftingtime'
+        def english = parse("$timeRoot/lang/en_us.json") + parse("$guideRoot/lang/en_us.json")
+        def ukrainian = parse("$timeRoot/lang/uk_ua.json") + parse("$guideRoot/lang/uk_ua.json")
         require(english['guide.ae2craftingtime.name'] == 'AE2 Crafting Time Guide', 'Missing English guide name')
         require(ukrainian['guide.ae2craftingtime.name'] == 'Посібник AE2 Crafting Time', 'Missing Ukrainian guide name')
         require(english['item.ae2craftingtime.guide'] == english['guide.ae2craftingtime.name'], 'Wrong English Fabric guide name')
@@ -265,8 +265,6 @@ tasks.register('checkGuideResources') {
             require(recipe.result.components['guideme:guide_id'] == 'ae2craftingtime:guide', "Missing guide identity: $target")
             require(recipe['neoforge:conditions'] == [[type: 'neoforge:mod_loaded', modid: 'guideme']], "Guide recipe must be optional: $target")
 
-            def metadata = file("$target/compatibility/neoforge.mods.toml").getText('UTF-8')
-            require((metadata =~ /(?s)modId="guideme"\s+type="OPTIONAL"\s+versionRange="\[[^"]+,\)"\s+ordering="AFTER"\s+side="BOTH"/).find(), "Wrong GuideME metadata: $target")
         }
 
         def forgeTarget = 'versions/1.20.1-forge'
@@ -278,8 +276,6 @@ tasks.register('checkGuideResources') {
         require(forgeInner.type == 'minecraft:crafting_shapeless'
                 && forgeInner.ingredients*.item == ['minecraft:book', 'ae2:certus_quartz_crystal', 'minecraft:clock'], 'Wrong Forge guide ingredients')
         require(forgeInner.result == [item: 'guideme:guide', count: 1, nbt: '{guideId:"ae2craftingtime:guide"}'], 'Wrong Forge legacy guide identity')
-        def forgeMetadata = file("$forgeTarget/compatibility/mods.toml").getText('UTF-8')
-        require((forgeMetadata =~ /(?s)modId = "guideme"\s+mandatory = false\s+versionRange = "\[20\.1\.15,\)"\s+ordering = "AFTER"\s+side = "BOTH"/).find(), 'Wrong Forge GuideME metadata')
 
         def fabricTarget = 'versions/1.20.1-fabric'
         def fabricRecipe = parse("ae2-crafting-guide/${new File(fabricTarget).name}/resources/data/ae2craftingtime/recipes/guide_book.json")
@@ -289,19 +285,6 @@ tasks.register('checkGuideResources') {
         require(parse('ae2-crafting-guide/1.20.1-fabric/resources/ae2craftingguide.mixins.json').mixins == ['GuideRecipeMixin'],
                 'Fabric guide recipe marker mixin is missing')
         // checkSplitArtifacts verifies loader registration and GuideME dependencies in the final JARs.
-
-        fileTree(guideDirectory).files.each { source ->
-            def page = relativePath(guideDirectory, source)
-            def outputs = [
-                    forge: file("$forgeTarget/build/resources/main/assets/ae2craftingtime/guides/ae2craftingtime/guide/$page"),
-                    fabric: file("$fabricTarget/build/resources/main/assets/ae2craftingtime/ae2guide/$page"),
-                    neoforge1211: file("versions/1.21.1-neoforge/build/resources/main/assets/ae2craftingtime/guides/ae2craftingtime/guide/$page"),
-                    neoforge2612: file("versions/26.1.2-neoforge/build/resources/main/assets/ae2craftingtime/guides/ae2craftingtime/guide/$page")
-            ]
-            outputs.each { target, output ->
-                require(output.isFile() && Arrays.equals(source.bytes, output.bytes), "Wrong $target guide output: $page")
-            }
-        }
 
         def matrix = parse('scripts/release-matrix.json')
         matrix.each { row ->

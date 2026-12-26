@@ -19,9 +19,9 @@ formatting must read its local feature switch directly to stay independent.
 ## Source findings
 
 Repository baseline inspected: `6745f510b5d63a2ccd73c3093a8155c5cc5fa089`.
-The current [shared status mixin](../../shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java)
+The current [shared status mixin](../../ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingStatusTableRendererMixin.java)
 appends visible TTC at `getEntryDescription` RETURN and extends a separate
-tooltip method. [Badge classification](../../shared/src/main/java/com/ctux/ae2craftingtime/core/CraftingRowState.java)
+tooltip method. [Badge classification](../../ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/CraftingRowState.java)
 and the two existing renderer adapters supply a reusable drawing path.
 
 The following upstream source revisions were retrieved and inspected through

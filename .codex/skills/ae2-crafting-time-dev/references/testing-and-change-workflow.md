@@ -4,7 +4,7 @@
 
 1. Run `scripts/setup-git.ps1` once per clone and work on a named branch.
 2. Read the closest design doc and inspect the full call chain, tests, target counterparts, resource registrations, and metadata.
-3. Decide the highest shared source set that can own the behavior. Pure logic belongs in `shared/src/main/java`.
+3. Decide the highest shared source set that can own the behavior. Pure logic belongs in `<mod>/src/main/java`.
 4. Define the test cases before code: success, every branch, boundaries, invalid inputs, empty/missing state, reset/cancellation, and version/serialization failure where applicable.
 
 Do not run Gradle tests before the first conventional commit creates the PR.
@@ -16,7 +16,7 @@ The root Gradle build applies JaCoCo. For `:shared`, `jacocoTestCoverageVerifica
 
 For every executable change:
 
-- Put decisions and calculations in `shared/src/main/java` and cover every line and branch under `shared/src/test/java`.
+- Put decisions and calculations in `<mod>/src/main/java` and cover every line and branch under `shared/src/test/java`.
 - Use parameterized tests only when they reduce duplication without hiding which boundary failed.
 - Test externally visible behavior and state transitions, not private implementation details.
 - Include both sides of boolean conditions, switch cases, early returns, exceptional paths, min/max clamps, empty optionals, and collection limits.

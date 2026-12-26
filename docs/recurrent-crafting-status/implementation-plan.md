@@ -100,13 +100,13 @@ and amount state instead. If flags exist on the server, inspect the actual
 chunk identity and client menu before changing transport. Do not patch guesses.
 
 For confirmed callback bypass, own the smallest change at
-`shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingPlanSummaryMixin.java`.
+`ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingPlanSummaryMixin.java`.
 Make enrichment operate on the final returned summary despite another callback's
 return. Verify a composable MixinExtras wrapper against installed APIs; call the
 original once and preserve its summary, entries, quantities and addon fields.
 Do not use a load-order/priority workaround or add per-terminal adapters.
 
-Keep Minecraft-free decisions in covered `shared/src/main/java` logic. Add the
+Keep Minecraft-free decisions in covered `<mod>/src/main/java` logic. Add the
 smallest regression boundary that fails with an early-returning enrichment
 callback and passes with the fix, alongside the real addon case. Preserve
 exact-key and positive-missing classification, protocol bytes and saved data.

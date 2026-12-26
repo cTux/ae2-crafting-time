@@ -49,8 +49,8 @@ Follow [the screenshot archive contract](../../../docs/ui-smoke-evidence.md)
 when running or extending scenarios. Capture each distinct UI checkpoint and
 map checks to images without treating screenshots as proof of server-only state.
 
-Shared driver code lives in `shared/src/testDriver1201`; Forge/NeoForge addon
-fixtures share `shared/src/testDriverAddons`. Loader entrypoints and changed
+Shared driver code lives in `ae2-crafting-time/src/testDriver1201`; Forge/NeoForge addon
+fixtures share `ae2-crafting-time/src/testDriverAddons`. Loader entrypoints and changed
 Minecraft/addon APIs stay in their version modules.
 
 Follow the Ubuntu-only run-ae2-client-smoke skill with an 8 GiB client.

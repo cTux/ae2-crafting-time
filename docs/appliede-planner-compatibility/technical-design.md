@@ -50,7 +50,7 @@ timeout and process exit zero do not change the failure.
    unconditionally requires that count to be positive. Preserve this check.
 
 Crafting Time's shared
-[CraftingTreeNodeMixin](../../shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeNodeMixin.java)
+[CraftingTreeNodeMixin](../../ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingTreeNodeMixin.java)
 preserves the native notRecursive result and delegates addMissing unchanged
 while recording recurrence metadata. It does not rebuild outputs or set
 AppliedE's quantity. All four release targets register it. The null-plan reset

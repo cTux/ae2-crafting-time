@@ -19,7 +19,7 @@ half scale), keeping the existing right edge.
 ## Smallest shared correction
 
 Add the Stored variant key to badge membership and to `isWidthLimited` in
-`shared/src/main/java/com/ctux/ae2craftingtime/core/CraftingRowState.java`.
+`ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/CraftingRowState.java`.
 Reuse the renderer geometry, padding, rounded corners, and width limiting.
 No per-loader drawing path or new renderer helper is needed.
 

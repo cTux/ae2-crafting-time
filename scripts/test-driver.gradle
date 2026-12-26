@@ -1,6 +1,6 @@
-sourceSets.testDriver.java.srcDir '../../shared/src/testDriver1201/java'
+sourceSets.testDriver.java.srcDir '../../ae2-crafting-time/src/testDriver1201/java'
 def testDriverGame = project.projectDir.name.split('-')[0]
-sourceSets.testDriver.resources.srcDir '../../shared/src/testDriver1201/resources'
+sourceSets.testDriver.resources.srcDir '../../ae2-crafting-time/src/testDriver1201/resources'
 
 configurations {
     testDriverLibraries

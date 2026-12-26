@@ -5,15 +5,18 @@ then recheck the current files because supported targets and upstream APIs move.
 
 ## Source Layers
 
+Use the owning root directory in place of `<mod>`. Core and Time share the
+portable test harness. Guide, Monitor and Debug own their separate resources.
+
 | Path | Owns |
 | --- | --- |
-| `shared/src/main/java` | Minecraft-free profiling, value types, TTC/accuracy/stall calculations, cache, sorting, color, limits, cooldowns, and rate limits. |
-| `shared/src/mcCommon/java` | AE2/Minecraft code shared by every target: server hooks, request handling, codecs, chat, client text/cache bridges, and common UI mixins. |
-| `shared/src/mc1201/java` | AE2 15/19 and Minecraft 1.20.1/1.21.1 API adapters, UI mixins, input, persistence tags, and profiler bridge. |
-| `shared/src/mc2612/java` | AE2 26 and Minecraft 26.1.2 ports of the API-sensitive adapters. |
-| `shared/src/neoforge/java` | Config and integrations shared by NeoForge targets; Forge also includes the optional CPU mixin directory for AdvancedAE. |
+| `<mod>/src/main/java` | Minecraft-free profiling, value types, TTC/accuracy/stall calculations, cache, sorting, color, limits, cooldowns, and rate limits. |
+| `<mod>/src/mcCommon/java` | AE2/Minecraft code shared by every target: server hooks, request handling, codecs, chat, client text/cache bridges, and common UI mixins. |
+| `<mod>/src/mc1201/java` | AE2 15/19 and Minecraft 1.20.1/1.21.1 API adapters, UI mixins, input, persistence tags, and profiler bridge. |
+| `<mod>/src/mc2612/java` | AE2 26 and Minecraft 26.1.2 ports of the API-sensitive adapters. |
+| `ae2-crafting-core/src/neoforge/java` | Config and integrations shared by NeoForge targets; Forge also includes the optional CPU mixin directory for AdvancedAE. |
 | `versions/<target>` | Loader entrypoints, networking registration and packet records, SavedData glue, metadata, target tests, and Gradle packaging. |
-| `shared/src/main/resources` | English and Ukrainian translations. |
+| `ae2-crafting-time/resources` | English and Ukrainian translations. |
 | `shared/src/mc1201/resources`, `versions/*/src/main/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
 | `scripts` | Git hook setup, development-client dependency resolution, multi-target builds, and release automation. |
 

@@ -74,7 +74,7 @@ timeouts, exact process ownership, logs and clean shutdown. Build on the host.
 
 The current split Core driver only logs. Adapt native fixture construction and
 real AE2 job submission/output/cancellation into its isolated source set. Reuse
-`shared/src/testDriver1201/.../NativeCpuFixture.java` for older targets and
+`ae2-crafting-time/src/testDriver1201/.../NativeCpuFixture.java` for older targets and
 `versions/26.1.2-neoforge/src/testDriver/.../NativeCpuFixture.java` for 26.1.2,
 with each target's existing `src/testDriver` platform adapters. Fabric also needs
 its `FabricBaseFixture` native supply setup. Reuse `ResourceProcessingFixture`

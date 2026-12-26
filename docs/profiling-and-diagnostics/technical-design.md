@@ -8,7 +8,7 @@ below. Its dated research tables retain the preimplementation baseline.
 ## Ownership
 
 `CraftProfiler`, `TtcAccuracyTracker`, and their immutable values live in
-`shared/src/main/java`. They have no Minecraft dependency, so every target uses
+`<mod>/src/main/java`. They have no Minecraft dependency, so every target uses
 the same calculations and tests.
 
 The logical server owns all mutable profiling state. AE2-facing mixins report
@@ -138,15 +138,15 @@ Paths are repository-relative. Existing seams verified from source:
 
 | Component | Current behavior | Planned responsibility |
 | --- | --- | --- |
-| `shared/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` | CPU pending queues, network busy window; retains only at network/output idle | Retain completion intervals while queues remain nonempty |
+| `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java` | CPU pending queues, network busy window; retains only at network/output idle | Retain completion intervals while queues remain nonempty |
 | Same file, `stats`, `filteredSamples` | Weighted amount/time; outliers on time/unit; reliable at three unfiltered samples | Reuse formulas against new observations |
 | Same file, `clearPending`, `rebuildBusyWindow` | Rebuilds unfinished whole windows after scope cleanup | Preserve interval cursor and accepted bucket when other scopes survive |
-| `shared/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.java` and `mc2612` copy | Saves on `complete` returning true; entry prefers retained history to preview | Finalize and snapshot from server tick, irrespective of GUI requests |
+| `ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.java` and `mc2612` copy | Saves on `complete` returning true; entry prefers retained history to preview | Finalize and snapshot from server tick, irrespective of GUI requests |
 | `versions/<target>/src/main/java/com/ctux/ae2craftingtime/mc1201/Ae2CraftingTime.java` | Owns loader lifecycle registration | Register one logical-server end-tick flush per target |
 | Same target directory, `ClientStatsRequests.java` | One-second per-key cooldown | Preserve visible requests, including cached entries |
-| `shared/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.java` | Collects current entries and server remaining-job total | Return newly retained rate on next response |
+| `ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/StatsRequestHandler.java` | Collects current entries and server remaining-job total | Return newly retained rate on next response |
 | Same shared directory, `TtcText.java` and `StatsChatServer.java` | Client tooltip and independent server chat format raw durations | Both show normalized details |
-| `shared/src/main/java/com/ctux/ae2craftingtime/core/ProfileStats.java` | Raw amount/duration lists exist | Derive ratios without new DTO fields |
+| `ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/ProfileStats.java` | Raw amount/duration lists exist | Derive ratios without new DTO fields |
 | Shared `net/StatsPacketCodec.java` and both `PersistedSamplesTag.java` adapters | Bounded raw integer pairs | Keep layout; finalized intervals use existing representation |
 
 All state stays on the logical server thread. Existing standard/optional CPU
