@@ -48,7 +48,6 @@
     {
       "id": "standalone",
       "stem": "ae2-crafting-time-standalone",
-      "version": "1.0.0",
       "curseProjectId": 1906288,
       "curseSlug": "ae2-crafting-time-standalone",
       "modrinthProjectId": null
@@ -63,7 +62,7 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### ADDED\n\n- Get Core, Time and the in-game guide in one JAR. Remove their separate JARs before installing Standalone. ([#936](https://github.com/cTux/ae2-crafting-time/issues/936))",
+    "standalone": "### CHANGED\n\n- Standalone now uses the same version number as the Crafting Time mod inside it. The included mods are unchanged from Standalone 1.0.0. ([#944](https://github.com/cTux/ae2-crafting-time/issues/944))",
     "core": "### IMPROVED\n\n- Server settings now explain which crafting CPUs support pausing jobs on Forge 1.20.1. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
     "monitor": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
     "guide": "### IMPROVED\n\n- The guide explains which addon CPUs can pause jobs on Forge 1.20.1 and how to enable the option. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",

@@ -138,6 +138,9 @@ foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508),
         throw "Unexpected CurseForge destination for $($pair[0])"
     }
 }
+# The bundle ships the exact Time JAR and shares its release number.
+$versions.standalone = $versions.time
+$config.products | Where-Object id -eq 'standalone' | Add-Member -NotePropertyName version -NotePropertyValue $versions.time
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
 $rows = @()
@@ -260,7 +263,7 @@ if ($Mode -eq 'Compare') {
     foreach ($id in $order) {
         if ($id -eq 'standalone' -and !$history.latest[$id] -and
             @($selected | Where-Object product -eq $id).Count -ne $targets.Count) { throw 'First Standalone release requires all targets' }
-        if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $id above $($history.latest[$id]) before staging" }
+        if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $(if ($id -eq 'standalone') { 'time' } else { $id }) above $($history.latest[$id]) before staging" }
     }
     Write-Json $planPath @($selected.fileName)
     foreach ($id in $order) {
