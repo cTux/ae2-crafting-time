@@ -3,6 +3,13 @@ buildscript {
     dependencies { classpath 'org.ow2.asm:asm-commons:9.9.1' }
 }
 
+import java.awt.AlphaComposite
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.IIOImage
+import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import javax.imageio.stream.MemoryCacheImageOutputStream
 import groovy.json.JsonOutput
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
@@ -96,6 +103,41 @@ def loader = target.split('-').last()
 def game = target.substring(0, target.lastIndexOf('-'))
 def versions = new Properties()
 rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+def writeModIcon = { File source, File output, boolean pixelArt ->
+    def original = ImageIO.read(source)
+    if (!original || original.width != original.height)
+        throw new GradleException("Invalid square mod icon: $source")
+    // Preserve indexed artwork with its exact palette. At 2:1, bilinear averages each RGBA block.
+    def indexed = original.colorModel instanceof java.awt.image.IndexColorModel
+    def scaled = indexed ? new BufferedImage(256, 256, BufferedImage.TYPE_BYTE_INDEXED, original.colorModel) :
+            new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB)
+    def graphics = scaled.createGraphics()
+    try {
+        graphics.composite = AlphaComposite.Src
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, indexed || pixelArt ?
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+        graphics.drawImage(original, 0, 0, 256, 256, null)
+    } finally {
+        graphics.dispose()
+    }
+    def writer = ImageIO.getImageWritersByFormatName('png').next()
+    try {
+        def params = writer.defaultWriteParam
+        params.compressionMode = ImageWriteParam.MODE_EXPLICIT
+        params.compressionQuality = 0f // Maximum lossless DEFLATE compression for the JDK PNG writer.
+        output.withOutputStream { stream ->
+            new MemoryCacheImageOutputStream(stream).withCloseable { png ->
+                writer.output = png
+                writer.write(null, new IIOImage(scaled, null, null), params)
+            }
+        }
+    } finally {
+        writer.dispose()
+    }
+}
+
+def generatedIcon = { key -> layout.buildDirectory.file("generated/mod-icons/${key}/project-icon.png") }
+
 def modules = [
         core: [id: 'ae2craftingcore', stem: 'ae2-crafting-core',
                description: 'Shares crafting history and settings across AE2 addons.'],
@@ -245,11 +287,6 @@ modules.each { key, info ->
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
         sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-time/resources')
         sourceSets[productionSet].resources.srcDir rootProject.file("ae2-crafting-time/${target}/resources")
-        tasks.named('processSplitTimeResources', ProcessResources) {
-            from(rootProject.file('docs/images/project-icon.png')) {
-                into 'assets/ae2craftingtime'
-            }
-        }
         if (loader == 'fabric') loom.mixin.add sourceSets[productionSet], 'ae2craftingtime-split.refmap.json'
         else if (loader == 'forge') {
             configurations.splitTimeAnnotationProcessor.extendsFrom configurations.annotationProcessor
@@ -409,6 +446,19 @@ modules.each { key, info ->
             configurations.splitCoreAnnotationProcessor.extendsFrom configurations.annotationProcessor
             mixin.add sourceSets[productionSet], 'ae2craftingcore.refmap.json'
         }
+    }
+    def iconPath = "assets/${info.id}/project-icon.png".toString()
+    def originalIcon = key == 'time' ? rootProject.file('docs/images/project-icon.png') :
+            sourceSets[productionSet].resources.matching { include iconPath }.singleFile
+    sourceSets[productionSet].resources.exclude(iconPath)
+    def iconTask = tasks.register("generateSplit${cap}Icon") {
+        def output = generatedIcon(key)
+        inputs.file(originalIcon)
+        outputs.file(output)
+        doLast { writeModIcon(originalIcon, output.get().asFile, key == 'monitor') }
+    }
+    tasks.named("processSplit${cap}Resources", ProcessResources) {
+        from(iconTask) { into "assets/${info.id}" }
     }
     if (loader == 'fabric') {
         loom.createRemapConfigurations(sourceSets[productionSet])
@@ -772,13 +822,15 @@ tasks.register('checkSplitArtifacts') {
                     if (entry == null || !jar.getInputStream(entry).withCloseable { Arrays.equals(it.bytes, source.bytes) })
                         throw new GradleException("Missing or changed resource $path in $artifact")
                 }
+                def icon = "assets/${info.id}/project-icon.png".toString()
+                checkResource(generatedIcon(key).get().asFile, icon)
                 def modRoot = rootProject.file(info.stem)
                 def common = key == 'monitor' ? 'shared/resources' : 'resources'
                 [new File(modRoot, common), new File(modRoot, target + '/resources')].each { dir ->
                     fileTree(dir).matching { include 'assets/**', 'data/**' }.files.each { source ->
                         def path = dir.toPath().relativize(source.toPath()).toString().replace(File.separator, '/')
                         if (key == 'monitor' && path.startsWith('assets/ae2craftingtime/')) return
-                        checkResource(source, path)
+                        if (path != icon) checkResource(source, path)
                         if (key == 'guide' && loader == 'fabric' && path.startsWith('assets/ae2craftingtime/guides/ae2craftingtime/guide/'))
                             checkResource(source, path.replace('guides/ae2craftingtime/guide/', 'ae2guide/'))
                     }
@@ -808,12 +860,11 @@ tasks.register('checkSplitArtifacts') {
                 if (core && loader == 'fabric') allowedResources += ['META-INF/jars/mixinextras-fabric-0.5.5.jar']
                 if (core && loader == 'forge') allowedResources += [
                         'META-INF/jarjar/mixinextras-forge-0.5.5.jar', 'META-INF/jarjar/metadata.json']
-                def icon = "assets/${info.id}/project-icon.png".toString()
                 allowedResources += [icon]
                 def iconEntry = jar.getJarEntry(icon)
                 def image = iconEntry ? javax.imageio.ImageIO.read(jar.getInputStream(iconEntry)) : null
-                if (!image || image.width != image.height)
-                    throw new GradleException("Missing or invalid square mod icon: ${artifact}")
+                if (!image || image.width != 256 || image.height != 256)
+                    throw new GradleException("Missing or invalid 256x256 mod icon: ${artifact}")
                 if (time) allowedResources += ['ae2craftingtime-split.mixins.json',
                         'assets/ae2craftingtime/lang/en_us.json', 'assets/ae2craftingtime/lang/uk_ua.json']
                 if (key == 'debug' && loader in ['fabric', 'forge']) allowedResources += ['ae2craftingdebug.refmap.json']
