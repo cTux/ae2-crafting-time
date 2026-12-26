@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 # Process and launch doubles exercise the real cell runner without starting Minecraft.
-$root = Join-Path $env:TEMP ('ae2ct-observation-session-' + [guid]::NewGuid().ToString('N'))
+$tempRoot = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
+$root = Join-Path $tempRoot ('ae2ct-observation-session-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root | Out-Null
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'run-connection-observation-cell.ps1'),
@@ -134,7 +135,8 @@ Copy-Item -LiteralPath (Join-Path $BundleDirectory 'mods') -Destination $Runtime
     Write-Host 'Connection observation session contract passed'
 } finally {
     $resolved = [IO.Path]::GetFullPath($root)
-    if (!$resolved.StartsWith([IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    if ([IO.Path]::GetDirectoryName($resolved) -cne $tempRoot -or
+            [IO.Path]::GetFileName($resolved) -cnotmatch '^ae2ct-observation-session-[a-f0-9]{32}$') {
         throw 'Fixture cleanup escaped TEMP'
     }
     Remove-Item -LiteralPath $resolved -Recurse -Force

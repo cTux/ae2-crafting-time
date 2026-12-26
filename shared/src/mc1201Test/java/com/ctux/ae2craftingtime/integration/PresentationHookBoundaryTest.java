@@ -3,6 +3,8 @@ package com.ctux.ae2craftingtime.integration;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ctux.ae2craftingtime.core.AelisPlanTtc;
+import com.ctux.ae2craftingtime.core.PresentationHooks;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
@@ -65,6 +67,20 @@ class PresentationHookBoundaryTest {
         assertFalse(IntegrationMixinPlugin.aelisLayoutReady(layout));
         call(add(layout, "columns", "()V"), "ae2craftingtime$columnEnd");
         assertTrue(IntegrationMixinPlugin.aelisLayoutReady(layout));
+        var plugin = new IntegrationMixinPlugin();
+        try {
+            plugin.postApply("layout", layout, "test.AelisPlanLayoutMixin", null);
+            plugin.postApply("screen", screen, "test.AelisPlanScreenMixin", null);
+            assertFalse(AelisPlanTtc.ready());
+            render.instructions.remove(render.instructions.getLast());
+            plugin.postApply("screen", screen, "test.AelisPlanScreenMixin", null);
+            assertTrue(AelisPlanTtc.ready());
+            plugin.postApply("layout", new ClassNode(), "test.AelisPlanLayoutMixin", null);
+            assertFalse(AelisPlanTtc.ready());
+        } finally {
+            AelisPlanTtc.layoutReady(false);
+            AelisPlanTtc.screenReady(false);
+        }
     }
     @Test
     void rendererNeedsEveryTransformedCallSiteInBothAdapters() {
@@ -108,6 +124,29 @@ class PresentationHookBoundaryTest {
         call(add(cpu, "getTooltip", "(II)Lappeng/client/gui/Tooltip;"), "ae2craftingtime$fullTtcTooltip");
         assertTrue(IntegrationMixinPlugin.cpuReady(cpu));
         assertFalse(IntegrationMixinPlugin.cpuReady(new ClassNode()));
+        var plugin = new IntegrationMixinPlugin();
+        var empty = new ClassNode();
+        try {
+            plugin.postApply("plan", screen, "test.CraftConfirmScreenMixin", null);
+            plugin.postApply("status", empty, "test.CraftingCPUScreenMixin", null);
+            plugin.postApply("table", renderer(false), "test.AbstractTableRendererMixin", null);
+            assertTrue(PresentationHooks.table(false));
+            assertFalse(PresentationHooks.table(true));
+            plugin.postApply("status", screen, "test.CraftingCPUScreenMixin", null);
+            assertTrue(PresentationHooks.table(true));
+            plugin.postApply("card", cpu, "test.CPUSelectionListMixin", null);
+            plugin.postApply("table", empty, "test.AbstractTableRendererMixin", null);
+            assertFalse(PresentationHooks.table(true));
+            assertFalse(PresentationHooks.table(false));
+            assertTrue(PresentationHooks.cpu());
+            plugin.postApply("card", empty, "test.CPUSelectionListMixin", null);
+            assertFalse(PresentationHooks.cpu());
+        } finally {
+            PresentationHooks.tableRenderer(false);
+            PresentationHooks.statusInput(false);
+            PresentationHooks.planInput(false);
+            PresentationHooks.cpuCard(false);
+        }
     }
 
     @Test void cpuOrderingRequiresOriginalCallSitesAndEagerHooks() {
@@ -156,6 +195,21 @@ class PresentationHookBoundaryTest {
             }
         }
         assertTrue(IntegrationMixinPlugin.cpuOrderReady(node));
+        var plugin = new IntegrationMixinPlugin();
+        var mixin = "test.CPUSelectionListOrderMixin";
+        try {
+            plugin.preApply("list", node, mixin, null);
+            plugin.postApply("list", node, mixin, null);
+            assertTrue(PresentationHooks.cpuOrder());
+            plugin.preApply("list", new ClassNode(), mixin, null);
+            plugin.postApply("list", node, mixin, null);
+            assertFalse(PresentationHooks.cpuOrder());
+            plugin.preApply("list", node, mixin, null);
+            plugin.postApply("list", new ClassNode(), mixin, null);
+            assertFalse(PresentationHooks.cpuOrder());
+        } finally {
+            PresentationHooks.cpuOrder(false);
+        }
     }
 
     private static ClassNode renderer(boolean newest) {

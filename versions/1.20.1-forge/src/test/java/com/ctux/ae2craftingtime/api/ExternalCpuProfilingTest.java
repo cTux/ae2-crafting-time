@@ -28,6 +28,19 @@ class ExternalCpuProfilingTest {
         assertEquals(OptionalDouble.empty(), ExternalCpuProfiling.remainingMillis(null));
     }
 
+    @Test
+    void callbacksOutsideAServerDoNotAccessAnAddonWorker() {
+        var cpu = (ICraftingCPU) java.lang.reflect.Proxy.newProxyInstance(
+                ICraftingCPU.class.getClassLoader(), new Class<?>[]{ICraftingCPU.class},
+                (proxy, method, arguments) -> { throw new AssertionError("Unexpected CPU access: " + method); });
+        ExternalCpuProfiling.startJob(cpu, null, null, null, 1);
+        ExternalCpuProfiling.expectOutput(cpu, null, null, 1, 2);
+        ExternalCpuProfiling.acceptOutput(cpu, null, null, 1, 3);
+        ExternalCpuProfiling.setSuspended(cpu, true, 4);
+        ExternalCpuProfiling.finishJob(cpu, false, 5);
+        assertEquals(OptionalDouble.empty(), ExternalCpuProfiling.remainingMillis(cpu));
+    }
+
     private static void assertSignature(Class<?> api, String name, Class<?> result, Class<?>... parameters)
             throws NoSuchMethodException {
         var method = api.getMethod(name, parameters);
