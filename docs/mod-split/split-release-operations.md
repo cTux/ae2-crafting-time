@@ -56,3 +56,13 @@ new preview and approval.
 After moderation, verify each download against its preview hash. Record the
 file IDs, GitHub releases and Discord workflow results in #916. Follow the
 [release approval and announcement rules](../release.md) for each mod.
+
+Finish every split deployment on the approved source revision after verifying
+moderation, downloads and Discord. Use the same receipt directory as Stage.
+Verification checks the accepted receipts and the published GitHub JAR hashes.
+It automatically clears temporary smoke output, including screenshots, only
+after every product passes. Never repeat Stage to retry verification.
+
+```powershell
+.\scripts\split-release.ps1 -Mode Verify -ApprovalDigest '<approved digest>'
+```

@@ -95,6 +95,22 @@ their latest released versions for the complete GitHub asset set, uploads
 changed rows, creates the GitHub Release, bumps `modVersion`, commits the
 release state, and pushes the branch.
 
+## Cleanup after deployment
+
+A successful deploy clears the completed smoke runs recorded by this clone,
+including linked worktrees and custom archive destinations. The legacy
+scripts do this after the release commit is pushed. For split releases,
+[verify the published files](mod-split/split-release-operations.md) to finish
+the deployment. Staging alone keeps the evidence for GitHub and Discord.
+
+The runner records the campaign, archived copy, live reports and sealed
+bundles. Cleanup removes their screenshots, logs and other generated files.
+It leaves changed directories, active runs, reusable server fixtures, release
+JARs and receipts alone. Keep anything needed beyond publication outside the
+smoke directories. If another campaign holds the lock, cleanup waits until
+the next deployment. To retry cleanup alone after verification, run
+`pwsh -NoProfile -File scripts/smoke-output.ps1 -Mode Clean`.
+
 ## Release notes and names
 
 - Read [the project writing skill](../.codex/skills/ae2-crafting-time-writing/SKILL.md)

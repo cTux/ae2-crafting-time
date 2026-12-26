@@ -16,7 +16,7 @@ function Assert-ProcessRejected([string[]]$Arguments, [string]$Reason) {
 }
 New-Item -ItemType Directory -Path $scripts -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'run-ui-smoke-matrix.ps1'), (Join-Path $PSScriptRoot 'release-matrix.json') -Destination $scripts
-foreach ($file in @('get-ui-smoke-plan.ps1','get-ui-smoke-results.ps1','resource-fixture-contract.ps1','expand-ui-smoke-groups.ps1','run-client-versions.json',
+foreach ($file in @('smoke-output.ps1','get-ui-smoke-plan.ps1','get-ui-smoke-results.ps1','resource-fixture-contract.ps1','expand-ui-smoke-groups.ps1','run-client-versions.json',
         'use-ui-smoke-bundle-cache.ps1','get-ui-smoke-project-selection.ps1',
         'ui-smoke-impact.json','ui-smoke-groups.json','ui-smoke-coverage.json','ui-smoke-forge-suite.json',
         'ui-smoke-fabric-suite.json','ui-smoke-neoforge-suite.json','ui-smoke-neoforge-26.1.2-suite.json')) {

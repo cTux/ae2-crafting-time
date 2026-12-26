@@ -1,0 +1,134 @@
+# One queue for all worktrees. Never infer ownership from an archive root or a drive scan.
+param(
+    [Parameter(Mandatory)][ValidateSet('Begin','Record','Clean')][string]$Mode,
+    [string]$Campaign, [string]$Archive, [string[]]$Live, [string[]]$Bundles
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$common = & git -C $root rev-parse --path-format=absolute --git-common-dir
+if ($LASTEXITCODE -or !$common) { throw 'Cannot locate the smoke cleanup queue' }
+$queue = Join-Path $common 'ae2ct-smoke-output'
+$lock = Join-Path $queue 'campaign.lock'
+
+function Assert-PlainPath([string]$Path) {
+    for ($dir = [IO.DirectoryInfo]::new($Path); $dir; $dir = $dir.Parent) {
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked path: $dir" }
+        if ($dir.Name -match '^(\.codex-dedicated-fixtures|\.split-release|\.git|prepared|saves)$') {
+            throw "Protected path: $dir"
+        }
+    }
+}
+
+function Get-OutputFiles([string]$Path) {
+    foreach ($item in Get-ChildItem -LiteralPath $Path -Force) {
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint -or
+            $item.Name -match '^(\.git|\.?pause(d)?|resume|hold|keep|\.ae2-crafting-time-dedicated-fixture|\.provisioning-owner|server\.properties|level\.dat|saves|\.codex-dedicated-fixtures|\.split-release)(\.|$)') {
+            throw "Protected content: $($item.FullName)"
+        }
+        if ($item.PSIsContainer) { Get-OutputFiles $item.FullName }
+        $item
+    }
+}
+
+function Get-Stamp($Items, [string]$Path) {
+    # Relative names also identify a previous-* report rotated by ubuntu-smoke.py.
+    $lines = foreach ($item in $Items) {
+        $name = $item.FullName.Substring($Path.Length)
+        if ($item.PSIsContainer) { "D $name" }
+        else { "$name $($item.Length) $($item.LastWriteTimeUtc.Ticks)" }
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [Convert]::ToBase64String($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines | Sort-Object) -join "\n"))) }
+    finally { $sha.Dispose() }
+}
+
+function Get-OutputKind([string]$Path) {
+    $p = $Path.Replace('\','/')
+    if ($p -cmatch '/build/ui-smoke/campaigns/[0-9]{8}T[0-9]{9}Z/(compatible|latest)$') { return 'campaign' }
+    if ($p -cmatch '/build/ui-smoke/bundle-cache/(split/)?[a-f0-9]{12}/[a-f0-9]{12}/[0-9.]+-[a-z]+/(compatible|latest)/(base|catalogue)/[a-z0-9-]+$') { return 'bundle' }
+    if ($p -cmatch '/build/ui-smoke/[0-9.]+-[a-z]+/(compatible|latest)/(previous-[a-z0-9_]+/)?[a-z0-9-]+$') { return 'live' }
+    if ($p -cmatch '/[0-9]{8}T[0-9]{9}Z-[a-f0-9]{8}$') { return 'archive' }
+    throw "Unexpected smoke output path: $Path"
+}
+
+if ($Mode -eq 'Begin') {
+    [IO.Directory]::CreateDirectory($queue) | Out-Null
+    # Shared while building, launching and archiving. The OS releases this even on cancellation.
+    return [IO.File]::Open($lock,'OpenOrCreate','Read','Read')
+}
+if ($Mode -eq 'Record') {
+    $records = foreach ($path in @($Campaign,$Archive) + $Live + $Bundles | Sort-Object -Unique) {
+        if (!$path -or !(Test-Path -LiteralPath $path -PathType Container)) { continue }
+        $full = [IO.Path]::GetFullPath($path)
+        try {
+            Assert-PlainPath $full
+            $kind = Get-OutputKind $full
+            $identity = switch ($kind) {
+                'bundle' { 'bundle-identity.json' }
+                'live' { 'status.json' }
+                default { 'gate.json' }
+            }
+            $info = Get-Content -LiteralPath (Join-Path $full $identity) -Raw | ConvertFrom-Json
+            if ($kind -eq 'bundle') {
+                if (!$info.bundleSha256) { continue }
+            } elseif ($kind -eq 'live') {
+                if (!$info.runId -or $null -eq $info.exitCode -or $info.phase -notin 'passed','failed') { continue }
+            } elseif ($info.cleanupResult -ne 'PASS' -or $info.archiveResult -ne 'PASS' -or
+                $info.runId -ne (Split-Path (Split-Path $Campaign) -Leaf)) { continue }
+            $items = @(Get-OutputFiles $full)
+            @{path=$full; stamp=Get-Stamp $items $full}
+        } catch { Write-Warning "Skipped smoke output $full. $_" }
+    }
+    if ($records) {
+        $file = Join-Path $queue ([guid]::NewGuid().ToString('N') + '.json')
+        ConvertTo-Json -InputObject @($records) | Set-Content -LiteralPath $file -Encoding UTF8
+    }
+    return
+}
+
+if (!(Test-Path -LiteralPath $queue)) { return }
+try { $lease = [IO.File]::Open($lock,'OpenOrCreate','ReadWrite','None') }
+catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred to the next deploy.'; return }
+try {
+    $bytes = 0L
+    $screenshots = 0
+    foreach ($file in Get-ChildItem -LiteralPath $queue -File -Filter '*.json') {
+        if ($file.Name -notmatch '^[a-f0-9]{32}\.json$' -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        $retry = $false
+        foreach ($record in (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json)) {
+            try {
+                $path = [IO.Path]::GetFullPath($record.path)
+                $kind = Get-OutputKind $path
+                $candidates = @($path)
+                if ($kind -eq 'live') {
+                    $parent = Split-Path $path
+                    if (Test-Path -LiteralPath $parent) {
+                        Assert-PlainPath $parent
+                        foreach ($old in Get-ChildItem -LiteralPath $parent -Directory -Filter 'previous-*') {
+                            $candidates += Join-Path $old.FullName (Split-Path $path -Leaf)
+                        }
+                    }
+                }
+                foreach ($candidate in $candidates) {
+                    if (!(Test-Path -LiteralPath $candidate -PathType Container)) { continue }
+                    Assert-PlainPath $candidate
+                    $items = @(Get-OutputFiles $candidate)
+                    if ((Get-Stamp $items $candidate) -cne $record.stamp) { continue }
+                    # Postorder, nonrecursive deletion. Never remove new arrivals.
+                    foreach ($item in $items) {
+                        if ($item.PSIsContainer) { [IO.Directory]::Delete($item.FullName) }
+                        else {
+                            Remove-Item -LiteralPath $item.FullName -Force
+                            $bytes += $item.Length
+                            if ($item.Extension -eq '.png') { $screenshots++ }
+                        }
+                    }
+                    [IO.Directory]::Delete($candidate)
+                    break
+                }
+            } catch { $retry = $true; Write-Warning "Smoke cleanup skipped $($record.path). $_" }
+        }
+        if (!$retry) { Remove-Item -LiteralPath $file.FullName }
+    }
+    Write-Host "Smoke cleanup removed $bytes bytes including $screenshots screenshots."
+} finally { $lease.Dispose() }
