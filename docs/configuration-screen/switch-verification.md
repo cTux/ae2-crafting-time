@@ -16,9 +16,11 @@ Cover Forge 1.20.1, Fabric 1.20.1, NeoForge 1.21.1, and NeoForge 26.1.2.
 For unavailable addon cases, record not-applicable with the missing contract or
 unsupported target. An available but unrun case is unverified.
 
-Most switches default on. Verify the four default-off exceptions explicitly:
-fast-to-slow TTC colors, compact crafting amounts, text shadow, and badge
-background. Test defaults from a clean client/world as well
+Check the [current defaults](spec.md#feature-switches) against a fresh
+`FeatureOptions` for each owner. On the client, TTC colors, compact crafting
+amounts, text shadow, badge background and chance-output status start off.
+On the server, recurrent detection, chance-output detection and crafting
+suspension start off. Test defaults from a clean client/world as well
 as migrated configuration; do not reset a user's real files.
 
 ## Per-switch sequence
@@ -37,6 +39,10 @@ world-owned behavior without erasing learned history or unrelated diagnostics.
 The profiling master intentionally suppresses server-derived behavior; this is
 not a sibling-isolation failure. Compact amounts and cosmetic choices require
 their documented profiling-off checks.
+
+Run `SwitchPersistenceTest` for each key's clean default, legacy import,
+save and reload in both states, and recovery from a malformed value. It checks
+the settings files. The screen and gameplay checks still need live fixtures.
 
 Use the existing options session, client/server config parsers, and prepared
 scenario checkpoints. Match old config round trips and migration to current
