@@ -56,8 +56,9 @@ This covers [discussion #65](https://github.com/cTux/ae2-crafting-time/discussio
 The server keeps the nonnegative elapsed tick count as the waiting-state value,
 but the UI intentionally shows only the one-word label.
 
-The state is runtime-only. Clear it when the job finishes, is cancelled, the
-profiler is disabled, or runtime state is reloaded. Do not save it to world NBT.
+Clear live waiting state when the job finishes, is cancelled, the profiler is
+disabled, or runtime state is reloaded. The [saved status](../server-client-stats.md)
+can fill the gap after a reload until fresh observations arrive.
 A suspended job keeps its waiting state; AE2 already shows suspension as a
 separate job-level state.
 
@@ -75,7 +76,7 @@ separate job-level state.
 
 - A queue-time prediction.
 - A new config option or screen.
-- Persistence across a server restart.
+- Saving the live CPU object or client cache across a restart.
 - Waiting badges in the craft plan, Crafting Tree, or ME Requester.
 - A new warning threshold or bottleneck recommendation.
 

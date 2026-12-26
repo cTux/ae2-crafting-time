@@ -25,6 +25,8 @@ work when the mod is installed.
 3. Start the job and let the network produce its output. Open Crafting Status to follow progress and the available estimates. Learning happens as real outputs arrive; you do not need to keep this book open.
 4. Request the same output again. Once usable samples exist, its estimate uses your network's measured production speed. There is no fixed number of crafts that guarantees an accurate estimate.
 
+Each network learns its own crafting times, even without an ME Controller. If you update from a version that pooled samples from networks without controllers, those networks start learning again. The old samples don’t say which network produced them.
+
 ## Read the estimate
 
 A row's time describes the requested crafting amount for that output, not just one item. Early estimates can be uncertain, and shared machines or a changed setup can affect the result. A delay warning is a reason to inspect the craft, not proof that a particular machine is broken.

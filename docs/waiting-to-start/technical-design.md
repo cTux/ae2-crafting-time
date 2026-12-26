@@ -78,7 +78,8 @@ values before storing them.
 
 All four loaders follow the [row packet contract](../server-client-stats.md#statsrequestc2s).
 The server checks the player's current menu, selected CPU and crafting-link
-UUID before reading stats from that menu's grid. Waiting ticks stay in memory.
+UUID before reading stats from that menu's grid. The [status persistence rules](../server-client-stats.md)
+cover the fallback after a reload.
 
 ## Client behavior
 

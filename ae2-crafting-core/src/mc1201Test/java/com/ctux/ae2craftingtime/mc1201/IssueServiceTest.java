@@ -54,6 +54,23 @@ class IssueServiceTest {
         assertEquals(first.snapshot(), IssueService.history(grid(target)).snapshot());
     }
 
+    @Test void controllerlessTimingHistoryBelongsToOneGridEvenWhenThereAreNoIncidents() {
+        var pivot = (appeng.api.networking.IGridNode) Proxy.newProxyInstance(IGrid.class.getClassLoader(),
+                new Class<?>[]{appeng.api.networking.IGridNode.class}, (p, method, args) -> null);
+        var services = new IssueService[1];
+        var owner = (IGrid) Proxy.newProxyInstance(IGrid.class.getClassLoader(), new Class<?>[]{IGrid.class},
+                (p, method, args) -> method.getName().equals("getPivot") ? pivot : services[0]);
+        services[0] = new IssueService(owner);
+        var first = IssueService.controllerlessId(owner);
+        var tag = new CompoundTag();
+        services[0].saveNodeData(pivot, tag);
+        services[0] = new IssueService(owner);
+        assertNotEquals(first, IssueService.controllerlessId(owner));
+        services[0] = new IssueService(owner);
+        services[0].addNode(pivot, tag);
+        assertEquals(first, IssueService.controllerlessId(owner));
+    }
+
     @Test void restoresOnlyValidEntriesIntoTheOwningGrid() {
         var source = new IssueService(null);
         var first = IssueService.history(grid(source));

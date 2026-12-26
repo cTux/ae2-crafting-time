@@ -107,7 +107,9 @@ networkId + outputId
 ```
 
 For controller-backed networks, `networkId` is derived from the connected
-controller anchor position.
+controller anchor position. A controllerless network uses its own
+[saved grid ID](world-save-persistence.md) so two grids crafting the same
+output keep separate throughput histories.
 
 ## UI Surfaces
 

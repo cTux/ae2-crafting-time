@@ -821,7 +821,8 @@ public final class ProfilerBridge {
         for (var controller : grid.getMachines(ControllerBlockEntity.class)) {
             controllerAnchors.add(controller.getBlockPos());
         }
-        return GridNetworkIds.fromControllers(dimensionId, controllerAnchors);
+        return controllerAnchors.isEmpty() ? dimensionId + "|" + IssueService.controllerlessId(grid)
+                : GridNetworkIds.fromControllers(dimensionId, controllerAnchors);
     }
 
     public static void load(Ae2CraftingTimeSavedData data) {

@@ -153,7 +153,9 @@ Rules:
   Normal plan, status and tree requests leave this map empty and never enumerate
   inventory through the row-stat path. Stored-variant mismatch detection has
   its own inventory observation and is unchanged.
-- Server replies with known stats for the player's active AE2 network and silently omits unknown keys.
+- The server returns known stats for the player's active AE2 network and omits
+  unknown keys. Networks without controllers use a [saved grid ID](world-save-persistence.md).
+  They never read each other's samples or the old shared empty key.
 
 With Core handling settings, Time uses Forge protocol `30` and NeoForge
 registrar `29` on both targets. Fabric uses `stats_request_v5`,
