@@ -1,51 +1,70 @@
 # Missing server config after an in-game edit
 
-Tracking: [#536](https://github.com/cTux/ae2-crafting-time/issues/536).
+Status: finished
 
-A NeoForge 1.21.1 player reported that the server config was still absent after
-changing a Server option and leaving the game soon afterward. The report does
-not establish a failed save, missing permission, or a mistaken directory.
+Scope: Saving a Server edit on NeoForge 1.21.1 with Core and Time installed.
 
-## Expected save and location
+Issue: [#536](https://github.com/cTux/ae2-crafting-time/issues/536)
 
-A valid authorized edit submitted with **Done** and acknowledged by the server
-must persist promptly to `<world>/serverconfig/ae2craftingtime-server.toml`.
-For singleplayer, inspect the selected world under `saves`; for a dedicated
-server, inspect the world selected by `level-name`. The global `config`
-directory is not the world-owned server file's location.
+I couldn't reproduce a missing file after an acknowledged edit on
+[519cbe8e](https://github.com/cTux/ae2-crafting-time/commit/519cbe8e712c0c07e7f34b87d907f38ad080630c).
+The original report doesn't identify the setting, permission or directory
+checked, so the cause of that player's missing file is still unknown.
 
-Reopening Options and restarting the world must preserve the accepted value.
-A rejected or failed save needs actionable feedback. Cancel is not a save,
-and seeing an edited draft is not proof the server accepted it.
+## Where to look
 
-## Reproduction and source trace
+Open **Mods → AE2 Crafting Core → Config → Server** while playing.
+Only the world owner or a level 4 operator can save server changes.
+Choose **Done** and wait for Config to close. **Cancel** discards the draft.
 
-1. Start with an integrated NeoForge 1.21.1 world, then a dedicated server with
-   a permission-level-4 operator and a normal player. Preserve existing files.
-2. Record the exact setting, old/new value, Done or Cancel action, permission,
-   save indicator, acknowledgement, server log, and world path inspected.
-3. Trace `OptionsSession`, the update packet, and `ServerOptionsRuntime.accept`.
-   Check receipt, authorization, revision, decoded values, disk write, and the
-   effective snapshot returned to clients. Inspect rejected and I/O-failure paths.
-4. Inspect the file immediately after acknowledgement and after exit. Reopen
-   Options and restart the same world. Compare the persisted value without
-   overwriting unrelated settings.
-5. Classify the evidence: wrong path/discoverability, rejected edit, write
-   failure, or another reproduced cause. If no save defect exists, improve path
-   and feedback guidance instead of adding a second writer or arbitrary delay.
+In singleplayer, open `saves/<world>/serverconfig/` in your instance.
+On a dedicated server, check `<level-name>/serverconfig/` on the server.
+Use the world named in `server.properties`. The global `config/` folder
+won't show these world settings.
 
-Record source, target, exact steps, logs, before/after values, and reviewed UI
-evidence. Redact private world/server paths before publishing.
+- **Notifications → Private craft warning chat** and **TTC detail and reset chat**
+  go in `ae2craftingtime-server.toml`.
+- **General → Profiling and TTC**, for example, goes in
+  `ae2craftingcore-server.toml`.
 
-## Related scope and completion
+If you see **Rejected; client saved** or **Timed out; client saved**, your
+local settings were saved. Choose **Refresh** to check the server's value
+before trying again. Ask the operator to check permissions and the server log
+for `CORE_SETTINGS`. For an access error, check that the server can write
+to the world's `serverconfig` folder.
 
-[Startup generation](server-config-startup/spec.md), tracked in
-[#535](https://github.com/cTux/ae2-crafting-time/issues/535), concerns creation
-without an edit. It does not prove this reported save succeeded.
-[Dedicated-server verification](server-options-verification.md), tracked in
-[#512](https://github.com/cTux/ae2-crafting-time/issues/512), covers the broader
-permission and synchronization matrix.
+## What I checked
 
-Link a reproduced cause or evidenced no-defect conclusion, any fix, persistence
-checks, and current-head CI on #536. Update user guidance when the finding
-changes it. This investigation document does not claim the report resolved.
+I used Core 1.0.3, Time 2.0.2, AE2 19.2.18 and NeoForge 21.1.251 in
+disposable Ubuntu worlds. I changed **Private craft warning chat** from
+On to Off and compared the screen, server log and files.
+
+- In `saves/Check536/serverconfig/`, Cancel left both files unchanged.
+  Done closed Config. The Time file already held `notifyOnDelayed = false`
+  before leaving the world. Its modification time and the server's acceptance
+  of request 1 at revision 1 both fell at 21:08:53.720 UTC. Reopening Config
+  and reloading the world both showed Off.
+- On the dedicated server a normal player saw **Owner or level 4 operator only**.
+  Clicking the switch left it On. Done sent no update and both files stayed
+  unchanged.
+- With a level 4 operator and a read-only `World536/serverconfig/`, Done
+  showed **Rejected; client saved** and **Refresh**. The server logged
+  `AccessDeniedException`. Both files kept their original hashes. After I
+  restored write access, Refresh showed On again.
+- I moved the disposable Time file aside and repeated the operator edit.
+  Done recreated it at 21:11:38.027 UTC. The server logged acceptance of
+  request 2 at revision 1 at 21:11:38.028 UTC. Config closed. After a clean
+  stop, server restart and reconnect, the log showed `warning_enabled=false`
+  and Config showed Off. In both worlds `showChatMessages` stayed true and
+  the Core file stayed byte-for-byte identical.
+
+The split build uses `CoreConfigureScreen` and `ServerOptionsRuntime.coreMessage`.
+The legacy `accept` method returns immediately in this mode. The server checks
+the sender, decoded settings, permission and revision, then calls
+`SplitSettingsStore.saveAll` before advancing the revision and replying.
+For a changed server draft, Config closes on a matching request ID, newer
+revision and matching values. No extra wait before leaving was needed.
+
+[Startup generation](server-config-startup/spec.md) and the
+[broader permission and sync checks](server-options-verification.md)
+have separate scopes.
