@@ -588,6 +588,11 @@ if (!$CoreSeedOnly -and (!$ObservationMode -or $serverInstalled)) {
 if ($AcceptMinecraftEula) {
     Set-Content -LiteralPath (Join-Path $resolvedServer 'eula.txt') -Value 'eula=true' -Encoding Ascii
 }
+if ($Scenario -eq 'crafting-suspension') {
+    # Alpha and Beta are ordinary players. Enable the feature before the disposable world loads.
+    $config = New-Item -ItemType Directory -Force -Path (Join-Path $copiedWorld 'serverconfig')
+    Set-Content -LiteralPath (Join-Path $config.FullName 'ae2craftingcore-server.toml') -Value 'craftingSuspension = true' -Encoding Ascii
+}
 if ($settingsScenario) {
     # The disposable offline server derives its own UUID from the login name.
     $md5 = [Security.Cryptography.MD5]::Create()

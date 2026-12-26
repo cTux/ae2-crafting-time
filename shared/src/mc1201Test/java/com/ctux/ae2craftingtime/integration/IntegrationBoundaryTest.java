@@ -278,11 +278,14 @@ class IntegrationBoundaryTest {
                 assertEquals(!noSelector, json.has("plugin"), file);
                 if (!noSelector) {
                     var pluginName = json.get("plugin").getAsString();
-                    assertEquals(core ? CoreIntegrationMixinPlugin.class.getName() : file.equals(neoEcoConfig)
+                    boolean forgeSuspension = required && IntegrationPlatform.TARGET.equals("1.20.1-forge");
+                    assertEquals(forgeSuspension ? "com.ctux.ae2craftingtime.integration.ForgeSuspensionPlugin"
+                            : core ? CoreIntegrationMixinPlugin.class.getName() : file.equals(neoEcoConfig)
                             ? "com.ctux.ae2craftingtime.integration.NeoEcoStatusMixinPlugin" : IntegrationMixinPlugin.class.getName(), pluginName);
                     // Core initializes against the loader's live mod list, absent in a JVM test.
                     var type = Class.forName(pluginName, false, getClass().getClassLoader())
                             .asSubclass(org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin.class);
+                    if (forgeSuspension) assertEquals(CoreIntegrationMixinPlugin.class, type.getSuperclass());
                     var constructor = type.getConstructor();
                     if (!core) {
                         var plugin = constructor.newInstance();
@@ -337,6 +340,14 @@ class IntegrationBoundaryTest {
                     new ClassReader(input).accept(selector, 0);
                 }
                 assertTrue(calls(selector, "shouldApplyMixin", "selectAdvancedRestore26"));
+            } else if (pseudo && Set.of("AdvancedCraftingSuspensionLogicMixin",
+                    "NeoEcoCraftingSuspensionLogicMixin", "LightningCraftingSuspensionLogicMixin").contains(mixin)) {
+                assertEquals("1.20.1-forge", IntegrationPlatform.TARGET);
+                var selector = new ClassNode();
+                try (var input = CoreIntegrationMixinPlugin.class.getResourceAsStream("ForgeSuspensionPlugin.class")) {
+                    new ClassReader(input).accept(selector, 0);
+                }
+                assertTrue(calls(selector, "shouldApplyMixin", "applies"));
             } else if (pseudo) {
                 assertTrue(shipped.stream().anyMatch(c -> c.mixins().contains(mixin)), mixin);
             }
