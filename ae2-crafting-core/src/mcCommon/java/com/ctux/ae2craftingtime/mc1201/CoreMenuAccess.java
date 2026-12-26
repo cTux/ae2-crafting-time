@@ -47,6 +47,20 @@ public final class CoreMenuAccess {
         return new Context(grid, cpu, menu.containerId);
     }
 
+    static Object addonCpu(AbstractContainerMenu current, IGrid grid) {
+        if (!(current instanceof CraftingCPUMenu menu)) return null;
+        if (menu instanceof Replacements replacements) return replacements.ae2craftingtime$replacement(grid);
+        var trinity = trinityCpu(menu);
+        if (trinity != null) return trinity;
+        // AdvancedAE uses its own menu slot even when its CPU implements ICraftingCPU.
+        if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ADVANCED_AE)) return null;
+        try {
+            return IntegrationRead.field(menu, CraftingCPUMenu.class, "advancedAE$advCpu", Object.class);
+        } catch (IntegrationRead.Failure unavailable) {
+            return null;
+        }
+    }
+
     public static ICraftingCPU trinityCpu(CraftingCPUMenu menu) {
         if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.DATA_ENERGISTICS_TRINITY)
                 || !IntegrationLog.available("data_energistics")

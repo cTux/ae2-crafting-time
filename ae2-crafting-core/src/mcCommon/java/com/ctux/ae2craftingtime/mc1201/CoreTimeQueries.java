@@ -40,29 +40,8 @@ public final class CoreTimeQueries {
             return Optional.empty();
         try { keys = com.ctux.ae2craftingtime.core.PacketLimits.checkedKeys(keys); }
         catch (IllegalArgumentException invalid) { return Optional.empty(); }
-        if (context.cpu() != selectedCpu && (context.cpu() != null || selectedCpu == null))
-            return Optional.empty();
-        if (selectedCpu != null && !(viewer.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu))
-            return Optional.empty();
-        if (context.cpu() == null && selectedCpu instanceof ICraftingCPU) {
-            if (!(viewer.containerMenu instanceof CoreMenuAccess.Replacements replacements
-                    && replacements.ae2craftingtime$replacement(grid) == selectedCpu)
-                    && CoreMenuAccess.trinityCpu((appeng.menu.me.crafting.CraftingCPUMenu) viewer.containerMenu)
-                    != selectedCpu) return Optional.empty();
-        } else if (context.cpu() == null && selectedCpu != null) {
-            // The optional AdvancedAE CPU is not an ICraftingCPU. Verify the native
-            // menu's selected object instead of trusting Time's caller argument.
-            if (!ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ADVANCED_AE))
-                return Optional.empty();
-            try {
-                var actual = com.ctux.ae2craftingtime.core.IntegrationRead.field(
-                        viewer.containerMenu, appeng.menu.me.crafting.CraftingCPUMenu.class,
-                        "advancedAE$advCpu", Object.class);
-                if (actual != selectedCpu) return Optional.empty();
-            } catch (com.ctux.ae2craftingtime.core.IntegrationRead.Failure failure) {
-                return Optional.empty();
-            }
-        }
+        if (!RowStatsCollection.matchesCpu(context.cpu(), selectedCpu,
+                () -> CoreMenuAccess.addonCpu(viewer.containerMenu, grid))) return Optional.empty();
         if (selectedCpu instanceof ICraftingCPU cpu && !grid.getCraftingService().getCpus().contains(cpu)) {
             // The still-open native menu remains authoritative, but an unpowered CPU can
             // leave the service list. Send only an empty row response to clear old badges.

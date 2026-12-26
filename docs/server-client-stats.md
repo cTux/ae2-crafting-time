@@ -136,6 +136,9 @@ Rules:
   checks it against the live job before collection; snapshots echo it unchanged.
   Equal-sized and rapid consecutive replacements therefore cannot reuse the
   previous job's responses. The job notification is fixed at 24 bytes.
+- Core checks the exact CPU selected by the open server menu. AdvancedAE keeps
+  its selection in a separate slot even when the CPU implements AE2's standard
+  interface. Core also checks grid membership before reading that CPU's rows.
 - Before applying any snapshot fields, every loader checks the echoed session,
   job UUID, issued sequence and both requested and server-observed CPU contexts. Closed
   contexts, earlier visits to the same CPU, duplicate responses, unsent sequences

@@ -16,6 +16,20 @@ class RowStatsCollectionTest {
     private record Stack(String id, long amount) { }
 
     @Test
+    void onlyTheActualMenuCpuCanSupplyRows() {
+        var cpu = new Stack("diamond", 1);
+        var other = new Stack("diamond", 1);
+        java.util.function.Supplier<Object> unexpected = () -> { throw new AssertionError("addon lookup"); };
+        assertTrue(RowStatsCollection.matchesCpu(cpu, cpu, unexpected));
+        assertFalse(RowStatsCollection.matchesCpu(cpu, other, unexpected));
+        assertFalse(RowStatsCollection.matchesCpu(cpu, null, unexpected));
+        assertTrue(RowStatsCollection.matchesCpu(null, null, unexpected));
+        assertTrue(RowStatsCollection.matchesCpu(null, cpu, () -> cpu));
+        assertFalse(RowStatsCollection.matchesCpu(null, cpu, () -> other));
+        assertFalse(RowStatsCollection.matchesCpu(null, cpu, () -> null));
+    }
+
+    @Test
     void planAndStatusRequestsNeverReadInventory() {
         assertFalse(RowStatsCollection.needsInventory("appeng.menu.me.crafting.CraftConfirmMenu"));
         assertFalse(RowStatsCollection.needsInventory("appeng.menu.me.crafting.CraftingStatusMenu"));
