@@ -68,7 +68,7 @@ try {
     $type = if ($env:OS -eq 'Windows_NT') { 'Junction' } else { 'SymbolicLink' }
     New-Item -ItemType $type -Path $link -Target "$temp/.codex-dedicated-fixtures" | Out-Null
     try {
-        & $clean -Mode Clean -ReleaseCommit $release
+        & $tool -Mode Clean -AfterSmoke
         Assert-Present $scratch $false
         foreach ($p in $campaign,$archive,$cache,"$rotated/plan") { Assert-Present $p $false }
         foreach ($p in $live + @("$temp/custom/other.png","$temp/.codex-dedicated-fixtures/server.jar")) {

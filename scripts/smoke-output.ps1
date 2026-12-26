@@ -119,15 +119,34 @@ if ($Mode -eq 'Record') {
 }
 
 if (!(Test-Path -LiteralPath $queue)) { return }
+# A deployment can finish while a different worktree is running a smoke.
+# Publish its cleanup request atomically before attempting the exclusive lock.
+if ($ReleaseCommit) {
+    $request = Join-Path $queue ("deploy-$ReleaseCommit-" + [guid]::NewGuid().ToString('N'))
+    [IO.File]::WriteAllText("$request.tmp",$root)
+    [IO.File]::Move("$request.tmp",$request)
+}
 try { $lease = [IO.File]::Open($lock,'OpenOrCreate','ReadWrite','None') }
 catch [IO.IOException] { Write-Warning 'Smoke output in use. Cleanup deferred until the last active smoke finishes.'; return }
 try {
     $totals = @{ bytes=0L; screenshots=0 }
-    if ($ReleaseCommit) {
-        $scratch = Join-Path $root "build/release-temp/$ReleaseCommit"
-        if (Test-Path -LiteralPath (Join-Path $scratch '.release-scratch') -PathType Leaf) {
-            Assert-PlainPath $scratch
-            Remove-Output $scratch @(Get-OutputFiles $scratch)
+    $requests = @(Get-ChildItem -LiteralPath $queue -File -Filter 'deploy-*' | Where-Object {
+        $_.Name -cmatch '^deploy-[a-f0-9]{40}-[a-f0-9]{32}$' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
+    })
+    if ($requests.Count) {
+        $AfterSmoke = $false
+        $worktrees = @(git -C $root worktree list --porcelain | Where-Object { $_.StartsWith('worktree ') } |
+            ForEach-Object { [IO.Path]::GetFullPath($_.Substring(9)) })
+        foreach ($request in $requests) {
+            $checkout = [IO.File]::ReadAllText($request.FullName)
+            if ($checkout -notin $worktrees) { throw 'Release cleanup requires a registered worktree' }
+            $commit = $request.Name.Substring(7,40)
+            $scratch = Join-Path $checkout "build/release-temp/$commit"
+            if (Test-Path -LiteralPath (Join-Path $scratch '.release-scratch') -PathType Leaf) {
+                Assert-PlainPath $scratch
+                Remove-Output $scratch @(Get-OutputFiles $scratch)
+            }
+            Remove-Item -LiteralPath $request.FullName
         }
     }
     $head = if ($AfterSmoke) { (git -C $root rev-parse HEAD).Substring(0,12) }

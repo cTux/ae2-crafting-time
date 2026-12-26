@@ -5,6 +5,9 @@ then recheck the current files because supported targets and upstream APIs move.
 
 ## Source Layers
 
+Use the owning root directory in place of `<mod>`. Core and Time share the
+portable test harness. Guide, Monitor and Debug own their separate resources.
+
 | Path | Owns |
 | --- | --- |
 | `<mod>/src/main/java` | Minecraft-free profiling, value types, TTC/accuracy/stall calculations, cache, sorting, color, limits, cooldowns, and rate limits. |
