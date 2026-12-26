@@ -59,6 +59,11 @@ required-hook failures with `require = 0`.
 
 ## Actions and synchronization
 
+On Forge, only a supported CPU reporting no job after a busy snapshot confirms
+completion. A CPU may disappear from the active set during power loss while
+its job continues. Keep AE2's table intact in that case so subsequent row
+updates can resolve their item keys.
+
 Append `CraftingSuspensionC2S` to the existing Forge `StatsNetwork` channel with
 `PLAY_TO_SERVER`, following `CpuTtcRequestC2S`: enqueue on the server thread and
 resolve the sender's current `containerMenu`. Its fixed 29-byte payload is

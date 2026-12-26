@@ -55,9 +55,8 @@ final class ProviderDispatchStatusScenario {
                 || NO_CHANNEL.equals(scenario);
     }
 
-    static boolean statusRowsReady(List<UiSnapshot.Row> rows, String scenario, int phase, boolean pending) {
-        // AE2 can hide the CPU as soon as the server removes power.
-        return !rows.isEmpty() || (NO_CHANNEL.equals(scenario) && (phase == 6 || (phase == 5 && pending)));
+    static boolean statusRowsReady(List<UiSnapshot.Row> rows) {
+        return !rows.isEmpty();
     }
 
     static List<String> checks(String scenario) {
@@ -92,8 +91,7 @@ final class ProviderDispatchStatusScenario {
         }
         var snapshot = UiObservationStore.latest();
         if (!(minecraft.screen instanceof CraftingCPUScreen<?> screen) || snapshot == null
-                || !snapshot.screen().equals(screen.getClass().getName())
-                || !statusRowsReady(snapshot.rows(), scenario, phase, operation != null)
+                || !snapshot.screen().equals(screen.getClass().getName()) || !statusRowsReady(snapshot.rows())
                 || !frames.observe(phase)) return false;
         if (phase == 3) {
             checks.put("screen", true);
