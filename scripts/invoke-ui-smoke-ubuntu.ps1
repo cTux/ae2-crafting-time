@@ -25,9 +25,7 @@ $request = @{
 $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($request | ConvertTo-Json -Compress)))
 $wsl = @('-d','Codex-Weaselway','--cd','/')
 if (Get-Process -Name sdl-freerdp -ErrorAction SilentlyContinue) { throw 'Close the Weaselway viewer before background checks' }
-& wsl.exe @wsl -u root --exec /usr/local/sbin/qa-start
-if ($LASTEXITCODE) { throw 'Cannot start the private Ubuntu desktop' }
-$script = & wsl.exe @wsl -u codex --exec wslpath -a -u (Join-Path $PSScriptRoot 'ubuntu-smoke.py')
+$script = & wsl.exe @wsl -u codex --exec wslpath -a -u (Join-Path $PSScriptRoot 'ubuntu-session.sh')
 if ($LASTEXITCODE -or !$script) { throw 'Cannot locate Ubuntu smoke runner' }
-& wsl.exe @wsl -u codex --exec /usr/local/bin/qa run /home/codex/.local/share/ae2ct/py/bin/python $script $encoded $bundle
+& wsl.exe @wsl -u root --exec bash $script $encoded $bundle
 if ($LASTEXITCODE) { throw "Ubuntu smoke failed with exit $LASTEXITCODE. Check the retained report." }
