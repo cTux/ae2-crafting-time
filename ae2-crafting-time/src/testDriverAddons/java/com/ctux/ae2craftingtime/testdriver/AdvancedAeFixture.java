@@ -52,11 +52,14 @@ final class AdvancedAeFixture extends AddonCpuFixture<AdvancedAeFixture.Placemen
         if (core == null) {
             throw new IllegalStateException("AdvancedAE quantum core is unavailable");
         }
+        boolean persistent = "advancedae-cpu".equals(System.getenv("AE2CT_SUSPENSION_FIXTURE"));
         for (BlockPos anchor : BlockPos.betweenClosed(terminal.offset(-12, -4, -12), terminal.offset(12, 4, 12))) {
+            if (persistent && !anchor.equals(terminal.south(2))) continue;
             if (!(level.getBlockEntity(anchor) instanceof IInWorldGridNodeHost host)) {
                 continue;
             }
             for (var direction : new Direction[] { Direction.UP, Direction.DOWN }) {
+                if (persistent && direction != Direction.UP) continue;
                 var node = host.getGridNode(direction);
                 var position = anchor.relative(direction).immutable();
                 if (node != null && node.getGrid() == grid && level.getBlockState(position).isAir()) {
@@ -81,6 +84,14 @@ final class AdvancedAeFixture extends AddonCpuFixture<AdvancedAeFixture.Placemen
                         var block = Objects.requireNonNull(level.registryAccess().registryOrThrow(Registries.BLOCK).get(
                                 ResourceLocation.tryBuild("advanced_ae", id)), "AdvancedAE block " + id);
                         level.setBlockAndUpdate(part, block.defaultBlockState());
+                    }
+                    if (persistent) {
+                        // Connect the enclosure to the controller through blocks that survive a restart.
+                        for (var cable = position; cable.getY() < height; cable = cable.above()) {
+                            if (!level.isEmptyBlock(cable)) throw new IllegalStateException("Blocked quantum cable");
+                            appeng.api.parts.PartHelper.setPart(level, cable, null, player,
+                                    appeng.core.definitions.AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
+                        }
                     }
                     position = min.offset(1, 1, 1);
                     if (!(level.getBlockEntity(position) instanceof AdvCraftingBlockEntity)) {
@@ -141,6 +152,7 @@ final class AdvancedAeFixture extends AddonCpuFixture<AdvancedAeFixture.Placemen
             throw new IllegalStateException("AdvancedAE core node is unavailable");
         }
         if (hostNode.getGrid() != coreNode.getGrid()) {
+            if ("advancedae-cpu".equals(System.getenv("AE2CT_SUSPENSION_FIXTURE"))) return false;
             GridHelper.createConnection(hostNode, coreNode);
         }
         var storage = hostNode.getGrid().getStorageService().getInventory();
