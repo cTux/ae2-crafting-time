@@ -13,6 +13,18 @@ public final class IssueService extends IssueStorage implements IGridService, IG
     private record ScopeHistory(IssueHistory history, String networkId) { }
     private static final Map<Object, ScopeHistory> SCOPES = new IdentityHashMap<>();
     private final IssueHistory history = new IssueHistory();
+    private static final String PROFILE_ID = "ae2craftingtime:profile_grid_v1";
+    private final ControllerlessNetworkId profileId = new ControllerlessNetworkId();
+
+    static String controllerlessId(IGrid grid) {
+        return grid.getService(IssueService.class).profileId.getOrCreate(() -> markDirty(grid));
+    }
+
+    private static void markDirty(IGrid grid) {
+        var owner = grid.getPivot().getOwner();
+        if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity host) host.setChanged();
+        if (owner instanceof appeng.parts.AEBasePart part && part.getHost() != null) part.getHost().markForSave();
+    }
 
     public IssueService(IGrid grid) {
         super(grid);
@@ -41,9 +53,7 @@ public final class IssueService extends IssueStorage implements IGridService, IG
         blocked.forEach((k, r) -> keys.put(new IssueHistory.Fault(k.outputId(), r.name()), k));
         noSpace.forEach(k -> keys.put(new IssueHistory.Fault(k.outputId(), "NO_SPACE"), k));
         history.poll(scope, grid.getPivot().getLevel().getGameTime(), keys.keySet(), fault -> {
-            var owner = grid.getPivot().getOwner();
-            if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity host) host.setChanged();
-            if (owner instanceof appeng.parts.AEBasePart part && part.getHost() != null) part.getHost().markForSave();
+            markDirty(grid);
             var key = keys.get(fault);
             var positions = ProfilerBridge.locatePositions(scope, grid, key).stream()
                     .limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS).map(BlockPos::asLong).toList();
@@ -96,6 +106,8 @@ public final class IssueService extends IssueStorage implements IGridService, IG
     }
 
     @Override void write(CompoundTag tag) {
+        var id = profileId.save();
+        if (id.length != 0) tag.putByteArray(PROFILE_ID, id);
         int i = 0;
         for (var entry : history.snapshot()) {
             tag.putByteArray(PREFIX + i++, JSON.toJson(entry).getBytes(StandardCharsets.UTF_8));
@@ -104,6 +116,7 @@ public final class IssueService extends IssueStorage implements IGridService, IG
 
     @Override void read(CompoundTag tag) {
         if (tag == null) return;
+        if (tag.contains(PROFILE_ID)) profileId.restore(bytes(tag, PROFILE_ID));
         var saved = new ArrayList<IssueHistory.Entry>();
         for (int i = 0; i < IssueHistory.LIMIT && tag.contains(PREFIX + i); i++) {
             try {

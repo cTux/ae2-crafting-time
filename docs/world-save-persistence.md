@@ -140,7 +140,11 @@ Applied Botanics entries use the named `MANA` unit and raw mana amounts. Legacy
 by multiplying representable positive amounts by 1,000. Other histories are
 unchanged; precision already lost by the old rounding cannot be restored.
 Controller-backed networks now persist a concrete `networkId` derived from the
-controller anchor position.
+controller anchor position. Without a controller, Core assigns the grid a random
+UUID on first use and stores its 16 bytes under `ae2craftingtime:profile_grid_v1`
+in AE2 grid or pivot-node data. The profile key uses `<dimension>|grid:<uuid>`. Older samples
+with an empty network ID stay in the save. No grid can safely claim those samples,
+so controllerless networks learn fresh times after updating.
 
 ## Runtime Ownership
 

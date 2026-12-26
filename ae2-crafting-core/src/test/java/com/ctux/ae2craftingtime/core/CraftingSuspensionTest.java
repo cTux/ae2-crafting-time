@@ -10,6 +10,18 @@ class CraftingSuspensionTest {
     private static final long CONTEXT = 7L << 32 | 0xffffffffL;
 
     @Test
+    void unavailableCpuDoesNotConfirmJobCompletion() {
+        var busy = new CraftingSuspension.Snapshot(7, CONTEXT, JOB, true, false, false);
+        var offline = new CraftingSuspension.Snapshot(7, CONTEXT, CraftingSuspension.NO_JOB, false, false, false);
+        var idle = new CraftingSuspension.Snapshot(7, CONTEXT, CraftingSuspension.NO_JOB, true, false, false);
+        assertFalse(offline.confirmsJobEnd(busy));
+        assertFalse(busy.confirmsJobEnd(offline));
+        assertFalse(idle.confirmsJobEnd(null));
+        assertFalse(idle.confirmsJobEnd(offline));
+        assertTrue(idle.confirmsJobEnd(busy));
+    }
+
+    @Test
     void lifecycleAndDisableAreIdempotent() {
         var state = new CraftingSuspension();
         assertFalse(state.suspended());

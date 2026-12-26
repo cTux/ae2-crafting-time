@@ -1542,6 +1542,21 @@ class TestDriverCoreTest {
     }
 
     @Test
+    void badgeBaselineWaitsForRunningAndWaitingLabels() {
+        var pending = UiObservationStore.observed(List.of(TtcText.ttcCollectingData()), null);
+        var running = UiObservationStore.observed(List.of(TtcText.ttc("~5s")), null);
+        var waiting = UiObservationStore.observed(List.of(TtcText.waiting()), null);
+        var stone = new UiSnapshot.Row("minecraft:stone", 1, 0, null, running);
+        var smooth = new UiSnapshot.Row("minecraft:smooth_stone", 1, 0, null, waiting);
+        assertFalse(StandardAe2Scenario.badgeStatusReady(List.of()));
+        assertFalse(StandardAe2Scenario.badgeStatusReady(List.of(smooth,
+                new UiSnapshot.Row("minecraft:stone", 1, 0, null, pending))));
+        assertFalse(StandardAe2Scenario.badgeStatusReady(List.of(stone,
+                new UiSnapshot.Row("minecraft:smooth_stone", 1, 0, null, pending))));
+        assertTrue(StandardAe2Scenario.badgeStatusReady(List.of(smooth, stone)));
+    }
+
+    @Test
     void standardPlanWaitsForBothSeededEstimatesBeforeCheckingSortOrder() {
         var ready = UiObservationStore.observed(List.of(TtcText.ttc("~2s")), null);
         var pending = UiObservationStore.observed(List.of(TtcText.ttcCollectingData()), null);

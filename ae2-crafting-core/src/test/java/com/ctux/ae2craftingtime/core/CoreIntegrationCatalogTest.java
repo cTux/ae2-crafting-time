@@ -35,10 +35,10 @@ class CoreIntegrationCatalogTest {
 
     @Test
     void onlyReviewedExternalBindingsProceedToBytecodeInspection() {
-        for (var version : List.of("20.5.9", "20.5.10", "20.5.11", "20.5.12"))
+        for (var version : List.of("20.5.9", "20.5.10", "20.5.11", "20.5.12", "20.5.13"))
             assertTrue(CoreIntegrationCatalog.hasReviewedNeoEcoBinding(version));
         assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding(null));
-        assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding("20.5.13"));
+        assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding("20.5.14"));
         assertFalse(CoreIntegrationCatalog.hasReviewedNeoEcoBinding("20.4.2"));
     }
 

@@ -144,7 +144,7 @@ final class ProviderDispatchStatusScenario {
                 phase++;
             } else if (phase == 6 && (operation != null || recovered(snapshot))
                     && serverStep(minecraft, player -> fixture.providerPowered(player, false)
-                            && fixture.setPower(player, true))) {
+                            && !fixture.jobCompleted(player) && fixture.setPower(player, true))) {
                 checks.put("power-loss-suppressed", true);
                 screenshot.accept("no-channel-power-loss.png");
                 phase++;

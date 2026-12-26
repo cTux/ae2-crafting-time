@@ -10,6 +10,12 @@ import java.util.function.ToLongFunction;
 
 /** Inventory is read only for Requester menus, once for all IDs in the batch. */
 public final class RowStatsCollection {
+    /** Native selection wins. Addon slots are server-owned and compared by identity. */
+    public static boolean matchesCpu(Object nativeCpu, Object selected, Supplier<Object> addonCpu) {
+        if (nativeCpu != null || selected == null) return nativeCpu == selected;
+        return addonCpu.get() == selected;
+    }
+
     public static boolean needsInventory(String menuClass) {
         return menuClass.startsWith("com.almostreliable.merequester.");
     }

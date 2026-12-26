@@ -22,10 +22,13 @@ resets preserve its 500 ms deadline, and newly visible rows can displace one
 background request when its 4,096 slots are full.
 
 `RowStatsSession` assigns each batch a session, sequence and requested
-container/CPU. The server validates that context before collection and echoes
-the identity. The client rejects old sessions, duplicates, out-of-order replies,
+container/CPU. The request also carries the server's crafting-link UUID.
+The server validates the CPU and job against the open menu and reads history
+from that menu's grid. The client rejects old sessions, duplicates, out-of-order replies,
 unsent sequences and mismatched contexts before updating display state.
-Returning to the same CPU or reusing a menu id starts a new session. Only ME
+Returning to the same CPU, reusing a menu ID or replacing a job starts a new
+session and clears cached Waiting and Delayed values. Retained throughput
+still belongs to the network and output. Only ME
 Requester menus collect inventory amounts; ordinary craft screens skip that
 scan. All four transports have a new protocol/channel version.
 

@@ -48,6 +48,11 @@ public final class CraftingSuspension {
         }
 
         public boolean hasJob() { return !NO_JOB.equals(jobId); }
+
+        public boolean confirmsJobEnd(Snapshot previous) {
+            // Losing power can make a busy CPU temporarily unavailable.
+            return supported && !hasJob() && previous != null && previous.hasJob();
+        }
     }
 
     public static byte[] encode(Request request) {

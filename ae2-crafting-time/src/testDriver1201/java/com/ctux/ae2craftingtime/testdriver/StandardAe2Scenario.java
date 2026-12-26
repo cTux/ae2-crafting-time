@@ -2992,6 +2992,7 @@ final class StandardAe2Scenario {
                 || snapshot.rows().stream().filter(row -> row.craftAmount() > 0).count() < 2
                 || snapshot.badges().isEmpty() == (badgeStep != 3) || !LayoutValidator.validateBadges(snapshot).isEmpty()) return false;
         if (!status && (!planEstimatesReady(snapshot.rows()) || !missingFirst(snapshot.rows()))) return false;
+        if (status && badgeStep == 0 && !badgeStatusReady(snapshot.rows())) return false;
         if (!frames.observe(List.of(phase, badgeStep, CaptureEvidence.readiness(snapshot)))) return false;
         var rows = snapshot.rows().stream().map(row -> row.outputId() + ":" + row.craftAmount()).toList();
         var text = snapshot.text().stream().filter(value ->
@@ -3672,6 +3673,13 @@ final class StandardAe2Scenario {
                 && text.rendered().endsWith(expected))
                 && snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.stall.improvements"))
                 && WarningTooltipChecks.hasControls(snapshot.tooltip());
+    }
+
+    static boolean badgeStatusReady(List<UiSnapshot.Row> rows) {
+        return rows.stream().anyMatch(row -> row.outputId().equals("minecraft:stone")
+                && row.description().stream().anyMatch(CraftPlanScenario::isResolvedTtc))
+                && rows.stream().anyMatch(row -> row.outputId().equals("minecraft:smooth_stone")
+                && row.description().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.waiting")));
     }
 
     static boolean planEstimatesReady(List<UiSnapshot.Row> rows) {
