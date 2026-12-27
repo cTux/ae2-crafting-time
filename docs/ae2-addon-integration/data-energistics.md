@@ -32,11 +32,26 @@ provenance changed. Shared driver tests passed 89 checks, optional/release metad
 and resolver/selection checks passed, and both GitHub workflows passed on that
 runtime commit. These are selected scenario results, not full-suite qualification.
 
-AE2 Lightning Tech 2.1.0-beta.5 and Thunderbolt Core 2.0.0-beta.4 explicitly
-declare all Data Energistics versions incompatible. A combined launch reproduced
-that loader rejection. Preserve their existing primary profile and qualify Data
-Energistics separately; never strip the declarations. Coexistence is tracked in
-[#742](https://github.com/cTux/ae2-crafting-time/issues/742).
+## Coexistence with Lightning Tech
+
+Lightning Tech 2.1.0-beta.5 and Thunderbolt Core 2.0.0-beta.4 rejected
+Data Energistics at startup. Both newer pairs dropped that exclusion.
+The following NeoForge 1.21.1 clients passed [#742](https://github.com/cTux/ae2-crafting-time/issues/742)
+with the original loader metadata.
+
+| NeoForge | AE2 | Data Energistics | Lightning Tech | Thunderbolt Core |
+| --- | --- | --- | --- | --- |
+| 21.1.251 | 19.2.18 | 3.3.5 | 2.1.3 | 2.0.4 |
+| 21.1.269 | 19.2.20 | 3.4.7 | 3.0.0-pre-alpha.1 | 2.1.0 |
+
+Each client ran the Lightning Tech CPU, Adaptive Pattern Provider, Trinity
+glass and Trinity book crafts in one disposable world. All four returned
+the requested items and showed learned Plan estimates. Trinity also showed
+active and completed Status. Both worlds saved on exit. Keep the primary
+native lifecycle check free of Data so it still covers the absent case.
+These focused runs don't establish compatibility with every other addon.
+
+## Other exclusions
 
 OmniSequence 1.3.9-hotfix also fails its removed `CPUSelectionList.formatStorage`
 injection with AE2 19.2.18. It is excluded from the NeoForge compatible graph;

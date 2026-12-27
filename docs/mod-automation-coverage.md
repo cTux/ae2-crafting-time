@@ -20,17 +20,13 @@ what their evidence does and does not prove.
   completed native worker craft with no new sample on PR #748 at `bc8a8d48`.
   The compatible Trinity group checks ordinary and counted output, reusable
   inputs, cancellation, both options, provider blocking and admission.
-  Reload uses a separate two-process check. The latest suite retains only
-  the ordinary provider case because these fixtures use the 3.3.5 API.
-  Ordinary `craft-lifecycle` runs with the addon absent, present, and in
-  the compatible Data-containing graph qualify this boundary. Focused absence,
-  presence, adaptive provider, Status restart and Tree checks passed in
-  [PR #741](https://github.com/cTux/ae2-crafting-time/pull/741). The 21-project
-  combined graph and separate Lightning Tech and Plus/JEI controls also passed:
-  eight required scenario runs, 78 assertions and 98 individually reviewed PNGs. Data runs separately from the Lightning Tech primary profile
-  because Lightning Tech/Thunderbolt Core declare it incompatible
-  ([#742](https://github.com/cTux/ae2-crafting-time/issues/742)). These checks do
-  not qualify the complete UI suite or Trinity CPUs.
+  Reload uses a separate two-process check. The 3.3.5 and 3.4.7 driver
+  layouts both passed counted and reload checks in [#971](https://github.com/cTux/ae2-crafting-time/issues/971).
+  The native lifecycle control still runs without Data. The earlier
+  [provider checks](https://github.com/cTux/ae2-crafting-time/pull/741)
+  covered Data separately from the incompatible Lightning Tech betas.
+  Both [newer pairs](ae2-addon-integration/data-energistics.md#coexistence-with-lightning-tech)
+  passed alongside Data, including real Lightning Tech and Trinity crafts.
 
 NeoForge OmniSequence 1.3.9-hotfix is excluded from compatible runs: its
 `CPUSelectionList.formatStorage` injection fails with AE2 19.2.18. The latest
