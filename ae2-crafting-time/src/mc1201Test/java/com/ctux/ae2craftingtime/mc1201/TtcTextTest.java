@@ -8,6 +8,8 @@ import com.ctux.ae2craftingtime.core.ClientConfig;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileStats;
 import com.ctux.ae2craftingtime.core.ProfileUnit;
+import com.ctux.ae2craftingtime.core.ServerConfig;
+import com.ctux.ae2craftingtime.core.ServerOptionsWire;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -26,6 +28,33 @@ import java.util.List;
 import java.util.Optional;
 
 class TtcTextTest {
+    @Test
+    void compactAmountsRemainLocalWhenServerProfilingIsOff() {
+        var features = ClientOptionsRuntime.current().features();
+        var compact = OptionFeature.COMPACT_STATUS_AMOUNTS;
+        var original = features.enabled(compact);
+        var previous = ClientServerOptions.snapshot();
+        var server = new ServerConfig();
+        server.features().setEnabled(OptionFeature.PROFILING, false);
+        try {
+            ClientServerOptions.clear();
+            ClientServerOptions.receive(ServerOptionsWire.encode(new ServerOptionsWire.Snapshot(1, false, server)));
+            features.setEnabled(compact, true);
+            assertTrue(ClientOptionsRuntime.enabled(compact));
+            assertFalse(ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS));
+            assertFalse(ClientOptionsRuntime.enabled(OptionFeature.STATUS_ROWS));
+            features.setEnabled(compact, false);
+            assertFalse(ClientOptionsRuntime.enabled(compact));
+            features.setEnabled(compact, true);
+            ClientOptionsRuntime.setConnectionSupportForTests(() -> false);
+            assertFalse(ClientOptionsRuntime.enabled(compact));
+        } finally {
+            features.setEnabled(compact, original);
+            ClientServerOptions.clear();
+            if (previous != null) ClientServerOptions.receive(ServerOptionsWire.encode(previous));
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"en_us, ITEM", "uk_ua, ITEM", "en_us, MILLIBUCKET", "uk_ua, MILLIBUCKET",
             "en_us, MANA", "uk_ua, MANA"})

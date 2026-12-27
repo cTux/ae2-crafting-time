@@ -92,6 +92,8 @@ public final class ClientOptionsRuntime {
 
     public static boolean enabled(OptionFeature feature) {
         if (!connectionSupport.getAsBoolean() || !current().features().enabled(feature)) return false;
+        // Compact quantities use AE2's own row amounts, even when the server stops profiling.
+        if (feature == OptionFeature.COMPACT_STATUS_AMOUNTS) return true;
         var config = serverConfig();
         if (config != null && feature != OptionFeature.RECEIVE_CRAFT_WARNINGS
                 && !profilingEnabled()) return false;
