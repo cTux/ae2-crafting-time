@@ -196,6 +196,7 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
         var y = (int) mouseY - getGuiTop() - AE2CRAFTINGTIME_TABLE_Y;
         boolean enabled = ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS);
         var layout = NativeTableLayout.of((int) getMinecraft().getWindow().getGuiScale(),
+                getMinecraft().options.forceUnicodeFont().get(),
                 3, 67, 22, 5, enabled && PresentationHooks.table(false));
         return layout.entryAt(x, y, scrollbar.getCurrentScroll());
     }
