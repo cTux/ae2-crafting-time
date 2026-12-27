@@ -12,6 +12,14 @@ description: Develop, debug, test, or port AE2 Crafting Time code and resources.
    the work linked to it. Remove secrets, personal data, private paths, and
    private server details before creating or updating an issue.
    Follow the [issue-label policy](../../../AGENTS.md#issue-labels).
+   For a report tied to a specific mod or mod version, check that mod's
+   official releases for the affected Minecraft version and loader first.
+   Follow the [dependency audit workflow](references/dependency-audits.md)
+   to update its client pin and docs to the highest verified release.
+   Retry the reported steps on that release, even if the pin was current.
+   If the issue is gone, record the loaded version and result. If it persists,
+   fix and retest what this project controls. Document upstream problems or
+   verification blockers with evidence.
 2. Read `AGENTS.md` and inspect the target code, callers, supported-version
    counterparts, and closest feature document.
 3. Read [references/code-map.md](references/code-map.md) only when the ownership
