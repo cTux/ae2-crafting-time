@@ -53,3 +53,10 @@ type="OPTIONAL"
 versionRange="[26.1-1.0.1-neoforge,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies."${mod_id}"]]
+modId="merequester"
+type="OPTIONAL"
+versionRange="[26.1.2-1.5.1,)"
+ordering="AFTER"
+side="BOTH"
