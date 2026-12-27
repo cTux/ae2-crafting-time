@@ -34,6 +34,14 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+### JEI++
+
+[JEI++ 1.1.2](ae2-addon-integration/jei-plus.md) is optional client tooling for
+Forge and Fabric 1.20.1 and NeoForge 1.21.1. Select CurseForge project
+`1645653` to include JEI in a focused client. Its recipe tree and crafting
+assistant plan ingredients and pattern encoding. They have no running AE2
+job to time. Crafting Time continues to show estimates in AE2 Plan and Status.
+
 ### AE2 Crafting Optimizer
 
 Use [isolated ACO profiles](ae2-addon-integration/crafting-optimizer.md).
