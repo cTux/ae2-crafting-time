@@ -167,16 +167,17 @@ try {
         }
         foreach ($graph in $graphs) {
             $mode = $graph.mode
+            $identity = @{target=$target; mode=$mode; files=$graph.artifacts}
             $names = @($graph.names)
             @{schema=1;appbotLoaded=('mana' -in $names);appmekLoaded=('chemical' -in $names);
                 captured=@($names)} | ConvertTo-Json -Depth 3 |
                 Set-Content -LiteralPath (Join-Path $temp 'status-addon-keys.json')
-            Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $target -DependencyMode $mode -ArtifactNames $graph.artifacts
+            Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $target -DependencyIdentity $identity -ManagedNames $graph.artifacts
             @{schema=1;appbotLoaded=('mana' -in $names);appmekLoaded=('chemical' -in $names);
                 captured=@('unexpected')} |
                 ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $temp 'status-addon-keys.json')
             $rejected = $false
-            try { Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $target -DependencyMode $mode -ArtifactNames $graph.artifacts }
+            try { Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $target -DependencyIdentity $identity -ManagedNames $graph.artifacts }
             catch { $rejected = $_.Exception.Message -like '*inventory does not match*' }
             if (!$rejected) { throw "Unexpected status addon keys accepted: $target $mode" }
         }
@@ -189,9 +190,36 @@ try {
         @{ target='26.1.2-neoforge'; mode='catalogue'; artifacts=@('IiATswDj.jar') }
     )) {
         $rejected = $false
-        try { Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $invalid.target -DependencyMode $invalid.mode -ArtifactNames $invalid.artifacts }
+        try { Assert-UiSmokeStatusAddonKeys -Evidence $temp -Target $invalid.target -DependencyIdentity @{target=$invalid.target; mode=$invalid.mode; files=$invalid.artifacts} -ManagedNames $invalid.artifacts }
         catch { $rejected = $_.Exception.Message -like '*artifact graph does not match*' }
         if (!$rejected) { throw "Invalid status addon artifact graph accepted: $($invalid.target) $($invalid.mode)" }
+    }
+    $selected = @{target='1.20.1-fabric'; mode='catalogue'; files=@('appliedenergistics2.jar','545hUrw9.jar')}
+    $statusArgs = @{Evidence=$temp; Target=$selected.target; DependencyIdentity=$selected; ManagedNames=$selected.files}
+    foreach ($fault in 'dropped-jar','wrong-target','unknown-mode','not-loaded','no-keys','missing-png','missing-sidecar') {
+        $arguments = $statusArgs.Clone()
+        $receipt = @{schema=1; appbotLoaded=$true; appmekLoaded=$false; captured=@('mana')}
+        $message = '*artifact graph does not match*'
+        $missing = $null
+        switch ($fault) {
+            'dropped-jar' { $arguments.ManagedNames = @('appliedenergistics2.jar') }
+            'wrong-target' { $arguments.Target = '1.20.1-forge' }
+            'unknown-mode' { $arguments.DependencyIdentity = $selected.Clone(); $arguments.DependencyIdentity.mode = 'other' }
+            'not-loaded' { $receipt.appbotLoaded = $false; $message = '*inventory does not match*' }
+            'no-keys' { $receipt.captured = @(); $message = '*inventory does not match*' }
+            'missing-png' { $missing = 'status-addon-mana.png' }
+            'missing-sidecar' { $missing = 'status-addon-mana-tooltip.json' }
+        }
+        $receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $temp 'status-addon-keys.json')
+        if ($missing) {
+            Remove-Item -LiteralPath (Join-Path $temp $missing)
+            $message = "*capture is missing: $missing"
+        }
+        $rejected = $false
+        try { Assert-UiSmokeStatusAddonKeys @arguments }
+        catch { $rejected = $_.Exception.Message -like $message }
+        if (!$rejected) { throw "Invalid Status addon evidence accepted: $fault" }
+        if ($missing) { [IO.File]::WriteAllText((Join-Path $temp $missing), 'fixture') }
     }
     foreach ($capturePath in $capturePaths) {
         Remove-Item -LiteralPath $capturePath

@@ -20,7 +20,7 @@ function Get-UiSmokeDependencyIdentity([string]$BundleDirectory) {
     try {
         $catalogue = ([BitConverter]::ToString($algorithm.ComputeHash([Text.Encoding]::UTF8.GetBytes($lines -join "`n"))) -replace '-','')
     } finally { $algorithm.Dispose() }
-    [pscustomobject]@{ mode=[string]$profile.dependencyMode; catalogueSha256=$catalogue; files=@($names) }
+    [pscustomobject]@{ target=[string]$profile.target; mode=[string]$profile.dependencyMode; catalogueSha256=$catalogue; files=@($names) }
 }
 
 function Assert-UiSmokeWorldDependencyIdentity([string]$MarkerPath, $DependencyIdentity) {

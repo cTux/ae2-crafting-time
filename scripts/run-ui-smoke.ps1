@@ -667,10 +667,6 @@ try {
                 -ControlStatePath $controlStatePath -ResumeOnly:([bool]$resumeState) -FinalApproval:(-not [bool]$resumeState)
             if ($Scenario -eq 'standard-status-controls') {
                 Assert-UiSmokeStatusRelaunchCaptures -Evidence $evidence
-                $managedMods = @((Get-Content -LiteralPath (Join-Path $runtime "$modsDirectory\.ae2-crafting-time-run-mods.json") -Raw |
-                    ConvertFrom-Json).ForEach({ [string]$_ }))
-                Assert-UiSmokeStatusAddonKeys -Evidence $evidence -Target $Target `
-                    -DependencyMode $(if($dependencyIdentity){$dependencyIdentity.mode}else{$null}) -ArtifactNames $managedMods
             }
             if ($Scenario -eq 'badge-background') {
                 Assert-UiSmokeBadgeRelaunchCaptures -Evidence $evidence
@@ -708,6 +704,10 @@ try {
         }
         $managedNames = @((Get-Content -LiteralPath $managedPath -Raw | ConvertFrom-Json) |
             ForEach-Object { [string]$_ })
+        if ($caseScenario -eq 'standard-status-controls') {
+            Assert-UiSmokeStatusAddonKeys -Evidence $caseEvidence -Target $Target `
+                -DependencyIdentity $dependencyIdentity -ManagedNames $managedNames
+        }
         $coreNames = @($managedNames | Where-Object { $_ -like 'ae2-crafting-core-*.jar' -and
             $_ -notlike '*-test-driver.jar' })
         if ($coreNames.Count) {
