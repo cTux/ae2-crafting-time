@@ -82,6 +82,75 @@ try {
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/scripts/catalogue.json')).Hash -eq (Get-FileHash $catalogue).Hash) 'Archive must retain the visual contract'
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/test-fixtures/ui-smoke-visuals/baseline.png')).Hash -eq (Get-FileHash (Join-Path $references 'baseline.png')).Hash) 'Archive must retain baseline pixels'
     }
+    foreach ($mode in @('valid','automatic-no-plan','suite-plan','leaf','selection','bundle','optional','wrong-case','driver-mode',
+        'missing-exit','bad-exit','bad-pid','string-exit','wrong-run','wrong-process','schema','log-hash','renderer','missing-renderer',
+        'startup','shutdown','fatal','missing-core','invalid-mod','wrong-version','no-title','extra-image','image-hash','corrupt','bmp')) {
+        $sample = Join-Path $temp "manual-$mode"
+        $graph = Join-Path $sample 'forge'
+        $run = Join-Path $graph 'run'
+        $evidence = Join-Path $run 'evidence'
+        New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+        $case = @{scenario='manual-startup';result='PASS'}
+        $row = @{target='1.20.1-forge';profile='manual-prism';graph='pack';required=$true;result='PASS';report=$graph;cases=@($case)}
+        $status = @{pid=123;exitCode=0}
+        $log = @('- ae2 15.4.12','- ae2craftingcore 1.0.3','  \-- ae2craftingtime 2.0.2',
+            '[Render thread/INFO] [Client/]: OpenGL Renderer: llvmpipe (LLVM)',
+            '[Render thread/INFO] [Sound/]: Sound engine started','[Render thread/INFO] [Client/]: Stopping!')
+        $title = Join-Path $evidence 'title.png'
+        $bitmap = [Drawing.Bitmap]::new(4,3)
+        try {
+            $format = if ($mode -eq 'bmp') {[Drawing.Imaging.ImageFormat]::Bmp} else {[Drawing.Imaging.ImageFormat]::Png}
+            $bitmap.Save($title,$format)
+        } finally { $bitmap.Dispose() }
+        if ($mode -eq 'corrupt') { Set-Content $title 'invalid' }
+        $mods = @{ae2='15.4.12';ae2craftingcore='1.0.3';ae2craftingtime='2.0.2'}
+        $record = @{schema=1;runId='prism';pid=123;expectedMods=$mods;images=@{'title.png'=(Get-FileHash $title).Hash}}
+        switch ($mode) {
+            'valid' { Copy-Item $title "$evidence/mods.png"; $record.images['mods.png']=$record.images['title.png'] }
+            'automatic-no-plan' { $row.profile='compatible' }
+            'suite-plan' { Set-Content "$evidence/suite-plan.json" '{}' }
+            'leaf' { Set-Content "$evidence/result.json" '{}' }
+            'selection' { Set-Content "$sample/selection.json" '{}' }
+            'bundle' { New-Item -ItemType Directory "$graph/bundle" | Out-Null }
+            'optional' { $row.required=$false }
+            'wrong-case' { $case.scenario='craft-plan' }
+            'driver-mode' { $row.mode='focused' }
+            'missing-exit' { $status.exitCode=$null }
+            'bad-exit' { $status.exitCode=1 }
+            'bad-pid' { $status.pid=-1 }
+            'string-exit' { $status.exitCode='0' }
+            'wrong-run' { $record.runId='other' }
+            'wrong-process' { $record.pid=124 }
+            'schema' { $record.schema=2 }
+            'renderer' { $log[3]=$log[3].Replace('llvmpipe','hardware') }
+            'missing-renderer' { $log[3]='llvmpipe' }
+            'startup' { $log[4]='' }
+            'shutdown' { $log[5]='' }
+            'fatal' { $log+='[main/FATAL] crash' }
+            'missing-core' { $mods.Remove('ae2craftingcore') }
+            'invalid-mod' { $mods['.*']='1' }
+            'wrong-version' { $mods.ae2craftingtime='2.0' }
+            'no-title' { $record.images=@{} }
+            'extra-image' { Copy-Item $title "$evidence/extra.png" }
+            'image-hash' { $record.images['title.png']='stale' }
+        }
+        $log | Set-Content "$run/latest.log"
+        $record.logSha256 = (Get-FileHash "$run/latest.log").Hash
+        if ($mode -eq 'log-hash') { $record.logSha256='stale' }
+        $record | ConvertTo-Json -Depth 5 | Set-Content "$run/manual-startup.json"
+        $status | ConvertTo-Json | Set-Content "$run/status.json"
+        @{schema=1;runId='prism';commit='fixture';results=@($row)} | ConvertTo-Json -Depth 8 | Set-Content "$sample/result.json"
+        $result = & "$PSScriptRoot/complete-ui-smoke-evidence.ps1" -CampaignDirectory $sample -ArchiveRoot $archive
+        Assert ($result.archiveResult -eq 'PASS') "Missing manual archive for $mode"
+        if ($mode -eq 'valid') {
+            Assert ($result.overall -eq 'REVIEW_REQUIRED' -and $result.visualResults[0].checkpoints.Count -eq 2) "Manual review missing: $($result.reasons)"
+            $text = Get-Content "$($result.archive)/report.md" -Raw
+            Assert ($text.Contains('[Image](forge/run/evidence/title.png)') -and $text.Contains('[Launch log](forge/run/latest.log)') -and !$text.Contains('[Snapshot]')) 'Incorrect manual report links'
+        } else {
+            Assert ($result.overall -eq 'FAIL') "Accepted invalid manual evidence for $mode"
+            if ($mode -eq 'automatic-no-plan') { Assert ($result.reasons -match 'Missing suite identity') 'Missing driver plan bypassed' }
+        }
+    }
     Write-Host 'PASS: archive preflight, gate verdicts, cleanup, manifests and immutable attempts'
 } finally {
     $resolved=[IO.Path]::GetFullPath($temp)

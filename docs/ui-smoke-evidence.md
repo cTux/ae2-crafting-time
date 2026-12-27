@@ -31,6 +31,59 @@ and [#347](https://github.com/cTux/ae2-crafting-time/issues/347) explain the des
 The gate above changes image review only for explicitly qualified checkpoints;
 the remaining inspection and archive requirements still apply.
 
+## Manual Prism startup
+
+For a title-screen check, run the same finalizer with a fresh campaign directory.
+Keep the original screenshots at native resolution. Use this layout only for
+one manual launch. A driver run still needs its suite plan, results and snapshots,
+even if you selected its cases by hand.
+
+Write `result.json` at the campaign root. Set `report` to the absolute path of
+the campaign's direct child directory. Replace the example values for each run.
+
+```json
+{
+  "schema": 1, "runId": "pi941", "commit": "tested-sha",
+  "results": [{
+    "report": "E:/campaigns/pi941/forge", "target": "1.20.1-forge",
+    "graph": "Project Infinity 0.1 0.0.53.3", "profile": "manual-prism",
+    "required": true, "result": "PASS",
+    "cases": [{"scenario": "manual-startup", "result": "PASS"}]
+  }]
+}
+```
+
+Under `forge/run/`, keep the current client's `latest.log`, the observed
+`status.json` (for example `{"pid":18824,"exitCode":0}`) and `manual-startup.json`
+as shown below. You can also keep sanitized `debug.log`, `instance.cfg` and
+`mmc-pack.json`. Put `title.png` and every other capture in `forge/run/evidence/`.
+Use letters, digits, underscores and hyphens in image names. Keep unrelated
+files outside the campaign. The gate rejects extra files and directories,
+including automated selection records, bundles, suite plans and driver results.
+
+```json
+{
+  "schema": 1, "runId": "pi941", "pid": 18824,
+  "logSha256": "<latest.log SHA-256>",
+  "expectedMods": {
+    "ae2": "15.4.12", "ae2craftingcore": "1.0.3",
+    "ae2craftingguide": "1.0.2", "ae2craftingtime": "2.0.2"
+  },
+  "images": {"title.png": "<PNG SHA-256>", "mods.png": "<PNG SHA-256>"}
+}
+```
+
+Take the expected versions from the staged inventory before launch. Include AE2,
+Core and every module under test. Record each file's `(Get-FileHash -LiteralPath
+$path -Algorithm SHA256).Hash` when you collect it. The gate checks the loaded
+mod list, the render thread's OpenGL renderer (llvmpipe), sound engine startup
+and shutdown in order. Missing log markers fail validation.
+
+Run `./scripts/complete-ui-smoke-evidence.ps1 -CampaignDirectory E:/campaigns/pi941`.
+A clean exit and valid evidence yield `REVIEW_REQUIRED`. Open the archive's
+`report.md`, inspect every image and confirm the title screen and expected mods
+against the log. Record your review separately. This check covers startup only.
+
 ## Startup integration diagnostics, 2026-09-05
 
 Issue #193 / PR #256 adds observed integration status and bounded read recovery.
