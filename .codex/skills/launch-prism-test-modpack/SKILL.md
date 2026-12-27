@@ -19,7 +19,7 @@ Build only on the host. Use absolute Linux paths and verify each saved argument.
 
 ## Route
 
-- For a named modpack, resolve the exact pack release and inspect the managed
+- Resolve the pack version before checking the managed
   instance inventory. Read
   [install-modpack.md](references/install-modpack.md) only when an exact eligible
   instance is missing. Then read
@@ -36,9 +36,13 @@ Prepare one marked disposable world, launch Prism once, restore pristine fixture
 player, profiler and client-cache state between cases, and collect each case's
 screenshots before advancing. Do not relaunch the pack for every integration.
 
-1. Resolve the canonical CurseForge or Modrinth project and an exact release
-   supported by `scripts/release-matrix.json`. Report ambiguity instead of
-   silently choosing a similarly named pack.
+1. Identify the canonical CurseForge or Modrinth project. Report ambiguous
+   names. Before every smoke run, check the provider's unfiltered version history
+   and record the newest published client version and its file or version ID.
+   Check this before applying Minecraft, loader, or release-matrix filters.
+   If you cannot verify or install that version, report the run as blocked.
+   If the latest version is unsupported or lacks AE2, report that outcome.
+   Never fall back to an older version, even if already installed.
 2. Inspect only instances in Prism's **Codex** group. Reuse one only when
    group membership, `instance.cfg`, and `mmc-pack.json` prove the same managed
    pack release, Minecraft version, and loader. If no matching instance exists
@@ -48,15 +52,16 @@ screenshots before advancing. Do not relaunch the pack for every integration.
 3. Inspect enabled JAR metadata, including nested JARs, for mod ID `ae2`. If AE2
    is absent, do not copy or launch this mod; remove the test instance and report
    it as ineligible rather than failed.
-4. Select the exact release-matrix row. Unless the user supplied a JAR, build
+4. Select the exact row in `scripts/release-matrix.json`.
+   Unless the user supplied a JAR, build
    that row on the host once per campaign and reuse its loader- and
    version-specific artifact.
    Stop as unsupported when no row matches.
 5. Launch through Prism, verify the mod and startup completion from current logs
    plus the guest display, collect crash evidence when needed, and close only the
    exact tested client.
-6. Report the requested and resolved pack names, release, instance ID, Minecraft
-   version, loader, copied JAR, result, and failure reason.
+6. Report the requested and resolved pack names, provider, release, file or version ID,
+   instance ID, Minecraft version, loader, copied JAR, result, and failure reason.
 
 ## Timing Report
 
