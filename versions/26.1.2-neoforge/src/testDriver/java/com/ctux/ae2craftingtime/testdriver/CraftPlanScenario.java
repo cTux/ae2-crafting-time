@@ -491,6 +491,10 @@ public final class CraftPlanScenario {
                         .flatMap(row -> row.description().stream())
                         .anyMatch(CraftPlanScenario::isResolvedTtc));
                 screenshot(wirelessFixture.screenshotPrefix() + "-plan.png");
+                if (wirelessFixture instanceof WcwtTerminalFixture) {
+                    advance(ScenarioState.ADDON_CPU_SELECTED);
+                    return;
+                }
                 writePass();
                 return;
             }
@@ -612,6 +616,11 @@ public final class CraftPlanScenario {
                     }
                     throw new IllegalStateException("server Crafting Plan is a simulation; missing=" + missing);
                 }
+                if (wirelessFixture instanceof WcwtTerminalFixture) {
+                    DispatchObservation.watch(ProfilerBridge.networkId(StatsRequestContext.current(player).grid()), outputId);
+                    menu.startJob();
+                    return true;
+                }
                 DispatchObservation.watch(networkId, outputId);
                 addonFixture.startCraft(player, menu);
                 return true;
@@ -623,10 +632,17 @@ public final class CraftPlanScenario {
         }
     }
 
-    private void awaitAddonSample() {
+    private void awaitAddonSample() throws IOException {
         // A FastPath job can return its first four planks before the remaining batch.
         // Queue the server read only after the final return and finish have been observed.
         var observed = DispatchObservation.snapshot();
+        if (wirelessFixture instanceof WcwtTerminalFixture) {
+            if (!baseFixture.dispatchReady(observed)) return;
+            baseFixture.verifyDispatch(observed);
+            System.out.println("WCWT wireless craft " + observed);
+            writePass();
+            return;
+        }
         if (!addonFixture.dispatchReady(observed)) return;
         if (sampleCheck == null) {
             var server = minecraft.getSingleplayerServer();
