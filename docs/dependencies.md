@@ -34,6 +34,16 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+The [Lightning Tech maintainers](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn)
+link to [CurseForge project 1527395][ae2lt-cf]. Check their
+[release assets](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn/releases)
+when a file is missing from the listing. Match the loader and Minecraft
+version in the JAR and verify its SHA-256 against the release.
+The [Forge 1.20.1](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn/releases/tag/1.20.1-3.0.0-pre-alpha.1),
+[NeoForge 1.21.1](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn/releases/tag/3.0.0-pre-alpha.1)
+and [NeoForge 26.1.2](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn/releases/tag/3.0.0-pre-alpha.1%2B26.1.2)
+builds of 3.0.0-pre-alpha.1 require Thunderbolt 2.1.0 for the same target.
+
 On Forge 1.20.1 and NeoForge 1.21.1, Lightning Tech can replace the AE2
 plan table. Its table uses the same row estimates, tooltips and sorting
 as AE2. The total appears in the header to leave the CPU controls clear.
