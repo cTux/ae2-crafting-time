@@ -64,6 +64,7 @@ public abstract class AbstractTableRendererMixin {
         boolean enabled = (status || plan)
                 && ClientOptionsRuntime.enabled(status ? OptionFeature.STATUS_ROWS : OptionFeature.PLAN_ROWS);
         return NativeTableLayout.of((int) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(),
+                net.minecraft.client.Minecraft.getInstance().options.forceUnicodeFont().get(),
                 3, 67, 22, rows, enabled && PresentationHooks.table(status));
     }
 

@@ -2,12 +2,13 @@ package com.ctux.ae2craftingtime.core;
 
 /** Geometry shared by AE2's native table and its screen input handlers. */
 public record NativeTableLayout(int columns, int cellWidth, int cellHeight, int rows, float textScale) {
-    public static NativeTableLayout of(int guiScale, int columns, int cellWidth, int cellHeight,
-            int rows, boolean active) {
+    public static NativeTableLayout of(int guiScale, boolean forceUnicode, int columns, int cellWidth,
+            int cellHeight, int rows, boolean active) {
         if (columns < 1 || cellWidth < 1 || cellHeight < 1 || rows < 1) {
             throw new IllegalArgumentException("invalid table geometry");
         }
-        if (guiScale != 1 || !active || rows * (cellHeight + 1) < 55) {
+        boolean fullSize = guiScale == 1 || (guiScale == 2 && forceUnicode);
+        if (!fullSize || !active || rows * (cellHeight + 1) < 55) {
             return new NativeTableLayout(columns, cellWidth, cellHeight, rows, 0.5f);
         }
         return new NativeTableLayout(1, columns * (cellWidth + 1) - 1, 54,

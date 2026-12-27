@@ -217,6 +217,7 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
         int rows = lightning ? Math.max(1, (imageHeight - 27 - 68) / 23) : 5;
         boolean enabled = ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS);
         var layout = NativeTableLayout.of((int) getMinecraft().getWindow().getGuiScale(),
+                getMinecraft().options.forceUnicodeFont().get(),
                 3, 67, 22, rows, enabled && PresentationHooks.table(false));
         return layout.entryAt(x, y, scrollbar.getCurrentScroll());
     }

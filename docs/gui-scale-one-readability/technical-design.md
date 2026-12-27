@@ -177,6 +177,12 @@ The native-default and corrected width-probe cases at scales 1, 2 and Auto
 remain required. Native Force Unicode Auto at effective scale 4 is readable; it
 does not settle the effective-scale-2 failure.
 
+For #704, active Plan and Status tables use the same full-size single column
+at effective scale 2 with Force Unicode as at effective scale 1. Rendering,
+scrolling and hit testing share the decision. At scale 2 with the default
+font and at higher scales the native grid remains in place. The Unicode
+check also verifies the full amounts on hover and the selected row on click.
+
 Correct the wide fixture’s fallback provider in `scripts/run-ui-smoke.ps1` to
 preserve native default font behavior for non-custom characters. Keep its
 oversized numeric glyphs and the same long amount/TTC inputs so it still

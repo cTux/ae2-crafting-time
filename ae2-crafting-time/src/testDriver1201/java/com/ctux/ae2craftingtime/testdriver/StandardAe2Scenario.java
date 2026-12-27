@@ -212,6 +212,7 @@ final class StandardAe2Scenario {
     private int amountOptionOperationStep;
     private int quantityScaleCase;
     private boolean quantityScaleSet;
+    private boolean unicodeHovered;
     private int originalGuiScale;
     private boolean originalForceUnicodeFont;
     private boolean fontStateSaved;
@@ -1275,20 +1276,7 @@ final class StandardAe2Scenario {
             if (snapshot.tooltip().isEmpty()) return false;
             if (snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.status.amounts_legend")) == empty)
                 throw new IllegalStateException("Synthetic native amount case " + quantityCase + " lost tooltip legend");
-            var labels = List.of(appeng.core.localization.GuiText.FromStorage,
-                    appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled);
-            long[] raw = {expected.getStoredAmount(), expected.getActiveAmount(), expected.getPendingAmount()};
-            for (int category = 0; category < raw.length; category++) {
-                var label = (net.minecraft.network.chat.contents.TranslatableContents)
-                        labels.get(category).text("").getContents();
-                String full = raw[category] > 0 ? expected.getWhat().formatAmount(raw[category],
-                        appeng.api.stacks.AmountFormat.FULL) : null;
-                final int nativeCategory = category;
-                if (snapshot.tooltip().stream().anyMatch(text -> text.key().equals(label.getKey())
-                        && full != null && text.arguments().contains(full)) != (full != null))
-                    throw new IllegalStateException("Synthetic native amount case " + quantityCase
-                            + " lost full tooltip category " + nativeCategory + "=" + full);
-            }
+            verifyAmountTooltip(snapshot, quantityCase, expected);
             screenshot.accept("status-amounts-" + quantityCase + ".png");
             if (++quantityCase < StandardCraftFixture.QUANTITY_CASES) {
                 ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
@@ -1446,6 +1434,21 @@ final class StandardAe2Scenario {
             if (amountFontMode == 2 && (!minecraft.options.forceUnicodeFont().get()
                     || !List.copyOf(minecraft.getResourcePackRepository().getSelectedIds()).equals(originalResourcePacks)))
                 throw new IllegalStateException("Native Unicode font probe retained the wider-amount resource pack");
+            if (unicodeHovered) {
+                if (snapshot.tooltip().isEmpty()
+                        || !row.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
+                verifyAmountTooltip(snapshot, 8, StandardCraftFixture.quantityStatus(8).getEntries().get(0));
+                if (!stats.click(minecraft, snapshot, row.outputId(), false, row.activeAmount() + row.pendingAmount()))
+                    return false;
+                screenshot.accept("status-scale-unicode-hover.png");
+                stats.next();
+                moveMouse.accept(0, 0);
+                unicodeHovered = false;
+                quantityScaleCase++;
+                quantityScaleSet = false;
+                frames.reset();
+                return false;
+            }
             if (!snapshot.tooltip().isEmpty()) {
                 moveMouse.accept(0, 0);
                 frames.reset();
@@ -1504,6 +1507,13 @@ final class StandardAe2Scenario {
                         : "status-scale-unicode-auto.png";
                 screenshot.accept(image);
                 writeUnicodeFontEvidence(minecraft, image, requested, snapshot.guiScale());
+                if (requested == 1) {
+                    stats.next();
+                    moveMouse.accept(row.cell().centerX(), row.cell().centerY());
+                    unicodeHovered = true;
+                    frames.reset();
+                    return false;
+                }
             } else {
                 screenshot.accept("status-scale-" + (amountFontMode == 0 ? "default" : "wide") + "-"
                         + (requested == 0 ? "auto" : requested) + ".png");
@@ -3750,6 +3760,24 @@ final class StandardAe2Scenario {
         originalStatusBadgeBackground = null;
         originalStatusTextShadow = null;
         originalStatusRows = null;
+    }
+
+    private static void verifyAmountTooltip(UiSnapshot snapshot, int quantityCase,
+            appeng.menu.me.crafting.CraftingStatusEntry expected) {
+        var labels = List.of(appeng.core.localization.GuiText.FromStorage,
+                appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled);
+        long[] raw = {expected.getStoredAmount(), expected.getActiveAmount(), expected.getPendingAmount()};
+        for (int category = 0; category < raw.length; category++) {
+            var label = (net.minecraft.network.chat.contents.TranslatableContents)
+                    labels.get(category).text("").getContents();
+            String full = raw[category] > 0 ? expected.getWhat().formatAmount(raw[category],
+                    appeng.api.stacks.AmountFormat.FULL) : null;
+            final int nativeCategory = category;
+            if (snapshot.tooltip().stream().anyMatch(text -> text.key().equals(label.getKey())
+                    && full != null && text.arguments().contains(full)) != (full != null))
+                throw new IllegalStateException("Synthetic native amount case " + quantityCase
+                        + " lost full tooltip category " + nativeCategory + "=" + full);
+        }
     }
 
     private boolean tickScaleOneStatusInteraction(Minecraft minecraft, UiSnapshot snapshot,

@@ -363,7 +363,8 @@ public final class UiObservationStore {
     }
 
     private static NativeTableLayout tableLayout(boolean status) {
-        return NativeTableLayout.of((int) active.guiScale, 3, 67, 22, status ? 6 : 5,
+        return NativeTableLayout.of((int) active.guiScale, Minecraft.getInstance().options.forceUnicodeFont().get(),
+                3, 67, 22, status ? 6 : 5,
                 ClientOptionsRuntime.enabled(status ? OptionFeature.STATUS_ROWS : OptionFeature.PLAN_ROWS)
                         && PresentationHooks.table(status));
     }

@@ -244,6 +244,7 @@ public abstract class CraftingCPUScreenMixin<T extends CraftingCPUMenu> extends 
         var y = (int) mouseY - getGuiTop() - AE2CRAFTINGTIME_TABLE_Y;
         boolean enabled = ClientOptionsRuntime.enabled(OptionFeature.STATUS_ROWS);
         var layout = NativeTableLayout.of((int) getMinecraft().getWindow().getGuiScale(),
+                getMinecraft().options.forceUnicodeFont().get(),
                 3, 67, 22, 6, enabled && PresentationHooks.table(true));
         return layout.entryAt(x, y, scrollbar.getCurrentScroll());
     }
