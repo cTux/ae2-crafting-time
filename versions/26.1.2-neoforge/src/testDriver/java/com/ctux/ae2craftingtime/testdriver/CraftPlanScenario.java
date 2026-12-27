@@ -929,7 +929,7 @@ public final class CraftPlanScenario {
     }
 
     private void advance(ScenarioState next) {
-        if (!ScenarioFlow.allows(state, next)) {
+        if (!ScenarioFlow.allows(state, next, options.scenario())) {
             throw new IllegalStateException("invalid scenario transition " + state + " -> " + next);
         }
         System.out.println("AE2CT phase " + java.time.Instant.now() + " case=" + options.scenario()
