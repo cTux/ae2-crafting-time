@@ -69,3 +69,7 @@ Status/evidence maintenance may update these blocks and links without changing a
 requirements. Changes to behavior, scope, design or acceptance still follow the planning
 workflow. For tasks that cannot merge without separate authorization, leave the status
 `in-progress`; finish it in an authorized merge follow-up after all gates pass.
+
+## September audit evidence
+
+The [27 December matrix](audits/acceptance-2026-12-27.md) links each audited scope to its implementation, tests, runtime targets and visual review limits.

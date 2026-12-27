@@ -2,10 +2,9 @@
 
 Tracking: [#512](https://github.com/cTux/ae2-crafting-time/issues/512).
 
-The [configuration specification](spec.md) defines ownership. This checklist
-covers its remaining dedicated-server acceptance after
-[PR #510](https://github.com/cTux/ae2-crafting-time/pull/510).
-An integrated-owner save/reopen check alone does not prove server permissions.
+The four-target campaign covered integrated owners, dedicated permissions, rejected updates, synchronization and restart.
+
+[Campaign results](https://github.com/cTux/ae2-crafting-time/issues/512#issuecomment-8104262450) and [September audit evidence](../audits/acceptance-2026-12-27.md) cover the [configuration specification](spec.md).
 
 ## Boundaries to inspect
 

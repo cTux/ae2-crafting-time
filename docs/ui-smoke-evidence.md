@@ -303,3 +303,7 @@ Keep `NOT_REQUIRED` separate from PASS. A group result cannot be assembled from
 successful leaves in different runs, and an isolated rerun cannot turn the
 original failed full campaign green. Record missing prepared loader versions
 as setup failures; do not substitute a different loader to complete a plan.
+
+## September audit evidence
+
+The [27 December matrix](audits/acceptance-2026-12-27.md) links each audited scope to its implementation, tests, runtime targets and visual review limits.

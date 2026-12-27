@@ -518,3 +518,7 @@ bounded timeout. It never kills Java processes broadly.
   is terminated after timeout.
 - **A8:** The test driver is inactive outside explicit test mode and cannot be
   packaged or deployed as a player artifact.
+
+## September audit evidence
+
+The [27 December matrix](../audits/acceptance-2026-12-27.md) links each audited scope to its implementation, tests, runtime targets and visual review limits.

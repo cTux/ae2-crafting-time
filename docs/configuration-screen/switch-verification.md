@@ -2,9 +2,9 @@
 
 Tracking: [#511](https://github.com/cTux/ae2-crafting-time/issues/511).
 
-The base crafting-plan smoke for [PR #510](https://github.com/cTux/ae2-crafting-time/pull/510)
-does not exercise every runtime switch. This is the campaign checklist for the
-[configuration specification](spec.md), not evidence that the campaign passed.
+The four-target campaign exercised 57 switches. The results separate saved choices from gameplay behavior.
+
+[Campaign results](https://github.com/cTux/ae2-crafting-time/issues/511#issuecomment-8107754558) and [September audit evidence](../audits/acceptance-2026-12-27.md) cover the [configuration specification](spec.md).
 
 ## Build the matrix from the tested revision
 

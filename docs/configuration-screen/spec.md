@@ -5,7 +5,7 @@ Status: in-progress
 Scope: In-game configuration screen.
 
 Planning: [original plan, PR #280](https://github.com/cTux/ae2-crafting-time/pull/280); [revised plan, PR #509](https://github.com/cTux/ae2-crafting-time/pull/509).
-Implementation: [merged PR #510](https://github.com/cTux/ae2-crafting-time/pull/510). The screen, storage, protocol, and runtime switches are implemented; full cross-loader UI verification and dedicated-server permission testing remain open.
+Implementation: [merged PR #510](https://github.com/cTux/ae2-crafting-time/pull/510). The screen, storage, protocol and switches shipped. The [switch](switch-verification.md) and [authority](server-options-verification.md) campaigns covered four targets. The [two-player warning check](warning-mute-verification.md) ran on NeoForge 1.21.1. The focused section reset evidence remains a separate gate. See the [September audit evidence](../audits/acceptance-2026-12-27.md).
 
 Issue: [#117](https://github.com/cTux/ae2-crafting-time/issues/117)
 
