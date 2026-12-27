@@ -360,3 +360,7 @@ This adds no world blocks, light sources, crafting behavior, cross-dimension
 visibility or persisted transient statuses. A versioned packet field distinguishes
 chat locates from row locates. Resource-icon support in #376 is independent and
 does not block the beam.
+
+## Delayed detection across settings changes
+
+Disabling delay detection removes a red plate only if no other warning still needs it. The manual rainbow outline keeps its expiry time. Re-enabling detection requires another live check of the job and provider before a delayed plate can return.

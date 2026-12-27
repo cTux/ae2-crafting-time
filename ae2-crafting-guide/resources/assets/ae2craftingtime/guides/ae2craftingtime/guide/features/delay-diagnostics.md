@@ -32,5 +32,7 @@ temporary highlights; current warning plates return after the server checks the 
 
 *A deliberately unfuelled furnace demonstrates the delayed row and its bottleneck hints.*
 
+Turning off delayed detection clears red plates caused only by delays. A different warning can keep a plate visible. A rainbow outline you requested still expires on its own timer.
+
 [Previous: Job accuracy](job-accuracy.md) | [Features](index.md) |
 [Next: Sorting and colors](sorting-and-colors.md) | [Statuses](../statuses/index.md)

@@ -231,3 +231,7 @@ or another player's preference. An absent client mod keeps the server default.
 | Optional integrations | Fabric with/without Mod Menu and each optional display mod present/absent |
 | Server safety | dedicated startup on all targets and two-client authority check |
 | Packaging | release-matrix builds and JAR audit for client-only classes/dependencies |
+
+## Delayed detection across settings changes
+
+After either settings handler accepts a revision, the optional Time sink reconciles plates immediately. Delay detection also gates remembered stall lookups and notification polling. The same live episode stays notified through an off/on cycle.

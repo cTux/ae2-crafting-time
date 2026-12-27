@@ -12,6 +12,50 @@ import org.junit.jupiter.api.Test;
 
 class DelayedNotificationTest {
     @Test
+    void disablingDetectionSuppressesSavedAndLiveDelayWithoutRearmingChat() {
+        var profiler = new CraftProfiler(10);
+        var cpu = new Object();
+        var key = key("minecraft:iron_plate");
+        seedTypical(profiler, key, new Object());
+        profiler.start(key, cpu, 2, ProfileUnit.ITEM, 300);
+        var live = profiler.delayedDiagnostics(cpu, 800);
+        assertEquals(1, profiler.pollNewlyDelayed(cpu, 800, live).size());
+        var saved = profiler.snapshotStatuses();
+        var samples = profiler.snapshotSamples();
+        var config = new ServerConfig();
+        config.features().setEnabled(OptionFeature.DELAYED_DETECTION, false);
+        profiler.configure(config);
+        assertFalse(profiler.isDelayed(key));
+        assertTrue(profiler.delayedKeys(cpu).isEmpty());
+        assertTrue(profiler.pollNewlyDelayed(cpu, 801, live).isEmpty());
+        assertEquals(List.of(key), profiler.pollResolvedDelayed(cpu));
+        profiler.configure(config);
+        assertTrue(profiler.pollResolvedDelayed(cpu).isEmpty());
+        assertEquals(saved, profiler.snapshotStatuses());
+        assertEquals(samples, profiler.snapshotSamples());
+
+        var restored = new CraftProfiler(10);
+        restored.configure(config);
+        restored.loadSamples(samples);
+        restored.restoreStatuses(saved);
+        assertTrue(restored.rememberedStall(key).isEmpty());
+        assertEquals(saved, restored.snapshotStatuses());
+        assertTrue(restored.liveDelayedKeys(cpu, 802).isEmpty());
+        config.features().setEnabled(OptionFeature.DELAYED_DETECTION, true);
+        restored.configure(config);
+        assertTrue(restored.rememberedStall(key).isPresent());
+        assertTrue(restored.liveDelayedKeys(cpu, 803).isEmpty());
+        restored.setEnabled(false);
+        assertTrue(restored.rememberedStall(key).isEmpty());
+
+        profiler.configure(config);
+        assertEquals(Set.of(key), profiler.liveDelayedKeys(cpu, 803));
+        assertTrue(profiler.pollNewlyDelayed(cpu, 803).isEmpty());
+        profiler.complete(key, cpu, 1, 804);
+        assertTrue(profiler.liveDelayedKeys(cpu, 805).isEmpty());
+    }
+
+    @Test
     void oneLiveDiagnosticSnapshotFeedsPlatesAndEpisodeTransitions() {
         var profiler = new CraftProfiler(10);
         var cpu = new Object();

@@ -13,6 +13,7 @@ public final class CorePresentationSink {
         void clearKey(Object scope, ProfileKey key, MinecraftServer server);
         void clearScope(Object scope, MinecraftServer server);
         void clearAll();
+        default void settingsChanged(MinecraftServer server) { }
         void clearWarnings(Object scope);
         void clearAllWarnings();
         void resync(ServerPlayer player);
@@ -43,6 +44,7 @@ public final class CorePresentationSink {
         delivery.clearScope(scope, server);
     }
     public static void clearAll() { delivery.clearAll(); }
+    public static void settingsChanged(MinecraftServer server) { delivery.settingsChanged(server); }
     public static void clearWarnings(Object scope) { delivery.clearWarnings(scope); }
     public static void clearAllWarnings() { delivery.clearAllWarnings(); }
     public static void resync(ServerPlayer player) { delivery.resync(player); }

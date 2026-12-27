@@ -254,3 +254,7 @@ ownership remain aligned.
 - Prepared-client smoke covers the loader entry point, editing, reset/cancel,
   immediate client updates, server-authority messaging, and persistence on every
   target.
+
+## Delayed detection across settings changes
+
+The server switch for delayed detection suppresses saved delay details and automatic delayed plates across restart and reconnect. It leaves learned rates, other warnings and manual locate timers intact. This extends the [switch matrix](https://github.com/cTux/ae2-crafting-time/issues/511).

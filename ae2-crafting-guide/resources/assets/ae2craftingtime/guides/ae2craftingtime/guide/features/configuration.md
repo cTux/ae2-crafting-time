@@ -110,5 +110,7 @@ are rejected.
 
 *The seeded tooltip shows the Crafting Tree display controlled by `showInTree`.*
 
+Turn off delayed detection under Server > Diagnostics to hide delay warnings for everyone. The server keeps learned rates and other diagnostics.
+
 [Previous: Saved history](saved-history.md) | [Features](index.md) |
 [Next: Crafting suspension](crafting-suspension.md) | [Confidence](confidence.md)

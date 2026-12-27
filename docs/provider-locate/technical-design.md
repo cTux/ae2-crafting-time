@@ -620,3 +620,7 @@ fallback beam is allowed. #376 is related icon work, not a dependency.
   `IPatternDetails` from AE2 Forge 15.4.10; `InWorldGridNode.getLocation`
   call shape confirmed in the cached AE2 Network Analyser jar
   (`ItemNetworkAnalyzer.wrapGridNode`).
+
+## Delayed detection across settings changes
+
+Each CPU contribution records whether delay is its only cause. On a settings change, flush or login, discard disabled contributions before merging positions by owner, output and dimension. Send clears for the last removed position even if the CPU is unloaded. Reconnect replays only the current union and never issues chat.

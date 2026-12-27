@@ -11,6 +11,47 @@ import org.junit.jupiter.api.Test;
 
 class ProviderPlateStateTest {
     @Test
+    void settingsClearOnlyDelayContributionsAndRequireFreshEvidenceAfterReenable() {
+        var state = new ProviderPlateState<Integer, String>(4);
+        var other = new ProviderPlateState.Recipient(UUID.randomUUID(), KEY, "overworld");
+        var delayed = new ProviderPlateState.Contribution<>(List.of(1), "iron",
+                ProviderWarningKeys.delayedOnly(KEY, Map.of(), Set.of()));
+        var blocked = new ProviderPlateState.Contribution<>(List.of(2), "iron",
+                ProviderWarningKeys.delayedOnly(KEY, Map.of(KEY, CraftingBlockReason.NO_PROVIDER), Set.of()));
+        var space = new ProviderPlateState.Contribution<>(List.of(3), "iron",
+                ProviderWarningKeys.delayedOnly(KEY, Map.of(), Set.of(KEY)));
+        var cpu = new Object();
+        var unloaded = new Object();
+        state.update(cpu, Map.of(RECIPIENT, delayed, other, blocked));
+        state.update(unloaded, Map.of(RECIPIENT, delayed));
+        state.applySettings(true, true);
+        assertEquals(2, state.pending().size());
+        state.pending().forEach(state::delivered);
+        state.applySettings(true, false);
+        assertEquals(List.of(new ProviderPlateState.Change<>(RECIPIENT, null)), state.pending());
+        state.pending().forEach(state::delivered);
+        state.forgetOwner(OWNER);
+        state.applySettings(true, true);
+        assertTrue(state.pending().isEmpty());
+        state.update(cpu, Map.of(RECIPIENT, space, other, blocked));
+        state.applySettings(true, false);
+        assertEquals(List.of(new ProviderPlateState.Change<>(RECIPIENT, space)), state.pending());
+        state.pending().forEach(state::delivered);
+        state.update(unloaded, Map.of(RECIPIENT, delayed));
+        state.applySettings(true, false);
+        assertTrue(state.pending().isEmpty());
+        state.applySettings(false, true);
+        assertEquals(2, state.pending().size());
+        state.pending().forEach(state::delivered);
+        state.update(cpu, Map.of(RECIPIENT, delayed));
+        state.applySettings(false, false);
+        assertTrue(state.pending().isEmpty());
+        state.update(cpu, Map.of(RECIPIENT, delayed));
+        state.applySettings(true, true);
+        assertEquals(List.of(new ProviderPlateState.Change<>(RECIPIENT, delayed)), state.pending());
+    }
+
+    @Test
     void reconnectReplaysOnlyTheRequestedOwnersDeliveredPlates() {
         var state = new ProviderPlateState<Integer, String>(4);
         var other = new ProviderPlateState.Recipient(UUID.randomUUID(), KEY, "overworld");

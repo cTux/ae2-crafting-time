@@ -13,7 +13,11 @@ public final class ProviderPlateState<P, K> {
     public record Recipient(UUID owner, ProfileKey key, String dimension) {
     }
 
-    public record Contribution<P, K>(List<P> positions, K displayKey) {
+    public record Contribution<P, K>(List<P> positions, K displayKey, boolean delayedOnly) {
+        public Contribution(List<P> positions, K displayKey) {
+            this(positions, displayKey, false);
+        }
+
         public Contribution {
             positions = positions == null ? List.of() : List.copyOf(positions);
         }
@@ -33,7 +37,7 @@ public final class ProviderPlateState<P, K> {
     public void update(Object scope, Map<Recipient, Contribution<P, K>> current) {
         if (scope == null) return;
         if (current == null || current.isEmpty()) scopes.remove(scope);
-        else scopes.put(scope, Map.copyOf(current));
+        else scopes.put(scope, new HashMap<>(current));
     }
 
     public void clearKey(Object scope, ProfileKey key) {
@@ -46,6 +50,18 @@ public final class ProviderPlateState<P, K> {
 
     public void forgetOwner(UUID owner) {
         sent.keySet().removeIf(recipient -> recipient.owner().equals(owner));
+    }
+
+    /** Drop cached causes even when their CPU cannot tick. Only live validation can add them back. */
+    public void applySettings(boolean profiling, boolean delayed) {
+        if (!profiling) {
+            scopes.clear();
+        } else if (!delayed) {
+            scopes.values().removeIf(current -> {
+                current.values().removeIf(Contribution::delayedOnly);
+                return current.isEmpty();
+            });
+        }
     }
 
     public List<Change<P, K>> pending() {

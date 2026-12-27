@@ -16,6 +16,12 @@ public final class ProviderWarningKeys {
         return Set.copyOf(keys);
     }
 
+    /** For a key in the union, either independent cause keeps its warning visible. */
+    public static boolean delayedOnly(ProfileKey key, Map<ProfileKey, CraftingBlockReason> blocked,
+            Set<ProfileKey> noSpace) {
+        return !blocked.containsKey(key) && !noSpace.contains(key);
+    }
+
     private ProviderWarningKeys() {
     }
 }
