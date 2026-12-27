@@ -1046,7 +1046,7 @@ registry because they add no crafting CPU. `WirelessTerminalFixture` links the
 selected addon's charged terminal to a real wireless access point on the
 disposable grid. The scenario opens it through normal item use, captures the
 final tooltip drawn for the known craftable entry, and then reuses the standard
-Crafting Plan observation path. The current fixtures cover AE2 WCWT and AE2
+Crafting Plan observation path. The WCWT fixture on 26.1.2 closes the first-use practice guide before checking the terminal. The current fixtures cover AE2 WCWT and AE2
 Wireless Terminals. The AE2 Import Export Card fixture uses the same flow with
 a real export card installed in the addon's modified standard terminal and a
 deterministic profile sample for its disposable grid.

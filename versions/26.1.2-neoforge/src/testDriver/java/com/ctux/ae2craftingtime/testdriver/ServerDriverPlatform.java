@@ -32,7 +32,7 @@ final class ServerDriverPlatform {
     }
 
     static WirelessTerminalFixture wcwtTerminal() {
-        throw new IllegalStateException("WCWT is unavailable for 26.1.2");
+        return new WcwtTerminalFixture();
     }
 
     static net.minecraft.world.item.ItemStack processingPattern(appeng.api.stacks.GenericStack input,

@@ -125,6 +125,11 @@ public final class CraftPlanScenario {
             return;
         }
         try {
+            if ("ae2wcwt-terminal".equals(options.scenario()) && minecraft.screen != null
+                    && minecraft.screen.getClass().getName().equals("com.lhy.wcwt.client.gui.WcwtPracticeGuideScreen")) {
+                minecraft.screen.onClose();
+                return;
+            }
             // Reload futures can complete while the loading overlay still covers the rendered screen.
             if (minecraft.getOverlay() != null) return;
             switch (state) {
@@ -486,6 +491,10 @@ public final class CraftPlanScenario {
                         .flatMap(row -> row.description().stream())
                         .anyMatch(CraftPlanScenario::isResolvedTtc));
                 screenshot(wirelessFixture.screenshotPrefix() + "-plan.png");
+                if (wirelessFixture instanceof WcwtTerminalFixture) {
+                    advance(ScenarioState.ADDON_CPU_SELECTED);
+                    return;
+                }
                 writePass();
                 return;
             }
@@ -607,6 +616,11 @@ public final class CraftPlanScenario {
                     }
                     throw new IllegalStateException("server Crafting Plan is a simulation; missing=" + missing);
                 }
+                if (wirelessFixture instanceof WcwtTerminalFixture) {
+                    DispatchObservation.watch(ProfilerBridge.networkId(StatsRequestContext.current(player).grid()), outputId);
+                    menu.startJob();
+                    return true;
+                }
                 DispatchObservation.watch(networkId, outputId);
                 addonFixture.startCraft(player, menu);
                 return true;
@@ -618,10 +632,17 @@ public final class CraftPlanScenario {
         }
     }
 
-    private void awaitAddonSample() {
+    private void awaitAddonSample() throws IOException {
         // A FastPath job can return its first four planks before the remaining batch.
         // Queue the server read only after the final return and finish have been observed.
         var observed = DispatchObservation.snapshot();
+        if (wirelessFixture instanceof WcwtTerminalFixture) {
+            if (!baseFixture.dispatchReady(observed)) return;
+            baseFixture.verifyDispatch(observed);
+            System.out.println("WCWT wireless craft " + observed);
+            writePass();
+            return;
+        }
         if (!addonFixture.dispatchReady(observed)) return;
         if (sampleCheck == null) {
             var server = minecraft.getSingleplayerServer();
@@ -908,7 +929,7 @@ public final class CraftPlanScenario {
     }
 
     private void advance(ScenarioState next) {
-        if (!ScenarioFlow.allows(state, next)) {
+        if (!ScenarioFlow.allows(state, next, options.scenario())) {
             throw new IllegalStateException("invalid scenario transition " + state + " -> " + next);
         }
         System.out.println("AE2CT phase " + java.time.Instant.now() + " case=" + options.scenario()

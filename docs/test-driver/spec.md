@@ -867,7 +867,7 @@ scenario options and never enters the production JAR or `dist`.
 Run `scripts/invoke-ui-smoke-codexvm.ps1 -Target 26.1.2-neoforge -Scenario suite`.
 The pinned compatible graph runs its expanded suite in one maximized 8 GiB client, including
 Crafting Plan, AdvancedAE, ExtendedAE, BM Addon, Lightning Tech, OMNI Cells,
-Applied Flux, AE2 Wireless Terminals, Import Export Card, Infinity Booster,
+Applied Flux, AE2 WCWT, AE2 Wireless Terminals, Import Export Card, Infinity Booster,
 and NO SPACE. Neo Vitae supports the BM Addon recipe; GuideME, JEI, and
 transitive libraries load with the graph without dedicated assertions.
 
@@ -1131,11 +1131,11 @@ make the optional mod mandatory, or require a new runner branch.
 
 ## Wireless terminal scenarios
 
-The `ae2wcwt-terminal` scenario links a charged Wireless Comprehensive Wireless
+The `ae2wcwt-terminal` scenario links a charged Wireless Comprehensive Work
 Terminal to a real wireless access point on the fixture grid. It opens the
 terminal through normal item use, hovers the known craftable output, checks the
 TTC tooltip, then clicks the entry and verifies TTC on the standard Crafting
-Plan screen. The required checks are `screen`, `ttc-tooltip`, and `plan-ttc`.
+Plan screen. On 26.1.2 it also submits that plan and waits for one successful job with matching dispatch and return amounts. The required checks are `screen`, `ttc-tooltip`, and `plan-ttc`.
 
 The `ae2wtlib-terminal` scenario uses the same flow with AE2 Wireless
 Terminals' charged wireless crafting terminal.

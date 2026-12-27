@@ -329,6 +329,10 @@
       "disposition": "COEXISTENCE",
       "scenario": "standard-ae2"
     },
+    "4inoel9g": {
+      "disposition": "DIRECT_UI",
+      "scenario": "ae2wcwt-terminal"
+    },
     "pNabrMMw": {
       "disposition": "DIRECT_UI",
       "scenario": "ae2wtlib-terminal"

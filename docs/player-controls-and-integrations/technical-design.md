@@ -135,7 +135,7 @@ the same keys. Placeholders and key sets must stay matched.
 - Server execution mixins stay under `mixins`.
 - AE2 and optional renderer/input mixins stay under `client`.
 - 1.20.1 and 1.21.1 include Crafting Tree and ME Requester adapters.
-- 1.20.1 Forge and 1.21.1 NeoForge include the AE2 WCWT terminal adapter.
+- 1.20.1 Forge, 1.21.1 NeoForge and 26.1.2 NeoForge include the AE2 WCWT terminal adapter.
 - Forge and both NeoForge targets include the AdvancedAE adapter.
 - 26.1.2 omits the pre-26 optional UI adapters.
 - loader metadata keeps optional dependencies optional and agrees with

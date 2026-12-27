@@ -117,6 +117,16 @@ class IntegrationDiagnosticsTest {
         assertEquals(count, events.size());
     }
 
+    @Test void wcwtOnNeoForge26RequiresClientTooltipEvidence() {
+        var installed = Map.of("wcwt", "26.1.2-0.0.2");
+        var report = new IntegrationDiagnostics("26.1.2-neoforge", true, installed::get, Map.of(), event -> {});
+        assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("wcwt"));
+        report.wireless("com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen", false);
+        assertEquals(IntegrationDiagnostics.Outcome.INITIALIZED, report.outcome("wcwt"));
+        assertFalse(new IntegrationDiagnostics("26.1.2-neoforge", false, installed::get, Map.of(), event -> {})
+                .available("wcwt"));
+    }
+
     @Test void plusUsesSharedHooksOnNeoForge26OnlyWhenPresent() {
         var installed = Map.of("extendedae_plus", "1.6.3");
         for (boolean client : List.of(false, true)) {
