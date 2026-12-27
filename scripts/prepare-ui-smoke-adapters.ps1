@@ -85,6 +85,10 @@ if (!$BaseOnly) {
             $expected.Remove('data_energistics_trinity_ui')
         }
     }
+    if ($expected.Contains('data_energistics') -and
+            (Test-Path -LiteralPath (Join-Path $mods 'data_energistics-1.21.1-3.3.5.jar'))) {
+        $expected['data_energistics'] = 'trinity-3-3-5'
+    }
     if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
         $pins = @($client.curseforge | Where-Object project_id -EQ 1086241)
         if ($pins.Count -ne 1) { throw 'Crafting Tree original pin is not unique' }

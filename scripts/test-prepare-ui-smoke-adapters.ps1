@@ -80,11 +80,18 @@ try {
         }
         & $prepare @neo -ProjectId 1565514
         $focused = Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json
-        if ($focused.data_energistics -cne 'trinity-3-3-5' -or
+        if ($focused.data_energistics -cne 'trinity-3-4-7' -or
                 $focused.data_energistics_trinity_ui -cne 'trinity-material-3-3-5') {
             throw "Missing focused Trinity checks for $profile"
         }
     }
+    $oldData = Join-Path $temp 'mods/data_energistics-1.21.1-3.3.5.jar'
+    New-Item -ItemType File -Path $oldData | Out-Null
+    & $prepare @neo -ProjectId 1565514
+    if ((Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json).data_energistics -cne 'trinity-3-3-5') {
+        throw 'Missing retained 3.3.5 adapter expectation'
+    }
+    Remove-Item -LiteralPath $oldData
     Remove-Item -LiteralPath $profilePath
     foreach($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
     Install-TestArtifacts $target

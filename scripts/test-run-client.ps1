@@ -59,6 +59,7 @@ foreach ($entry in $matrix) {
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
+        foreach ($required in $dependency.latest.required_files) { $required.sha512 = $hash }
         if ($dependency.neoeco_pair) { $dependency.neoeco_pair.sha512 = $hash }
     }
 }
@@ -228,7 +229,9 @@ try {
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -notin $latestManifest) {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.4.0.jar' -notin $latestManifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and
+                ('data_energistics-1.21.1-3.4.7.jar' -notin $latestManifest -or
+                 'mixinextras-neoforge-0.5.5.jar' -notin $latestManifest)) {
             throw 'Data Energistics disappeared from the latest NeoForge diagnostic graph'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.3.jar' -notin $latestManifest) {

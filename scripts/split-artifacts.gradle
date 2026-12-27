@@ -99,6 +99,42 @@ def relocateTimeArchive = { File archive, Map<String, String> names ->
 }
 
 def target = project.projectDir.name
+// Data 3.4.7 moved the fixture's block entities, registries and amount menu.
+// Keep one fixture source and package both linkage variants only in the driver.
+if (target == '1.21.1-neoforge') {
+    def fixtures = sourceSets.testDriver.output.classesDirs.asFileTree.matching {
+        include '**/DataEnergisticsTrinity*.class'
+    }
+    def outputDir = layout.buildDirectory.dir('trinity347Fixtures')
+    def generate = tasks.register('generateTrinity347Fixtures') {
+        dependsOn tasks.named('compileTestDriverJava')
+        inputs.files(fixtures)
+        outputs.dir(outputDir)
+        doLast {
+            def root = outputDir.get().asFile
+            project.delete(root)
+            def mapping = new Remapper() {
+                @Override String map(String name) {
+                    return name.replace('com/ctux/ae2craftingtime/testdriver/DataEnergisticsTrinity',
+                                        'com/ctux/ae2craftingtime/testdriver/DataEnergisticsTrinity347')
+                            .replace('data_energistics/blockentity/trinity/', 'data_energistics/common/blockentity/trinity/')
+                            .replace('data_energistics/menu/crafting/', 'data_energistics/common/menu/crafting/')
+                            .replace('data_energistics/registry/', 'data_energistics/common/data/')
+                }
+            }
+            fixtures.each { file ->
+                def reader = new ClassReader(file.bytes)
+                def writer = new ClassWriter(0)
+                reader.accept(new ClassRemapper(writer, mapping), 0)
+                def dest = new File(root, mapping.map(reader.className) + '.class')
+                dest.parentFile.mkdirs()
+                dest.bytes = writer.toByteArray()
+            }
+        }
+    }
+    tasks.named('testDriverUnmappedJar') { from(generate) }
+}
+
 def loader = target.split('-').last()
 def game = target.substring(0, target.lastIndexOf('-'))
 def versions = new Properties()
