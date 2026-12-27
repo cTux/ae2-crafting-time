@@ -34,6 +34,27 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+### Applied Extended Crafting research
+
+[Applied Extended Crafting 1.2.0](https://github.com/GaLicn/Applied-Extended-Crafting)
+is an optional research candidate ([#455](https://github.com/cTux/ae2-crafting-time/issues/455)).
+Use BlakeBr0's Extended Crafting and Cucumber. The similarly named project
+linked by the addon's Modrinth dependency metadata only publishes Fabric files.
+
+| Target | Applied Extended Crafting | Extended Crafting | Cucumber |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [1.2.0](https://modrinth.com/mod/applied-extended-crafting/version/EENWJykl) | [6.0.11](https://www.curseforge.com/minecraft/mc-mods/extended-crafting/files/7713530) | [7.0.16](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/7180783) |
+| NeoForge 1.21.1 | [1.2.0](https://modrinth.com/mod/applied-extended-crafting/version/KZVgzjkn) | [7.0.9](https://www.curseforge.com/minecraft/mc-mods/extended-crafting/files/8796905) | [8.0.16](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/8035802) |
+| NeoForge 26.1.2 | [1.2.0](https://modrinth.com/mod/applied-extended-crafting/version/ht8TPGAM) | [8.0.3](https://www.curseforge.com/minecraft/mc-mods/extended-crafting/files/9042099) | [9.0.8](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/9459215) |
+
+The [virtual provider](https://github.com/GaLicn/Applied-Extended-Crafting/blob/c324bc4920894d0e975f077da5687631d15fe00d/src/main/java/com/gali/applied_extended_crafting/blockentity/AbstractPatternProvider.java)
+handles pattern pushes itself and returns queued outputs through AE2 network
+storage. The shared CPU hooks observe dispatch and insertion. The virtual
+provider skips the ordinary adjacent-machine checks, so those checks cannot
+identify missing alternators or insufficient energy.
+
+### Lightning Tech
+
 The [Lightning Tech maintainers](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn)
 link to [CurseForge project 1527395][ae2lt-cf]. Check their
 [release assets](https://github.com/AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn/releases)
