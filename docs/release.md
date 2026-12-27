@@ -8,7 +8,7 @@ Use [the product configuration](../scripts/split-release.json) for project IDs
 and release notes, [the loader matrix](../scripts/release-matrix.json) for
 targets and [mod versions](../gradle/mod-versions.properties) for filenames.
 
-The offline check requires PowerShell 7 (`pwsh`). Windows PowerShell 5.1
+The offline check requires PowerShell 7.3+ (`pwsh`). Windows PowerShell 5.1
 counts the four targets as one array. After building the JARs with
 `./gradlew splitArtifacts`, run `pwsh ./scripts/test-split-release.ps1`
 to exercise upload failures, retries and verification offline.

@@ -93,7 +93,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-all-versions
 
 Read [release.md](release.md) first.
 
-Build the JARs and run the offline release check with PowerShell 7 (`pwsh`).
+Build the JARs and run the offline release check with PowerShell 7.3+ (`pwsh`).
 
 ```powershell
 .\gradlew.bat splitArtifacts

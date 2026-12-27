@@ -88,7 +88,7 @@ when preparing artifacts for a client or modpack smoke test.
 ## Checks
 
 After changing the deploy script or matrix, build the JARs and run the offline
-check with PowerShell 7 (`pwsh`). Windows PowerShell 5.1 counts the four
+check with PowerShell 7.3+ (`pwsh`). Windows PowerShell 5.1 counts the four
 targets as one array and fails the matrix check.
 
 ```powershell
