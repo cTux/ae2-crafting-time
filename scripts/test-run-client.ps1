@@ -223,6 +223,22 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $latestMods ".ae2-crafting-time-run-mods.json"))) { throw "Missing latest manifest for $($entry.id)" }
         $latestManifest = @((Get-Content -LiteralPath (Join-Path $latestMods '.ae2-crafting-time-run-mods.json') -Raw |
             ConvertFrom-Json).ForEach({ [string]$_ }))
+        if ($entry.id -eq '26.1.2-neoforge') {
+            $argsFile = Join-Path $temp 'java-selection.txt'
+            if ((Get-Content $argsFile -Raw) -notlike '*-PruntimeAe2NeoForge2612Version=26.99.0-beta *') {
+                throw 'Unpackaged latest must use the resolved AE2 version'
+            }
+            $stage = Join-Path $temp 'packaged-latest'
+            $log = (& $script -Target $entry.id -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $stage `
+                -Packaged -Latest -BaseOnly -ResolveOnly 6>&1 | Out-String)
+            Assert-Line $log "compile ae2 $($entry.compatible.ae2_version)"
+            Assert-Line $log 'runtime ae2 26.99.0-beta'
+            if ((Get-Content $argsFile -Raw) -notlike "*-PruntimeAe2NeoForge2612Version=$($entry.compatible.ae2_version) *" -or
+                    (Get-Content (Join-Path $stage 'profile.json') -Raw | ConvertFrom-Json).ae2 -ne '26.99.0-beta' -or
+                    !(Test-Path (Join-Path $stage 'mods/XxWD5pD3.jar'))) {
+                throw 'Packaged latest must compile against the baseline and load the resolved AE2 release'
+            }
+        }
         if ($entry.id -eq '26.1.2-neoforge' -and ('M5jhzZXH.jar' -notin $latestManifest -or 'M5jhzZXH.jar' -in $manifest)) {
             throw 'Thunderbolt must be installed only for the latest 26.1.2 Lightning Tech build'
         }
