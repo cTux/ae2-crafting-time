@@ -313,6 +313,10 @@
       "disposition": "DIRECT_BEHAVIOR",
       "scenario": "extendedae-cpu"
     },
+    "xr109llC": {
+      "disposition": "DIRECT_BEHAVIOR",
+      "scenario": "extendedae-plus-cpu"
+    },
     "qPydPwtX": {
       "disposition": "DIRECT_BEHAVIOR",
       "scenario": "bmaddon-cpu"

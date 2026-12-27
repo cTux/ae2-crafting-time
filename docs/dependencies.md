@@ -152,6 +152,16 @@ absent plan on all targets. AELIS may bypass native recurrence observation, so
 its missing rows are not yet qualified for recurrence labels. Project Infinity
 0.0.52 testing with OmniSequence 1.3.9 and 2.0.3-fix tracks these separately.
 
+## ExtendedAE-Plus on 26.1.2 ([#784](https://github.com/cTux/ae2-crafting-time/issues/784))
+
+[CurseForge 9006822](https://www.curseforge.com/minecraft/mc-mods/extendedae-plus/files/9006822)
+and [Modrinth W9WXH7F7](https://modrinth.com/mod/xr109llC/version/W9WXH7F7)
+ship the same 1.6.3 JAR (SHA-256 `4d507a80fb6c31bf8b42eba8e56127c206695d4211039704a397339b63dbc884`).
+It requires Minecraft 26.1.2+, NeoForge 26.1.2.0+ and ExtendedAE on both sides.
+It sets no ExtendedAE minimum. The focused test uses NeoForge 26.1.2.109,
+AE2 26.1.10-beta and ExtendedAE 26.1-1.0.3-neoforge. Only the mirror connects
+to the network. Its offline master holds the furnace pattern.
+
 ## Applied Enhancements beta
 
 The Forge 1.20.1 client pins Applied Enhancements 1.1.4-forge beta from
