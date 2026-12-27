@@ -85,8 +85,11 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
             statusRequested = true;
         }
-        if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingStatusScreen)
-                || ++statusFrames < 5) return false;
+        if (!statusRequested || !(minecraft.screen instanceof
+                cn.dancingsnow.neoecoae.client.gui.ECOModularContainerScreen screen)) return false;
+        // The fixture has one native CPU followed by the C9. Select its card in the centered ECO panel.
+        if (++statusFrames == 10) DriverPlatform.clickAndRelease(minecraft, screen.width / 2 - 170, screen.height / 2 - 53);
+        if (statusFrames < 20) return false;
         screenshot.accept("neoeco-crafting-status.png");
         return true;
     }

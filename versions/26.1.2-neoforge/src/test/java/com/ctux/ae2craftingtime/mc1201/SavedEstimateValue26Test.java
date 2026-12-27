@@ -16,6 +16,29 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import org.junit.jupiter.api.Test;
 
 class SavedEstimateValue26Test {
+    @Test
+    void neoEcoKeepsTheEstimateInsideAnExistingJobOnly() {
+        var root = new CompoundTag();
+        var bytes = new byte[]{1, 2, 3};
+        SavedEstimateTag.write(root, Optional.of(bytes));
+        assertFalse(root.contains("job"));
+        assertNull(SavedEstimateTag.read(root));
+        root.putString("job", "invalid");
+        assertNull(SavedEstimateTag.read(root));
+        var job = new CompoundTag();
+        root.put("job", job);
+        job.putInt("progress", 4);
+        job.putString("ae2craftingtime:estimate", "invalid");
+        assertNull(SavedEstimateTag.read(root));
+        SavedEstimateTag.write(root, Optional.of(bytes));
+        assertArrayEquals(bytes, SavedEstimateTag.read(root));
+        SavedEstimateTag.write(root, Optional.of(new byte[CraftingJobEstimateCodec.MAX_BYTES + 1]));
+        assertNull(SavedEstimateTag.read(root));
+        SavedEstimateTag.write(root, Optional.empty());
+        assertFalse(job.contains("ae2craftingtime:estimate"));
+        assertEquals(4, job.getIntOr("progress", 0));
+    }
+
     private static byte[] read(CompoundTag tag) {
         return SavedEstimateValue.read(TagValueInput.create(ProblemReporter.DISCARDING, RegistryAccess.EMPTY, tag));
     }

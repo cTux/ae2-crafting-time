@@ -35,6 +35,19 @@ class AdapterSmokePolicyTest {
     }
 
     @Test
+    void requiresConcreteNeoEcoExecutionForBoth26Cases() {
+        var execution = snapshot("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic");
+        for (var scenario : List.of("neoeco-cpu", "neoeco-fastpath-cpu")) {
+            AdapterSmokePolicy.verifyCpu("26.1.2-neoforge", scenario, execution);
+            for (var other : List.of("appeng.me.cluster.implementations.CraftingCPUCluster",
+                    "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic",
+                    "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"))
+                assertThrows(IllegalStateException.class,
+                        () -> AdapterSmokePolicy.verifyCpu("26.1.2-neoforge", scenario, snapshot(other)));
+        }
+    }
+
+    @Test
     void checksExecutionAdapterOnlyForTheRetainedBeta() {
         var execution = snapshot("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic");
         AdapterSmokePolicy.verifyCpu("1.21.1-neoforge", "neoeco-fastpath-cpu", execution);
