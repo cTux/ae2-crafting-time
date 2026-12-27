@@ -152,6 +152,27 @@ absent plan on all targets. AELIS may bypass native recurrence observation, so
 its missing rows are not yet qualified for recurrence labels. Project Infinity
 0.0.52 testing with OmniSequence 1.3.9 and 2.0.3-fix tracks these separately.
 
+## ExtendedAE-Plus on 26.1.2 ([#784](https://github.com/cTux/ae2-crafting-time/issues/784))
+
+[CurseForge 9006822](https://www.curseforge.com/minecraft/mc-mods/extendedae-plus/files/9006822)
+and [Modrinth W9WXH7F7](https://modrinth.com/mod/xr109llC/version/W9WXH7F7)
+ship the same 1.6.3 JAR (SHA-256 `4d507a80fb6c31bf8b42eba8e56127c206695d4211039704a397339b63dbc884`).
+It requires Minecraft 26.1.2+, NeoForge 26.1.2.0+ and ExtendedAE on both sides.
+It sets no ExtendedAE minimum. The focused test uses NeoForge 26.1.2.109,
+AE2 26.1.10-beta and ExtendedAE 26.1-1.0.3-neoforge. Only the mirror connects
+to the network. Its offline master holds the furnace pattern.
+
+On 2026-12-27, the native AE2 `CraftingCPUCluster` dispatched and returned
+one furnace through that mirror. The job finished once. The Crafting Plan
+showed `500ms?` on the furnace row and total. The base-only run passed the
+plan, tooltip and sort checks without Plus or ExtendedAE. This checks the
+shared AE2 hooks in isolation. It doesn't qualify the full addon set.
+
+| Focused dependency | SHA-256 |
+| --- | --- |
+| ExtendedAE | `736213242eaacecc481e3dc7d972317a6d1cd3c4e82a715dff3ec41537b22c1f` |
+| AE2 | `8412a2208e56989b90e783e0a594c91a955ab8785d7d020fa4d8f342346110f2` |
+
 ## Applied Enhancements beta
 
 The Forge 1.20.1 client pins Applied Enhancements 1.1.4-forge beta from
@@ -383,7 +404,7 @@ optional-mod graph run.
 | AE2 Lightning Tech (`ae2lt`; optional) | `2.1.0-beta.4-forge.1.20.1` | Yes (scenario) | — | — | `2.1.3` | Yes (`lightningtech-cpu`) | `1.0.1alpha-26.1.2neoforge` | Yes (`lightningtech-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge` | `>=2.1.0-beta.2` | TTC profiling for Tianshu time-wheel crafting CPUs on 1.20.1/1.21.1 uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Runtime smoke pins use CurseForge because the former Modrinth project is no longer available. The 26.1.2 alpha has no Tianshu CPU; its smoke case verifies real crafting through its overloaded pattern provider and a native AE2 CPU. | [CF][ae2lt-cf] / [#72](https://github.com/cTux/ae2-crafting-time/issues/72) |
 | OmniSequence: Transfinite (`molecularmanipulator`; optional) | `1.3.9-forge` | Yes (scenario) | — | — | `1.3.9-hotfix` | Excluded; latest diagnostic only (`omnisequence-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.3.8-hotfix-forge`; NeoForge: `>=1.3.9-hotfix` | TTC profiling for Omni-Computation Core crafting CPUs through AE2's native execution path. NeoForge 1.3.9-hotfix fails its UI injection with AE2 19.2.18; replacement qualification remains deferred ([#459](https://github.com/cTux/ae2-crafting-time/issues/459)). Forge is unchanged. | [CF][omnisequence-cf] / [#71](https://github.com/cTux/ae2-crafting-time/issues/71) |
 | ExtendedAE (optional) | `1.20-1.4.18-forge` | Yes (scenario) | `1.20-1.0.2-fabric` | Yes (`extendedae-cpu`) | `1.21-2.2.35-neoforge` | Yes (`extendedae-cpu`) | `26.1-1.0.3-neoforge` | Yes (`extendedae-cpu`) | — | — | Assembler/provider integration through AE2 UI and execution paths; Forge and Fabric drivers available. | [CF][extendedae-cf] / [#73](https://github.com/cTux/ae2-crafting-time/issues/73) |
-| ExtendedAE-Plus (`extendedae_plus`; optional) | `1.5.5` | Yes (scenario) | — | Yes (`extendedae-cpu`) | `1.6.3` | Yes (`extendedae-plus-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.5.5`; NeoForge: `>=1.6.2` | TTC profiling and UI coexistence with ExtendedAE-Plus crafting changes. The NeoForge client uses 1.6.3 for JEI 19.56 input API compatibility. | [CF][extendedaeplus-cf] / [MR][extendedaeplus-mr] / [#74](https://github.com/cTux/ae2-crafting-time/issues/74) |
+| ExtendedAE-Plus (`extendedae_plus`; optional) | `1.5.5` | Yes (scenario) | — | — | `1.6.3` | Yes (`extendedae-plus-cpu`) | `1.6.3` | Yes (`extendedae-plus-cpu`, [#784](https://github.com/cTux/ae2-crafting-time/issues/784)) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.5.5`; 1.21.1: `>=1.6.2`; 26.1.2: `>=1.6.3` | TTC profiling and UI coexistence with ExtendedAE-Plus crafting changes. The 1.21.1 NeoForge client uses 1.6.3 for JEI 19.56 input API compatibility. | [CF][extendedaeplus-cf] / [MR][extendedaeplus-mr] / [#74](https://github.com/cTux/ae2-crafting-time/issues/74) |
 | BM Addon (`bmaddon`; optional) | `1.0.4` | Yes (`bmaddon-cpu`) | — | — | `BMAddon1.21.1-beta1` | Yes (`bmaddon-cpu`) | `beta3` | Yes (`bmaddon-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.0.4`; 1.21.1: `>=1.21.1-beta1`; 26.1.2: `>=1.0.2` | TTC profiling and Crafting Plan display for crafts handled by the Blood Assembler. | [CF][bmaddon-cf] / [MR][bmaddon-mr] / [#75](https://github.com/cTux/ae2-crafting-time/issues/75) |
 | Crazy AE2 Addons (`crazyae2addons`; optional) | `2.6.2` | Yes (`crazyae2addons-cpu`) | — | — | — | — | — | — | `1.20.1 Forge` | `>=2.6.2` | TTC profiling and Crafting Plan display with Crazy AE2 Addons CPU priorities. Provider dispatch uses a composable wrapper so Crazy AE2 Addons keeps its CPU bookkeeping. The CPU list correction now uses Crafting Time's shared AE2 render/input seam instead of an addon-specific mixin; exact-pack verification remains tracked in #421. | [CF][crazyae2-cf] / [MR][crazyae2-mr] / [#76](https://github.com/cTux/ae2-crafting-time/issues/76) / [#316](https://github.com/cTux/ae2-crafting-time/issues/316) / [#421](https://github.com/cTux/ae2-crafting-time/issues/421) |
 | AE2 WCWT (`wcwt`; optional) | `1.20.1.10` | Yes (`ae2wcwt-terminal`) | — | — | `1.3.8` | Yes (`ae2wcwt-terminal`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.20.1.7-hotfix`; NeoForge: `>=1.3.8` | One-item TTC in craftable entries of the wireless comprehensive work terminal. Crafting still uses AE2's normal CPU detection and Crafting Plan. | [CF][ae2wcwt-cf] / [MR][ae2wcwt-mr] / [#77](https://github.com/cTux/ae2-crafting-time/issues/77) |

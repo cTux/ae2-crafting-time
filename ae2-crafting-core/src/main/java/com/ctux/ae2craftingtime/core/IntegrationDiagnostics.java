@@ -43,7 +43,7 @@ public final class IntegrationDiagnostics {
             entry("appbot", FBN, false, "shared-hooks", plus(CPU, List.of("key-normalization", "mana-normalization"))),
             entry("molecularmanipulator", FN, false, "shared-hooks", CPU),
             new Entry("expatternprovider", ALL, false, "shared-hooks", plus(CPU, UI), List.of("expatternprovider", "extendedae")),
-            entry("extendedae_plus", FN, false, "shared-hooks", plus(CPU, UI)),
+            entry("extendedae_plus", FNX, false, "shared-hooks", plus(CPU, UI)),
             entry("bmaddon", FNX, false, "shared-hooks", plus(CPU, UI)),
             entry("crazyae2addons", F, false, "shared-hooks", plus(CPU, UI)),
             entry("megacells", FBN, false, "shared-hooks", plus(CPU, UI)),

@@ -248,7 +248,7 @@ try {
             throw "Focused $focusedTarget must allow an absent driver dependency list"
         }
     }
-    foreach ($focusedTarget in @('1.20.1-forge', '1.21.1-neoforge')) {
+    foreach ($focusedTarget in @('1.20.1-forge', '1.21.1-neoforge', '26.1.2-neoforge')) {
         $entry = $matrix | Where-Object id -eq $focusedTarget
         $plus = $entry.projects | Where-Object project_id -eq 'xr109llC'
         if (@($plus.modrinth_dependencies).Count -ne 1 -or $plus.modrinth_dependencies[0] -ne 'JiOqfoFM') {
@@ -263,7 +263,7 @@ try {
             & $script @params 6>&1 | Out-Null
             $leaf = if ($focusedTarget -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' }
             $focusedMods = @((Get-Content (Join-Path $focusedRuntime "$leaf/.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
-            $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-1.21.1' })-test-driver.jar"
+            $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-' + $focusedTarget.Split('-')[0] })-test-driver.jar"
             $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename } else { 'JiOqfoFM.jar' }
             if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq $extendedFile }).Count -ne 1 -or
                     'xr109llC.jar' -notin $focusedMods -or $driver -notin $focusedMods) {
