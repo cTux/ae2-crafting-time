@@ -1,0 +1,44 @@
+* { box-sizing: border-box }
+body {
+  margin: 0; background: #0b101c; color: #edf3ff; color-scheme: dark;
+  font: 14px/1.5 system-ui, sans-serif; height: 100dvh; display: flex; flex-direction: column;
+}
+header, footer, #legend, button { display: flex; align-items: center; gap: 12px }
+header { padding: 16px 24px; border-bottom: 1px solid #263044 }
+h1, h2 { margin: 0; font-size: 21px; letter-spacing: -.5px }
+small { font: bold 11px monospace; text-transform: uppercase; letter-spacing: 1.6px; color: #65efe0 }
+#mode { margin-left: auto }
+button, input, select {
+  background: #121b2c; border: 1px solid #303c52; color: inherit;
+  border-radius: 8px; padding: 9px 12px; font: inherit;
+}
+button, select { cursor: pointer }
+button:hover, button[aria-pressed=true] { background: #213148 }
+main { display: grid; grid-template-columns: 1fr 320px; flex: 1; min-height: 0 }
+section { position: relative; background: radial-gradient(ellipse, #162541, #070c16 75%); min-width: 0 }
+canvas { position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab }
+footer, #legend { position: absolute; left: 20px; right: 20px; font-size: 13px; color: #b5c2dd }
+#legend { top: 18px; pointer-events: none; flex-wrap: wrap }
+footer { bottom: 16px; gap: 6px }
+footer span { margin-right: auto }
+i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--color); flex: none }
+#legend i { margin-right: 6px }
+aside { border-left: 1px solid #263044; display: flex; flex-direction: column; min-height: 0; padding: 20px; gap: 14px }
+#details { overflow: auto; max-height: 43%; overflow-wrap: anywhere }
+#details p { color: #b5c2dd; margin: 8px 0 }
+#details button { display: inline-block; margin: 4px 4px 0 0; padding: 4px 7px; font-size: 13px }
+#list { flex: 1; overflow: auto }
+#list button { text-align: left; width: 100%; border: none; background-color: transparent }
+#list button:is(:hover,[aria-pressed=true]) { background: #1c2a40 }
+a { color: #65efe0; text-decoration: none; font-size: 13px }
+@media (max-width: 780px) {
+  header { flex-wrap: wrap; gap: 8px; padding: 10px }
+  header div { width: calc(100% - 50px) }
+  select { width: calc(50% - 4px); padding: 8px 3px; font-size: 13px }
+  main { display: block }
+  section { height: 58dvh; min-height: 360px }
+  aside { height: 500px; border-top: 1px solid #263044 }
+  footer span { font-size: 11px; max-width: 108px }
+  #legend { gap: 8px; font-size: 11px }
+}
+[hidden] { display: none }
