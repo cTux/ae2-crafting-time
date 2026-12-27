@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_25",
   "priority": 1100,
   "mixins": [
+    "NeoEcoExecutionFastPathMixin",
+    "NeoEcoDispatchResultAccessor",
     "StatsNetworkObservationMixin",
     "StoredVariantServerObservationMixin",
     "ProfilerBridgeObservationMixin",
@@ -21,6 +23,8 @@
     "ClientStatsAccessor",
     "AEBaseScreenMixin",
     "AbstractTableRendererMixin",
+    "NeoEcoConfirmationFixtureMixin",
+    "NeoEcoAmountAccessor",
     "CraftAmountScreenAccessor",
     "ContainerScreenAccessor",
     "CraftConfirmTableRendererMixin",

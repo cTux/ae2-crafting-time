@@ -60,7 +60,7 @@ public final class CraftPlanScenario {
     private String outputId;
     private CompletableFuture<String> cpuCheck;
     private CompletableFuture<Boolean> submitCheck;
-    private CompletableFuture<Integer> sampleCheck;
+    private CompletableFuture<com.ctux.ae2craftingtime.core.ProfileStats> sampleCheck;
     private final WirelessTerminalFixture wirelessFixture;
     private final RequesterFixture requesterFixture;
     private final Ae2NetworkAnalyserFixture networkAnalyserFixture;
@@ -74,8 +74,15 @@ public final class CraftPlanScenario {
     private final StatsInteraction treeStats = new StatsInteraction();
     private final ResourceFixtureClient resourceFixture;
 
+    private static boolean nativeConfirmation;
+    private com.ctux.ae2craftingtime.core.ProfileStats beforeReload;
+    private CompletableFuture<com.ctux.ae2craftingtime.core.ProfileStats> retained;
+
+    public static boolean keepNativeNeoEcoConfirmation() { return nativeConfirmation; }
+
     public CraftPlanScenario(Minecraft minecraft, DriverOptions options, String driverFile) {
         DispatchObservation.watch(null, null);
+        nativeConfirmation = options.scenario().startsWith("neoeco-");
         this.minecraft = minecraft;
         standard = StandardAe2Scenario.supports(options.scenario())
                 ? new StandardAe2Scenario(options.scenario(), options.world(), options.output(),
@@ -128,7 +135,20 @@ public final class CraftPlanScenario {
                 case PLAN_STABLE -> stabilizePlan();
                 case ADDON_CPU_SELECTED -> submitAddonCraft();
                 case ADDON_CRAFT_SUBMITTED -> awaitAddonSample();
-                case ADDON_SAMPLE_RECORDED -> selectTarget(ScenarioState.ADDON_PLAN_OPEN);
+                case ADDON_SAMPLE_RECORDED -> {
+                    if (retained != null) {
+                        if (!retained.isDone()) return;
+                        var after = retained.join();
+                        if (!beforeReload.sampleAmounts().equals(after.sampleAmounts())
+                                || !beforeReload.sampleDurationTicks().equals(after.sampleDurationTicks()))
+                            throw new IllegalStateException("Craft timing changed after world reload: "
+                                    + beforeReload + " -> " + after);
+                        System.out.println("AE2CT retained timing " + after);
+                        retained = null;
+                    }
+                    if (minecraft.screen == null) useTerminal();
+                    else selectTarget(ScenarioState.ADDON_PLAN_OPEN);
+                }
                 case ADDON_PLAN_OPEN -> verifyAddonTtc();
                 case BASE_CHECKED -> cycleSorts();
                 case SORTS_CHECKED -> checkTooltip();
@@ -151,8 +171,22 @@ public final class CraftPlanScenario {
         return failure;
     }
 
-    boolean reconnectRequested() { return resourceFixture != null ? resourceFixture.reconnectRequested() : standard != null && standard.reconnectRequested(); }
-    void reconnected() { if (resourceFixture != null) resourceFixture.reconnected(); else standard.reconnected(); }
+    boolean reconnectRequested() {
+        if (addonFixture != null) return addonFixture.reconnectRequested();
+        return resourceFixture != null ? resourceFixture.reconnectRequested() : standard != null && standard.reconnectRequested();
+    }
+
+    void reconnected() {
+        if (addonFixture != null) {
+            addonFixture.reconnected();
+            terminalOpenRequested = false;
+            lastFrame = -1;
+            stateStarted = System.nanoTime();
+            retained = minecraft.getSingleplayerServer().submit(() ->
+                    ProfilerBridge.stats(new ProfileKey(networkId, outputId)).orElseThrow());
+        } else if (resourceFixture != null) resourceFixture.reconnected();
+        else standard.reconnected();
+    }
 
     public long elapsedMillis() {
         return Duration.ofNanos(System.nanoTime() - stateStarted).toMillis();
@@ -313,6 +347,10 @@ public final class CraftPlanScenario {
         if (minecraft.screen != null) {
             return;
         }
+        useTerminal();
+    }
+
+    private void useTerminal() {
         var position = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
         var face = Direction.valueOf(marker.terminal().face());
         if (terminalOpenRequested) return;
@@ -415,6 +453,7 @@ public final class CraftPlanScenario {
         if (minecraft.screen instanceof CraftAmountScreen amount) {
             if (amountSubmitted) return;
             amountSubmitted = true;
+            if (addonFixture != null) addonFixture.configureAmount(amount);
             ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next().onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             return;
         }
@@ -580,24 +619,28 @@ public final class CraftPlanScenario {
     }
 
     private void awaitAddonSample() {
+        // A FastPath job can return its first four planks before the remaining batch.
+        // Queue the server read only after the final return and finish have been observed.
+        var observed = DispatchObservation.snapshot();
+        if (!addonFixture.dispatchReady(observed)) return;
         if (sampleCheck == null) {
             var server = minecraft.getSingleplayerServer();
             sampleCheck = server.submit(() -> ProfilerBridge.stats(new ProfileKey(networkId, outputId))
-                    .map(stats -> stats.sampleCount()).orElse(0));
+                    .orElse(null));
         }
         if (!sampleCheck.isDone()) {
             return;
         }
-        if (sampleCheck.join() == 0) {
+        if (sampleCheck.join() == null || sampleCheck.join().sampleCount() == 0) {
             sampleCheck = null;
             return;
         }
-        var observed = DispatchObservation.snapshot();
-        if (!addonFixture.dispatchReady(observed)) {
-            sampleCheck = null;
-            return;
-        }
+        if (!addonFixture.observeNativeStatus(minecraft, outputId, true, lastFrame, this::screenshotUnchecked)) return;
+        beforeReload = sampleCheck.join();
         addonFixture.verifyDispatch(observed);
+        if (addonFixture.reconnectRequested()
+                && beforeReload.sampleAmounts().stream().mapToLong(Long::longValue).sum() != observed.returned())
+            throw new IllegalStateException("Incomplete timing samples before reload: " + beforeReload);
         AdapterSmokePolicy.verifyCpu(DriverPlatform.TARGET, options.scenario(), observed);
         checks.put("job-accepted", true);
         checks.put("dispatch-amount", true);
@@ -612,6 +655,7 @@ public final class CraftPlanScenario {
         if (minecraft.screen instanceof CraftAmountScreen amount) {
             if (amountSubmitted) return;
             amountSubmitted = true;
+            if (addonFixture != null) addonFixture.configureAmount(amount);
             ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next().onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             return;
         }

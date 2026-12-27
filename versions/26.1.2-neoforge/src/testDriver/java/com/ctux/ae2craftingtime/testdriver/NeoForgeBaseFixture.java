@@ -18,7 +18,12 @@ import net.minecraft.world.level.block.Blocks;
 
 /** Builds the same native grid in every verified disposable 26.1.2 world. */
 final class NeoForgeBaseFixture extends NativeCpuFixture {
+    private final boolean nativeCpu;
     private boolean initialized;
+
+    NeoForgeBaseFixture(boolean nativeCpu) {
+        this.nativeCpu = nativeCpu;
+    }
 
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
@@ -33,7 +38,9 @@ final class NeoForgeBaseFixture extends NativeCpuFixture {
         level.setBlockAndUpdate(terminal.west(2), AEBlocks.DRIVE.block().defaultBlockState());
         level.setBlockAndUpdate(terminal.east(2), AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
         level.setBlockAndUpdate(terminal.east(2).above(), AEBlocks.MOLECULAR_ASSEMBLER.block().defaultBlockState());
-        level.setBlockAndUpdate(terminal.west(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
+        if (nativeCpu) level.setBlockAndUpdate(terminal.west(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
+        else PartHelper.setPart(level, terminal.west(), null, player,
+                AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
         PartHelper.setPart(level, terminal, null, player, AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
         PartHelper.setPart(level, terminal, Direction.NORTH, player, AEParts.CRAFTING_TERMINAL.get());
         var drive = (DriveBlockEntity) level.getBlockEntity(terminal.west(2));
@@ -55,7 +62,7 @@ final class NeoForgeBaseFixture extends NativeCpuFixture {
             if (node == null) return false;
             if (node.getGrid() != terminalNode.getGrid()) GridHelper.createConnection(terminalNode, node);
         }
-        if (!super.finish(player, placement)) return false;
+        if (nativeCpu && !super.finish(player, placement)) return false;
         var grid = terminalNode.getGrid();
         var drive = (DriveBlockEntity) level.getBlockEntity(terminal.west(2));
         if (!drive.getMainNode().isActive()) return false;

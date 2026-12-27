@@ -78,7 +78,7 @@ final class DriverPlatform {
     static final String TARGET = "26.1.2-neoforge";
 
     static AddonCpuFixture<?> baseFixture(String scenario) {
-        return new NeoForgeBaseFixture();
+        return new NeoForgeBaseFixture(!scenario.startsWith("neoeco-"));
     }
 
     static net.minecraft.world.item.ItemStack processingPattern(appeng.api.stacks.GenericStack input,

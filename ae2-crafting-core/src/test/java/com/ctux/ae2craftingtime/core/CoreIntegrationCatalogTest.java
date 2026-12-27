@@ -137,6 +137,24 @@ class CoreIntegrationCatalogTest {
                 var classes = new HashMap<String, IntegrationContract.ClassInfo>();
                 members.forEach((owner, values) -> classes.put(owner,
                         new IntegrationContract.ClassInfo("java/lang/Object", values)));
+                if (identity[2].equals("execution-lifecycle")) {
+                    var target = "26.1.2-neoforge";
+                    var selected = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
+                            id -> "26.3.2", c -> IntegrationContract.check(c.contract(), classes::get), ignored -> {});
+                    assertTrue(selected.shouldApply("NeoEcoGridMixin",
+                            "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"));
+                    assertFalse(selected.shouldApply("NeoEcoGridMixin",
+                            "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"));
+                    assertEquals(identity[2], selected.snapshot().get("neoecoae").variant());
+                    var changed = new HashMap<>(classes);
+                    changed.remove("cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingOutputDelivery");
+                    for (String version : new String[]{null, "unknown"}) {
+                        var skipped = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
+                                id -> version, c -> IntegrationContract.check(c.contract(), changed::get), ignored -> {});
+                        for (var mixin : selected.snapshot().get("neoecoae").mixins())
+                            assertFalse(skipped.shouldApply(mixin));
+                    }
+                }
                 var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
                         id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
                         ignored -> { });

@@ -295,6 +295,10 @@
     }
   },
   "26.1.2-neoforge": {
+    "udZtKfzP": {
+      "disposition": "DIRECT_BEHAVIOR",
+      "scenario": "neoeco-cpu"
+    },
     "rxYaglEe": {
       "disposition": "FOCUSED_BEHAVIOR",
       "scenario": "advancedae-cpu",

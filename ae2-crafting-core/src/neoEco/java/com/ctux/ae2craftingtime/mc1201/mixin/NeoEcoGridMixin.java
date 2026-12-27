@@ -102,7 +102,7 @@ public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
             ProfilerBridge.finishJob(this, success, tick.getAsLong(), System.nanoTime(), ae2craftingtime$clock.server());
             IntegrationLog.cpu("neoecoae", "cpu-finish");
         } else {
-            ProfilerBridge.discardJobWithoutClock(this);
+            ProfilerBridge.finishJob(this, false, 0, 0, null);
         }
         ae2craftingtime$grid = null;
         ae2craftingtime$clock.clear();
@@ -118,7 +118,7 @@ public abstract class NeoEcoGridMixin implements NeoEcoGridObserver {
 
     @Inject(method = "writeToNBT", at = @At("RETURN"))
     private void ae2craftingtime$write(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
-        if (!tag.contains("job", 10)) return;
+        if (!SavedEstimateTag.hasJob(tag)) return;
         var logic = (NeoEcoAccess) this;
         var output = getFinalJobOutput();
         SavedEstimateTag.write(tag, ProfilerBridge.saveEstimate(this, ae2craftingtime$recovery,

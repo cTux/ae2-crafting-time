@@ -30,7 +30,7 @@ public final class IntegrationDiagnostics {
             entry("ae2ct", FBN, true, "adapter", List.of("layout", "node", "tooltip", "details", "reset")),
             entry("merequester", FBN, true, "adapter", List.of("request-read", "row", "total")),
             entry("advanced_ae", FNX, false, "adapter", plus(CPU, List.of("selected-cpu"))),
-            entry("neoecoae", FN, false, "adapter", plus(CPU, List.of("cpu-dispatch-fastpath"))),
+            entry("neoecoae", FNX, false, "adapter", plus(CPU, List.of("cpu-dispatch-fastpath"))),
             entry("ae2lt", FN, false, "adapter", CPU),
             entry("data_energistics", Set.of("1.21.1-neoforge"), false, "adapter",
                     List.of("cpu-submit", "cpu-dispatch", "cpu-output", "cpu-finish", "selected-cpu")),

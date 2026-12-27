@@ -64,6 +64,16 @@ class IntegrationDiagnosticsTest {
         report.observe("data_energistics", "selected-cpu");
         assertEquals(count, events.size());
     }
+    @Test void neoEcoOn26WaitsForHookEvidence() {
+        var report = new IntegrationDiagnostics("26.1.2-neoforge", true,
+                id -> id.equals("neoecoae") ? "26.3.2" : null, Map.of(), ignored -> {});
+        assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("neoecoae"));
+        for (var capability : IntegrationDiagnostics.CPU) report.observe("neoecoae", capability);
+        assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("neoecoae"));
+        report.observe("neoecoae", "cpu-dispatch-fastpath");
+        assertEquals(IntegrationDiagnostics.Outcome.INITIALIZED, report.outcome("neoecoae"));
+    }
+
     @Test void loadedConfigSkipsCaptureHooksUntilReenabled() {
         var events = new ArrayList<IntegrationDiagnostics.Event>();
         var report = new IntegrationDiagnostics("1.20.1-forge", true,
