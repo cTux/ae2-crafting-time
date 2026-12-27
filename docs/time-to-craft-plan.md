@@ -266,3 +266,7 @@ Small tests that matter:
 - AE2: Crafting Tree local source inspected: `CraftingTreeWidget`, `CraftingTreeHelper.Node`
 - Forge networking docs: https://docs.minecraftforge.net/en/latest/networking/simpleimpl/
 - AE2 player guide notes autocrafting supports fluids and addon material types: https://guide.appliedenergistics.org/development/ae2-mechanics/autocrafting
+
+## Large samples and estimates
+
+Rows, plan totals and dependency paths keep fractional milliseconds. Estimates stop at the approximate limit of Long.MAX_VALUE milliseconds. Total labels from 1,000 hours round up to whole hours, switching to three significant digits in scientific notation at 10 million hours to keep the controls clear. Row estimates retain full time formatting. Parallel branches still use the longest duration. Empty totals and invalid rates still omit the estimate.

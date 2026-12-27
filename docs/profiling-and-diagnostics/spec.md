@@ -219,3 +219,7 @@ No per-item fake samples, provider insertion counts, machine-slot introspection,
 new machine dependencies, CPU-specific profile keys, new confidence threshold,
 new push protocol, or automatic accuracy calibration. Normalization alone is a
 presentation change; new completion intervals enable live learning.
+
+## Large samples and estimates
+
+The rate is the sum of weighted amounts divided by the sum of weighted durations. Even the largest valid samples contribute positive rates. Finite estimates are capped at approximately Long.MAX_VALUE milliseconds. Invalid rates give no estimate.

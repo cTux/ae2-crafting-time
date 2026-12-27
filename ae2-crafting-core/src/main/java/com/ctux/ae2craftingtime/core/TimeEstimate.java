@@ -28,6 +28,15 @@ public final class TimeEstimate {
         return estimate.reliable() ? text : text + "?";
     }
 
+    /** Leave room for both buttons around the plan footer, even with the clock and uncertainty mark. */
+    public static Optional<String> compactTotalHours(TtcEstimate estimate) {
+        double hours = estimate.durationMs() / 3_600_000;
+        if (hours < 1_000) return Optional.empty();
+        var text = hours < 10_000_000 ? Long.toString((long) Math.ceil(hours))
+                : String.format(Locale.ROOT, "%.2e", hours).replace("e+", "e");
+        return Optional.of("~" + text + (estimate.reliable() ? "h" : "h?"));
+    }
+
     public static Optional<TtcEstimate> total(Iterable<Optional<TtcEstimate>> estimates) {
         return total(estimates, true);
     }
@@ -43,7 +52,7 @@ public final class TimeEstimate {
                 reliable = false;
             }
         }
-        return duration > 0 && Double.isFinite(duration)
+        return duration > 0
                 ? Optional.of(new TtcEstimate(duration, reliable)) : Optional.empty();
     }
 

@@ -13,6 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ManaPersistenceTest {
     @Test
+    void maximumRawSampleRoundTripsExactly() {
+        var raw = List.of(new PersistedOutputSamples(new ProfileKey("grid", "minecraft:stone"), ProfileUnit.ITEM,
+                List.of(new PersistedCraftSample(Long.MAX_VALUE, Long.MAX_VALUE))));
+        assertEquals(raw, PersistedSamplesTag.readOutputs(PersistedSamplesTag.writeOutputs(raw)));
+    }
+
+    @Test
     void rawManaRoundTripsAndLegacyNbtMigratesOnlyOnce() {
         var key = new ProfileKey("grid", "botania:mana");
         var raw = List.of(new PersistedOutputSamples(key, ProfileUnit.MANA,

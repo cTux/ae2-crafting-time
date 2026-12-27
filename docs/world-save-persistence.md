@@ -263,3 +263,7 @@ Use `SavedData` attached to the overworld with id `ae2-crafting-time`. Persist r
 ## Delayed detection across settings changes
 
 Disabling delayed detection keeps the saved delay record and learned throughput. Both adapters apply world settings before reading saved history. A saved delay cannot supply a row diagnostic while detection is off. Re-enabling allows the saved diagnostic fallback again, but a plate requires fresh live evidence.
+
+## Large samples and estimates
+
+The server keeps exact positive long amounts and durations in saves and packets. Only the derived averages and weighted sums use floating-point arithmetic. Capping a time estimate never changes the stored sample.

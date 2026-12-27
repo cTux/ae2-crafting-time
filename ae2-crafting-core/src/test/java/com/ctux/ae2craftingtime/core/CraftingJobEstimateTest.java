@@ -108,8 +108,10 @@ class CraftingJobEstimateTest {
                 Optional.of(new TtcEstimate(1.25, true))).orElseThrow());
         assertFalse(fractional.remainingEstimate((key, amount) -> key.equals(ROOT) ? Optional.empty()
                 : Optional.of(new TtcEstimate(1, true))).orElseThrow().reliable());
-        org.junit.jupiter.api.Assertions.assertTrue(fractional.remainingEstimate((key, amount) ->
-                Optional.of(new TtcEstimate(Double.MAX_VALUE, true))).isEmpty());
+        var capped = fractional.remainingEstimate((key, amount) ->
+                Optional.of(new TtcEstimate(Long.MAX_VALUE * 0.75, true))).orElseThrow();
+        assertEquals((double) Long.MAX_VALUE, capped.durationMs());
+        assertTrue(capped.reliable());
         org.junit.jupiter.api.Assertions.assertTrue(new CraftingJobEstimate(ROOT, Map.of(ROOT, 0L), Map.of())
                 .remainingEstimate((key, amount) -> Optional.empty()).isEmpty());
     }
