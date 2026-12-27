@@ -36,5 +36,7 @@ status instead; a regular Delayed label does not prove a random recipe.
 
 *A processing recipe has exceeded both parts of its learned delay threshold.*
 
+While the server has delayed detection off, a saved delay stays hidden even after you reconnect. Once detection is back on, a red plate needs a current delay and a valid provider. Reconnecting does not repeat the chat warning.
+
 [Previous: Chance output](chance-output.md) | [Statuses](index.md) |
 [Next: No data yet](no-data-yet.md) | [Delay diagnostics](../features/delay-diagnostics.md)

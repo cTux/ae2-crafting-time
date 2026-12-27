@@ -183,6 +183,7 @@ public final class ServerOptionsRuntime {
             ProfilerBridge.clearChanceEvidence();
             ProfilerBridge.configure(current);
             revision++;
+            CorePresentationSink.settingsChanged(activeServer);
             com.ctux.ae2craftingtime.core.DebugHub.emit(
                     com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
                     com.ctux.ae2craftingtime.core.DebugEvent.of(
@@ -231,6 +232,7 @@ public final class ServerOptionsRuntime {
             ProfilerBridge.clearChanceEvidence();
             ProfilerBridge.configure(current);
             revision++;
+            CorePresentationSink.settingsChanged(activeServer);
             for (var player : activeServer.getPlayerList().getPlayers()) sendTo(player);
         } catch (IllegalArgumentException | IOException error) {
             LoggerFactory.getLogger("ae2craftingtime").warn("Rejected server options update", error);

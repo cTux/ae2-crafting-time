@@ -259,3 +259,7 @@ Use `SavedData` attached to the overworld with id `ae2-crafting-time`. Persist r
   - `net.minecraft.world.level.saveddata.SavedData`
   - `net.minecraft.world.level.storage.DimensionDataStorage`
   - `net.minecraft.world.level.ForcedChunksSavedData`
+
+## Delayed detection across settings changes
+
+Disabling delayed detection keeps the saved delay record and learned throughput. Both adapters apply world settings before reading saved history. A saved delay cannot supply a row diagnostic while detection is off. Re-enabling allows the saved diagnostic fallback again, but a plate requires fresh live evidence.

@@ -98,7 +98,13 @@ public final class CraftProfiler {
         outlierMultiplier = config.outlierMultiplier();
         minimumDelayTicks = config.minimumNoProgressSeconds() * 20L;
         typicalDurationMultiplier = config.typicalDurationMultiplier();
-        delayedEnabled = config.features().enabled(OptionFeature.DELAYED_DETECTION);
+        boolean detect = config.features().enabled(OptionFeature.DELAYED_DETECTION);
+        if (delayedEnabled && !detect) {
+            // Resolve the visible warning without rearming chat for the same episode.
+            delayedNotified.forEach((scope, keys) ->
+                    delayedResolved.computeIfAbsent(scope, ignored -> new HashSet<>()).addAll(keys));
+        }
+        delayedEnabled = detect;
         for (var queue : samples.values()) trim(queue);
     }
 
@@ -516,7 +522,7 @@ public final class CraftProfiler {
     /** Consume the same live evidence used for this CPU's warning plates. */
     public List<DelayedEvent> pollNewlyDelayed(Object scope, long tick,
             Map<ProfileKey, StallDiagnostic> currentlyDelayed) {
-        if (!enabled || scope == null || suspended.contains(scope)) {
+        if (!enabled || !delayedEnabled || scope == null || suspended.contains(scope)) {
             return List.of();
         }
         var notified = delayedNotified.computeIfAbsent(scope, ignored -> new HashSet<>());
@@ -569,7 +575,7 @@ public final class CraftProfiler {
      * or recovers while another still needs red.
      */
     public boolean isDelayed(ProfileKey key) {
-        if (key == null) {
+        if (!delayedEnabled || key == null) {
             return false;
         }
         for (var notified : delayedNotified.values()) {
@@ -581,7 +587,7 @@ public final class CraftProfiler {
     }
 
     public Set<ProfileKey> delayedKeys(Object scope) {
-        return Set.copyOf(delayedNotified.getOrDefault(scope, Set.of()));
+        return delayedEnabled ? Set.copyOf(delayedNotified.getOrDefault(scope, Set.of())) : Set.of();
     }
 
     /** Current stall evidence, independent of whether chat notification was polled. */
@@ -657,7 +663,7 @@ public final class CraftProfiler {
      * live stall check (or its absence) is authoritative.
      */
     public Optional<StallDiagnostic> rememberedStall(ProfileKey key) {
-        if (key == null) {
+        if (!enabled || !delayedEnabled || key == null) {
             return Optional.empty();
         }
         var remembered = rememberedStatuses.get(key);

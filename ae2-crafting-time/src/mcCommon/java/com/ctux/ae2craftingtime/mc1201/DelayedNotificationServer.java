@@ -32,6 +32,7 @@ public final class DelayedNotificationServer {
                 DelayedNotificationServer.clearScope(scope, server);
             }
             public void clearAll() { DelayedNotificationServer.clearAll(); }
+            public void settingsChanged(MinecraftServer server) { flush(server); }
             public void clearWarnings(Object scope) { BlockReasonNotifier.clear(scope); }
             public void clearAllWarnings() { BlockReasonNotifier.clearAll(); }
             public void resync(ServerPlayer player) { DelayedNotificationServer.resync(player); }
@@ -62,8 +63,7 @@ public final class DelayedNotificationServer {
                     grid == null ? Map.of() : ProfilerBridge.blockReasons(scope, tick, reasons), server, sender);
         }
         BlockReasonNotifier.notifySpace(scope, grid, noSpace, server, sender);
-        reconcile(scope, grid,
-                ProviderWarningKeys.combine(delayed.keySet(), reasons, noSpace));
+        reconcile(scope, grid, delayed.keySet(), reasons, noSpace);
     }
 
     public static void reconcile(Object scope, IGrid grid, Object logic, long tick, MinecraftServer server,
@@ -74,12 +74,14 @@ public final class DelayedNotificationServer {
             clearScope(scope, server);
             return;
         }
-        reconcile(scope, grid,
-                ProviderWarningKeys.combine(ProfilerBridge.liveDelayedKeys(scope, tick),
-                        ProfilerBridge.liveBlockReasons(scope, grid, tick), BlockReasonNotifier.spaceKeys(grid, logic)));
+        reconcile(scope, grid, ProfilerBridge.liveDelayedKeys(scope, tick),
+                ProfilerBridge.liveBlockReasons(scope, grid, tick), BlockReasonNotifier.spaceKeys(grid, logic));
     }
 
-    private static void reconcile(Object scope, IGrid grid, java.util.Set<ProfileKey> keys) {
+    private static void reconcile(Object scope, IGrid grid, java.util.Set<ProfileKey> delayed,
+            Map<ProfileKey, com.ctux.ae2craftingtime.core.CraftingBlockReason> reasons,
+            java.util.Set<ProfileKey> noSpace) {
+        var keys = ProviderWarningKeys.combine(delayed, reasons, noSpace);
         var current = new java.util.HashMap<ProviderPlateState.Recipient,
                 ProviderPlateState.Contribution<BlockPos, AEKey>>();
         if (grid != null) {
@@ -92,7 +94,8 @@ public final class DelayedNotificationServer {
                             .limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS).toList();
                     if (!positions.isEmpty()) {
                         current.put(new ProviderPlateState.Recipient(owner, key, dimension),
-                                new ProviderPlateState.Contribution<>(positions, ProfilerBridge.displayKey(scope, key)));
+                                new ProviderPlateState.Contribution<>(positions, ProfilerBridge.displayKey(scope, key),
+                                        ProviderWarningKeys.delayedOnly(key, reasons, noSpace)));
                     }
                 }
             }
@@ -107,6 +110,8 @@ public final class DelayedNotificationServer {
 
     private static void sync(MinecraftServer server,
             BiConsumer<ServerPlayer, ProviderHighlightCodec.Highlight> sender) {
+        PLATES.applySettings(ServerOptionsRuntime.enabled(OptionFeature.PROFILING),
+                ServerOptionsRuntime.enabled(OptionFeature.DELAYED_DETECTION));
         for (var change : PLATES.pending()) {
             var recipient = change.recipient();
             var player = server.getPlayerList().getPlayer(recipient.owner());

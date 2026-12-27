@@ -61,7 +61,7 @@ final class StandardAe2Scenario {
         SUBMIT, OPEN_STATUS, ACTIVE, STATUS_AMOUNTS, STATUS_ADDON_AMOUNTS, STATUS_SCALES, STATUS_OPTIONS, STATUS_SORT, STATUS_TOOLTIP, STATUS_DETAILS, STATUS_RESET,
         RESTORE, DELAYED, OVERLAP_POSITION, OVERLAP_HIGHLIGHT, OVERLAP_RELEASE, OVERLAP_RECOVERY, OVERLAP_FINISH,
         OVERLAP_REOPEN,
-        PUMP, FINISHED, REOPEN, EMPTY, WORLD_POSITION, WORLD_HIGHLIGHT, WORLD_RELEASE, WORLD_FINISHED,
+        PUMP, FINISHED, REOPEN, EMPTY, WORLD_POSITION, WORLD_HIGHLIGHT, DISABLE_DELAY, DELAY_HIDDEN, ENABLE_DELAY, DELAY_RESTORED, WORLD_RELEASE, WORLD_FINISHED,
         GALLERY_PARTIAL_PLAN, GALLERY_PROFILED_PLAN, GALLERY_DETAILS, GALLERY_CHAT, GALLERY_NEXT_JOB,
         CPU_LIST_REOPEN, CPU_LIST_REOPENED, STATUS_SERVER_OFF, STATUS_PERSIST, STATUS_RELAUNCH,
         BADGE_PERSIST, BADGE_RELAUNCH }
@@ -588,7 +588,28 @@ final class StandardAe2Scenario {
             if (!hasPlate("minecraft:smooth_stone", 8)) return false;
             screenshot.accept("delayed-world-highlight.png");
             worldFrames.reset();
-            phase = Stage.WORLD_RELEASE;
+            phase = Stage.DISABLE_DELAY;
+            return false;
+        }
+        if (phase == Stage.DISABLE_DELAY || phase == Stage.ENABLE_DELAY) {
+            boolean enable = phase == Stage.ENABLE_DELAY;
+            if (server(minecraft, player -> {
+                fixture.updateCoreServerFeature(player,
+                        com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_DETECTION, enable);
+                ProfilerBridge.resyncPlatesForPlayer(player);
+                return true;
+            })) {
+                phase = enable ? Stage.DELAY_RESTORED : Stage.DELAY_HIDDEN;
+                worldFrames.reset();
+            }
+            return false;
+        }
+        if (phase == Stage.DELAY_HIDDEN || phase == Stage.DELAY_RESTORED) {
+            boolean visible = phase == Stage.DELAY_RESTORED;
+            boolean matches = hasPlate("minecraft:smooth_stone", 8) == visible;
+            if (!worldFrames.observe(matches) || !matches) return false;
+            screenshot.accept(visible ? "delayed-restored.png" : "delayed-disabled.png");
+            phase = visible ? Stage.WORLD_RELEASE : Stage.ENABLE_DELAY;
             return false;
         }
         if (phase == Stage.WORLD_RELEASE) {
