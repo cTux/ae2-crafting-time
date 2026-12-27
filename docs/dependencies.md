@@ -106,6 +106,14 @@ See
 and [#960](https://github.com/cTux/ae2-crafting-time/issues/960) for the
 26.1.2 adapter and in-game checks.
 
+On NeoEco 26.3.2, LDLib2 can log `Expected field 'inventory' to contain value
+of type COMPOUND, but got LIST` when you reopen a C9 world. NeoEco checks
+the computation interface's `managed.fuzzyPlanningInventory.inventory` as a
+compound before AE2 reads it as a list. Leave the saved list intact.
+In the [#964 reload check](https://github.com/cTux/ae2-crafting-time/issues/964),
+the warning appeared with and without Core and Time. Both copies kept the
+same cell contents and provider patterns. The fuzzy planning inventory was empty.
+
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
