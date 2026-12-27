@@ -28,7 +28,7 @@ public final class UiObservationStore {
     private static final int TABLE_Y = 19;
     private static final Set<String> WIRELESS_SCREENS = Set.of(
             "appeng.client.gui.me.common.MEStorageScreen",
-            "com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen",
+            CaptureEvidence.WCWT_SCREEN,
             "de.mari_023.ae2wtlib.wct.WCTScreen");
     private static Frame active;
     private static volatile UiSnapshot latest;
@@ -55,6 +55,7 @@ public final class UiObservationStore {
                 || (!(screen instanceof CraftConfirmScreen)
                 && !(screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>)
                 && !screen.getClass().getName().equals(Ae2NetworkAnalyserFixture.SCREEN)
+                && !screen.getClass().getName().equals(CaptureEvidence.WCWT_SCREEN)
                 && !screen.getClass().getName().equals(RequesterFixture.SCREEN)
                 && !CraftingTreeScenario.isScreen(screen.getClass().getName()))) {
             active = null;
@@ -318,6 +319,10 @@ public final class UiObservationStore {
         if (Minecraft.getInstance().screen != null
                 && isWirelessScreen(Minecraft.getInstance().screen.getClass().getName())) {
             wirelessTooltip = observed(components, null);
+            if (active != null && active.screen.equals(CaptureEvidence.WCWT_SCREEN)) {
+                active.tooltip.clear();
+                active.tooltip.addAll(wirelessTooltip);
+            }
         }
     }
 

@@ -95,6 +95,29 @@ class StagingTest(unittest.TestCase):
             write.assert_not_called()
         write.assert_not_called()
 
+    @patch("subprocess.check_call")
+    @patch("subprocess.check_output")
+    def test_wcwt_preserves_auto_and_restores_only_prepared_displays(self, read, write):
+        request = {"CasesBase64": base64.b64encode(b'["ae2wcwt-terminal"]'), "Target": "1.21.1-neoforge"}
+        for width, height in [(1920, 1080), (1280, 768)]:
+            read.side_effect = [
+                (f'[{{"width":{width},"height":{height},"name":"Virtual-1","x":0,"y":0,'
+                 '"scale":1,"refreshRate":60}]').encode(), b'{"int":1}', b'{"custom":"8 20 8 20"}']
+            with self.assertRaisesRegex(RuntimeError, "client failed"):
+                with runner["scenario_window_space"](request):
+                    raise RuntimeError("client failed")
+            command = ["hyprctl", "keyword", "monitor"]
+            self.assertEqual(write.call_args_list[0], call(command + ["Virtual-1,2600x1198@60,0x0,1"]))
+            self.assertEqual(write.call_args_list[-1], call(command + [f"Virtual-1,{width}x{height}@60,0x0,1"]))
+            write.reset_mock()
+        read.side_effect = [b'[{"width":2600,"height":1111}]', b'{"custom":"8 20 8 20"}']
+        with runner["scenario_window_space"](request):
+            write.assert_not_called()
+        request["Target"] = "1.20.1-forge"
+        read.side_effect = [b'[]', b'{"custom":"8 20 8 20"}']
+        with runner["scenario_window_space"](request):
+            write.assert_not_called()
+
     def test_reduced_forge_and_fabric_share_world_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

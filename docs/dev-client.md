@@ -81,6 +81,12 @@ The Trinity Plan needs all 768 pixels for 256 rows at scale 3. Runs that
 include a Trinity case temporarily remove the vertical gaps and window
 borders. The runner restores the original settings when the client exits.
 
+On the prepared 1920 × 1080 and 1280 × 768 private desktops,
+campaigns containing WCWT use a temporary 2600 × 1198 display with no
+vertical gaps or borders. Auto selects scale 4 and provides 300 rows for
+the 288-row terminal. The runner restores the desktop even on failure.
+Custom display sizes remain available for [clipping checks](ui-smoke-evidence.md#wcwt-terminal-at-auto).
+
 ### Private desktop and named packs
 
 Start the existing private desktop with
