@@ -132,6 +132,12 @@ as empty task-owned build/dependency caches plus a stopped client, and warm as
 the same prepared installation and populated caches with a new client process.
 Do not erase shared caches or change production clocks to manufacture a result.
 
+For a matched diagnostic on Ubuntu, run
+`scripts/run-ui-smoke-matrix.ps1 -Target 1.20.1-fabric -Scenario provider-dispatch-statuses -KeepEvidence`.
+Add `-FreshWorldPerCase` for the reload baseline only. Check the archived
+`suite-plan.json` for distinct worlds (schema 1) or one shared world (schema 2)
+and identical ordered cases. This focused comparison doesn't certify a full suite.
+
 1. Record one cold baseline and one cold candidate campaign for setup cost.
 2. Record at least five warm runs before and five after on one representative
    compatible graph. Publish each duration, median and range; five runs are not
@@ -159,4 +165,6 @@ claim any speedup. The implementation landed in
 [PR #349](https://github.com/cTux/ae2-crafting-time/pull/349). Enable automatic
 approval only for checkpoints that pass qualification.
 
-Measured result: [Project Infinity 0.0.52.0](project-infinity-0.0.52.0.md), 36 cases in one world; visual-reference qualification remains pending.
+The [Project Infinity run](project-infinity-0.0.52.0.md) covered 36 cases in one world.
+See the [matched Fabric runs](fabric-qualification.md) for cold and warm samples,
+reviewed references and visible-defect controls.

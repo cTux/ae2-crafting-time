@@ -143,6 +143,8 @@ def run(request, bundle, stage):
         args.extend(["-" + key, str(request[key])])
     if request["ProjectId"] and any(request["ProjectId"]):
         args.extend(["-ProjectId", ",".join(request["ProjectId"])])
+    if request.get("FreshWorldPerCase"):
+        args.append("-FreshWorldPerCase")
     for key in ("Latest", "Interactive", "ResourceFixtureOnly"):
         if request[key]:
             args.append("-" + key)

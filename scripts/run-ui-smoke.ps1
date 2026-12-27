@@ -33,6 +33,7 @@ param(
     [switch]$FailOnInitialDisconnect,
     [switch]$SuspensionReload,
     [switch]$ResourceFixtureOnly,
+    [switch]$FreshWorldPerCase,
     [switch]$Prewarm,
     [long]$PrewarmDeadline,
     [string]$PrewarmBundle,
@@ -106,6 +107,7 @@ if (-not $PreparedLaunch -and -not $ReportDirectory) {
     if ($ArchiveRoot) { $campaign.ArchiveRoot = $ArchiveRoot }
     $campaign.Changed = $Changed; $campaign.BaseRef = $BaseRef; $campaign.PlanOnly = $PlanOnly
     if ($ResourceFixtureOnly) { $campaign.ResourceFixtureOnly = $true }
+    if ($FreshWorldPerCase) { $campaign.FreshWorldPerCase = $true }
     & (Join-Path $PSScriptRoot 'run-ui-smoke-matrix.ps1') @campaign
     exit $LASTEXITCODE
 }
@@ -263,7 +265,7 @@ Write-Status "preparing"
 if ($Scenario -eq "suite") {
     $suiteName = if ($Target -eq "26.1.2-neoforge") { "neoforge-26.1.2" } else { $loader }
     $scenarios = if ($selectedCases) { $selectedCases } else { @(& (Join-Path $PSScriptRoot "expand-ui-smoke-groups.ps1") -Target $Target -Scenarios suite) }
-    $suite = & (Join-Path $PSScriptRoot "prepare-ui-smoke-suite.ps1") -Target $Target -RuntimeDirectory $runtime -OutputDirectory $evidence -Scenarios $scenarios -VanillaMetadata:($Target -eq '1.20.1-forge' -and $BundleDirectory -and !(Get-ChildItem -LiteralPath (Join-Path $BundleDirectory 'mods') -Filter 'BloodMagic*.jar'))
+    $suite = & (Join-Path $PSScriptRoot "prepare-ui-smoke-suite.ps1") -Target $Target -RuntimeDirectory $runtime -OutputDirectory $evidence -Scenarios $scenarios -FreshWorldPerCase:$FreshWorldPerCase -VanillaMetadata:($Target -eq '1.20.1-forge' -and $BundleDirectory -and !(Get-ChildItem -LiteralPath (Join-Path $BundleDirectory 'mods') -Filter 'BloodMagic*.jar'))
     $world = $suite.world
     $plan = Get-Content -LiteralPath (Join-Path $evidence "suite-plan.json") -Raw | ConvertFrom-Json
     $worldCopies = @($plan.cases | ForEach-Object { Join-Path $runtime "saves\$($_.world)" } | Select-Object -Unique)

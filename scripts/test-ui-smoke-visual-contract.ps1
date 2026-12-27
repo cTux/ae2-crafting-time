@@ -31,6 +31,14 @@ try {
     $contract = @{scenario='craft-plan';image='checkpoint.png';environmentId=$unknown[0].environmentId;disposition='automatic';revision=1;qualification='synthetic-negative-test';regions=@(@{baseline='baseline.png';sha256=(Get-FileHash $baseline).Hash;rect=@(0,0,16,16);masks=@()})}
     $contracts.checkpoints=@($contract); Write-Json $contractPath $contracts
     Assert ((Read-Visual)[0].result -eq 'PASS') 'Identical qualified image must pass'
+    $approved = $contract.regions[0]
+    $missing = $approved.Clone()
+    $missing.baseline = 'missing.png'
+    $contract.regions = @($missing, $approved); Write-Json $contractPath $contracts
+    $partial = (Read-Visual)[0]
+    Assert ($partial.result -eq 'REVIEW_REQUIRED' -and $partial.regions.Count -eq 1 -and
+        $partial.reason -match 'missing.png') 'A passing region cannot approve a missing reference'
+    $contract.regions = @($approved); Write-Json $contractPath $contracts
     Write-Json $plan @{schema=2;cases=@(@{scenario='craft-plan';world=$world})}
     Assert ((Read-Visual)[0].result -eq 'FAIL') 'Shared-world suite must reject legacy capture IDs'
     $data.capture.schema=2; $data.capture.id="$world/craft-plan/checkpoint.png"; Write-Json $sidecar $data
@@ -61,6 +69,9 @@ try {
     Assert ((Read-Visual)[0].reason -match 'hash') 'Stale capture hash must fail'
     $data.capture.sha256=(Get-FileHash $image).Hash; Write-Json $sidecar $data
     Assert ((Read-Visual)[0].reason -match 'Visual mismatch') 'Deleted unmasked foreground pixel must fail even with valid identity'
+    $contract.regions = @($missing, $approved); Write-Json $contractPath $contracts
+    Assert ((Read-Visual)[0].result -eq 'FAIL') 'A missing reference cannot hide a mismatch in another region'
+    $contract.regions = @($approved); Write-Json $contractPath $contracts
     Assert (Test-Path (Join-Path $temp 'visuals/craft-plan-checkpoint-1.diff.png')) 'Mismatch must save a diff'
     $contract.regions[0].masks=@(@{rect=@(3,3,1,1);reason='synthetic clock';assertion='clock'}); Write-Json $contractPath $contracts
     Assert ((Read-Visual)[0].result -eq 'PASS') 'Explicit independently asserted mask must work'

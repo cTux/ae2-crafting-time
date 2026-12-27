@@ -77,6 +77,10 @@ $outcomes = foreach ($scenario in $Scenarios) {
                         if ($region.baseline -cnotmatch '^[a-zA-Z0-9_-]+\.png$') { throw 'Baseline must be a local PNG basename' }
                         $baselineRoot = Join-Path (Split-Path -Parent $ContractsFile) '../test-fixtures/ui-smoke-visuals'
                         $baseline = Join-Path $baselineRoot $region.baseline
+                        if (!(Test-Path -LiteralPath $baseline)) {
+                            $reason = "Missing approved baseline: $($region.baseline)"
+                            continue
+                        }
                         if ((Get-FileHash -LiteralPath $baseline -Algorithm SHA256).Hash -ine $region.sha256) { throw 'Approved baseline hash mismatch' }
                         $masks = @()
                         foreach ($mask in $region.masks) {
@@ -91,7 +95,9 @@ $outcomes = foreach ($scenario in $Scenarios) {
                             if ($changed -gt 0) { throw "Visual mismatch in region $index ($changed pixels)" }
                         } finally { $reference.Dispose() }
                     }
-                    $verdict = 'PASS'; $reason = ''
+                    if ($regions.Count -eq $contract.regions.Count) {
+                        $verdict = 'PASS'; $reason = ''
+                    }
                 }
             }
         } catch { $verdict = 'FAIL'; $reason = $_.Exception.Message }

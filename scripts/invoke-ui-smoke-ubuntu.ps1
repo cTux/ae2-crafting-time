@@ -11,6 +11,7 @@ param(
     [switch]$AcceptMinecraftEula,
     [ValidateSet('compatible','neoeco-20.3')][string]$VerificationProfile = 'compatible',
     [switch]$Interactive,
+    [switch]$FreshWorldPerCase,
     [switch]$ResourceFixtureOnly,
     [int]$StartupTimeoutSeconds = 300
 )
@@ -23,6 +24,7 @@ $profile = if ($Latest) { 'latest' } else { 'compatible' }
 $null = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') -Mode Reuse -CacheDirectory $bundle -HeadSha $head -Fingerprint $seal.fingerprint -Target $Target -Profile $profile -GraphId $seal.graphId -BaseOnly:$BaseOnly -ProjectId $ProjectId
 $request = @{
     VerificationProfile=$VerificationProfile
+    FreshWorldPerCase=[bool]$FreshWorldPerCase
     SuspensionFixture=$SuspensionFixture; Target=$Target; Scenario=$Scenario; HeadSha=$head; CasesBase64=$CasesBase64
     StartupTimeoutSeconds=$StartupTimeoutSeconds; ProjectId=@($ProjectId)
     Latest=[bool]$Latest; Interactive=[bool]$Interactive; ResourceFixtureOnly=[bool]$ResourceFixtureOnly

@@ -126,6 +126,7 @@ time. Mark an unavailable duration as `not measured`; do not estimate it.
 For authorized change-focused verification after the PR exists, use
 `scripts/run-ui-smoke.ps1 -Changed -BaseRef origin/master`. Add `-PlanOnly`
 to review scope without builds or Ubuntu access. Keep no-argument full mode for
-full/release requests. `standard-ae2` is a host alias for six independent
-leaves; raw JVM launches must use a leaf or an expanded suite. A focused pass
+full/release requests. `standard-ae2` expands to the [standard cases](../../../docs/dev-client.md#how-the-standard-checks-are-split)
+with status option persistence in a separate graph. Raw JVM launches must
+use a leaf or an expanded suite. A focused pass
 never replaces full-suite or newest-adapter proof. Archive selection.json.

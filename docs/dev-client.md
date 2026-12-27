@@ -197,11 +197,14 @@ the selected target's suite; inspect the plan before launching.
 | `delayed-status` | Delayed row, tooltip, world highlight, recovery, completion, output and profiling |
 | `craft-lifecycle` | Plan, submission, status, completion, output and profiling |
 | `cpu-list-total-ttc` | CPU list totals, selection, sorting, and lifecycle |
+| `compact-hover-numbers` | Compact amounts and their expanded hover text |
 
 Each case owns its setup, assertions and evidence, so it can run directly
-without a preceding case. Group execution uses one Minecraft process with a
-single loaded disposable world with a pristine fixture reset per case. The raw JVM
-scenario property accepts leaf names; `standard-ae2` itself is only a host alias.
+without a preceding case. The planner moves `standard-status-controls` into
+its own graph to check option persistence across two client processes. The
+other cases share a disposable world with pristine resets. The CPU list also
+checks a client relaunch. The raw JVM scenario property accepts leaf names.
+`standard-ae2` itself is only a host alias.
 The older `craft-plan` scenario is a separate case, not another name for
 `standard-plan-controls` or the group.
 
@@ -261,7 +264,7 @@ compatible graph and do not gain unrelated addon runs. Targeting a case narrows
 checks; it does not automatically remove unrelated installed mods.
 
 Campaigns retain `selection.json`, bundle hashes, leaf outcomes and group
-results under `build/ui-smoke/campaigns`. All six leaves and their required
+results under `build/ui-smoke/campaigns`. All eleven leaves and their required
 screenshots/semantic sidecars from the same run must pass for `standard-ae2` to
 pass. Missing or unselected cases stay `NOT_RUN`. A targeted pass proves only
 its selected checks; it never satisfies a full-suite or release gate. Preserve
