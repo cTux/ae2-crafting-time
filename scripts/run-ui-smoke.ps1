@@ -365,9 +365,7 @@ if ($ProjectId) { $arguments += @('-ProjectId', ($ProjectId -join ',')) }
 
 $previousToken = $env:AE2CT_TEST_DRIVER_TOKEN
 if ($Interactive) {
-    if ($previousToken -and $previousToken -notmatch '^[a-f0-9]{64}$') {
-        throw "AE2CT_TEST_DRIVER_TOKEN must be 256-bit lowercase hex"
-    }
+    if ($previousToken) { Assert-UiSmokeInteractiveToken $previousToken }
     if (-not $previousToken) {
         $bytes = [byte[]]::new(32)
         $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
