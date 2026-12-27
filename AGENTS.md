@@ -43,6 +43,13 @@ overflowing lists. Omit page controls. Preserve host styling on external screens
 
 ## Issue Labels
 
+- Close the local issue automatically once you've verified all its acceptance
+  criteria and merged any required changes here. Record the evidence and
+  confirm GitHub shows it as closed. A finished investigation can qualify
+  even if the other mod hasn't shipped a fix.
+- Never open issues in third-party mod repositories. If another mod prevents
+  completion, keep the local issue open, add `blocked` and explain what would
+  unblock it. Remove `blocked` once no blockers remain.
 - Give each new issue exactly one `priority/<low|medium|high>` label and one
   `effort/<low|medium|high>` label. Reuse existing labels.
 - Use `backlog` for deferred work. It is an implementation hold, even when its

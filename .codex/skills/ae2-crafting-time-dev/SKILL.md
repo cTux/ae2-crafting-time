@@ -94,6 +94,8 @@ Every new or changed executable behavior must have 100% line and branch coverage
 
 Follow `AGENTS.md` for branch, commit, PR, and validation ordering. Report only
 checks that actually ran, and call unfinished CI pending rather than passed.
+Apply the [issue rules](../../../AGENTS.md#issue-labels) to close verified
+work automatically or mark third-party blockers on the local issue.
 
 When UI smoke is authorized for a focused code change, use the prepared-smoke
 skill's `-Changed` workflow after PR creation. Review the selection reasons;

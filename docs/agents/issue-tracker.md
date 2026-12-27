@@ -16,8 +16,10 @@ sub-issues and native dependencies when available; otherwise explicit blocker
 links in bodies. A dependency becoming ready never removes an implementation hold.
 
 External PR queue discovery is off by default. Explicitly named PRs are in scope.
-Do not merge or close implementation issues merely because a skill finishes;
-follow the authorized merge/closure workflow and verified completion conditions.
+Apply the [issue rules](../../AGENTS.md#issue-labels) before finishing. Check
+the issue's own requirements. If it requires a released mod fix, a passing
+test on a patched copy still leaves it blocked. If it only requires diagnosing
+and verifying the correction, record the result and close it automatically.
 
 ## Wayfinding operations
 
