@@ -3,6 +3,7 @@ param(
     [string]$BaseRef = 'origin/master',
     [switch]$PlanOnly,
     [switch]$KeepEvidence,
+    [switch]$FreshWorldPerCase,
     [string]$Target,
     [switch]$Latest,
     [switch]$SplitConflicts,
@@ -15,6 +16,9 @@ param(
     [string]$ArchiveRoot = 'E:/games/mc-instances/.codex-test-results/ui-smoke/clients'
 )
 $ErrorActionPreference = 'Stop'
+if ($FreshWorldPerCase -and ($Changed -or $Latest -or !$Target -or $Scenario -ne 'standard-ae2')) {
+    throw 'FreshWorldPerCase requires one compatible target and -Scenario standard-ae2'
+}
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
 if ($Changed -and $ResourceFixtureOnly) { throw 'Changed mode cannot opt into fixture-only resource execution' }
 if ($ResourceFixtureOnly -and !$resourceScenario) {
@@ -110,6 +114,7 @@ foreach ($targetEntry in $targets) {
         $arguments = @{ Target = $row.target; Latest = $runLatest; Scenario = $Scenario
             CasesBase64 = $casesBase64; BundleDirectory = $bundle; ProjectId = $runProjects; BaseOnly = [bool]$graph.baseOnly; Interactive = $Interactive }
         if ($runResourceFixtureOnly) { $arguments.ResourceFixtureOnly = $true }
+        if ($FreshWorldPerCase) { $arguments.FreshWorldPerCase = $true }
         $arguments.StartupTimeoutSeconds = $StartupTimeoutSeconds
         $clientExitConfirmed = $false
         & (Join-Path $PSScriptRoot 'invoke-ui-smoke-ubuntu.ps1') @arguments
