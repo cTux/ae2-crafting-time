@@ -21,6 +21,7 @@ $raw = Get-Content -LiteralPath (Join-Path $campaign 'result.json') -Raw | Conve
 if ($raw.schema -ne 1 -or !$raw.runId -or !$raw.results.Count) { throw 'Invalid campaign result' }
 $gate = [ordered]@{schema=1;runId=$raw.runId;commit=$raw.commit;semanticResult='PASS';visualResults=@();archiveResult='FAIL';cleanupResult='PASS';overall='FAIL';reasons=@();validationMs=0;archiveMs=0}
 foreach ($run in $raw.results) {
+    $manual = $run.profile -ceq 'manual-prism'
     if ($run.required -and $run.result -ne 'PASS') { $gate.semanticResult = 'FAIL' }
     try {
         $report = [IO.Path]::GetFullPath($run.report)
@@ -28,17 +29,31 @@ foreach ($run in $raw.results) {
         $status = Get-Content -LiteralPath (Join-Path $report 'run/status.json') -Raw | ConvertFrom-Json
         if ($run.result -eq 'PASS' -and (!$status.pid -or $null -eq $status.exitCode -or $status.exitCode -ne 0)) { $gate.cleanupResult = 'FAIL'; throw 'Passing run lacks a confirmed successful client exit' }
         if ($status.pid -and $null -eq $status.exitCode) { $gate.cleanupResult = 'FAIL'; throw 'Client exit is unconfirmed' }
-        $cases = @($run.cases | ForEach-Object scenario)
         $evidence = Join-Path $report 'run/evidence'
-        $suitePlan = Join-Path $evidence 'suite-plan.json'
-        if (!(Test-Path -LiteralPath $suitePlan)) { throw 'Missing suite identity for visual validation' }
-        $validLeaves = @(& (Join-Path $PSScriptRoot 'get-ui-smoke-results.ps1') -Target $run.target -Profile $run.profile -Scenarios $cases -Evidence $evidence -ExpectedAdapters (Join-Path $report 'bundle/expected-adapters.json'))
-        if (@($validLeaves | Where-Object result -ne 'PASS').Count) { throw 'Semantic leaf validation failed' }
-        $visuals = @(& (Join-Path $PSScriptRoot 'test-ui-smoke-visuals.ps1') -Target $run.target -Profile $run.profile -Scenarios $cases -Evidence $evidence -SuitePlan $suitePlan -EnvironmentFile (Join-Path $report 'environment.json') -ContractsFile $ContractsFile -OutputDirectory (Join-Path $report 'visuals'))
+        if ($manual) {
+            if ($raw.results.Count -ne 1 -or $run.required -isnot [bool] -or !$run.required -or
+                $run.cases.Count -ne 1 -or $run.cases[0].scenario -cne 'manual-startup' -or
+                $run.cases[0].result -cne 'PASS' -or $run.result -cne 'PASS' -or $run.mode -or $run.groups) {
+                throw 'Expected one required manual Prism startup'
+            }
+            if (($status.pid -isnot [long] -and $status.pid -isnot [int]) -or $status.pid -le 0 -or
+                ($status.exitCode -isnot [long] -and $status.exitCode -isnot [int])) {
+                $gate.cleanupResult = 'FAIL'
+                throw 'Invalid manual client process record'
+            }
+            $visuals = @(& "$PSScriptRoot/get-manual-prism-evidence.ps1" -Campaign $campaign -Report $report -RunId $raw.runId -ClientPid $status.pid)
+        } else {
+            $cases = @($run.cases | ForEach-Object scenario)
+            $suitePlan = Join-Path $evidence 'suite-plan.json'
+            if (!(Test-Path -LiteralPath $suitePlan)) { throw 'Missing suite identity for visual validation' }
+            $validLeaves = @(& (Join-Path $PSScriptRoot 'get-ui-smoke-results.ps1') -Target $run.target -Profile $run.profile -Scenarios $cases -Evidence $evidence -ExpectedAdapters (Join-Path $report 'bundle/expected-adapters.json'))
+            if (@($validLeaves | Where-Object result -ne 'PASS').Count) { throw 'Semantic leaf validation failed' }
+            $visuals = @(& (Join-Path $PSScriptRoot 'test-ui-smoke-visuals.ps1') -Target $run.target -Profile $run.profile -Scenarios $cases -Evidence $evidence -SuitePlan $suitePlan -EnvironmentFile (Join-Path $report 'environment.json') -ContractsFile $ContractsFile -OutputDirectory (Join-Path $report 'visuals'))
+        }
         $gate.visualResults += [ordered]@{target=$run.target;graph=$run.graph;required=$run.required;checkpoints=$visuals}
     } catch {
         $gate.reasons += "$($run.target)/$($run.graph): $($_.Exception.Message)"
-        if ($run.required) { $gate.semanticResult = 'FAIL' }
+        if ($manual -or $run.required) { $gate.semanticResult = 'FAIL' }
     }
 }
 $gate.validationMs = $clock.ElapsedMilliseconds
@@ -90,6 +105,7 @@ try {
         $reportText += @('', "### $($run.target) / $($run.graph) cases", '', '| Case | Result | Evidence |', '|---|---|---|')
         foreach ($case in $run.cases) {
             $leaf = "$relativeReport/run/evidence/" + $(if ($run.cases.Count -gt 1) { "$($case.scenario)/" } else { '' }) + 'result.json'
+            if ($run.profile -ceq 'manual-prism') { $leaf = "$relativeReport/run/manual-startup.json" }
             $link = if (Test-Path -LiteralPath (Join-Path $pending $leaf)) { "[Result]($($leaf.Replace(' ','%20')))" } else { 'Not captured' }
             $reportText += "| $($run.target) / $($run.graph) / $($case.scenario) | $($case.result) | $link |"
         }
@@ -99,7 +115,10 @@ try {
             foreach ($checkpoint in $checkpoints) {
                 $leaf = "$relativeReport/run/evidence/" + $(if ($run.cases.Count -gt 1) { "$($checkpoint.scenario)/" } else { '' })
                 $image = ($leaf + $checkpoint.image).Replace(' ','%20')
-                $links = "[Image]($image) / [Snapshot]($($image.Replace('.png','.json')))"
+                $links = "[Image]($image)"
+                if ($run.profile -ceq 'manual-prism') {
+                    $links += " / [Launch log]($($relativeReport.Replace(' ','%20'))/run/latest.log)"
+                } else { $links += " / [Snapshot]($($image.Replace('.png','.json')))" }
                 foreach ($region in $checkpoint.regions | Where-Object changedPixels -gt 0) {
                     $diff = "$relativeReport/visuals/$($checkpoint.scenario)-$($checkpoint.image.Replace('.png',''))-$($region.index).diff.png"
                     $links += " / [Diff]($($diff.Replace(' ','%20')))"
