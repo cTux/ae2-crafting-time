@@ -66,11 +66,22 @@ machine, provider mode, custom key type, or addon combination.
 
 ## Limits and completion
 
-The exact reference artifact is `data_energistics-1.21.1-3.3.5.jar`, CurseForge
-project `1565514`, file `9095664`. Runtime uses the existing focused compatible
-Data graph; Lightning Tech and Thunderbolt Core remain excluded because their
-metadata rejects Data Energistics. No dependency upgrade or whole-addon audit is
-part of this change.
+Use [Data Energistics 3.3.5](https://github.com/ModularMCLib/DataEnergistics/releases/tag/v3.3.5-1.21)
+with AE2 19.2.18 on NeoForge 1.21.1. The reference JAR is
+`data_energistics-1.21.1-3.3.5.jar` from CurseForge project `1565514`, file
+`9095664`. The focused Crafting Status run passed
+all 14 checks, including the live renderer probe, and restored the options
+after a restart. [Issue #672](https://github.com/cTux/ae2-crafting-time/issues/672)
+records the artifact hashes.
+
+Data Energistics 3.2.2 is incompatible with AE2 19.2.18. Its required mixin
+targets `CPUSelectionList.formatStorage`, which that AE2 version lacks.
+Data 3.3.5 uses the byte amount and info bar calls in `drawBackgroundLayer`.
+A successful Crafting Plan check alone misses this failure.
+
+The focused Data check runs separately from Lightning Tech and Thunderbolt
+Core. [Issue #742](https://github.com/cTux/ae2-crafting-time/issues/742)
+covers the combinations that passed with both addons installed.
 
 Counted/reusable correctness is mandatory; a hook firing is not proof. Pure
 boundary tests can prove arithmetic and lifecycle policy, but actual Trinity
