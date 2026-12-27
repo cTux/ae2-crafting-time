@@ -189,7 +189,7 @@
       "disposition": "FOCUSED_BEHAVIOR",
       "scenario": "data-energistics-cpu",
       "profile": "compatible",
-      "reason": "Check Data Energistics separately until the new Lightning Tech and Thunderbolt pair is qualified with it (#742)."
+      "reason": "Run the dedicated Trinity fixtures separately from the native lifecycle control. Both Lightning Tech combinations passed #742."
     },
     "IiATswDj": {
       "disposition": "DIRECT_BEHAVIOR",

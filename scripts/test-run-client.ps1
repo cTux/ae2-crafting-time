@@ -194,7 +194,7 @@ try {
             throw 'Known-crashing NeoEco leaked into the compatible NeoForge graph'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.3.5.jar' -in $manifest) {
-            throw 'Data Energistics leaked into the incompatible full NeoForge graph'
+            throw 'The primary NeoForge lifecycle control must run without Data Energistics'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-1.3.9-hotfix.jar' -in $manifest) {
             throw 'Excluded OmniSequence leaked into the compatible NeoForge graph'
@@ -230,9 +230,11 @@ try {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and
-                ('data_energistics-1.21.1-3.4.7.jar' -notin $latestManifest -or
+                ('ae2lt-3.0.0-pre-alpha.1.jar' -notin $latestManifest -or
+                 'thunderbolt-2.1.0.jar' -notin $latestManifest -or
+                 'data_energistics-1.21.1-3.4.7.jar' -notin $latestManifest -or
                  'mixinextras-neoforge-0.5.5.jar' -notin $latestManifest)) {
-            throw 'Data Energistics disappeared from the latest NeoForge diagnostic graph'
+            throw 'The latest NeoForge diagnostic graph lost a Data or Lightning Tech prerequisite'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.3.jar' -notin $latestManifest) {
             throw 'OmniSequence disappeared from the latest NeoForge diagnostic graph'
@@ -328,7 +330,7 @@ try {
         ConvertFrom-Json).ForEach({ [string]$_ }))
     if ('data_energistics-1.21.1-3.3.5.jar' -notin $dataManifest -or 'B1CBVXHX.jar' -notin $dataManifest -or
             @($dataManifest -like 'ae2lt-*.jar').Count -or @($dataManifest -like 'thunderbolt-*.jar').Count) {
-        throw 'Focused Data Energistics graph lost its prerequisite or included incompatible Lightning Tech/Thunderbolt'
+        throw 'Focused Data Energistics graph lost its prerequisite or included unrequested Lightning Tech/Thunderbolt'
     }
 
     try {

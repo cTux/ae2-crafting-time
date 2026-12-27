@@ -434,8 +434,7 @@ Follow [DE-01 through DE-06](spec.md#data-energistics-qualification), the
    (b) `-ProjectId 1565514 -Scenario craft-lifecycle` for presence;
    (c) `-ProjectId 1565514 -Scenario data-energistics-cpu` for adaptive dispatch;
    (d) largest compatible Data-containing graph with `-Scenario craft-lifecycle`
-   and explicit compatible project IDs except Lightning Tech/Thunderbolt Core
-   (their metadata rejects Data; #742) and OmniSequence 1.3.9-hotfix
+   and explicit compatible project IDs including the pair tested in #742, except OmniSequence 1.3.9-hotfix
    (its removed AE2 UI injection fails; replacement qualification is held in
    #459), for coexistence and prerequisite pin
    qualification; (e) focused Data
