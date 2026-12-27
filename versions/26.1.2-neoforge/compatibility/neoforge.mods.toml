@@ -6,6 +6,13 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies."${mod_id}"]]
+modId="extendedae_plus"
+type="OPTIONAL"
+versionRange="[1.6.3,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies."${mod_id}"]]
 modId="bmaddon"
 type="OPTIONAL"
 versionRange="[1.0.2,)"

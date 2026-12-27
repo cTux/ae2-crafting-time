@@ -107,6 +107,17 @@ class IntegrationDiagnosticsTest {
         assertEquals(count, events.size());
     }
 
+    @Test void plusUsesSharedHooksOnNeoForge26OnlyWhenPresent() {
+        var installed = Map.of("extendedae_plus", "1.6.3");
+        for (boolean client : List.of(false, true)) {
+            var report = new IntegrationDiagnostics("26.1.2-neoforge", client, installed::get, Map.of(), event -> {});
+            assertTrue(report.available("extendedae_plus"));
+            assertEquals(IntegrationDiagnostics.Outcome.PENDING, report.outcome("extendedae_plus"));
+            assertFalse(new IntegrationDiagnostics("1.20.1-fabric", client, installed::get, Map.of(), event -> {})
+                    .available("extendedae_plus"));
+        }
+    }
+
     @Test void absenceSideTargetAndAliasesAreMetadataOnly() {
         for (var target : List.of("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")) {
             for (var client : List.of(false, true)) {
