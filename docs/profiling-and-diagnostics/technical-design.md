@@ -325,3 +325,7 @@ fluid/chemical, and mana adapters feed this collector where supported. Do not
 change availability. Existing optional details inherit normalization; TTC-only
 surfaces need no new sample list. The proposed CPU-bound stats design must adopt
 interval collection if implemented later; this plan adds no persistent CPU keys.
+
+## Large samples and estimates
+
+Accumulate durations and weighted sums in double precision. A floating-point weight makes each multiplication safe before addition. With up to 100 positive long pairs these sums stay finite. Filtering, recency weights and reliability are unchanged. TtcEstimate caps rows and totals at Long.MAX_VALUE milliseconds after validation.

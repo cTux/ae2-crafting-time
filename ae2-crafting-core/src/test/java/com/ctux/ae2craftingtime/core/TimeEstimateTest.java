@@ -12,6 +12,14 @@ import org.junit.jupiter.api.Test;
 
 class TimeEstimateTest {
     @Test
+    void compactTotalsPreserveUncertaintyAndLeaveOrdinaryTimesAlone() {
+        assertTrue(TimeEstimate.compactTotalHours(new TtcEstimate(3_599_999_999L, true)).isEmpty());
+        assertEquals("~1000h", TimeEstimate.compactTotalHours(new TtcEstimate(3_600_000_000L, true)).orElseThrow());
+        assertEquals("~1001h?", TimeEstimate.compactTotalHours(new TtcEstimate(3_600_000_001L, false)).orElseThrow());
+        assertEquals("~2.56e12h?", TimeEstimate.compactTotalHours(new TtcEstimate(Long.MAX_VALUE, false)).orElseThrow());
+    }
+
+    @Test
     void fulfilledRequesterRowsDoNotBecomeUnknownPendingWork() {
         assertFalse(TimeEstimate.hasPendingAmount(0, java.util.OptionalLong.empty()));
         assertFalse(TimeEstimate.hasPendingAmount(-1, java.util.OptionalLong.of(0)));
@@ -137,8 +145,12 @@ class TimeEstimateTest {
         assertFalse(TimeEstimate.total(List.of(Optional.of(new TtcEstimate(1, false))))
                 .orElseThrow().reliable());
         assertTrue(TimeEstimate.total(List.of(Optional.of(new TtcEstimate(0, true)))).isEmpty());
-        assertTrue(TimeEstimate.total(List.of(Optional.of(new TtcEstimate(Double.MAX_VALUE, true)),
-                Optional.of(new TtcEstimate(Double.MAX_VALUE, true)))).isEmpty());
+        var huge = Optional.of(new TtcEstimate(Double.MAX_VALUE, true));
+        assertEquals((double) Long.MAX_VALUE, huge.orElseThrow().durationMs());
+        var capped = TimeEstimate.total(List.of(huge, huge)).orElseThrow();
+        assertEquals((double) Long.MAX_VALUE, capped.durationMs());
+        assertTrue(capped.reliable());
+        assertFalse(TimeEstimate.format(capped).contains("-"));
         assertTrue(TimeEstimate.milliseconds(Long.MAX_VALUE,
                 new ProfileStats(1, 1, 1, Double.MIN_VALUE, 1, ProfileUnit.ITEM)).isEmpty());
         assertTrue(TimeEstimate.formatSampleTicks(Double.MAX_VALUE).isEmpty());

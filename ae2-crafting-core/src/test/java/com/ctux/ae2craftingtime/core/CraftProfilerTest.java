@@ -16,6 +16,29 @@ import org.junit.jupiter.api.Test;
 
 class CraftProfilerTest {
     @Test
+    void largeSamplesKeepPositiveWeightedRatesAndExactRawPairs() {
+        var key = new ProfileKey("test:large");
+        for (int count : List.of(1, 2, 10, 100)) {
+            for (var pair : List.of(new PersistedCraftSample(1L << 62, 20),
+                    new PersistedCraftSample(Long.MAX_VALUE, Long.MAX_VALUE),
+                    new PersistedCraftSample(1, Long.MAX_VALUE),
+                    new PersistedCraftSample(Long.MAX_VALUE, 1))) {
+                var profiler = new CraftProfiler(count);
+                var saved = List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM,
+                        java.util.Collections.nCopies(count, pair)));
+                profiler.loadSamples(saved);
+                var stats = profiler.stats(key).orElseThrow();
+                assertEquals(count, stats.usedSampleCount());
+                assertEquals((double) pair.durationTicks(), stats.averageDurationTicks());
+                double expected = (double) pair.amount() / pair.durationTicks();
+                assertEquals(expected, stats.amountPerTick(), Math.ulp(expected) * 2);
+                assertTrue(Double.isFinite(stats.amountPerSecond()) && stats.amountPerSecond() > 0);
+                assertEquals(saved, profiler.snapshotSamples());
+            }
+        }
+    }
+
+    @Test
     void largeWorldOffsetKeepsOutputWaitingAndDelayedThresholdsRelative() {
         var profiler = new CraftProfiler(10);
         var cpu = new Object();

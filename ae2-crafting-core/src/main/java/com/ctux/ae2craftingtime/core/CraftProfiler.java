@@ -730,14 +730,14 @@ public final class CraftProfiler {
     }
 
     private ProfileStats calculateStats(ArrayDeque<CraftSample> queue) {
-        long durationTotal = 0;
+        double durationTotal = 0;
         long lastDuration = 0;
         var filtered = filteredSamples(queue, outlierMultiplier);
         var sampleDurationTicks = new ArrayList<Long>(queue.size());
         var sampleAmounts = new ArrayList<Long>(queue.size());
-        long weightedDurationTotal = 0;
-        long weightedAmountTotal = 0;
-        long weight = 1;
+        double weightedDurationTotal = 0;
+        double weightedAmountTotal = 0;
+        double weight = 1;
         ProfileUnit unit = null;
 
         for (var sample : queue) {
@@ -753,8 +753,8 @@ public final class CraftProfiler {
             weight++;
         }
 
-        var averageDuration = (double) durationTotal / queue.size();
-        var amountPerTick = (double) weightedAmountTotal / weightedDurationTotal;
+        var averageDuration = durationTotal / queue.size();
+        var amountPerTick = weightedAmountTotal / weightedDurationTotal;
         return new ProfileStats(
                 queue.size(),
                 averageDuration,

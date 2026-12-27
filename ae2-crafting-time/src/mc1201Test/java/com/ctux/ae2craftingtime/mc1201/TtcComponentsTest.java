@@ -43,6 +43,9 @@ class TtcComponentsTest {
         try {
             var fast = new com.ctux.ae2craftingtime.core.TtcEstimate(5, true);
             var numeric = TtcText.totalTtc(fast, false);
+            var large = TtcText.totalTtc(new com.ctux.ae2craftingtime.core.TtcEstimate(Long.MAX_VALUE, false));
+            assertTrue(((Component) ((TranslatableContents) large.getContents()).getArgs()[0])
+                    .getString().endsWith("~2.56e12h?"));
             assertTrue(((Component) ((TranslatableContents) numeric.getContents()).getArgs()[0])
                     .getString().endsWith("5ms"));
             assertEquals(ClientOptionsRuntime.current().color(com.ctux.ae2craftingtime.core.ClientConfig.Color.TOTAL),

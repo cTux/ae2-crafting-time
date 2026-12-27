@@ -6,6 +6,8 @@ public record TtcEstimate(double durationMs, boolean reliable) {
         if (!Double.isFinite(durationMs) || durationMs < 0) {
             throw new IllegalArgumentException("invalid TTC milliseconds");
         }
+        // Bound rows and totals alike, retaining fractional milliseconds up to the cap.
+        durationMs = Math.min(durationMs, Long.MAX_VALUE);
     }
 
     public boolean instant() {

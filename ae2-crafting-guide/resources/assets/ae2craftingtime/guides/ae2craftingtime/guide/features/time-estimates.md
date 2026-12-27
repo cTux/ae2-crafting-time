@@ -83,5 +83,7 @@ independently of row TTC.
 
 *Seeded test values show two learned recipe estimates and their known total.*
 
+For extremely slow recipes, the timer stops at about 292 million years. Totals of 1,000 hours or more show whole hours. From 10 million hours they use scientific notation to fit between the buttons.
+
 [Features](index.md) | [Next: Learning throughput](learning-throughput.md) |
 [Make your first estimate](../getting-started.md)

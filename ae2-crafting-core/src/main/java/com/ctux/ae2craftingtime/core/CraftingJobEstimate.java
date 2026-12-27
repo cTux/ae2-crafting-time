@@ -113,7 +113,7 @@ public final class CraftingJobEstimate {
         var critical = path(root, rows, cache, new HashSet<>(), 0, state);
         for (var key : rows.keySet()) path(key, rows, cache, new HashSet<>(), 0, state);
         var total = Math.max(critical, longestKnownRow);
-        return total > 0 && Double.isFinite(total)
+        return total > 0
                 ? Optional.of(new TtcEstimate(total, state.reliable)) : Optional.empty();
     }
 

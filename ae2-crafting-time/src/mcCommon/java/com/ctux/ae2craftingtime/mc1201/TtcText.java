@@ -66,8 +66,9 @@ public final class TtcText {
 
     public static MutableComponent totalTtc(TtcEstimate eta, boolean allowInstant) {
         var instant = allowInstant && ClientOptionsRuntime.enabled(OptionFeature.INSTANT_STATUS);
-        return TtcComponents.text("text.ae2craftingtime.total_ttc", TtcComponents.estimate(eta, instant,
-                        ClientOptionsRuntime.enabled(OptionFeature.SHOW_EMOJI)))
+        var label = TimeEstimate.compactTotalHours(eta).map(TtcComponents::time)
+                .orElseGet(() -> TtcComponents.estimate(eta, instant, ClientOptionsRuntime.enabled(OptionFeature.SHOW_EMOJI)));
+        return TtcComponents.text("text.ae2craftingtime.total_ttc", label)
                 .withStyle(style -> style.withColor(eta.instant() && instant ? 0x55FF55
                         : ClientOptionsRuntime.current().color(ClientConfig.Color.TOTAL)));
     }
