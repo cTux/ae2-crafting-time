@@ -55,6 +55,7 @@ sourceSets.main.java.srcDir '../../ae2-crafting-time/src/main/java'
 sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mcCommon/java'
 sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mcCommon/java'
 sourceSets.main.java.srcDir '../../ae2-crafting-core/src/neoforge/java'
+sourceSets.main.java.srcDir '../../ae2-crafting-core/src/neoEco/java'
 sourceSets.main.java.srcDir '../../ae2-crafting-core/src/mc2612/java'
 sourceSets.main.java.srcDir '../../ae2-crafting-time/src/mc2612/java'
 
@@ -78,6 +79,7 @@ dependencies {
     compileOnly 'org.appliedenergistics:guideme:26.1.10-alpha'
     compileOnly 'maven.modrinth:jei:21Q5T62Q'
     compileOnly 'maven.modrinth:advancedae:26.1.7'
+    compileOnly('maven.modrinth:udZtKfzP:hhueomSg') { transitive = false }
     compileOnly 'maven.modrinth:qelfSMnn:v2PSNZ3v'
     compileOnly 'curse.maven:ae2-network-analyser-961856:8127472'
     compileOnly 'maven.modrinth:VQhDBNs8:qUOmPSfe'

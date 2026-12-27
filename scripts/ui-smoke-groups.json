@@ -9,7 +9,7 @@
     "1.20.1-forge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "chance-output-status", "crafting-suspension", "neoeco-status-cpu", "neoeco-long-batch-cpu"],
     "1.20.1-fabric": ["delayed-resource-icons"],
     "1.21.1-neoforge": ["aelis-plan", "delayed-resource-icons", "appmek-resource-icons", "neoeco-cpu", "omnisequence-cpu", "data-energistics-trinity-reload-cpu"],
-    "26.1.2-neoforge": ["delayed-resource-icons"]
+    "26.1.2-neoforge": ["delayed-resource-icons", "neoeco-cpu", "neoeco-fastpath-cpu"]
   },
   "cases": {
     "neoeco-long-batch-cpu": {

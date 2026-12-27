@@ -56,7 +56,9 @@ final class AdapterSmokePolicy {
                 && (observed.scopeType().equals("cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic")
                 || observed.scopeType().equals("cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"))) return;
         var expected = switch (dependency) {
-            case "neoecoae" -> target.equals("1.21.1-neoforge")
+            case "neoecoae" -> target.equals("26.1.2-neoforge")
+                    ? "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"
+                    : target.equals("1.21.1-neoforge")
                     ? "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"
                     : "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic";
             case "advanced_ae" -> "net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU";

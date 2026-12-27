@@ -96,7 +96,10 @@ NeoEco CPU timing is unverified on NeoForge 26.1.2. Both
 require NeoForge 26.1.2.110+, AE2 26.1.13-beta+ and LDLib2 26.1.2.45+.
 The compatible client uses NeoForge 26.1.2.109 and AE2 26.1.10-beta.
 Both files expose the CPU and output delivery classes under `crafting.execution`,
-but Core only selects `execution-lifecycle` on 1.21.1. See
+and Core checks the same `execution-lifecycle` contract as on 1.21.1.
+Use `neoeco-cpu` and `neoeco-fastpath-cpu` in a separate focused client.
+The driver compares the recorded amounts and durations after reopening the world.
+See
 [#783](https://github.com/cTux/ae2-crafting-time/issues/783) for the file checks
 and [#960](https://github.com/cTux/ae2-crafting-time/issues/960) for the
 26.1.2 adapter and in-game checks.

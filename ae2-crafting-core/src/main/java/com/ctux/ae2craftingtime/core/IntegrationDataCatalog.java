@@ -28,7 +28,7 @@ public final class IntegrationDataCatalog {
             new IntegrationSelection.Candidate("neoecoae", "grid-lifecycle", Set.of("1.21.1-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
                             "NeoEcoExactDeliveryMixin"), ecoGrid(true, false)),
-            new IntegrationSelection.Candidate("neoecoae", "execution-lifecycle", Set.of("1.21.1-neoforge"), false,
+            new IntegrationSelection.Candidate("neoecoae", "execution-lifecycle", Set.of("1.21.1-neoforge", "26.1.2-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoExecutionAccessMixin", "NeoEcoExecutionLifecycleMixin",
                             "NeoEcoExecutionDeliveryMixin"), ecoGrid(false, true)),
             new IntegrationSelection.Candidate("neoecoae", "batched-int", Set.of("1.21.1-neoforge"), false,
