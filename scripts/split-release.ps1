@@ -116,7 +116,12 @@ function Get-Relations($item, $target) {
     if ($item.id -notin 'core','standalone') { $slugs += 'ae2-crafting-core' }
     if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric') { $slugs += 'guideme' }
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) { $slugs += 'fabric-api' }
-    return @($slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } })
+    $slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } }
+    foreach ($project in $item.curseDiscovery) {
+        if ($project.files.($target.id)) {
+            [ordered]@{ slug = $project.slug; type = 'optionalDependency' }
+        }
+    }
 }
 
 function Get-ModrinthRelations($item, $target) {

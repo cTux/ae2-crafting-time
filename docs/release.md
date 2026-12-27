@@ -13,6 +13,15 @@ counts the four targets as one array. After building the JARs with
 `./gradlew splitArtifacts`, run `pwsh ./scripts/test-split-release.ps1`
 to exercise upload failures, retries and verification offline.
 
+## CurseForge discovery
+
+Only Crafting Time lists [Just Enough Crafting Tree](ae2-addon-integration/ject-release-relation.md)
+as an optional suggestion on targets with a matching file. This helps players
+find the viewer. It adds no install requirement, bundled code or integration claim.
+
+Both PowerShell and Bash users run `pwsh ./scripts/split-release.ps1 -Mode Preview`.
+Check the file IDs in `curseDiscovery` before extending the loader matrix.
+
 ## Cleanup after deployment
 
 Before making previews, run `$scratch = ./scripts/smoke-output.ps1 -Mode Prepare`.
