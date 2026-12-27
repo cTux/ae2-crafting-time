@@ -81,7 +81,7 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
             statusRequested = true;
         }
         if (!statusRequested || !(minecraft.screen instanceof
-                cn.dancingsnow.neoecoae.client.gui.ECOModularContainerScreen) || ++statusFrames < 10) return false;
+                com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen) || ++statusFrames < 10) return false;
         screenshot.accept("neoeco-crafting-status.png");
         return true;
     }
