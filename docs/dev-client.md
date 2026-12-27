@@ -202,7 +202,9 @@ the selected target's suite; inspect the plan before launching.
 Each case owns its setup, assertions and evidence, so it can run directly
 without a preceding case. The planner moves `standard-status-controls` into
 its own graph to check option persistence across two client processes. The
-other cases share a disposable world with pristine resets. The CPU list also checks a client relaunch. The raw JVM scenario property accepts leaf names; `standard-ae2` itself is only a host alias.
+other cases share a disposable world with pristine resets. The CPU list also
+checks a client relaunch. The raw JVM scenario property accepts leaf names.
+`standard-ae2` itself is only a host alias.
 The older `craft-plan` scenario is a separate case, not another name for
 `standard-plan-controls` or the group.
 
