@@ -34,6 +34,14 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+### AE2 Crafting Priority
+
+[Crafting Priority 1.0.0](ae2-addon-integration/crafting-priority.md) passed
+native dispatch, profiling and CPU selection checks on Forge and Fabric 1.20.1
+and NeoForge 1.21.1. Its extra confirmation step needs a separate client
+profile. On 1.20.1 the Next button overlaps the end of the English hint.
+No 26.1.2 file was available.
+
 ### Applied Extended Crafting research
 
 [Applied Extended Crafting 1.2.0](https://github.com/GaLicn/Applied-Extended-Crafting)
