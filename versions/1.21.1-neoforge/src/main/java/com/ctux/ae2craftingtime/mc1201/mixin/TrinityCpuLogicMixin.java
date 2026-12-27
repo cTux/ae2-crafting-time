@@ -37,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The checked 3.3.5 native worker boundary; all mutations remain owned by Trinity. */
+/** The checked native worker boundary; all mutations remain owned by Trinity. */
 @Pseudo
 @Mixin(targets = "com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreCpuLogic", remap = false)
 public abstract class TrinityCpuLogicMixin implements TrinityNativeJobAccess.Observer {
@@ -114,13 +114,16 @@ public abstract class TrinityCpuLogicMixin implements TrinityNativeJobAccess.Obs
                 TrinityNativeJobAccess.expected(commit, "expectedContainerItems"), 1));
     }
 
-    @Inject(method = "lambda$dispatchExactBatch$29", at = @At("RETURN"), remap = false)
-    private static void ae2craftingtime$exactOutput(@Coerce Object job, AEKey key, BigInteger amount, CallbackInfo ci) {
-        TrinityNativeJobAccess.exactCommitted(job, key, amount);
-    }
+    @Unique private static final String CALLBACK = "(Lcom/fish_dan_/data_energistics/common/crafting/trinity/execution/cpu/"
+            + "TrinityDataCoreExecutingCraftingJob;Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V";
 
-    @Inject(method = "lambda$dispatchExactBatch$30", at = @At("RETURN"), remap = false)
-    private static void ae2craftingtime$exactContainer(@Coerce Object job, AEKey key, BigInteger amount, CallbackInfo ci) {
+    // $29 updates the timer in 3.4.7. Only the two waiting-inventory inserts count as dispatch.
+    @Inject(method = {"lambda$dispatchExactBatch$27" + CALLBACK, "lambda$dispatchExactBatch$28" + CALLBACK,
+            "lambda$dispatchExactBatch$29" + CALLBACK, "lambda$dispatchExactBatch$30" + CALLBACK},
+            at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+                    target = EXACT + "insert(Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;Lappeng/api/config/Actionable;)V"),
+            require = 2, allow = 2, remap = false)
+    private static void ae2craftingtime$exactOutput(@Coerce Object job, AEKey key, BigInteger amount, CallbackInfo ci) {
         TrinityNativeJobAccess.exactCommitted(job, key, amount);
     }
 
@@ -179,7 +182,8 @@ public abstract class TrinityCpuLogicMixin implements TrinityNativeJobAccess.Obs
         return accepted;
     }
 
-    @WrapOperation(method = "lambda$prepareReusableWithdrawal$52", at = @At(value = "INVOKE",
+    @WrapOperation(method = {"lambda$prepareReusableWithdrawal$50" + CALLBACK,
+            "lambda$prepareReusableWithdrawal$52" + CALLBACK}, require = 1, allow = 1, at = @At(value = "INVOKE",
             target = EXACT_EXTRACT), remap = false)
     private static BigInteger ae2craftingtime$cancelledSuffix(@Coerce Object waiting, AEKey key,
             BigInteger requested, Actionable mode, Operation<BigInteger> original,

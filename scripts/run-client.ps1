@@ -179,6 +179,10 @@ function Install-File($file) {
 }
 
 function Install-CurseForgeFile($file) {
+    if ($file.url) {
+        Install-File ([pscustomobject]@{ filename = $file.filename; hashes = @{ sha512 = $file.sha512 }; url = $file.url })
+        return
+    }
     $fileId = [string]$file.file_id
     $group = $fileId.Substring(0, $fileId.Length - 3)
     $rest = [int]$fileId.Substring($fileId.Length - 3)
@@ -241,6 +245,7 @@ foreach ($dependency in @($matrixEntry.curseforge | Where-Object { [string]$_.pr
     $file = if ($NeoEcoPair -and $dependency.neoeco_pair) { $dependency.neoeco_pair }
         elseif ($Latest) { $dependency.latest } else { $dependency.compatible }
     foreach ($projectId in @($file.modrinth_dependencies | Where-Object { $_ })) { Install-Project $projectId }
+    foreach ($required in $file.required_files) { Install-CurseForgeFile $required }
     Install-CurseForgeFile $file
 }
 

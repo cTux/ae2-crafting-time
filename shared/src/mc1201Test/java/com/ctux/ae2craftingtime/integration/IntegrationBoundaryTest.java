@@ -97,7 +97,7 @@ class IntegrationBoundaryTest {
     void trinityCandidateMatchesPinnedShippedBytecodeIncludingCalls() {
         if (!IntegrationPlatform.TARGET.equals("1.21.1-neoforge")) return;
         var candidate = IntegrationCatalog.CANDIDATES.stream()
-                .filter(value -> value.dependency().equals("data_energistics")).findFirst().orElseThrow();
+                .filter(value -> value.variant().equals("trinity-3-3-5")).findFirst().orElseThrow();
         var cache = new HashMap<String, IntegrationContract.ClassInfo>();
         var loader = getClass().getClassLoader();
         var contract = IntegrationContract.check(candidate.contract(), owner -> cache.computeIfAbsent(owner,
@@ -128,7 +128,7 @@ class IntegrationBoundaryTest {
     void trinitySyntheticCallbackMustRemainStatic() throws Exception {
         if (!IntegrationPlatform.TARGET.equals("1.21.1-neoforge")) return;
         var candidate = IntegrationCatalog.CANDIDATES.stream()
-                .filter(value -> value.dependency().equals("data_energistics")).findFirst().orElseThrow();
+                .filter(value -> value.variant().equals("trinity-3-3-5")).findFirst().orElseThrow();
         var logic = "com/fish_dan_/data_energistics/common/crafting/trinity/execution/cpu/TrinityDataCoreCpuLogic";
         var node = new ClassNode();
         try (var input = getClass().getClassLoader().getResourceAsStream(logic + ".class")) {

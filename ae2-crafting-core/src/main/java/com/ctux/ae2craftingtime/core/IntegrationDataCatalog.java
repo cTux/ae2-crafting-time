@@ -18,8 +18,10 @@ public final class IntegrationDataCatalog {
     private static final String TRINITY_EXTRACT_EXACT = "(Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;Lappeng/api/config/Actionable;)Ljava/math/BigInteger;";
 
     public static final List<IntegrationSelection.Candidate> CANDIDATES = List.of(
+            new IntegrationSelection.Candidate("data_energistics", "trinity-3-4-7",
+                    Set.of("1.21.1-neoforge"), false, Set.of("TrinityCpuLogicMixin"), trinity(true)),
             new IntegrationSelection.Candidate("data_energistics", "trinity-3-3-5",
-                    Set.of("1.21.1-neoforge"), false, Set.of("TrinityCpuLogicMixin"), trinity()),
+                    Set.of("1.21.1-neoforge"), false, Set.of("TrinityCpuLogicMixin"), trinity(false)),
             eco("batched-long", "1.20.1-forge", "NeoEcoLongBatchDispatchMixin", BATCH + "JZ)V"),
             eco("pending-accounting", "1.20.1-forge", "NeoEcoPendingDispatchMixin",
                     "(L" + ECO + "$PendingPatternAccounting;)V"),
@@ -151,7 +153,7 @@ public final class IntegrationDataCatalog {
                 Integer.toString(count));
     }
 
-    private static List<IntegrationContract.Member> trinity() {
+    private static List<IntegrationContract.Member> trinity(boolean fastutil) {
         var contract = new java.util.ArrayList<IntegrationContract.Member>();
         var cpu = "L" + TRINITY + "TrinityDataCoreVirtualCpu;";
         var commit = "L" + TRINITY_LOGIC + "$PreparedPatternCommit;";
@@ -182,14 +184,16 @@ public final class IntegrationDataCatalog {
         contract.add(method(TRINITY + "TrinityDataCoreVirtualCpu", "number", "()I"));
         contract.add(field(TRINITY + "TrinityDataCoreVirtualCpu", "logic", "L" + TRINITY_LOGIC + ";"));
         var plan = "com/fish_dan_/data_energistics/common/crafting/trinity/planning/plan/";
-        contract.add(method(plan + "TrinityCraftingPlan", "plannedOutputs", "()Ljava/util/Map;"));
-        contract.add(method(plan + "TrinityCraftingPlan", "stages", "()Ljava/util/List;"));
-        contract.add(method(plan + "TrinityCraftingPlan", "cycleRepeatBlocks", "()Ljava/util/List;"));
+        var map = fastutil ? "()Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;" : "()Ljava/util/Map;";
+        var list = fastutil ? "()Lit/unimi/dsi/fastutil/objects/ObjectList;" : "()Ljava/util/List;";
+        contract.add(method(plan + "TrinityCraftingPlan", "plannedOutputs", map));
+        contract.add(method(plan + "TrinityCraftingPlan", "stages", list));
+        contract.add(method(plan + "TrinityCraftingPlan", "cycleRepeatBlocks", list));
         contract.add(method(plan + "TrinityPlanStage", "cycleStage", "()Z"));
         contract.add(method(plan + "TrinityPlanStage", "dependencies", "()Lit/unimi/dsi/fastutil/ints/IntSet;"));
-        contract.add(method(plan + "TrinityPlanStage", "firings", "()Ljava/util/List;"));
-        contract.add(method(plan + "TrinityPlanPatternFiring", "inputs", "()Ljava/util/Map;"));
-        contract.add(method(plan + "TrinityPlanPatternFiring", "outputs", "()Ljava/util/Map;"));
+        contract.add(method(plan + "TrinityPlanStage", "firings", list));
+        contract.add(method(plan + "TrinityPlanPatternFiring", "inputs", map));
+        contract.add(method(plan + "TrinityPlanPatternFiring", "outputs", map));
         contract.add(method(TRINITY_LOGIC, "trySubmitJob", "(Lappeng/api/networking/IGrid;"
                 + "Lappeng/api/networking/crafting/ICraftingPlan;Lappeng/api/networking/security/IActionSource;"
                 + "Lappeng/api/networking/crafting/ICraftingRequester;)Lappeng/api/networking/crafting/ICraftingSubmitResult;"));
@@ -213,12 +217,6 @@ public final class IntegrationDataCatalog {
         contract.add(method(TRINITY_LOGIC, "abortFailedSubmission", "()V"));
         contract.add(method(TRINITY_LOGIC, "writeToTag", "(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;"));
         contract.add(method(TRINITY_LOGIC, "readFromTag", "(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V"));
-        contract.add(staticMethod(TRINITY_LOGIC, "lambda$dispatchExactBatch$29", "(" + TRINITY_JOB
-                + "Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V"));
-        contract.add(staticMethod(TRINITY_LOGIC, "lambda$dispatchExactBatch$30", "(" + TRINITY_JOB
-                + "Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V"));
-        contract.add(staticMethod(TRINITY_LOGIC, "lambda$prepareReusableWithdrawal$52", "(" + TRINITY_JOB
-                + "Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V"));
         contract.add(call("commitPatternPush", "(" + TRINITY_JOB + "L" + TRINITY
                 + "TrinityDataCoreExecutingCraftingJob$TaskProgress;" + commit + ")V",
                 TRINITY_LOGIC, "addWaiting", waiting, 2));
@@ -228,12 +226,16 @@ public final class IntegrationDataCatalog {
         contract.add(call("insertExact", TRINITY_EXTRACT_EXACT, TRINITY_INV, "extract", TRINITY_EXTRACT_EXACT, 1));
         contract.add(call("drainNoOutputVirtualCompletions", "(" + TRINITY_JOB + ")Z",
                 TRINITY_INV, "extract", TRINITY_EXTRACT_EXACT, 2));
-        for (var suffix : List.of("29", "30", "52")) {
-            var methodName = suffix.equals("52") ? "lambda$prepareReusableWithdrawal$52" : "lambda$dispatchExactBatch$" + suffix;
-            contract.add(call(methodName, "(" + TRINITY_JOB + "Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V",
-                    TRINITY_INV, suffix.equals("52") ? "extract" : "insert",
-                    suffix.equals("52") ? TRINITY_EXTRACT_EXACT : TRINITY_EXTRACT_EXACT.substring(0, TRINITY_EXTRACT_EXACT.length() - "Ljava/math/BigInteger;".length()) + "V", 1));
+        var callback = "(" + TRINITY_JOB + "Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;)V";
+        for (var suffix : fastutil ? List.of("27", "28") : List.of("29", "30")) {
+            var dispatch = "lambda$dispatchExactBatch$" + suffix;
+            contract.add(staticMethod(TRINITY_LOGIC, dispatch, callback));
+            contract.add(call(dispatch, callback, TRINITY_INV, "insert",
+                    "(Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;Lappeng/api/config/Actionable;)V", 1));
         }
+        var withdrawal = "lambda$prepareReusableWithdrawal$" + (fastutil ? "50" : "52");
+        contract.add(staticMethod(TRINITY_LOGIC, withdrawal, callback));
+        contract.add(call(withdrawal, callback, TRINITY_INV, "extract", TRINITY_EXTRACT_EXACT, 1));
         return List.copyOf(contract);
     }
 

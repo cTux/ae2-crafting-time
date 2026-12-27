@@ -20,7 +20,7 @@ import java.util.WeakHashMap;
 import java.lang.ref.WeakReference;
 import net.minecraft.server.MinecraftServer;
 
-/** Narrow reflective access to the checked, package-private Trinity 3.3.5 job API. */
+/** Narrow reflective access to the checked, package-private Trinity job API. */
 public final class TrinityNativeJobAccess {
     private static final String PLAN_CLASS =
             "com.fish_dan_.data_energistics.common.crafting.trinity.planning.plan.TrinityCraftingPlan";

@@ -98,6 +98,12 @@ final class DataEnergisticsTrinityCountedFixture extends DataEnergisticsTrinityF
                 || !"NET_NEW".equals(requests.get(0).getAsJsonObject().get("quantityMode").getAsString())
                 || !"NET_NEW".equals(requests.get(1).getAsJsonObject().get("quantityMode").getAsString()))
             throw new IllegalStateException("counted collection requires two identical exact NET_NEW requests");
+        if ("trinity-3-4-7".equals(AdapterSmokePolicy.selectedAdapters().get("data_energistics").variant())) {
+            long stored = submittedGrid.getStorageService().getInventory().getAvailableStacks().get(copy);
+            if (stored != 3) throw new IllegalStateException("expected all three exact copies in ME");
+            requests.get(1).getAsJsonObject().addProperty("completedCopiesInStorage", stored);
+            return requests.toString();
+        }
         if (collection == null) collection = collectCompletedCopies(player);
         requests.get(requests.size() - 1).getAsJsonObject()
                 .add("completedCopyCollection", new com.google.gson.Gson().toJsonTree(collection));
@@ -105,7 +111,7 @@ final class DataEnergisticsTrinityCountedFixture extends DataEnergisticsTrinityF
     }
 
     private CollectionEvidence collectCompletedCopies(ServerPlayer player) {
-        // shortcut: Isolate Data 3.3.5's repeat-Plan balance; restore the in-ME probe when native planning supports it.
+        // Data 3.3.5 cannot replan with these copies still in ME (#751).
         if (jobId == null || link == null || !jobId.equals(link.getCraftingID())
                 || !link.isStandalone() || link.isCanceled() || !nativeCompleted())
             throw new IllegalStateException("counted collection has no completed native job identity");

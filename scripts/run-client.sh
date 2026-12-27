@@ -179,7 +179,7 @@ install_file() {
   if [ -f "$dest" ]; then actual="$(get_sha512 "$dest")"; fi
   if [ ! -f "$dest" ] || [ "$actual" != "$expected" ]; then
     local download="$dest.download"
-    curl -fsS -o "$download" "$url"
+    curl -fsSL -o "$download" "$url"
     local dlhash; dlhash="$(get_sha512 "$download")"
     if [ "$dlhash" != "$expected" ]; then
       rm -f "$download"
@@ -194,6 +194,10 @@ install_file() {
 
 install_curseforge_file() {
   local file="$1" file_id filename group rest
+  if jq -e '.url' >/dev/null <<<"$file"; then
+    install_file "$(jq -c '. + {hashes:{sha512:.sha512}}' <<<"$file")"
+    return
+  fi
   file_id="$(echo "$file" | jq -r '.file_id')"
   filename="$(echo "$file" | jq -r '.filename')"
   group="${file_id%???}"; rest="$((10#${file_id: -3}))"
@@ -247,6 +251,7 @@ while IFS= read -r dependency; do
   while IFS= read -r projectId; do install_project "$projectId"; done < <(echo "$dependency" | jq -r '.modrinth_dependencies[]?')
   if [ "$Latest" -eq 1 ]; then file="$(echo "$dependency" | jq -c '.latest')"; else file="$(echo "$dependency" | jq -c '.compatible')"; fi
   while IFS= read -r projectId; do install_project "$projectId"; done < <(echo "$file" | jq -r '.modrinth_dependencies[]?')
+  while IFS= read -r required; do install_curseforge_file "$required"; done < <(jq -c '.required_files[]?' <<<"$file")
   install_curseforge_file "$file"
 done < <(jq -c --arg target "$Target" --argjson latest "$Latest" '.[] | select(.id==$target) | .curseforge[]? | select($latest == 1 or (.compatible != false and .compatible_full_profile != false))' "$matrix")
 

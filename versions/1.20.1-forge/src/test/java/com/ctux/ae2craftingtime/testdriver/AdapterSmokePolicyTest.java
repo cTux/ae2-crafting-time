@@ -144,6 +144,10 @@ class AdapterSmokePolicyTest {
         var trinityCpu = snapshot("com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu");
         var selected = new IntegrationSelection.Decision("data_energistics", "3.3.5", "trinity-3-3-5", "selected",
                 Set.of("TrinityCpuLogicMixin"), List.of());
+        var current = new IntegrationSelection.Decision("data_energistics", "3.4.7", "trinity-3-4-7", "selected",
+                Set.of("TrinityCpuLogicMixin"), List.of());
+        var wrong = new IntegrationSelection.Decision("data_energistics", "3.4.7", "trinity-3-3-5", "selected",
+                Set.of("TrinityCpuLogicMixin"), List.of());
         for (var scenario : List.of("data-energistics-trinity-cpu", "data-energistics-trinity-counted-cpu",
                 "data-energistics-trinity-cancel-cpu", "data-energistics-trinity-global-option-cpu",
                 "data-energistics-trinity-provider-cpu", "data-energistics-trinity-admission-cpu",
@@ -155,6 +159,10 @@ class AdapterSmokePolicyTest {
                     () -> AdapterSmokePolicy.verify("1.21.1-neoforge", scenario, "en_us", Map.of()), scenario);
             assertDoesNotThrow(() -> AdapterSmokePolicy.verify("1.21.1-neoforge", scenario, "en_us",
                     Map.of("data_energistics", selected)), scenario);
+            assertDoesNotThrow(() -> AdapterSmokePolicy.verify("1.21.1-neoforge", scenario, "en_us",
+                    Map.of("data_energistics", current)), scenario);
+            assertThrows(IllegalStateException.class, () -> AdapterSmokePolicy.verify("1.21.1-neoforge", scenario,
+                    "en_us", Map.of("data_energistics", wrong)), scenario);
         }
     }
 }

@@ -45,6 +45,7 @@ if [ "${2:-}" = "-o" ]; then
   case "$4" in
     https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.1.4-forge.jar) ;;
     */appliedenhancements-1.1.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
+    https://github.com/ModularMCLib/DataEnergistics/releases/download/v3.4.7-1.21/data_energistics-1.21.1-3.4.7.jar|https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-neoforge/0.5.5/mixinextras-neoforge-0.5.5.jar) ;;
     https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[0-9]/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;
   esac
@@ -148,7 +149,8 @@ while IFS= read -r target; do
   if [ "$target" = "26.1.2-neoforge" ]; then assert_line "$output" 'mod M5jhzZXH.jar'; fi
   if [ "$target" = "1.21.1-neoforge" ]; then
     assert_line "$output" 'mod ExtendedAE-1.21-2.2.44-neoforge.jar'
-    assert_line "$output" 'mod data_energistics-1.21.1-3.4.0.jar'
+    assert_line "$output" 'mod data_energistics-1.21.1-3.4.7.jar'
+    assert_line "$output" 'mod mixinextras-neoforge-0.5.5.jar'
     assert_line "$output" 'mod omnisequence-transfinite-21.3.1.3.jar'
   fi
   if [ "$target" = "1.20.1-forge" ]; then

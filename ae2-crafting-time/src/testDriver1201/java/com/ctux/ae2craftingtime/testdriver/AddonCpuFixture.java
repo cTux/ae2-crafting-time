@@ -66,6 +66,11 @@ abstract class AddonCpuFixture<P> {
         var fixtureClass = FIXTURES.get(scenario);
         if (fixtureClass != null) {
             try {
+                if (scenario.startsWith("data-energistics-trinity-")) {
+                    var adapter = AdapterSmokePolicy.selectedAdapters().get("data_energistics");
+                    if (adapter != null && "trinity-3-4-7".equals(adapter.variant()))
+                        fixtureClass = fixtureClass.replace("DataEnergisticsTrinity", "DataEnergisticsTrinity347");
+                }
                 return (AddonCpuFixture<?>) Class.forName(fixtureClass).getDeclaredConstructor().newInstance();
             } catch (ReflectiveOperationException | LinkageError error) {
                 throw new IllegalStateException("cannot load test-driver fixture for " + scenario, error);

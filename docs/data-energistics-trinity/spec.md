@@ -2,7 +2,21 @@
 
 Implementation and runtime evidence are tracked in [PR #912](https://github.com/cTux/ae2-crafting-time/pull/912).
 
-Scope: Trinity CPU profiling with Data Energistics 3.3.5 on NeoForge 1.21.1.
+Trinity CPU profiling supports Data Energistics 3.3.5 and
+[3.4.7](https://github.com/ModularMCLib/DataEnergistics/releases/tag/v3.4.7-1.21)
+on NeoForge 1.21.1. The compatible client keeps 3.3.5. The latest diagnostic
+client uses 3.4.7. Both adapters check the worker methods and inventory calls
+before attaching. In 3.4.7 the plan uses fastutil collections and the exact
+dispatch and withdrawal callbacks moved.
+
+The focused 3.4.7 check used NeoForge 21.1.251 with AE2 19.2.20, GuideME
+21.1.22 and LDLib2 2.2.52, the addon's minimum versions for those three mods.
+It also needed MixinExtras NeoForge 0.5.5 and AE2 Wireless Terminals 19.6.1.
+Without Wireless Terminals, Data tried to register its hotkey after AE2 had
+finished registration. The counted craft and reload checks passed. The
+follow-up Plan showed learned TTC with all three completed copies in ME.
+On 3.3.5, collect the copies before requesting another batch
+([#751](https://github.com/cTux/ae2-crafting-time/issues/751)).
 
 Issue: [#740](https://github.com/cTux/ae2-crafting-time/issues/740)
 
