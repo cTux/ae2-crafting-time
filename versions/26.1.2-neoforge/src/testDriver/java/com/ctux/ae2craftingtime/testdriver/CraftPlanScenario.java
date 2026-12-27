@@ -141,7 +141,8 @@ public final class CraftPlanScenario {
                         var after = retained.join();
                         if (!beforeReload.sampleAmounts().equals(after.sampleAmounts())
                                 || !beforeReload.sampleDurationTicks().equals(after.sampleDurationTicks()))
-                            throw new IllegalStateException("Craft timing changed after world reload");
+                            throw new IllegalStateException("Craft timing changed after world reload: "
+                                    + beforeReload + " -> " + after);
                         System.out.println("AE2CT retained timing " + after);
                         retained = null;
                     }
@@ -618,6 +619,10 @@ public final class CraftPlanScenario {
     }
 
     private void awaitAddonSample() {
+        // A FastPath job can return its first four planks before the remaining batch.
+        // Queue the server read only after the final return and finish have been observed.
+        var observed = DispatchObservation.snapshot();
+        if (!addonFixture.dispatchReady(observed)) return;
         if (sampleCheck == null) {
             var server = minecraft.getSingleplayerServer();
             sampleCheck = server.submit(() -> ProfilerBridge.stats(new ProfileKey(networkId, outputId))
@@ -630,14 +635,12 @@ public final class CraftPlanScenario {
             sampleCheck = null;
             return;
         }
-        var observed = DispatchObservation.snapshot();
-        if (!addonFixture.dispatchReady(observed)) {
-            sampleCheck = null;
-            return;
-        }
         if (!addonFixture.observeNativeStatus(minecraft, outputId, true, lastFrame, this::screenshotUnchecked)) return;
         beforeReload = sampleCheck.join();
         addonFixture.verifyDispatch(observed);
+        if (addonFixture.reconnectRequested()
+                && beforeReload.sampleAmounts().stream().mapToLong(Long::longValue).sum() != observed.returned())
+            throw new IllegalStateException("Incomplete timing samples before reload: " + beforeReload);
         AdapterSmokePolicy.verifyCpu(DriverPlatform.TARGET, options.scenario(), observed);
         checks.put("job-accepted", true);
         checks.put("dispatch-amount", true);
