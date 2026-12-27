@@ -91,7 +91,7 @@ final class DriverPlatform {
     }
 
     static WirelessTerminalFixture wcwtTerminal() {
-        throw new IllegalStateException("WCWT is unavailable for 26.1.2");
+        return new WcwtTerminalFixture();
     }
 
     static void clearLevel(net.minecraft.client.Minecraft minecraft) {

@@ -21,7 +21,9 @@ import java.util.Set;
 
 @Mixin(MEStorageScreen.class)
 public abstract class WirelessTerminalScreenMixin {
-    private static final String TERMINAL_SCREEN = "de.mari_023.ae2wtlib.wct.WCTScreen";
+    private static final Set<String> TERMINAL_SCREENS = Set.of(
+            "com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen",
+            "de.mari_023.ae2wtlib.wct.WCTScreen");
     private static final Set<String> IMPORT_EXPORT_INTERFACES = Set.of(
             "com.ultramega.ae2insertexportcard.util.UpgradeInterface",
             "com.ultramega.ae2importexportcard.util.UpgradeInterface");
@@ -29,10 +31,10 @@ public abstract class WirelessTerminalScreenMixin {
     // The final getWhat call starts rendering, after amounts, craftability, and the advanced serial line.
     @ModifyVariable(method = "renderGridInventoryEntryTooltip", at = @At(value = "INVOKE",
             target = "Lappeng/menu/me/common/GridInventoryEntry;getWhat()Lappeng/api/stacks/AEKey;",
-            ordinal = 4), ordinal = 0, remap = false)
+            ordinal = 4), ordinal = 0, require = 0, remap = false)
     private List<Component> ae2craftingtime$appendTtc(List<Component> lines, GuiGraphicsExtractor graphics,
             GridInventoryEntry entry, int x, int y) {
-        if ((!getClass().getName().equals(TERMINAL_SCREEN) && !ae2craftingtime$hasImportExportCard())
+        if ((!TERMINAL_SCREENS.contains(getClass().getName()) && !ae2craftingtime$hasImportExportCard())
                 || !entry.isCraftable()) {
             return lines;
         }

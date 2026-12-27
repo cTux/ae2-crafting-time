@@ -867,7 +867,7 @@ scenario options and never enters the production JAR or `dist`.
 Run `scripts/invoke-ui-smoke-codexvm.ps1 -Target 26.1.2-neoforge -Scenario suite`.
 The pinned compatible graph runs its expanded suite in one maximized 8 GiB client, including
 Crafting Plan, AdvancedAE, ExtendedAE, BM Addon, Lightning Tech, OMNI Cells,
-Applied Flux, AE2 Wireless Terminals, Import Export Card, Infinity Booster,
+Applied Flux, AE2 WCWT, AE2 Wireless Terminals, Import Export Card, Infinity Booster,
 and NO SPACE. Neo Vitae supports the BM Addon recipe; GuideME, JEI, and
 transitive libraries load with the graph without dedicated assertions.
 

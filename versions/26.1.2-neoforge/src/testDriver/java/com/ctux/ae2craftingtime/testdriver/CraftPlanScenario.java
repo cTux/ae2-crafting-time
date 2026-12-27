@@ -125,6 +125,11 @@ public final class CraftPlanScenario {
             return;
         }
         try {
+            if ("ae2wcwt-terminal".equals(options.scenario()) && minecraft.screen != null
+                    && minecraft.screen.getClass().getName().equals("com.lhy.wcwt.client.gui.WcwtPracticeGuideScreen")) {
+                minecraft.screen.onClose();
+                return;
+            }
             // Reload futures can complete while the loading overlay still covers the rendered screen.
             if (minecraft.getOverlay() != null) return;
             switch (state) {
