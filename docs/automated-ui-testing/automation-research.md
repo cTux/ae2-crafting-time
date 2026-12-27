@@ -165,4 +165,6 @@ claim any speedup. The implementation landed in
 [PR #349](https://github.com/cTux/ae2-crafting-time/pull/349). Enable automatic
 approval only for checkpoints that pass qualification.
 
-Measured result: [Project Infinity 0.0.52.0](project-infinity-0.0.52.0.md), 36 cases in one world; visual-reference qualification remains pending.
+The [Project Infinity run](project-infinity-0.0.52.0.md) covered 36 cases in one world.
+See the [matched Fabric runs](fabric-qualification.md) for cold and warm samples,
+reviewed references and visible-defect controls.

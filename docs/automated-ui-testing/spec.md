@@ -145,13 +145,15 @@ reduce prepared-client smoke coordination; it does not change the smoke pipeline
 
 ## Unattended evidence gate
 
-Status: in-progress
+Status: finished
 
 Scope: Unattended execution and automatic visual qualification (#347/#351).
 
-Implementation: [PR #349](https://github.com/cTux/ae2-crafting-time/pull/349).
-Verification: [measured run](project-infinity-0.0.52.0.md); broader visual-reference
-qualification remains open in [#351](https://github.com/cTux/ae2-crafting-time/issues/351).
+Implementation: [PR #349](https://github.com/cTux/ae2-crafting-time/pull/349)
+and [PR #952](https://github.com/cTux/ae2-crafting-time/pull/952).
+Verification includes the [measured run](project-infinity-0.0.52.0.md),
+[four-target coverage](prepared-clients-2026-09-08.md) and
+[Fabric tooltip qualification and matched timings](fabric-qualification.md).
 
 Extension researched 2026-09-08 for
 [#347](https://github.com/cTux/ae2-crafting-time/issues/347). See the
@@ -161,8 +163,7 @@ The runner, independent standard leaves and change selection already exist at
 `7b127be8`; #218's planning sections below are retained historical design.
 Implementation is in [PR #349](https://github.com/cTux/ae2-crafting-time/pull/349).
 The [Project Infinity one-run measurement](project-infinity-0.0.52.0.md) records
-36 passing cases in 15m 6.975s. Broader runtime and visual-reference qualification
-remain pending. Current image-review policy still applies to every checkpoint
+36 passing cases in 15m 6.975s. Current image-review policy still applies to every checkpoint
 without a qualified automatic contract.
 
 - **UA-01:** A known selected campaign completes through one host invocation,
