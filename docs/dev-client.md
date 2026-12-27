@@ -123,6 +123,11 @@ Latest clients ignore that lock and resolve every project again. A dependency
 conflict or startup failure is expected evidence; the launcher does not hide it
 or fall back to the compatible version. Latest clients use `run-latest`, so
 their mods, configs, and worlds do not touch the ordinary `run-dev` sandbox.
+On NeoForge 26.1.2, packaged latest checks compile against the compatible
+AE2 API because Modrinth can publish a runtime before Maven Central.
+The launcher prints both versions. The client and its profile use the
+resolved Modrinth release.
+
 The tracked `versions/*/run` tree is the read-only UI-smoke fixture source;
 ordinary dev clients run in `run-dev`, so loading a client never dirties git.
 
