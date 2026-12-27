@@ -69,6 +69,14 @@ $files = ($preview[0] | ConvertFrom-Json).files
 if ($files.Count -ne ($products.Count * 4)) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
+    $expectedJect = $file.product -eq 'time' -and $file.target -in @(
+        '1.20.1-forge', '1.20.1-fabric', '1.21.1-neoforge', '26.1.2-neoforge')
+    foreach ($relations in $file.curseRelations, $file.uploadMetadata.relations.projects) {
+        $ject = @($relations | Where-Object slug -eq 'just-enough-crafting-tree-ject')
+        if ($ject.Count -ne [int]$expectedJect -or ($expectedJect -and $ject[0].type -ne 'optionalDependency')) {
+            throw "Incorrect JECT discovery relation for $($file.fileName)"
+        }
+    }
     $notes = $notesConfig.changelogs.($file.product)
     $extra = $notesConfig.targetNotes.($file.product).($file.target)
     if ($extra) { $notes += "`n`n$extra" }
@@ -143,6 +151,18 @@ try {
     'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
     $verifyScript = "$fixture/scripts/split-release.ps1"
+    # A missing file for one loader must not inherit the other loader's relation.
+    $fixtureConfig = Get-Content "$fixture/scripts/split-release.json" -Raw | ConvertFrom-Json
+    $time = $fixtureConfig.products | Where-Object id -eq 'time'
+    $ject = $time.curseDiscovery | Where-Object slug -eq 'just-enough-crafting-tree-ject'
+    $ject.files.PSObject.Properties.Remove('1.20.1-fabric')
+    $fixtureConfig | ConvertTo-Json -Depth 12 | Set-Content "$fixture/scripts/split-release.json"
+    $missing = & $verifyScript -Mode Preview -IncludeProduct time -IncludeTarget 1.20.1-fabric 6>&1
+    $row = ($missing[0] | ConvertFrom-Json).files[0]
+    if ($row.product -ne 'time' -or 'just-enough-crafting-tree-ject' -in $row.uploadMetadata.relations.projects.slug) {
+        throw 'JECT advertised without a matching file'
+    }
+    Copy-Item "$PSScriptRoot/split-release.json" "$fixture/scripts" -Force
     # Simulate a first release with no previous bundle tag.
     $originalHistory = $mockReleases
     $mockReleases = @($mockReleases | Where-Object { $_.tag_name -notlike 'standalone-*' })

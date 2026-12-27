@@ -16,6 +16,17 @@
       "version": "2.0.3",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
+      "curseDiscovery": [
+        {
+          "slug": "just-enough-crafting-tree-ject",
+          "files": {
+            "1.20.1-forge": 8464852,
+            "1.20.1-fabric": 8465136,
+            "1.21.1-neoforge": 8466294,
+            "26.1.2-neoforge": 8465109
+          }
+        }
+      ],
       "modrinthProjectId": "LyDZjvxd"
     },
     {

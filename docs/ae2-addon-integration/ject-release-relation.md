@@ -1,41 +1,20 @@
-# JECT release discovery relation
+# Just Enough Crafting Tree on CurseForge
 
-Status: draft
+[Issue #440](https://github.com/cTux/ae2-crafting-time/issues/440) adds
+[JECT](https://www.curseforge.com/minecraft/mc-mods/just-enough-crafting-tree-ject)
+as an optional suggestion on Crafting Time files. It does not install the viewer
+or indicate tested integration. Other products and Modrinth keep their own relations.
 
-Scope: [#440](https://github.com/cTux/ae2-crafting-time/issues/440).
+The December 27, 2026 check matched the Minecraft and loader metadata in
+these JECT 2.4.0 files from CurseForge project 1456415.
 
-Hold: `backlog` remains in force. Resolve the current matching
-artifact targets before implementing the release relation.
+| Target | File |
+| --- | --- |
+| Forge 1.20.1 | [8464852](https://www.curseforge.com/minecraft/mc-mods/just-enough-crafting-tree-ject/files/8464852) |
+| Fabric 1.20.1 | [8465136](https://www.curseforge.com/minecraft/mc-mods/just-enough-crafting-tree-ject/files/8465136) |
+| NeoForge 1.21.1 | [8466294](https://www.curseforge.com/minecraft/mc-mods/just-enough-crafting-tree-ject/files/8466294) |
+| NeoForge 26.1.2 | [8465109](https://www.curseforge.com/minecraft/mc-mods/just-enough-crafting-tree-ject/files/8465109) |
 
-## Requested behavior
-
-List Just Enough Crafting Tree (JECT) as a CurseForge `optionalDependency`
-only for releases with a matching Minecraft/loader artifact. JECT is described
-by the issue as a client-side crafting-tree viewer. This relation helps players
-discover it; it does not mean Crafting Time requires, bundles, or integrates it.
-
-Preserve AE2, GuideME, and existing relations. This issue explicitly excludes
-loader metadata, runtime hooks, development-client pins, and compatibility claims.
-
-## Implementation boundary
-
-Use the existing relation construction in `scripts/split-release.ps1`, following the release-matrix target identities.
-Verify the official JECT project/slug and exact supported artifacts first.
-Both publishing paths must emit the same relationship for the same target.
-
-Update [release guidance](../release.md) to explain discovery versus required
-dependency or tested integration. Do not infer support for a target from a
-similarly named Minecraft version or another loader's file.
-
-## Acceptance and completion
-
-- Dry-run and existing release-script tests cover an applicable target and a
-  target without a matching JECT artifact.
-- PowerShell and shell emit the same optional relation where applicable.
-- Unsupported targets omit it; unrelated relations are unchanged.
-- Release documentation describes the limited discovery meaning.
-
-Retain exact artifact evidence, dry-run output, test results, source commit,
-and current-head CI. Follow the release workflow for any later publication;
-this documentation change neither uploads a release nor proves runtime
-compatibility.
+The [product configuration](../../scripts/split-release.json) records a file ID
+for each matching target. Unlisted targets omit the suggestion. Both shells use
+the [same release script](../../scripts/split-release.ps1) for previews and uploads.
