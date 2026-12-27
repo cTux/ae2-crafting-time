@@ -34,6 +34,13 @@ TTC clicks through AE2's base screen. This lets Expanded AE keep its own
 search controls on both screens. Clicks that Crafting Time doesn't use
 continue through AE2 as usual.
 
+### AE2 Crafting Optimizer
+
+Use [isolated ACO profiles](ae2-addon-integration/crafting-optimizer.md).
+Forge 3.0.6 completed native jobs with missing timing samples. NeoForge
+3.0.0 failed when creating a grid with AE2 19.2.18, even with Crafting Time
+and Core removed. The ACO 2.0.5 diagnostics use separate version pins.
+
 ### AE2 Crafting Priority
 
 [Crafting Priority 1.0.0](ae2-addon-integration/crafting-priority.md) passed
