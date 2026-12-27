@@ -299,13 +299,16 @@ if ($runner -notmatch '\$tokenParameters = @\{\}' -or
         $runner -notmatch '-InteractiveUser \$InteractiveUser `\s*@tokenParameters') {
     throw 'Noninteractive scheduled Java must omit the optional token while interactive Java passes it through validation'
 }
-try {
-    Start-UiSmokeScheduledJava -Executable missing-java.exe -Arguments missing -WorkingDirectory . `
-        -TaskName test -InteractiveUser Codex -InteractiveToken invalid
-    throw 'Invalid interactive token was accepted'
-} catch {
-    if ($_.Exception.Message -eq 'Invalid interactive token was accepted' -or
-            $_.Exception.Message -notmatch 'InteractiveToken') { throw }
+foreach ($invalid in 'invalid', ('D' * 64), (('d' * 64) + "`n"), ('d' * 63), ('d' * 65)) {
+    try {
+        Start-UiSmokeScheduledJava -Executable missing-java.exe -Arguments missing -WorkingDirectory . `
+            -TaskName test -InteractiveUser Codex -InteractiveToken $invalid
+        throw 'Invalid interactive token was accepted'
+    } catch {
+        if ($_.Exception.Message -cne 'InteractiveToken must be 256-bit lowercase hex') {
+            throw 'Expected a validation error without the supplied credential'
+        }
+    }
 }
 if ($runner -notmatch "if \(\`$Scenario -in @\('cpu-list-total-ttc', 'standard-status-controls', 'recurrent-plan', 'stored-variant-plan', 'delayed-resource-icons', 'appmek-resource-icons', 'crafting-suspension'\) -or\s*\`$selectedCases -contains 'recurrent-plan' -or \`$selectedCases -contains 'stored-variant-plan'\) \{\s*\`$progressPath") {
     throw 'The progress watchdog does not cover every CPU-list process'

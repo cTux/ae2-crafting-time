@@ -224,6 +224,12 @@ function Add-UiSmokeJavaProperties {
     [IO.File]::WriteAllLines($ArgumentFile, [string[]]($quoted + $original), [Text.UTF8Encoding]::new($false))
 }
 
+function Assert-UiSmokeInteractiveToken([string]$Token) {
+    if ($Token -cnotmatch '^[a-f0-9]{64}\z') {
+        throw 'InteractiveToken must be 256-bit lowercase hex'
+    }
+}
+
 function Start-UiSmokeScheduledJava {
     param(
         [Parameter(Mandatory)][string]$Executable,
@@ -231,9 +237,10 @@ function Start-UiSmokeScheduledJava {
         [Parameter(Mandatory)][string]$WorkingDirectory,
         [Parameter(Mandatory)][string]$TaskName,
         [Parameter(Mandatory)][string]$InteractiveUser,
-        [ValidatePattern('^[a-f0-9]{64}$')][string]$InteractiveToken,
+        [string]$InteractiveToken,
         [int]$StartTimeoutSeconds = 30
     )
+    if ($PSBoundParameters.ContainsKey('InteractiveToken')) { Assert-UiSmokeInteractiveToken $InteractiveToken }
     if ([IO.Path]::GetFileName($Executable) -cne 'java.exe' -or !(Test-Path -LiteralPath $Executable -PathType Leaf)) {
         throw 'Interactive smoke task must launch the prepared Java executable directly'
     }
@@ -298,7 +305,7 @@ function Get-UiSmokeScheduledJavaStartParameters {
     $parameters = @{ Executable=$Executable; Arguments=$Arguments; WorkingDirectory=$WorkingDirectory
         TaskName=$TaskName; InteractiveUser=$InteractiveUser }
     if ($InteractiveToken) {
-        if ($InteractiveToken -cnotmatch '^[a-f0-9]{64}$') { throw 'Interactive token must be 256-bit lowercase hex' }
+        Assert-UiSmokeInteractiveToken $InteractiveToken
         $parameters.InteractiveToken = $InteractiveToken
     }
     return $parameters
