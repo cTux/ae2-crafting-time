@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "modrinthProjectId": "LyDZjvxd"
@@ -22,7 +22,7 @@
       "id": "guide",
       "stem": "ae2-crafting-guide",
       "modId": "ae2craftingguide",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "curseProjectId": 1891508,
       "curseSlug": "ae2-crafting-guide",
       "modrinthProjectId": null
@@ -31,7 +31,7 @@
       "id": "monitor",
       "stem": "ae2-crafting-issues-monitor",
       "modId": "ae2issuesmonitor",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "curseProjectId": 1884429,
       "curseSlug": "ae2-crafting-issues-monitor",
       "modrinthProjectId": null
@@ -40,7 +40,7 @@
       "id": "debug",
       "stem": "ae2-crafting-debug",
       "modId": "ae2craftingdebug",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "curseProjectId": 1891511,
       "curseSlug": "ae2-crafting-debug",
       "modrinthProjectId": null
@@ -62,18 +62,19 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### CHANGED\n\n- Standalone now uses the same version number as the Crafting Time mod inside it. The included mods are unchanged from Standalone 1.0.0. ([#944](https://github.com/cTux/ae2-crafting-time/issues/944))",
-    "core": "### IMPROVED\n\n- Server settings now explain which crafting CPUs support pausing jobs on Forge 1.20.1. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
-    "monitor": "### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
-    "guide": "### IMPROVED\n\n- The guide explains which addon CPUs can pause jobs on Forge 1.20.1 and how to enable the option. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
-    "debug": "### ADDED\n\n- Crash reports show where a failure likely started and what you did just before it. ([#875](https://github.com/cTux/ae2-crafting-time/issues/875))\n- Diagnostics include recent crafting screens, requests and enabled features. ([#878](https://github.com/cTux/ae2-crafting-time/issues/878))\n\n### CHANGED\n\n- The Mods screen now shows an icon and a short description. ([#887](https://github.com/cTux/ae2-crafting-time/issues/887))",
-    "time": "### IMPROVED\n\n- Crafting Status follows the selected job when an addon supplies its own crafting CPU. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))"
+    "standalone": "### IMPROVED\n\n- Networks without an ME Controller now learn crafting times separately. They start fresh after the update. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))\n- Switching CPUs or networks no longer carries over Waiting or Delayed labels from the previous job. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))\n- Compact crafting amounts now work when the server has profiling turned off. ([#511](https://github.com/cTux/ae2-crafting-time/issues/511))",
+    "core": "### IMPROVED\n\n- Networks without an ME Controller now learn crafting times separately. They start fresh after the update. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))\n- Switching CPUs or networks no longer carries over Waiting or Delayed labels from the previous job. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))",
+    "monitor": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
+    "guide": "### IMPROVED\n\n- Getting Started explains why networks without an ME Controller learn crafting times from scratch after the update. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))",
+    "debug": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
+    "time": "### FIXED\n\n- Compact crafting amounts now work when the server has profiling turned off. ([#511](https://github.com/cTux/ae2-crafting-time/issues/511))"
   },
   "targetNotes": {
     "core": {
-      "1.20.1-forge": "### ADDED\n\n- You can pause and resume jobs on supported AdvancedAE, NeoEco AE and Lightning Tech CPUs when the server allows it. ([#647](https://github.com/cTux/ae2-crafting-time/issues/647))",
-      "1.20.1-fabric": "### FIXED\n\n- Startup diagnostics now recognize AEInfinityBooster. ([#785](https://github.com/cTux/ae2-crafting-time/issues/785))",
-      "1.21.1-neoforge": "### FIXED\n\n- Core now tracks Thunderbolt batch outputs on standard AE2 crafting CPUs. ([#796](https://github.com/cTux/ae2-crafting-time/issues/796))"
+      "1.20.1-forge": "### FIXED\n\n- On Forge 1.20.1, losing power no longer clears Crafting Status or crashes the client on the next update. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))"
+    },
+    "standalone": {
+      "1.20.1-forge": "### FIXED\n\n- On Forge 1.20.1, losing power no longer clears Crafting Status or crashes the client on the next update. ([#615](https://github.com/cTux/ae2-crafting-time/issues/615))"
     }
   }
 }
