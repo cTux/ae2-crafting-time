@@ -38,8 +38,23 @@ try {
             Write-Fixture "$dir/gate.json" $gate
             Write-Fixture "$dir/run/evidence/craft-plan.png" 'image'
         }
-        $cache = Join-Path $base 'bundle-cache/123456789abc/987654321abc/1.20.1-forge/latest/base/primary'
-        Write-Fixture "$cache/bundle-identity.json" '{"bundleSha256":"abc"}'
+        $bundleRoot = Join-Path $base 'bundle-cache/123456789abc/987654321abc'
+        $cache = "$bundleRoot/1.20.1-forge/latest/base/primary"
+        $bundles = @(
+            $cache
+            "$bundleRoot/1.21.1-neoforge/compatible/catalogue/rxYaglEe"
+            "$bundleRoot/1.20.1-forge/latest/catalogue/udZtKfzP"
+        )
+        $invalid = @(
+            "$repo/build/other/bundle-cache/123456789abc/987654321abc/1.20.1-forge/latest/catalogue/udZtKfzP"
+            "$bundleRoot/1.20.1-forge/latest/catalogue/extra/udZtKfzP"
+            "$bundleRoot/1.20.1-forge/latest/catalogue/bad.id"
+            "$bundleRoot/1.20.1-forge/latest/base/PrimaryCase"
+            "$bundleRoot/1.20.1-forge/Latest/catalogue/invalidProfile"
+        )
+        foreach ($dir in $bundles + $invalid) {
+            Write-Fixture "$dir/bundle-identity.json" '{"bundleSha256":"abc"}'
+        }
         Write-Fixture "$cache/mods/driver.jar" 'jar'
         $profile = Join-Path $base '1.20.1-forge/latest'
         $status = '{"phase":"passed","exitCode":0,"runId":"old"}'
@@ -53,7 +68,7 @@ try {
         Write-Fixture "$temp/.codex-dedicated-fixtures/server.jar" 'server'
         Write-Fixture "$temp/custom/other.png" 'unrelated'
         $live = @('plan','modified','fixture','paused','busy','linked') | ForEach-Object { "$profile/$_" }
-        & $tool -Mode Record -Campaign $campaign -Archive $archive -Live $live -Bundles @($cache)
+        & $tool -Mode Record -Campaign $campaign -Archive $archive -Live $live -Bundles ($bundles + $invalid)
         & $clean -Mode Clean -ReleaseCommit $release
         Assert-Present $scratch $true
         Assert-Present $campaign $true
@@ -70,7 +85,8 @@ try {
     try {
         & $tool -Mode Clean -AfterSmoke
         Assert-Present $scratch $false
-        foreach ($p in $campaign,$archive,$cache,"$rotated/plan") { Assert-Present $p $false }
+        foreach ($p in $bundles + @($campaign,$archive,"$rotated/plan")) { Assert-Present $p $false }
+        foreach ($p in $invalid) { Assert-Present "$p/bundle-identity.json" $true }
         foreach ($p in $live + @("$temp/custom/other.png","$temp/.codex-dedicated-fixtures/server.jar")) {
             Assert-Present $p $true
         }
