@@ -90,6 +90,17 @@ Run `-SplitConflicts` to check both CPUs and FastPath with the working
 pair in the `neoeco-lightning` group. The separate Lightning Tech group
 and the full latest client still use the latest files.
 
+NeoEco CPU timing is unverified on NeoForge 26.1.2. Both
+[26.3.2](https://modrinth.com/mod/neoecoae/version/hhueomSg) and
+[26.2.17](https://www.curseforge.com/minecraft/mc-mods/neo-eco-ae-extension/files/9623651)
+require NeoForge 26.1.2.110+, AE2 26.1.13-beta+ and LDLib2 26.1.2.45+.
+The compatible client uses NeoForge 26.1.2.109 and AE2 26.1.10-beta.
+Both files expose the CPU and output delivery classes under `crafting.execution`,
+but Core only selects `execution-lifecycle` on 1.21.1. See
+[#783](https://github.com/cTux/ae2-crafting-time/issues/783) for the file checks
+and [#960](https://github.com/cTux/ae2-crafting-time/issues/960) for the
+26.1.2 adapter and in-game checks.
+
 When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
 file in the latest client only. Check both sources when refreshing these
 pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
