@@ -66,10 +66,11 @@ Do not demand a full suite or change code to make a research candidate pass.
 
 For an explicitly requested full dependency-graph audit, run the latest profile
 and promote the graph only after it starts and its requested checks pass.
-Find or create a local issue for every
-reproduced problem and include its evidence. Create or comment on an upstream
-issue only when the user requests it; link the local and upstream issues when
-both exist.
+Find or create a local issue for each reproduced problem and include the
+evidence. Link existing upstream reports when relevant and comment on them
+only at the user's request. Never file issues in
+third-party mod repositories. Apply the [issue rules](../../../AGENTS.md#issue-labels)
+to close completed work or mark the local issue `blocked`.
 
 Rebase only when the user explicitly requests it. A rebase alone does not
 require a full smoke run or invalidate completed smoke evidence. Choose any
