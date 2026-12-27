@@ -109,7 +109,7 @@ class IntegrationCatalogTest {
                     assertEquals(selection.shouldApply("Ae2LtEstimateMixin"), selection.shouldApply(plan));
                 }
                 assertTrue(selection.shouldApply("CraftConfirmTableRendererMixin"));
-                assertEquals(client && !target.equals("26.1.2-neoforge"), selection.shouldApply("MERequesterScreenMixin"));
+                assertEquals(client, selection.shouldApply("MERequesterScreenMixin"));
                 assertFalse(selection.shouldApply("ECOCraftingCpuLogicMixin"));
                 assertFalse(selection.shouldApply("CraftingTreeWidgetMixin"));
                 assertFalse(selection.shouldApply("CraftingTreeNewWidgetMixin"));

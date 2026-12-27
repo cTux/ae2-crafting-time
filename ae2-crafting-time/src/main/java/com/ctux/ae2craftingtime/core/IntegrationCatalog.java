@@ -49,7 +49,8 @@ public final class IntegrationCatalog {
         }
         candidates.add(new IntegrationSelection.Candidate("thunderbolt", "forge-tree-summary", Set.of("1.20.1-forge"), false,
                     Set.of("ThunderboltTreeSummaryMixin"), forgeTreeSummary()));
-        candidates.add(singleton("merequester", "requester-screen", PRE_26, true, "MERequesterScreenMixin",
+        candidates.add(singleton("merequester", "requester-screen",
+                Set.of("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge"), true, "MERequesterScreenMixin",
                 "com/almostreliable/merequester/client/abstraction/AbstractRequesterScreen"));
         return List.copyOf(candidates);
     }

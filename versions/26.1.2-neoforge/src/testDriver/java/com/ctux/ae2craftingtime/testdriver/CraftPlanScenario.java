@@ -99,7 +99,7 @@ public final class CraftPlanScenario {
                 && providerDispatchStatus == null ? DriverPlatform.baseFixture(options.scenario()) : null;
         addonFixture = resourceFixture == null ? AddonCpuFixture.create(options.scenario()) : null;
         wirelessFixture = WirelessTerminalFixture.create(options.scenario());
-        requesterFixture = RequesterFixture.SCENARIO.equals(options.scenario()) ? RequesterFixture.create() : null;
+        requesterFixture = RequesterFixture.supports(options.scenario()) ? RequesterFixture.create() : null;
         networkAnalyserFixture = Ae2NetworkAnalyserFixture.SCENARIO.equals(options.scenario())
                 ? new Ae2NetworkAnalyserFixture() : null;
         DriverResult.requiredChecks(options.scenario()).forEach(key -> checks.put(key, false));
@@ -415,9 +415,23 @@ public final class CraftPlanScenario {
         advance(next);
     }
 
+    private long requesterClickFrame = -1;
+
     private void verifyRequester() {
         var snapshot = UiObservationStore.latest();
         if (snapshot == null || !snapshot.screen().equals(RequesterFixture.SCREEN)) {
+            return;
+        }
+        if (options.scenario().equals(RequesterFixture.RECOVERY)) {
+            if (snapshot.itemCells().isEmpty() || !snapshot.badges().isEmpty() || snapshot.text().stream()
+                    .anyMatch(text -> text.key().startsWith("text.ae2craftingtime."))) return;
+            checks.put("screen", true);
+            checks.put("host-content", true);
+            checks.put("overlay-absent", true);
+            checks.put("layout", LayoutValidator.validate(snapshot).isEmpty());
+            if (!checks.get("layout")) return;
+            screenshotUnchecked("read-recovery-screen.png");
+            try { writePass(); } catch (IOException error) { throw new IllegalStateException(error); }
             return;
         }
         checks.put("screen", true);
@@ -426,6 +440,17 @@ public final class CraftPlanScenario {
                 .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc")));
         checks.put("layout", LayoutValidator.validate(snapshot).isEmpty());
         if (checks.values().stream().allMatch(Boolean::booleanValue)) {
+            var field = minecraft.screen.children().stream()
+                    .filter(child -> child.getClass().getName().equals("com.almostreliable.merequester.client.widgets.NumberField"))
+                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                    .filter(widget -> widget.visible).findFirst().orElseThrow();
+            if (requesterClickFrame < 0) {
+                DriverPlatform.click(minecraft, field.getX() + 3, field.getY() + 3);
+                requesterClickFrame = snapshot.frame();
+                return;
+            }
+            if (snapshot.frame() < requesterClickFrame + 3) return;
+            if (!field.isFocused()) throw new IllegalStateException("Requester amount input lost focus");
             screenshotUnchecked("merequester-screen.png");
             try {
                 writePass();

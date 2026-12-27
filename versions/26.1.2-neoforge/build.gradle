@@ -114,6 +114,7 @@ sourceSets.testDriver.java.exclude { element ->
 sourceSets.testDriver.resources.setSrcDirs(['src/testDriver/resources'])
 
 dependencies {
+    testDriverCompileOnly 'maven.modrinth:E6BFl96N:asqYZIpt'
     testDriverCompileOnly 'maven.modrinth:B1CBVXHX:yMetPdrp'
     testDriverCompileOnly 'maven.modrinth:692GClaE:EkohPYvX'
     testDriverCompileOnly 'maven.modrinth:ArHeh5Fz:3kMh6U7h'

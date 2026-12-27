@@ -28,6 +28,7 @@
     "CraftConfirmTableRendererMixin",
     "CraftingStatusTableRendererMixin",
     "CraftingStatusMenuMixin",
+    "MERequesterScreenMixin",
     "WirelessTerminalScreenMixin"
   ],
   "injectors": {

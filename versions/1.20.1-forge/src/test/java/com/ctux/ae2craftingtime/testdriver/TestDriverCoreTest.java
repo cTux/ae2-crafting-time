@@ -1398,7 +1398,8 @@ class TestDriverCoreTest {
             });
         }
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric").get("ae2ct"));
-        var expected26 = java.util.Map.of("advanced_ae", "advanced-cpu-26", "neoecoae", "execution-lifecycle");
+        var expected26 = java.util.Map.of("advanced_ae", "advanced-cpu-26", "neoecoae", "execution-lifecycle",
+                "merequester", "requester-screen");
         assertEquals(expected26, SmokeAdapterCatalog.newest("26.1.2-neoforge"));
         assertEquals(expected26, SmokeAdapterCatalog.newest("26.1.2-neoforge", true));
         assertTrue(SmokeAdapterCatalog.newest("unknown").isEmpty());

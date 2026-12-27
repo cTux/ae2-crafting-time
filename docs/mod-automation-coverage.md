@@ -5,6 +5,16 @@ required and optional versions, integration details, project links, and per-targ
 TestDriver availability. This file records client setup, modpack campaigns, and
 what their evidence does and does not prove.
 
+## ME Requester on NeoForge 26.1.2
+
+Run `merequester-screen` with project `E6BFl96N` and
+[ME Requester 1.5.1](https://modrinth.com/mod/merequester/version/asqYZIpt).
+The fixture sets a disabled 64-diamond request and seeds a two-second sample.
+It checks the row, header total and layout, then clicks the amount field and
+verifies focus. Review `merequester-screen.png` for visible text and a clear
+item slot. A recorded draw call alone cannot detect transparent text.
+Use `-BaseOnly -Scenario standard-plan-controls` for the absent-addon control.
+
 ## Client setup and exclusions
 
 - Forge's compatible pin remains NeoEco `20.3.0`. Its older adapter receives

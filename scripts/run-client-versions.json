@@ -378,6 +378,7 @@
       { "name": "AE2 Import Export Card", "project_id": "qelfSMnn" },
       { "name": "AEInfinityBooster", "project_id": "VQhDBNs8" },
       { "name": "GuideME", "project_id": "Ck4E7v7R", "mod_id": "guideme" },
+      { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
       { "name": "JEI", "project_id": "u6dRKJwZ" }
     ],
     "compatible": {
@@ -385,6 +386,7 @@
       "ae2_version_id": "pK0VDmDU",
       "ae2_version": "26.1.10-beta",
       "versions": [
+        { "project_id": "E6BFl96N", "version_id": "asqYZIpt", "version": "26.1.2-1.5.1+neoforge" },
         { "project_id": "8BmcQJ2H", "version_id": "xfVfPcoC", "version": "5.5.2" },
         { "project_id": "692GClaE", "version_id": "EkohPYvX", "version": "26.1.2-2.0.0" },
         { "project_id": "Ck4E7v7R", "version_id": "ZkJhP9xE", "version": "26.1.12-beta" },

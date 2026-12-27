@@ -295,6 +295,10 @@
     }
   },
   "26.1.2-neoforge": {
+    "E6BFl96N": {
+      "disposition": "DIRECT_UI",
+      "scenario": "merequester-screen"
+    },
     "udZtKfzP": {
       "disposition": "DIRECT_BEHAVIOR",
       "scenario": "neoeco-cpu"

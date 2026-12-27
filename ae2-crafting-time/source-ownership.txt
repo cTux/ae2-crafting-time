@@ -57,6 +57,7 @@ com.ctux.ae2craftingtime.mc1201.CpuTtcRequestHandler
 com.ctux.ae2craftingtime.mc1201.CpuTtcRequests
 com.ctux.ae2craftingtime.mc1201.CraftingSuspensionMenuState
 com.ctux.ae2craftingtime.mc1201.CraftingTreeTtc
+com.ctux.ae2craftingtime.mc1201.RequesterTtc
 com.ctux.ae2craftingtime.mc1201.DelayedChatText
 com.ctux.ae2craftingtime.mc1201.DelayedNotificationServer
 com.ctux.ae2craftingtime.neoeco.NeoEcoStatusCpu

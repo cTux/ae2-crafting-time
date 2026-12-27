@@ -296,8 +296,8 @@ try {
                 'data-energistics-trinity-admission-cpu') }).Count -eq 0 -and
             'data-energistics-trinity-reload-cpu' -cnotin $trinityCases) `
         'Focused Trinity qualification must be exactly seven cases in one compatible Data graph'
-    Assert ($full.targets[3].cases.Count -eq 30 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases -and
-            'ae2wcwt-terminal' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 30 leaves including the Plus mirror and WCWT terminal'
+    Assert ($full.targets[3].cases.Count -eq 31 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases -and
+            'merequester-screen' -cin $full.targets[3].cases -and 'ae2wcwt-terminal' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 31 leaves including the Plus mirror and WCWT terminal'
     Reject { & $planner -Repository $temp -Target 1.20.1-forge -SplitConflicts } 'Never split the compatible suite'
     foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
@@ -444,7 +444,7 @@ try {
     Assert ((& $expand -Target '1.20.1-forge' -Scenarios 'crafting-tree-read-recovery') -ceq 'crafting-tree-read-recovery') 'Forge must accept focused Tree recovery'
     Assert ((& $expand -Target '1.20.1-fabric' -Scenarios 'merequester-read-recovery') -ceq 'merequester-read-recovery') 'Fabric must accept focused Requester recovery'
     Reject { & $expand -Target '1.20.1-fabric' -Scenarios 'crafting-tree-read-recovery' } 'Unavailable Fabric Tree must remain unsupported'
-    Reject { & $expand -Target '26.1.2-neoforge' -Scenarios 'merequester-read-recovery' } 'Unavailable 26 Requester must remain unsupported'
+    Assert ((& $expand -Target '26.1.2-neoforge' -Scenarios 'merequester-read-recovery') -ceq 'merequester-read-recovery') '26 Requester read recovery'
     Clean
     foreach ($path in @(
         'ae2-crafting-time/src/main/java/com/ctux/ae2craftingtime/core/ThroughputNumbers.java',
