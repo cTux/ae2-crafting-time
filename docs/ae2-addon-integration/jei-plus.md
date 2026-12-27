@@ -1,41 +1,29 @@
-# JEI++ optional client qualification
+# JEI++ in prepared clients
 
-Status: draft
+[JEI++](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus)
+is an optional client tool. The development profiles select these 1.1.2
+files and resolve JEI with them. Crafting Time neither requires the addon
+nor installs it on a dedicated server.
 
-Scope: [#439](https://github.com/cTux/ae2-crafting-time/issues/439).
+| Target | CurseForge file | JEI |
+| --- | --- | --- |
+| Forge 1.20.1 | [10079656](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079656) | 15.59.0.212 |
+| Fabric 1.20.1 | [10079660](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079660) | 15.59.0.212 |
+| NeoForge 1.21.1 | [10079658](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079658) | 19.56.0.441 |
 
-Hold: `backlog` remains in force.
+The [26.1.2 artifact](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079659)
+needs NeoForge 26.1.2.111 and JEI 29.43.0.106 or newer. The compatible
+profile uses 26.1.2.109 and 29.37.0.100, so it omits JEI++.
 
-## Requested support and boundaries
+## What to check
 
-The issue identifies JEI++ (JEI Plus), CurseForge project 1645653, and version
-1.0.5 files for Forge 1.20.1 and NeoForge 1.21.1. Recheck exact official artifacts
-and prerequisites before choosing pins; these issue-recorded versions are not
-a claim about the newest release.
+Use `-ProjectId 1645653` for a focused client. Open a JEI recipe and its
+tree. Check the ingredient list and the assistant, then return to AE2 and
+start a craft. Check Plan, the running estimate and the completed Status
+screen. Repeat with JEI alone to check that the addon remains optional.
 
-Keep JEI++ optional and client-only. Do not add Fabric 1.20.1 or NeoForge 26.1.2
-profiles without a matching upstream file. Its recipe tree, crafting assistant,
-grouping, and navigation are not automatically TTC integrations.
-
-## Qualification sequence
-
-1. Resolve compatible JEI++/JEI/AE2 versions and required dependencies for each
-   requested target. Record exact file identities and installation sides.
-2. Add the applicable optional inventory entries and development-client pins
-   only as part of the authorized implementation. Preserve startup without JEI++.
-3. Run focused checks with JEI++, JEI, AE2, and Crafting Time together. Open the
-   recipe tree and assistant, navigate recipes, and inspect ordinary Plan/Status
-   estimates for screen, mixin, and interaction errors.
-4. Trace whether those screens reuse normal JEI/AE2 paths. Add a TTC hook only
-   for a demonstrated display gap; otherwise document why no hook is needed.
-   A startup-only pass does not settle that question.
-5. Record verified versions and behavior in [dependencies](../dependencies.md).
-   Keep metadata explicit about optional/client-only ownership.
-
-## Completion
-
-Both requested targets must resolve, launch, and pass the focused UI scenario.
-Retain source commit, resolved versions, logs, reviewed captures, and the
-hook/no-hook finding. Link relevant metadata checks and current-head CI after the
-implementation PR exists. Mark unsupported and untested combinations separately.
-This draft does not install the addon or certify compatibility.
+The tree shows recipe dependencies and the assistant tracks crafting steps.
+Optional server functionality can encode AE2 patterns. None of these views
+selects a running crafting CPU or reports a timed job, so they need no
+dedicated time display. See [#439](https://github.com/cTux/ae2-crafting-time/issues/439)
+for the scope of the client checks.
