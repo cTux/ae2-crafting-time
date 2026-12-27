@@ -60,7 +60,7 @@ function Get-Stamp($Items, [string]$Path) {
 function Get-OutputKind([string]$Path) {
     $p = $Path.Replace('\','/')
     if ($p -cmatch '/build/ui-smoke/campaigns/[0-9]{8}T[0-9]{9}Z/(compatible|latest)$') { return 'campaign' }
-    if ($p -cmatch '/build/ui-smoke/bundle-cache/(split/)?[a-f0-9]{12}/[a-f0-9]{12}/[0-9.]+-[a-z]+/(compatible|latest)/(base|catalogue)/[a-z0-9-]+$') { return 'bundle' }
+    if ($p -cmatch '/build/ui-smoke/bundle-cache/(split/)?[a-f0-9]{12}/[a-f0-9]{12}/[0-9.]+-[a-z]+/(compatible|latest)/(base/[a-z0-9-]+|catalogue/[A-Za-z0-9-]+)$') { return 'bundle' }
     if ($p -cmatch '/build/ui-smoke/[0-9.]+-[a-z]+/(compatible|latest)/(previous-[a-z0-9_]+/)?[a-z0-9-]+$') { return 'live' }
     if ($p -cmatch '/[0-9]{8}T[0-9]{9}Z-[a-f0-9]{8}$') { return 'archive' }
     throw "Unexpected smoke output path: $Path"
