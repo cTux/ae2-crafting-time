@@ -104,6 +104,7 @@
       { "project_id": "XxWD5pD3", "dependency_type": "required" },
       { "project_id": "Ck4E7v7R", "dependency_type": "optional" },
       { "project_id": "rxYaglEe", "dependency_type": "optional" },
+      { "project_id": "xr109llC", "version_id": "W9WXH7F7", "dependency_type": "optional" },
       { "project_id": "qPydPwtX", "dependency_type": "optional" },
       { "project_id": "pNabrMMw", "version_id": "ncEqrp7o", "dependency_type": "optional" },
       { "project_id": "RYE1pYyr", "version_id": "wv0rLPsF", "dependency_type": "optional" },
