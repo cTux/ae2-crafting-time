@@ -384,8 +384,8 @@ Both older versions use the CPU's last crafting link to identify the job.
 The compatible graph installs LDLib2 2.2.40 directly for Data Energistics
 after removing NeoEco. OmniSequence 1.3.9-hotfix is excluded on NeoForge because
 its CPUSelectionList.formatStorage injection fails under AE2 19.2.18; the
-replacement dependency stack remains deferred in [#459](https://github.com/cTux/ae2-crafting-time/issues/459). NeoForge JEI is pinned to 19.56.0.438 for
-Data Energistics' installed-JEI minimum. Crafting Tree uses its CurseForge
+replacement dependency stack remains deferred in [#459](https://github.com/cTux/ae2-crafting-time/issues/459). The NeoForge 1.21.1 client pairs JEI 19.56.0.441
+with MezzConfig 0.6.8 and meets the Data Energistics minimum. Crafting Tree uses its CurseForge
 1.21.1-1.1.1 artifact because Modrinth has only 1.0.1 for this target.
 The [upstream origin-copy fix](https://github.com/DancingSnow0517/NeoECOAEExtension/commit/e9c4031eee32ea1d3a0dcedd431e7f80ff60418f)
 is in a later lineage; the diagnostic fixture does not qualify its newer CPU API.
