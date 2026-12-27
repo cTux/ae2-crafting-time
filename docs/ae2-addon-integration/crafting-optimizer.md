@@ -1,48 +1,37 @@
 # AE2 Crafting Optimizer coexistence
 
-Tracking: [#441](https://github.com/cTux/ae2-crafting-time/issues/441).
+[Issue #441](https://github.com/cTux/ae2-crafting-time/issues/441) tracks
+[ACO](https://github.com/syarukasu/ae2-crafting-optimizer).
+Keep it out of the ordinary prepared clients. Use the
+[isolated matrix](../../scripts/crafting-optimizer-versions.json) with
+`scripts/run-client.ps1 -VersionMatrix scripts/crafting-optimizer-versions.json`,
+a target, `-ResolveOnly -Packaged` and a disposable `-RuntimeDirectory`.
 
-Hold: The issue is marked `backlog`. This is a qualification plan,
-not an executed compatibility result.
+## Release boundaries
 
-## Target and source review
+The investigation used Crafting Time 2.0.3 and Core 1.0.4 with default
+addon settings on both sides of an integrated server. As of December 27,
+2026 the published targets did not include Fabric 1.20.1 or NeoForge 26.1.2.
 
-The issue identifies overlapping ACO files for Forge 1.20.1 and NeoForge 1.21.1.
-Fabric 1.20.1 and NeoForge 26.1.2 are unsupported by the recorded addon inventory;
-recheck official artifacts before a campaign rather than treating this as a
-permanent upstream limitation.
+| Minecraft and loader | AE2 | ACO | Observation |
+| --- | --- | --- | --- |
+| Forge 1.20.1, 47.4.23 | 15.4.10 | [3.0.6](https://github.com/syarukasu/ae2-crafting-optimizer/releases/tag/v3.0.6) | Two simultaneous native crafting jobs returned 32 planks from eight logs in 82 ticks. Core recorded zero samples. The control recorded eight. |
+| NeoForge 1.21.1, 21.1.251 | 19.2.18 | [3.0.0](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-optimizer/files/10201287) | Creating a grid failed even without Core or Crafting Time. ACO required four injections into provider registration and removal and found two. |
+| NeoForge 1.21.1, 21.1.251 | 19.2.18 | [2.0.5](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-optimizer/files/9491693) | The addon's experimental engine requires AE2 19.2.17. The isolated matrix uses that version. |
 
-Review ACO source, mixins, configuration, required AE2 versions, and installation
-sides against Crafting Time calculation/CPU/profiling/packet/UI hooks. ACO changes
-calculation deduplication, pattern lookup caches, tick budgets, and long orders.
-Successful startup alone cannot establish correct profiling.
+## Provider lookup
 
-Use isolated diagnostic profiles with the newest compatible exact files.
-Do not promote the addon to ordinary compatible profiles before qualification.
+ACO 2.0.5 redirects the provider's adapter lookup. Core used to redirect
+the same call and failed startup when ACO applied first. Core now observes
+the returned target. It leaves the lookup, its arguments and its result
+under the control of AE2 and any installed provider optimizer.
 
-## Controlled scenarios
+## Qualification
 
-Compare ACO enabled and disabled with the same dependencies and fixtures:
-
-- Native crafting and a processing-pattern job: plan, submit, execute, and
-  complete with correct outputs and normal TTC/profile updates.
-- Repeated and concurrent equivalent requests: no merged unrelated profiler
-  identities, missing samples, double-counted returns, or stale TTC.
-- Per-CPU/per-grid execution budgets: progress and completion remain observable
-  across ticks, including long-order paths actually supported by that version.
-  Do not describe an ordinary CPU as having extended capacity.
-- Cancellation and world reload: state and persistence remain consistent.
-- UI and networking: no classloading, mixin, packet, or screen errors.
-
-For any failure, remove each mod separately as controls before attributing it,
-changing Crafting Time, or reporting an upstream problem.
-
-## Completion evidence
-
-Retain exact Minecraft, loader, AE2, Crafting Time, and ACO versions/configuration,
-source commit, logs, outputs, profiler observations, and reviewed UI captures for
-both overlapping targets. Mark unsupported and untested targets explicitly.
-
-Document confirmed support or exclusions in [dependencies](../dependencies.md)
-and prepared-client matrices. Link minimal reproducers, fixes and current-head CI.
-Metadata resolution or a single launch is insufficient to close #441.
+Compare each diagnostic profile with ACO removed. Submit two equivalent
+calculations in one tick and assign the resulting jobs to different CPUs.
+Check both final outputs and samples. Run a separate processing chain through
+completion and inspect its live estimate, cleared total and profiler records.
+Exercise the CPU list through cancellation, replacement and world reload.
+A standard crafting CPU retains its byte limit. The native fixture does
+not qualify extended orders or third-party CPU engines.

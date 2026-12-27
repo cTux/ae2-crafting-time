@@ -110,18 +110,21 @@ class ProviderObservationInjectionTest {
                         && call.name.equals("call")).count());
                 continue;
             }
-            var redirect = annotation(handler, "/Redirect;");
-            assertEquals(List.of("pushPattern"), value(redirect, "method"));
-            var targetSignature = (String) value((AnnotationNode) value(redirect, "at"), "target");
+            var targetObserver = handler.name.equals("ae2craftingtime$observeTarget");
+            var injection = annotation(handler, targetObserver ? "/ModifyExpressionValue;" : "/Redirect;");
+            assertEquals(List.of("pushPattern"), value(injection, "method"));
+            var at = targetObserver ? ((List<?>) value(injection, "at")).get(0) : value(injection, "at");
+            var targetSignature = (String) value((AnnotationNode) at, "target");
+            if (targetObserver) assertTrue(targetSignature.endsWith(";findAdapter"));
             var selector = MemberInfo.parse(targetSignature, null).validate();
             assertEquals(1, calls(target).stream().filter(call ->
                     selector.matches(call.owner, call.name, call.desc).isExactMatch()).count(), targetSignature);
             assertEquals(1, calls(target).stream().filter(call -> selector.matches(call.owner, call.name,
                     call.desc.replace("Lnet/minecraft/core/Direction;", "Lnet/minecraft/class_2350;"))
                     .isExactMatch()).count(), "Fabric intermediary: " + targetSignature);
-            assertFalse(redirect.values.contains("require"));
+            assertFalse(injection.values.contains("require"));
         }
-        assertEquals(2, mixin.methods.stream().filter(method -> method.name.startsWith("ae2craftingtime$")
+        assertEquals(1, mixin.methods.stream().filter(method -> method.name.startsWith("ae2craftingtime$")
                 && method.visibleAnnotations != null
                 && method.visibleAnnotations.stream().anyMatch(a -> a.desc.endsWith("/Invoker;"))).count());
         var external = getClass().getResource("/" + MIXINS + "PatternProviderExternalPushMixin.class");

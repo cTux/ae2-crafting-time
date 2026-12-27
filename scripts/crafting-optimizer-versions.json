@@ -1,0 +1,57 @@
+[
+  {
+    "id": "1.20.1-forge",
+    "projects": [],
+    "compatible": {
+      "loader_version": "1.20.1-47.4.23",
+      "ae2_version_id": "7KVs6HMQ",
+      "ae2_version": "15.4.10",
+      "versions": [
+        {
+          "project_id": "Ck4E7v7R",
+          "version_id": "i7Tp1AHw",
+          "version": "20.1.15"
+        }
+      ]
+    },
+    "curseforge": [
+      {
+        "name": "AE2 Crafting Optimizer",
+        "project_id": 1611589,
+        "compatible": {
+          "file_id": 9491660,
+          "filename": "aco2.0.5_1.20.1.jar",
+          "sha512": "266bed1d1912607594bbf39785fd572e13b13980703fe48b1577a13188faf668653e7efd6c5d83d2c37779c0882a50b874a03e6bad58c3193cb202797a559f42"
+        }
+      }
+    ]
+  },
+  {
+    "id": "1.21.1-neoforge",
+    "projects": [],
+    "compatible": {
+      "loader_version": "21.1.251",
+      "ae2_version_id": "kfyIqgJ6",
+      "ae2_version": "19.2.17",
+      "ae2_group": "org.appliedenergistics",
+      "versions": [
+        {
+          "project_id": "Ck4E7v7R",
+          "version_id": "hFpGwC6q",
+          "version": "21.1.19"
+        }
+      ]
+    },
+    "curseforge": [
+      {
+        "name": "AE2 Crafting Optimizer",
+        "project_id": 1611589,
+        "compatible": {
+          "file_id": 9491693,
+          "filename": "aco2.0.5_1.21.1.jar",
+          "sha512": "98b326f1841155511e359cb5c9f4b2d5a606573fc5cc4a33795ded0ba094c95886f556abca74f29f7ab0118ffc9d9a9bb30c45eee6bc17918b524654acf5aae3"
+        }
+      }
+    ]
+  }
+]

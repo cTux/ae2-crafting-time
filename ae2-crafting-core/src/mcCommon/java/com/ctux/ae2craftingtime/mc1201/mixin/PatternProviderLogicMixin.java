@@ -19,9 +19,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(PatternProviderLogic.class)
 public abstract class PatternProviderLogicMixin {
-    @Invoker(value = "findAdapter", remap = false)
-    protected abstract PatternProviderTarget ae2craftingtime$findAdapter(Direction direction);
-
     @Invoker(value = "adapterAcceptsAll", remap = false)
     protected abstract boolean ae2craftingtime$adapterAcceptsAll(PatternProviderTarget target, KeyCounter[] input);
 
@@ -62,12 +59,12 @@ public abstract class PatternProviderLogicMixin {
         return accepted;
     }
 
-    @Redirect(method = "pushPattern", at = @At(value = "INVOKE",
+    // Observe the resolved target even when another mod redirects the lookup.
+    @ModifyExpressionValue(method = "pushPattern", at = @At(value = "INVOKE",
             target = "Lappeng/helpers/patternprovider/PatternProviderLogic;findAdapter"),
             remap = false)
-    private PatternProviderTarget ae2craftingtime$observeTarget(PatternProviderLogic provider, Direction direction) {
-        var target = ae2craftingtime$findAdapter(direction);
-        ProviderDispatchContext.target(provider, target != null);
+    private PatternProviderTarget ae2craftingtime$observeTarget(PatternProviderTarget target) {
+        ProviderDispatchContext.target(this, target != null);
         return target;
     }
 
