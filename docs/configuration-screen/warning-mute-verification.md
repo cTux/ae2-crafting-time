@@ -2,11 +2,9 @@
 
 Tracking: [#513](https://github.com/cTux/ae2-crafting-time/issues/513).
 
-This is the remaining multiplayer verification for the
-[configuration screen](spec.md), following implementation
-[PR #510](https://github.com/cTux/ae2-crafting-time/pull/510).
-The reported single-client Forge save/reopen result does not establish isolation
-between players. No new runtime result is claimed here.
+Two clients on NeoForge 1.21.1 verified recipient isolation and reconnect. The fixture supplied warning observations. The other three targets did not run this two-player scenario.
+
+[Campaign results](https://github.com/cTux/ae2-crafting-time/issues/513#issuecomment-8103984621) and [September audit evidence](../audits/acceptance-2026-12-27.md) cover the [configuration specification](spec.md).
 
 ## Fixture and ownership
 
