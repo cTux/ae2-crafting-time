@@ -393,8 +393,21 @@ On 2.2.52, the beta's AsyncThreadDataMixin can't find the call it redirects.
 Both older versions use the CPU's last crafting link to identify the job.
 The compatible graph installs LDLib2 2.2.40 directly for Data Energistics
 after removing NeoEco. OmniSequence 1.3.9-hotfix is excluded on NeoForge because
-its CPUSelectionList.formatStorage injection fails under AE2 19.2.18; the
-replacement dependency stack remains deferred in [#459](https://github.com/cTux/ae2-crafting-time/issues/459). The NeoForge 1.21.1 client pairs JEI 19.56.0.441
+its CPUSelectionList.formatStorage injection fails under AE2 19.2.18.
+
+For the isolated [OmniSequence 2.0.4 checks](https://github.com/cTux/ae2-crafting-time/issues/459),
+use the compatible base with ExtendedAE and these exact files. Leave
+Expanded AE and AppliedE out of both clients.
+
+| Target | OmniSequence | Applied Enhancements | ExtendedAE | Library |
+| --- | --- | --- | --- | --- |
+| Forge 1.20.1 | [2.0.4](https://www.curseforge.com/minecraft/mc-mods/omnisequence-transfinite/files/8897660) | [1.0.8](https://www.curseforge.com/minecraft/mc-mods/applied-enhancements/files/8897651) | [1.4.18](https://modrinth.com/mod/JiOqfoFM/version/uq3lO4ER) | [LDLib 1.0.52](https://modrinth.com/mod/B1CBVXHX/version/NzNZILgs) |
+| NeoForge 1.21.1 | [2.0.4](https://www.curseforge.com/minecraft/mc-mods/omnisequence-transfinite/files/8897655) | [1.0.8](https://www.curseforge.com/minecraft/mc-mods/applied-enhancements/files/8897671) | [2.2.35](https://modrinth.com/mod/JiOqfoFM/version/bC302UUP) | [LDLib2 2.2.40](https://modrinth.com/mod/B1CBVXHX/version/A8dTTrXo) |
+
+Forge 2.0.4 requires Applied Enhancements below 1.1. Keep this pair
+separate from the compatible client, which uses 1.1.4.
+
+The NeoForge 1.21.1 client pairs JEI 19.56.0.441
 with MezzConfig 0.6.8 and meets the Data Energistics minimum. Crafting Tree uses its CurseForge
 1.21.1-1.1.1 artifact because Modrinth has only 1.0.1 for this target.
 The [upstream origin-copy fix](https://github.com/DancingSnow0517/NeoECOAEExtension/commit/e9c4031eee32ea1d3a0dcedd431e7f80ff60418f)
