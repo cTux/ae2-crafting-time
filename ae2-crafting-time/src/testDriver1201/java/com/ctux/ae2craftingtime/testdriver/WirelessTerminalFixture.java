@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.Arrays;
@@ -71,6 +72,15 @@ abstract class WirelessTerminalFixture {
         if (terminalNode.getGrid() != accessPointNode.getGrid()) {
             GridHelper.createConnection(terminalNode, accessPointNode);
         }
+
+        // Reduced Forge worlds use dimension-free metadata with a different player spawn.
+        // Establish normal range before finishSetup applies any deliberate long-range test.
+        CraftPlanScenario.BlockTerminalReadiness.moveIfOutsideReach(player.position(),
+                Vec3.atCenterOf(accessPointPos), accessPoint.getRange(), () -> {
+                    var destination = CraftPlanScenario.BlockTerminalReadiness.standingPosition(
+                            terminal, Direction.valueOf(marker.terminal().face()));
+                    player.teleportTo(destination.x, destination.y, destination.z);
+                });
 
         var stack = terminalStack();
         var linkable = GridLinkables.get(stack.getItem());
