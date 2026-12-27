@@ -32,12 +32,7 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
         }
         var level = player.level();
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var context = findSpace(level, terminal, NEMultiBlocks.COMPUTATION_SYSTEM_L9);
-        var host = (IInWorldGridNodeHost) level.getBlockEntity(terminal);
-        var grid = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
-                .map(node -> node.getGrid()).findFirst().orElseThrow();
-        context.blocks.forEach((pos, state) -> level.setBlockAndUpdate(pos, state));
-        return new Placement(List.copyOf(context.blocks.keySet()), grid);
+        return new Placement(placeBlueprint(level, terminal, NEMultiBlocks.COMPUTATION_SYSTEM_L9));
     }
 
     @Override
@@ -86,23 +81,22 @@ class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
             statusRequested = true;
         }
         if (!statusRequested || !(minecraft.screen instanceof
-                cn.dancingsnow.neoecoae.client.gui.ECOModularContainerScreen screen)) return false;
-        // The fixture has one native CPU followed by the C9. Select its card in the centered ECO panel.
-        if (++statusFrames == 10) DriverPlatform.clickAndRelease(minecraft, screen.width / 2 - 170, screen.height / 2 - 53);
-        if (statusFrames < 20) return false;
+                cn.dancingsnow.neoecoae.client.gui.ECOModularContainerScreen) || ++statusFrames < 10) return false;
         screenshot.accept("neoeco-crafting-status.png");
         return true;
     }
 
     @Override void verifyDispatch(DispatchObservation.Snapshot snapshot) {
         super.verifyDispatch(snapshot);
+        if (snapshot.expected() == 1 && snapshot.fastPathCrafts() != 0)
+            throw new IllegalStateException("Expected ordinary dispatch");
         reload = true;
     }
 
     @Override boolean reconnectRequested() { return reload; }
     @Override void reconnected() { reload = false; }
 
-    record Placement(List<BlockPos> blocks, IGrid grid) {
+    record Placement(List<BlockPos> blocks) {
     }
 
     static List<BlockPos> placeBlueprint(Level level, BlockPos terminal,

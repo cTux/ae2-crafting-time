@@ -86,6 +86,7 @@ final class NeoEcoFastPathFixture extends NeoEcoFixture {
 
     @Override void verifyDispatch(DispatchObservation.Snapshot snapshot) {
         super.verifyDispatch(snapshot);
+        if (snapshot.expected() != 64) throw new IllegalStateException("Expected 64 birch planks");
         if (snapshot.fastPathCrafts() == 0) throw new IllegalStateException("ECO job completed without exercising FastPath");
     }
 }
