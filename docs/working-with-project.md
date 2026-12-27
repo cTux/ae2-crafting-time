@@ -93,10 +93,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-all-versions
 
 Read [release.md](release.md) first.
 
-Check automation with:
+Build the JARs and run the offline release check with PowerShell 7.3+ (`pwsh`).
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
+.\gradlew.bat splitArtifacts
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
 ```
 
 Do not add a release matrix row until its Gradle module builds a real jar.
