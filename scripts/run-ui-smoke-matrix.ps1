@@ -16,8 +16,8 @@ param(
     [string]$ArchiveRoot = 'E:/games/mc-instances/.codex-test-results/ui-smoke/clients'
 )
 $ErrorActionPreference = 'Stop'
-if ($FreshWorldPerCase -and ($Changed -or $Latest -or !$Target -or $Scenario -ne 'standard-ae2')) {
-    throw 'FreshWorldPerCase requires one compatible target and -Scenario standard-ae2'
+if ($FreshWorldPerCase -and ($Changed -or $Latest -or !$Target -or $Scenario -ne 'provider-dispatch-statuses')) {
+    throw 'FreshWorldPerCase requires one compatible target and -Scenario provider-dispatch-statuses'
 }
 $resourceScenario = $Scenario -in @('delayed-resource-icons','appmek-resource-icons')
 if ($Changed -and $ResourceFixtureOnly) { throw 'Changed mode cannot opt into fixture-only resource execution' }

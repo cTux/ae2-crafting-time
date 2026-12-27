@@ -8,7 +8,7 @@ try {
     @'
 param([switch]$Changed,[string]$BaseRef,[switch]$PlanOnly,[string]$Target,[switch]$Latest,
     [switch]$Interactive,[switch]$ResourceFixtureOnly,[switch]$FreshWorldPerCase,[string]$Scenario,[string[]]$ProjectId,[string]$ArchiveRoot)
-if ($Scenario -eq 'standard-ae2' -and $PlanOnly -and $FreshWorldPerCase) { return }
+if ($Scenario -eq 'provider-dispatch-statuses' -and $PlanOnly -and $FreshWorldPerCase) { return }
 if ($Scenario -cne 'delayed-resource-icons' -or !$PlanOnly) {
     throw 'Wrapper did not forward the resource campaign contract'
 }
@@ -17,12 +17,12 @@ if ($Scenario -cne 'delayed-resource-icons' -or !$PlanOnly) {
 '@ | Set-Content -LiteralPath (Join-Path $scripts 'run-ui-smoke-matrix.ps1')
     $env:AE2CT_WRAPPER_CAPTURE = Join-Path $temporary 'capture.json'
     $shell = (Get-Process -Id $PID).Path
-    & $shell -NoProfile -File (Join-Path $scripts 'run-ui-smoke.ps1') -PlanOnly -Target 1.20.1-fabric -Scenario standard-ae2 -FreshWorldPerCase
+    & $shell -NoProfile -File (Join-Path $scripts 'run-ui-smoke.ps1') -PlanOnly -Target 1.20.1-fabric -Scenario provider-dispatch-statuses -FreshWorldPerCase
     if ($LASTEXITCODE -ne 0) { throw 'Reload diagnostic forwarding failed' }
     $matrix = Join-Path $PSScriptRoot 'run-ui-smoke-matrix.ps1'
     foreach ($invalid in @(@{}, @{Target='1.20.1-fabric';Scenario='craft-plan'},
-            @{Target='1.20.1-fabric';Scenario='standard-ae2';Latest=$true},
-            @{Target='1.20.1-fabric';Scenario='standard-ae2';Changed=$true})) {
+            @{Target='1.20.1-fabric';Scenario='provider-dispatch-statuses';Latest=$true},
+            @{Target='1.20.1-fabric';Scenario='provider-dispatch-statuses';Changed=$true})) {
         try {
             & $matrix @invalid -FreshWorldPerCase -PlanOnly
             throw 'Unexpected reload diagnostic selection'

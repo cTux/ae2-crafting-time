@@ -133,7 +133,7 @@ the same prepared installation and populated caches with a new client process.
 Do not erase shared caches or change production clocks to manufacture a result.
 
 For a matched diagnostic on Ubuntu, run
-`scripts/run-ui-smoke-matrix.ps1 -Target 1.20.1-fabric -Scenario standard-ae2 -KeepEvidence`.
+`scripts/run-ui-smoke-matrix.ps1 -Target 1.20.1-fabric -Scenario provider-dispatch-statuses -KeepEvidence`.
 Add `-FreshWorldPerCase` for the reload baseline only. Check the archived
 `suite-plan.json` for distinct worlds (schema 1) or one shared world (schema 2)
 and identical ordered cases. This focused comparison doesn't certify a full suite.
