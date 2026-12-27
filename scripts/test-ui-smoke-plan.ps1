@@ -296,7 +296,8 @@ try {
                 'data-energistics-trinity-admission-cpu') }).Count -eq 0 -and
             'data-energistics-trinity-reload-cpu' -cnotin $trinityCases) `
         'Focused Trinity qualification must be exactly seven cases in one compatible Data graph'
-    Assert ($full.targets[3].cases.Count -eq 29 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 29 leaves including the Plus mirror'
+    Assert ($full.targets[3].cases.Count -eq 30 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases -and
+            'ae2wcwt-terminal' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 30 leaves including the Plus mirror and WCWT terminal'
     Reject { & $planner -Repository $temp -Target 1.20.1-forge -SplitConflicts } 'Never split the compatible suite'
     foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
