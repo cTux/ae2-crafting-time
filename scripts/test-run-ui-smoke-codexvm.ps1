@@ -31,6 +31,36 @@ try {
             @($result.projectId).Count -ne 1 -or $result.projectId[0] -ne "VQhDBNs8") {
         throw "CodexVM wrapper dropped smoke arguments"
     }
+    $wrapper = Join-Path $scripts 'run-ui-smoke-codexvm.ps1'
+    $pair = 'xr109llC,JiOqfoFM'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper -HeadSha $head -LocalRoot $stage `
+        -BundleDirectory (Join-Path $source 'bundle') -Scenario extendedae-plus-cpu -ProjectId $pair
+    if ($LASTEXITCODE) { throw 'Two-project dispatch failed' }
+    $pairReport = Join-Path $stage 'reports/1.20.1-forge/compatible/extendedae-plus-cpu/wrapper-result.json'
+    if (((Get-Content -LiteralPath $pairReport -Raw | ConvertFrom-Json).projectId -join ',') -cne $pair) {
+        throw 'Project selection or staging directory changed'
+    }
+    Push-Location $temp
+    try {
+        $ErrorActionPreference = 'Continue'
+        try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper -HeadSha $head -ProjectId xr109llC JiOqfoFM *> binding.log }
+        finally { $ErrorActionPreference = 'Stop' }
+        if (!$LASTEXITCODE -or (Test-Path JiOqfoFM) -or !(Select-String -Path binding.log -Pattern 'PositionalParameterNotFound')) {
+            throw 'Unexpected positional argument binding'
+        }
+        $foreign = Join-Path $temp 'foreign'
+        New-Item -ItemType Directory -Path $foreign | Out-Null
+        foreach ($path in 'JiOqfoFM', $foreign, $foreign) {
+            try {
+                & $wrapper -HeadSha $head -LocalRoot $path -BundleDirectory (Join-Path $source 'bundle')
+                throw 'Unsafe stage accepted'
+            } catch {
+                if ($_.Exception.Message -notmatch '^(LocalRoot must be|Refusing to mirror)') { throw }
+            }
+            if ($path -eq $foreign) { 'wrong' | Set-Content (Join-Path $foreign '.ae2ct-workspace') }
+        }
+    } finally { Pop-Location }
+
     $projects = @('1086241', 'qPydPwtX') + @(1..22 | ForEach-Object { 'Graph' + $_ })
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $scripts 'run-ui-smoke-codexvm.ps1') `
         -HeadSha $head -BundleDirectory (Join-Path $source 'bundle') -LocalRoot $stage `

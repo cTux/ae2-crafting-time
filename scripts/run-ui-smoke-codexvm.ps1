@@ -1,3 +1,4 @@
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [ValidateSet("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")][string]$Target = "1.20.1-forge",
     [switch]$Latest,
@@ -84,6 +85,7 @@ function Stop-Smoke([string]$report, [string]$statusPath = (Join-Path $report 's
 
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $workspaceId = Get-WorkspaceId $sourceRoot
+if ($LocalRoot -and $LocalRoot -notmatch '^[A-Za-z]:[\\/]') { throw 'LocalRoot must be an absolute local path' }
 $stage = if ($LocalRoot) { [IO.Path]::GetFullPath($LocalRoot) } else { Join-Path $env:PUBLIC "Documents\AE2CraftingTimeSmoke\$workspaceId" }
 $destinationReport = if ($ReportDirectory) { [IO.Path]::GetFullPath($ReportDirectory) } else { Get-ReportDirectory $sourceRoot $Latest.IsPresent $Scenario }
 $profile = if ($Latest) { 'latest' } else { 'compatible' }
@@ -128,9 +130,18 @@ if (!(Test-Path -LiteralPath $preparedLaunch -PathType Leaf)) {
 
 $major = if ($Target -like '1.20.1-*') { 17 } elseif ($Target -eq '1.21.1-neoforge') { 21 } else { 25 }
 $smokeJava = & (Join-Path $PSScriptRoot 'get-java-home.ps1') -Major $major
-New-Item -ItemType Directory -Path $stage -Force | Out-Null
+$owner = Join-Path $stage '.ae2ct-workspace'
+if (Test-Path -LiteralPath $stage) {
+    if (((Get-Item -LiteralPath $stage -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            !(Test-Path -LiteralPath $owner -PathType Leaf) -or [IO.File]::ReadAllText($owner) -cne $workspaceId) {
+        throw 'Refusing to mirror into an unowned smoke stage'
+    }
+} else {
+    New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
+    [IO.File]::WriteAllText($owner, $workspaceId)
+}
 if (!$ServerDirectory) { New-Item -ItemType Directory -Path $report -Force | Out-Null }
-& robocopy.exe $sourceRoot $stage /MIR /XD .git .gradle build reports runtime connected-bundle-* /XF .git /NFL /NDL /NJH /NJS /NP | Out-Null
+& robocopy.exe $sourceRoot $stage /MIR /XD .git .gradle build reports runtime connected-bundle-* /XJ /XF .git .ae2ct-workspace /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -gt 7) { throw "Failed to stage the checkout with robocopy exit $LASTEXITCODE" }
 
 $env:JAVA_HOME = $smokeJava
