@@ -11,6 +11,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class CaptureEvidenceTest {
     @TempDir Path directory;
 
+    @Test void wcwtRequiresAnObservedPanelAndPreservesClipping() throws Exception {
+        var screen = CaptureEvidence.WCWT_SCREEN;
+        var options = new DriverOptions("ae2wcwt-terminal", "compatible",
+                "ae2ct-00000000000000000000000000000000", directory, false);
+        var other = CaptureEvidence.snapshot(null, "world", 640, 274, 4, 1);
+        assertThrows(IllegalStateException.class, () -> CaptureEvidence.snapshot(other, screen, 640, 274, 4, 2));
+        var image = directory.resolve("terminal.png");
+        Files.write(image, new byte[]{1});
+        for (int height : List.of(274, 300)) {
+            var panel = new Rect(144, (height - 286) / 2, 352, 286);
+            var frame = new UiSnapshot(screen, "menu", panel, 640, height, 4, 2, 0,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            assertSame(frame, CaptureEvidence.snapshot(frame, screen, 640, height, 4, 2));
+            CaptureEvidence.write(image, options, frame, 2560, height * 4, 2, "renderer", System.nanoTime());
+            var data = JsonParser.parseString(Files.readString(directory.resolve("terminal.json"))).getAsJsonObject();
+            assertEquals(panel.y(), data.getAsJsonObject("gui").get("y").getAsInt());
+            assertEquals(height == 300, data.get("panelInsideViewport").getAsBoolean());
+        }
+    }
+
     @Test void captureKeepsTheSnapshotAndBindsTheCompletedBytes() throws Exception {
         var world = "ae2ct-00000000000000000000000000000000";
         var options = new DriverOptions("craft-plan", "compatible", world, directory, false);

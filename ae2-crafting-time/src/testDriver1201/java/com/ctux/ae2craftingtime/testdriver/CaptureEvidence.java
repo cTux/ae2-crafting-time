@@ -12,11 +12,16 @@ import java.util.HexFormat;
 import java.util.List;
 
 public final class CaptureEvidence {
+    static final String WCWT_SCREEN = "com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen";
+
     private CaptureEvidence() {}
 
     public static UiSnapshot snapshot(UiSnapshot observed, String screen, int width, int height,
             double scale, long frame) {
         if (observed != null && observed.screen().equals(screen)) return observed;
+        if (WCWT_SCREEN.equals(screen)) {
+            throw new IllegalStateException("Missing WCWT panel observation");
+        }
         return new UiSnapshot(screen, "", new Rect(0, 0, width, height), width, height, scale,
                 frame, 0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
     }
@@ -27,6 +32,10 @@ public final class CaptureEvidence {
         if (snapshot.status() == null) data.add("status", com.google.gson.JsonNull.INSTANCE);
         data.addProperty("tableCellBoundsSource", "expected-layout-policy; glyph and badge bounds are observed");
         data.add("nativeHoveredCell", new Gson().toJsonTree(UiObservationStore.nativeHover(snapshot)));
+        if (WCWT_SCREEN.equals(snapshot.screen())) {
+            data.addProperty("panelInsideViewport", snapshot.gui().inside(
+                    new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight())));
+        }
         var capture = new com.google.gson.JsonObject();
         capture.addProperty("schema", 2);
         capture.addProperty("id", options.world() + "/" + options.scenario() + "/" + image.getFileName());

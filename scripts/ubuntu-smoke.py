@@ -217,7 +217,33 @@ def smoke_window_space(max_gap=8):
 @contextmanager
 def scenario_window_space(request):
     cases = json.loads(base64.b64decode(request["CasesBase64"]))
-    if not any(case.startswith("data-energistics-trinity-") for case in cases):
+    trinity = any(case.startswith("data-energistics-trinity-") for case in cases)
+    if "ae2wcwt-terminal" not in cases:
+        with terminal_gaps(trinity):
+            yield
+        return
+    # WCWT needs 288 GUI rows. Keep Auto and preserve custom comparison viewports.
+    monitors = json.loads(subprocess.check_output(["hyprctl", "-j", "monitors"]))
+    display = monitors[0] if len(monitors) == 1 else {}
+    mode = (display.get("width"), display.get("height"))
+    if (mode not in ((1920, 1080), (1280, 768)) or display["name"] != "Virtual-1"
+            or (display["x"], display["y"], display["scale"], display["refreshRate"]) != (0, 0, 1, 60)):
+        with terminal_gaps(trinity):
+            yield
+        return
+    command = ["hyprctl", "keyword", "monitor"]
+    try:
+        # With no vertical gaps, 1198 pixels give 300 scaled rows just below Auto 5.
+        subprocess.check_call(command + ["Virtual-1,2600x1198@60,0x0,1"])
+        with terminal_gaps(True):
+            yield
+    finally:
+        subprocess.check_call(command + [f"Virtual-1,{mode[0]}x{mode[1]}@60,0x0,1"])
+
+
+@contextmanager
+def terminal_gaps(full_height):
+    if not full_height:
         with smoke_window_space():
             yield
         return

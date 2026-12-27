@@ -307,3 +307,18 @@ as setup failures; do not substitute a different loader to complete a plan.
 ## September audit evidence
 
 The [27 December matrix](audits/acceptance-2026-12-27.md) links each audited scope to its implementation, tests, runtime targets and visual review limits.
+
+## WCWT terminal at Auto
+
+Keep GUI scale on Auto. At 2558 × 1093, Auto selects 4 and the 640 × 274
+viewport clips both WCWT 1.3.8 and 1.3.9 on NeoForge 1.21.1. Keep this as
+a negative control. At 2558 × 1198, Auto still selects 4 and provides
+640 × 300 for the terminal. Use that size for the positive comparison.
+See [#468](https://github.com/cTux/ae2-crafting-time/issues/468).
+
+The terminal sidecar records the live container rectangle in `gui` and tests
+it against the scaled screen in `panelInsideViewport`. A missing observation
+fails capture. A false result retains the clipped image for diagnosis and
+rules out a visual pass even when the TTC tooltip and plan checks succeed.
+Inspect the title, search box, side controls, inventory, tooltip and plan
+in the screenshots. The main rectangle alone cannot prove those all fit.
