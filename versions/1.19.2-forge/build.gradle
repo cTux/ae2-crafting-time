@@ -68,7 +68,9 @@ packages.each { product, paths ->
             from('../../ae2-crafting-issues-monitor/1.20.1-forge/resources') { include 'data/**/loot_tables/**' }
         }
         if (product == 'guide') {
-            from('../../ae2-crafting-guide/resources') { include 'assets/ae2craftingtime/lang/**' }
+            from('../../ae2-crafting-guide/resources/assets/ae2craftingtime/lang') {
+                into 'assets/ae2craftingguide/lang'
+            }
         }
         from("src/${product}/resources") {
             filesMatching('META-INF/mods.toml') { expand(version: release, core: versions.coreVersion) }

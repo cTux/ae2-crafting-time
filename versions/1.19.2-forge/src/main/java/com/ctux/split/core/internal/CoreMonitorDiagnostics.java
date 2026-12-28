@@ -31,13 +31,13 @@ public final class CoreMonitorDiagnostics {
     public static Page page(ServerPlayer viewer, IssueHistory.Filter filter, int requested) {
         var grid = current(viewer);
         if (grid == null) return new Page(0, 0, List.of());
-        return map(grid.getService(GridIssues.class).history.page(filter, requested));
+        return map(grid.getService(GridIssues.class).history().page(filter, requested));
     }
 
     public static Page window(ServerPlayer viewer, IssueHistory.Filter filter, int offset) {
         var grid = current(viewer);
         if (grid == null) return new Page(0, 0, List.of());
-        return map(grid.getService(GridIssues.class).history.window(filter, offset));
+        return map(grid.getService(GridIssues.class).history().window(filter, offset));
     }
 
     private static Page map(IssueHistory.Page result) {
@@ -51,7 +51,7 @@ public final class CoreMonitorDiagnostics {
         if (grid == null) return null;
         var level = (ServerLevel) viewer.level;
         var result = new IssueHistory.Target[1];
-        boolean located = grid.getService(GridIssues.class).history.locate(viewer, id,
+        boolean located = grid.getService(GridIssues.class).history().locate(viewer, id,
                 level.dimension().location().toString(),
                 pos -> isProvider(level, BlockPos.of(pos), grid),
                 (recipient, target) -> result[0] = target);

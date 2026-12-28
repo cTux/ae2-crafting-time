@@ -1,6 +1,7 @@
 package com.ctux.split.core.internal;
 
 import appeng.api.networking.*;
+import com.ctux.ae2craftingtime.mc1201.JobHistory;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.AEKey;
@@ -11,11 +12,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** AE2 12 exposes whole-job progress. Sample it once per second, never per menu viewer. */
 public final class GridIssues implements IGridService, IGridServiceProvider {
     private final IGrid grid;
-    final IssueHistory history = new IssueHistory();
+    private final IssueHistory history = new IssueHistory();
+    private boolean loaded;
+
+    IssueHistory history() {
+        if (!loaded) {
+            restore(JobHistory.incidents(grid));
+            loaded = true;
+        }
+        return history;
+    }
     private final Map<ICraftingCPU, Watch> jobs = new IdentityHashMap<>();
     private int ticks;
 
-    private record Watch(AEKey output, long progress, long since, boolean delayed) {}
+    private record Watch(AEKey output, JobProgress progress) {}
 
     public GridIssues(IGrid grid) {
         this.grid = grid;
@@ -36,16 +46,20 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
             var last = jobs.get(cpu);
             if (last == null || !last.output.equals(key)) {
                 finish(cpu, false);
+                last = null;
                 DebugHub.beginJob(cpu);
                 report(cpu, key, DebugEvent.Kind.JOB_STARTED, DebugEvent.Outcome.STARTED);
             }
-            if (last == null || !last.output.equals(key) || last.progress != status.progress()) {
-                if (last != null && last.delayed) resolve(cpu, last.output);
-                jobs.put(cpu, new Watch(key, status.progress(), now, false));
-            } else if (!last.delayed && now - last.since >= 600) {
+            var progress = last == null ? null : last.progress;
+            var next = JobProgress.sample(progress, status.progress(), now);
+            if (next == progress) continue;
+            jobs.put(cpu, new Watch(key, next));
+            if (!next.delayed()) {
+                if (last != null && last.progress.delayed()) resolve(cpu, last.output);
+            } else {
                 var fault = new IssueHistory.Fault(key.getId().toString(), "DELAYED");
-                history.poll(cpu, now, List.of(fault), ignored -> providers(key));
-                jobs.put(cpu, new Watch(key, last.progress, last.since, true));
+                history().poll(cpu, now, List.of(fault), ignored -> providers(key));
+                save();
                 report(cpu, key, DebugEvent.Kind.INCIDENT_OPENED, DebugEvent.Outcome.STALLED);
             }
         }
@@ -75,7 +89,7 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
     public void finish(ICraftingCPU cpu, boolean completed) {
         var watch = jobs.remove(cpu);
         if (watch == null) return;
-        if (watch.delayed) resolve(cpu, watch.output);
+        if (watch.progress.delayed()) resolve(cpu, watch.output);
         report(cpu, watch.output, completed ? DebugEvent.Kind.JOB_FINISHED : DebugEvent.Kind.JOB_CANCELLED,
                 completed ? DebugEvent.Outcome.COMPLETED : DebugEvent.Outcome.CANCELLED);
         DebugHub.endJob(cpu);
@@ -87,7 +101,7 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
                 DebugEvent.Module.CORE, kind, token, DebugEvent.safeResource(key.getId().toString()), outcome));
     }
 
-    @Override public void populateGridStorage(IGridStorage storage) {
+    private void save() {
         var tag = new net.minecraft.nbt.ListTag();
         for (var row : history.snapshot()) {
             var t = new net.minecraft.nbt.CompoundTag();
@@ -99,11 +113,10 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
             t.putLongArray("providers", row.detail().positions());
             tag.add(t);
         }
-        storage.dataObject().put("ae2craftingcore:delays", tag);
+        JobHistory.saveIncidents(grid, tag);
     }
 
-    @Override public void onJoin(IGridStorage storage) {
-        var tag = storage.dataObject().getList("ae2craftingcore:delays", 10);
+    private void restore(net.minecraft.nbt.ListTag tag) {
         var saved = new ArrayList<IssueHistory.Entry>();
         for (int i = 0; i < Math.min(tag.size(), IssueHistory.LIMIT); i++) {
             var t = tag.getCompound(i);

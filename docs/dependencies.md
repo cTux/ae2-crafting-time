@@ -38,8 +38,17 @@ Core keeps the last 32 successful jobs for each network and output in
 `data/ae2craftingcore_jobs.dat`. Time uses their average throughput to show
 a total in Crafting Plan and a countdown in Crafting Status. The first job
 shows “No data yet”. After the estimate runs out, AE2 keeps showing its own
-progress. Per-row diagnostics, settings windows, suspension, Guide, Issues
-Monitor, Debug and Standalone are unavailable on this target.
+progress. Per-row diagnostics, settings windows and suspension are unavailable on this target.
+
+Issues Monitor reports a delay after 600 game ticks (30 seconds at 20 TPS)
+without progress on a whole job. This can include a working but slow machine.
+The marker points to providers advertising the requested output on the same
+network and in the same dimension. It cannot identify a blocked ingredient.
+The monitor requires crafting permission. Crafting it consumes the Guide book.
+
+Debug writes separate client and server JSONL files in `logs/ae2-crafting`.
+Core samples jobs once per second, so a shorter job can finish between samples.
+The book shows chapters for installed mods in English or Ukrainian.
 
 Open [the 3D graph](3d-dependencies-graph/index.html) from a local checkout in your browser.
 Switch between the integration matrix and the split mods to see what each one needs.
