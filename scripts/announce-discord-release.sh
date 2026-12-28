@@ -8,18 +8,16 @@ set -euo pipefail
 
 : "${RELEASE_TAG:?RELEASE_TAG is required}"
 : "${RELEASE_PRODUCT:?RELEASE_PRODUCT is required}"
-cf_dir="$(mktemp -d)"
-trap 'rm -rf "$cf_dir"' EXIT
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
 case "$RELEASE_PRODUCT" in
   time) matrix_path="${MATRIX_PATH:-scripts/release-matrix.json}" ;;
   monitor|core|guide|debug)
-    matrix_path="$cf_dir/targets"
+    matrix_path="$work_dir/targets"
     jq -e --arg id "$RELEASE_PRODUCT" --slurpfile split scripts/split-release.json '
       ($split[0].products[] | select(.id == $id)) as $mod |
       map(select(.products == null or (.products | index($id)))) |
-      map({id, loader, minecraftVersion, modName: $mod.stem,
-           curseProjectId: $mod.curseProjectId, curseSlug: $mod.curseSlug,
-           modrinthProjectId: $mod.modrinthProjectId})
+      map({id, loader, loaderName, minecraftVersion, modName: $mod.stem, curseSlug: $mod.curseSlug})
     ' scripts/release-matrix.json >"$matrix_path" || exit 1 ;;
   *) exit 1 ;;
 esac
@@ -51,51 +49,15 @@ if [[ "$(jq -r '.tag_name' <<<"$release_json")" != "$RELEASE_TAG" ]]; then
   exit 1
 fi
 
-while IFS= read -r pid; do
-  [[ -z "$pid" ]] && continue
-  if ! cf_resp="$(curl --silent --show-error --fail-with-body "https://api.cfwidget.com/minecraft/mc-mods/$pid")"; then
-    echo "CurseForge lookup failed for project $pid; continuing without exact CF links." >&2
-    continue
-  fi
-  printf '%s' "$cf_resp" >"$cf_dir/$pid.json"
-done < <(jq -r '.[].curseProjectId // empty' "$matrix_path" | sort -u)
-
 export MATRIX_PATH="$matrix_path"
-export CF_DIR="$cf_dir"
 
 if ! announcement="$(python3 -c '
 import json, os, re, sys
 from urllib.parse import urlsplit
 
 release = json.load(sys.stdin)
-matrix_path = os.environ.get("MATRIX_PATH", "scripts/release-matrix.json")
-cf_dir = os.environ.get("CF_DIR", "")
-try:
-    with open(matrix_path, encoding="utf-8") as fh:
-        matrix = json.load(fh)
-except (OSError, ValueError):
-    matrix = []
-if not isinstance(matrix, list):
-    matrix = []
-
-cf_files, cf_projects = {}, {}
-if cf_dir and os.path.isdir(cf_dir):
-    for fn in os.listdir(cf_dir):
-        if not fn.endswith(".json"):
-            continue
-        try:
-            with open(os.path.join(cf_dir, fn), encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        for item in data.get("files", []) or []:
-            file_name, url = item.get("name"), item.get("url")
-            if file_name and url:
-                cf_files[file_name] = url
-        proj = (data.get("urls") or {}).get("curseforge")
-        pid, _ = os.path.splitext(fn)
-        if proj and pid:
-            cf_projects[pid] = proj.rstrip("/") + "/files/all"
+with open(os.environ["MATRIX_PATH"], encoding="utf-8") as fh:
+    matrix = json.load(fh)
 
 def match_entry(asset_name):
     for entry in matrix:
@@ -117,7 +79,7 @@ def match_entry(asset_name):
 product = os.environ["RELEASE_PRODUCT"]
 tag_version = release["tag_name"].rsplit("-", 1)[-1]
 targets = set()
-rows = []
+downloads = {}
 body = release.get("body") or ""
 expected = {entry["id"] for entry in matrix}
 if "<!-- release-targets:" in body:
@@ -129,42 +91,37 @@ if "<!-- release-targets:" in body:
         raise SystemExit("Unexpected release targets")
     expected = set(selected)
     body = body.replace("<!-- release-targets: " + markers[0] + " -->", "").rstrip()
-# Older releases used a visible paragraph to signal the same choice.
 skip_marker = "<!-- skip-modrinth -->"
-modrinth_skipped = skip_marker in body or "## Availability\n\nThis release is available on GitHub and CurseForge. Modrinth was skipped." in body
 if skip_marker in body:
     body = body.replace(skip_marker, "").rstrip()
 for asset in release["assets"]:
     asset_name = asset.get("name", "")
     if not asset_name.endswith(".jar"):
         continue
-    row = "[" + asset_name + "](" + asset.get("browser_download_url", "") + ")"
     entry, version, loader, mc = match_entry(asset_name)
     if not entry or entry["id"] in targets or (product != "time" and version != tag_version):
         raise SystemExit("Unexpected or duplicate JAR: " + asset_name + "; announcement not sent.")
     targets.add(entry["id"])
-    cf_url, mr_url = None, None
-    mr_id = entry.get("modrinthProjectId")
-    if not modrinth_skipped and mr_id:
-        mr_url = "https://modrinth.com/mod/" + str(mr_id) + "/version/" + version + "-" + loader + "-" + mc
-    cf_url = cf_files.get(asset_name) or cf_projects.get(str(entry.get("curseProjectId")))
-    if not cf_url:
-        cf_url = "https://www.curseforge.com/minecraft/mc-mods/" + entry.get("curseSlug", entry["modName"]) + "/files/all"
-    links = []
-    if cf_url:
-        links.append("[CF](" + cf_url + ")")
-    if mr_url:
-        links.append("[MR](" + mr_url + ")")
-    if links:
-        row += " (" + ", ".join(links) + ")"
-    rows.append(row)
+    label = entry.get("loaderName") or loader.title()
+    downloads.setdefault(label, []).append((mc, asset["browser_download_url"]))
 
 if targets != expected:
     raise SystemExit("Release assets do not match the approved targets")
+rows = []
+for loader, versions in sorted(downloads.items()):
+    versions.sort(key=lambda item: tuple(map(int, item[0].split("."))), reverse=True)
+    links = " · ".join(f"[{mc}]({url})" for mc, url in versions)
+    rows.append(f"**{loader}** · {links}")
+slug = matrix[0].get("curseSlug", matrix[0]["modName"])
+rows.append(f"[CurseForge](https://www.curseforge.com/minecraft/mc-mods/{slug}/files/all)")
+embed = {"title": "JAR downloads", "description": "\n".join(rows)}
+if len(embed["description"].encode("utf-16-le")) // 2 > 4096:
+    raise SystemExit("Discord download embed exceeds 4096 UTF-16 units; announcement not sent.")
+
 name = release.get("name") or release["tag_name"]
 label = "Issues Monitor" if product == "monitor" else product.title()
 heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)
-content = "**" + heading + "**\n" + release["html_url"] + "\n\n"
+content = "**" + heading + "**\n<" + release["html_url"] + ">"
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
 images = image_line.findall(body)
 if len(images) > 1:
@@ -176,14 +133,14 @@ if image_url:
     if not re.fullmatch(r"[A-Za-z0-9._-]+\.(?:png|jpe?g|gif|webp)", image_name, re.IGNORECASE):
         raise SystemExit("Discord release image needs a safe PNG, JPEG, GIF, or WebP filename; announcement not sent.")
     body = image_line.sub("", body).rstrip()
+    embed["image"] = {"url": "attachment://" + image_name}
 if body:
-    content += body + "\n\n"
-content += "**JAR downloads**\n" + "\n".join(rows)
+    content += "\n\n" + body
 units = len(content.encode("utf-16-le")) // 2
 if units > 2000:
     raise SystemExit(f"Discord announcement is {units} UTF-16 units; limit is 2000 and announcement was not sent.")
 print(json.dumps({
-    "payload": {"content": content, "allowed_mentions": {"parse": []}, "flags": 4},
+    "payload": {"content": content, "allowed_mentions": {"parse": []}, "embeds": [embed]},
     "image_url": image_url,
     "image_name": image_name,
 }))
@@ -198,7 +155,7 @@ image_url="$(jq -r '.image_url // empty' <<<"$announcement")"
 image_name="$(jq -r '.image_name // empty' <<<"$announcement")"
 
 if [[ -n "$image_url" ]]; then
-  image_path="$cf_dir/$image_name"
+  image_path="$work_dir/$image_name"
   if ! curl --location --silent --show-error --fail-with-body --output "$image_path" "$image_url"; then
     echo "Discord release image download failed; announcement not sent." >&2
     exit 1

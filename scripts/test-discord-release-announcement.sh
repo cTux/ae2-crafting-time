@@ -11,13 +11,6 @@ cat >"$test_dir/matrix.json" <<'JSON'
   {"id": "test-fabric", "modName": "ae2-crafting-time", "loader": "fabric", "minecraftVersion": "1.20.1", "modrinthProjectId": "MR123", "curseProjectId": "CF123"}
 ]
 JSON
-cat >"$test_dir/cfwidget.json" <<'JSON'
-{"urls": {"curseforge": "https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time"},
- "files": [
-   {"name": "ae2-crafting-time-1.1.1-forge-1.20.1.jar", "url": "https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/111"},
-   {"name": "ae2-crafting-time-1.1.1-fabric-1.20.1.jar", "url": "https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/222"}
- ]}
-JSON
 gh() { cat "$test_dir/release.json"; }
 sleep() { :; }
 curl() {
@@ -45,10 +38,6 @@ curl() {
     esac
     shift
   done
-  if [[ "$url" == *'api.cfwidget.com'* ]]; then
-    cat "$test_dir/cfwidget.json"
-    return 0
-  fi
   if [[ "$url" == *'/locked-en-us.png' ]]; then
     [[ -n "$output" ]] || return 1
     printf 'fixture image' >"$output"
@@ -104,13 +93,8 @@ release = {
         {"name": "sources.zip", "browser_download_url": "https://example/sources.zip"},
     ],
 }
-prefix = "**AE2 Crafting Time 1.1.1**\nhttps://example/release\n\n"
-forge_row = "[ae2-crafting-time-1.1.1-forge-1.20.1.jar](https://example/forge.jar) ([CF](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/111), [MR](https://modrinth.com/mod/MR123/version/1.1.1-forge-1.20.1))"
-fabric_row = "[ae2-crafting-time-1.1.1-fabric-1.20.1.jar](https://example/fabric.jar) ([CF](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/222), [MR](https://modrinth.com/mod/MR123/version/1.1.1-fabric-1.20.1))"
-suffix = "**JAR downloads**\n" + forge_row + "\n" + fabric_row
-if case in ("skipped", "legacy"):
-    suffix = suffix.replace(", [MR](https://modrinth.com/mod/MR123/version/1.1.1-forge-1.20.1)", "").replace(", [MR](https://modrinth.com/mod/MR123/version/1.1.1-fabric-1.20.1)", "")
-exact = 2000 - len(prefix + "\n\n" + suffix)
+prefix = "**AE2 Crafting Time 1.1.1**\n<https://example/release>"
+exact = 2000 - len(prefix + "\n\n")
 body = {
     "short": "### FIXED\n\n- Clearer status.",
     "multiline": "### ADDED\n\n- First line.\n- @everyone <@123> <@&456>\n\n### FIXED\n\n- Last line.\n",
@@ -127,7 +111,7 @@ if case == "skipped":
     sent_body = "### FIXED\n\n- Clearer status."
 if case == "image":
     sent_body = body.split("\n\n![", 1)[0]
-(path / "expected.txt").write_text(prefix + (sent_body + "\n\n" if sent_body else "") + suffix, encoding="utf-8")
+(path / "expected.txt").write_text(prefix + ("\n\n" + sent_body if sent_body else ""), encoding="utf-8")
 PY
   : >"$test_dir/payloads.jsonl"
   : >"$test_dir/attachments.txt"
@@ -141,33 +125,34 @@ assert len(payloads) == 1, case
 p = payloads[0]
 assert 0 < len(p["content"].encode("utf-16-le")) // 2 <= 2000, case
 assert p["allowed_mentions"] == {"parse": []}, case
-assert p["flags"] == 4, case
+assert not p.get("flags", 0) & 4, case
+embed, = p["embeds"]
+assert embed["title"] == "JAR downloads"
+assert embed["description"] == (
+    "**Fabric** · [1.20.1](https://example/fabric.jar)\n"
+    "**Forge** · [1.20.1](https://example/forge.jar)\n"
+    "[CurseForge](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/all)"
+)
+assert "modrinth.com" not in json.dumps(p)
 attachments = (path / "attachments.txt").read_text().splitlines()
 downloads = (path / "downloads.txt").read_text().splitlines()
 if case == "image":
+    assert embed["image"] == {"url": "attachment://locked-en-us.png"}
     assert len(attachments) == 1 and "filename=locked-en-us.png" in attachments[0], case
     assert downloads == ["https://github.com/cTux/ae2-crafting-time/releases/download/release-1.2.2/locked-en-us.png"], case
     assert "![Crafting status" not in p["content"], case
 else:
+    assert "image" not in embed
     assert not attachments and not downloads, case
 joined = p["content"]
 assert joined == (path / "expected.txt").read_text(encoding="utf-8"), case
-assert joined.count("https://example/forge.jar") == joined.count("https://example/fabric.jar") == 1
-assert "sources.zip" not in joined
-assert joined.count("https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/111") == 1
-assert joined.count("https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time/files/222") == 1
-if case in ("skipped", "legacy"):
-    assert "modrinth.com" not in joined
-else:
-    assert joined.count("https://modrinth.com/mod/MR123/version/1.1.1-forge-1.20.1") == 1
-    assert joined.count("https://modrinth.com/mod/MR123/version/1.1.1-fabric-1.20.1") == 1
 output = (path / "output.log").read_text()
 assert output.count("announcement complete: message 1") == 1
 PY
 done
 
 # Over-limit and multiple-image bodies fail before any webhook request.
-for case_name in over unicode long multiimage; do
+for case_name in over unicode long embed multiimage; do
   python3 - "$test_dir" "$case_name" <<'PY'
 import json, pathlib, sys
 path, case = pathlib.Path(sys.argv[1]), sys.argv[2]
@@ -182,8 +167,11 @@ release["body"] = {
     "over": "x" * 2001,
     "unicode": "😀" * 1001,
     "long": "x" * 6500,
+    "embed": "",
     "multiimage": "![one](https://example/one.png)\n![two](https://example/two.png)",
 }[case]
+if case == "embed":
+    release["assets"][0]["browser_download_url"] += "x" * 4096
 (path / "release.json").write_text(json.dumps(release), encoding="utf-8")
 PY
   : >"$test_dir/payloads.jsonl"
@@ -252,6 +240,17 @@ for target in test-fabric test-forge; do
 done
 : >"$test_dir/payloads.jsonl"
 
+# A partial release can contain multiple versions of just one loader.
+jq '. + [(.[] | select(.loader == "forge") | .id="older" | .minecraftVersion="1.9.4")]' \
+  "$MATRIX_PATH" >"$test_dir/versions.json"
+jq '.body="<!-- release-targets: test-forge,older -->" |
+    .assets = [(.assets[0] | .name="ae2-crafting-time-1.1.1-forge-1.9.4.jar" |
+      .browser_download_url="https://example/older.jar"), .assets[0]]' \
+  "$test_dir/partial-fixture.json" >"$test_dir/release.json"
+(export MATRIX_PATH="$test_dir/versions.json"; source "$root/scripts/announce-discord-release.sh")
+jq -e '.embeds[0].description | split("\n")[:-1] ==
+  ["**Forge** · [1.20.1](https://example/forge.jar) · [1.9.4](https://example/older.jar)"]' "$test_dir/payloads.jsonl"
+
 # Monitor releases use the same formatter with an isolated matrix and channel.
 export RELEASE_PRODUCT=monitor RELEASE_TAG=monitor-release-1.0.0
 unset MATRIX_PATH
@@ -271,8 +270,9 @@ for entry in rows:
 PY
 : >"$test_dir/payloads.jsonl"
 (source "$root/scripts/announce-discord-release.sh")
-jq -s -e 'length == 1 and (.[0].content | startswith("**AE2 Crafting Issues Monitor 1.0.0**") and
-  (contains("[MR]") | not) and (split("[CF]") | length == 5))' "$test_dir/payloads.jsonl"
+jq -se 'length == 1 and (.[0].content | startswith("**AE2 Crafting Issues Monitor 1.0.0**")) and
+  (.[0].embeds[0].description | contains("/ae2-crafting-issues-monitor/files/all") and
+   contains("**NeoForge** · ") and (split("**NeoForge**") | length == 2))' "$test_dir/payloads.jsonl"
 : >"$test_dir/payloads.jsonl"
 if (export RELEASE_PRODUCT=time RELEASE_TAG=release-1.0.0; source "$root/scripts/announce-discord-release.sh"); then
   echo "Monitor announcement crossed into the TTC route" >&2
@@ -289,14 +289,14 @@ for product in core guide debug; do
      assets:map(select(.products == null or (.products | index($id))) | ($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |
        {name:$jar, browser_download_url:($base+"download/"+$tag+"/"+$jar)})}
   ' scripts/release-matrix.json >"$test_dir/release.json"
-  echo '{}' >"$test_dir/cfwidget.json"
   : >"$test_dir/payloads.jsonl"
   (source "$root/scripts/announce-discord-release.sh")
   jq -se --arg mod "$product" --arg title "${product^}" --slurpfile release "$test_dir/release.json" '
     length == 1 and (.[0].content |
-      startswith("**AE2 Crafting "+$title+" 1.0.0**") and contains($release[0].body) and
+      startswith("**AE2 Crafting "+$title+" 1.0.0**") and contains($release[0].body)) and
+    (.[0].embeds[0].description |
       (split("/download/") | length == ($release[0].assets | length) + 1) and
-      (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == ($release[0].assets | length) + 1) and
-      (contains("[MR]") | not))' "$test_dir/payloads.jsonl"
+      (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == 2) and
+      (contains("modrinth.com") | not))' "$test_dir/payloads.jsonl"
 done
 echo "Discord release announcement tests passed."
