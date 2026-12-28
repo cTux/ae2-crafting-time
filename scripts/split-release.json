@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.0.4",
+      "version": "2.1.0",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -84,8 +84,8 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### FIXED\n\n- Very large crafting jobs no longer overflow the timer. ([#616](https://github.com/cTux/ae2-crafting-time/issues/616))\n- Pattern providers can now use another mod’s target lookup while Core tracks crafts. ([#441](https://github.com/cTux/ae2-crafting-time/issues/441))\n- Crafting rows stay readable with Force Unicode Font at GUI scale 2. ([#704](https://github.com/cTux/ae2-crafting-time/issues/704))\n- Turning off delay detection clears delay warnings, even after a reload. ([#617](https://github.com/cTux/ae2-crafting-time/issues/617))",
-    "core": "### FIXED\n\n- Very large crafting jobs no longer overflow the timer. ([#616](https://github.com/cTux/ae2-crafting-time/issues/616))\n- Pattern providers can now use another mod’s target lookup while Core tracks crafts. ([#441](https://github.com/cTux/ae2-crafting-time/issues/441))",
+    "standalone": "### CHANGED\n\n- Standalone now includes Core 1.1.0 and Crafting Time 2.1.0. Estimates work as before. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))",
+    "core": "### CHANGED\n\n- Core now supports timing entire crafting jobs. Estimates on this Minecraft version work as before. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))",
     "monitor": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
     "guide": "### IMPROVED\n\n- The guide explains which provider warnings stay visible when you turn off delay detection. ([#617](https://github.com/cTux/ae2-crafting-time/issues/617))\n- The guide explains how the timer displays jobs longer than 1,000 hours. ([#616](https://github.com/cTux/ae2-crafting-time/issues/616))",
     "debug": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
@@ -101,15 +101,15 @@
   },
   "targetNotes": {
     "core": {
-      "1.21.1-neoforge": "### IMPROVED\n\n- On NeoForge 1.21.1, Core learns crafting times from Data Energistics 3.4.7 Trinity workers. ([#971](https://github.com/cTux/ae2-crafting-time/issues/971))",
-      "26.1.2-neoforge": "### IMPROVED\n\n- On NeoForge 26.1.2, Core learns crafting times from NeoEco execution CPUs. ([#960](https://github.com/cTux/ae2-crafting-time/issues/960))\n- Core recognizes ExtendedAE-Plus on NeoForge 26.1.2. ([#784](https://github.com/cTux/ae2-crafting-time/issues/784))"
+      "1.21.1-neoforge": "",
+      "26.1.2-neoforge": ""
     },
     "time": {
       "26.1.2-neoforge": "### ADDED\n\n- ME Requester shows row and total estimates on NeoForge 26.1.2. ([#454](https://github.com/cTux/ae2-crafting-time/issues/454))\n- WCWT crafting tooltips show estimates on NeoForge 26.1.2. ([#782](https://github.com/cTux/ae2-crafting-time/issues/782))"
     },
     "standalone": {
-      "1.21.1-neoforge": "### IMPROVED\n\n- On NeoForge 1.21.1, Core learns crafting times from Data Energistics 3.4.7 Trinity workers. ([#971](https://github.com/cTux/ae2-crafting-time/issues/971))",
-      "26.1.2-neoforge": "### ADDED\n\n- On NeoForge 26.1.2, Core learns crafting times from NeoEco execution CPUs. ([#960](https://github.com/cTux/ae2-crafting-time/issues/960))\n- Core recognizes ExtendedAE-Plus on NeoForge 26.1.2. ([#784](https://github.com/cTux/ae2-crafting-time/issues/784))\n- ME Requester shows row and total estimates on NeoForge 26.1.2. ([#454](https://github.com/cTux/ae2-crafting-time/issues/454))\n- WCWT crafting tooltips show estimates on NeoForge 26.1.2. ([#782](https://github.com/cTux/ae2-crafting-time/issues/782))"
+      "1.21.1-neoforge": "",
+      "26.1.2-neoforge": ""
     }
   }
 }
