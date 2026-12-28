@@ -101,6 +101,8 @@ public final class AtmFixture {
                 player.getInventory().setItem(slot, stack);
                 player.inventoryMenu.broadcastChanges();
                 AtmPlatform.message(player, "Linked terminal with " + card);
+                // WTLib replaces the direct inventory opener. Use the linked item in hand there.
+                if (ModList.get().isLoaded("ae2wtlib")) return 1;
                 return item.openFromInventory(player, slot) ? 1 : 0;
             }
             if (action.equals("seed")) {
