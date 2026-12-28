@@ -6,11 +6,11 @@ repository events, but its message format is fixed and does not guarantee that
 release assets appear in the message.
 
 The workflow runs when a GitHub Release is published. In exactly one message, it
-posts the release page, the complete release-body prose, and one row per JAR in the form
-`[filename.jar](GitHub URL) ([CF](CurseForge file URL), [MR](Modrinth version URL))`.
-When Time skips Modrinth, end the GitHub body with `<!-- skip-modrinth -->`
-on its own line. Discord removes the marker and omits the `MR` links.
-Mods without a Modrinth project ID need no marker.
+posts the release page and complete release notes, followed by a **JAR downloads**
+embed. Each loader gets one row of Minecraft versions, newest first. Each
+version links directly to its GitHub JAR. One CurseForge link opens the mod's
+files page. The embed omits Modrinth links for every product. Older
+`<!-- skip-modrinth -->` markers stay hidden.
 It uploads the approved release image in that same webhook request so Discord
 shows the file inline instead of relying on its remote Markdown URL. An
 over-limit announcement fails before posting anything.
@@ -64,10 +64,11 @@ description to mirror; keep the title and links without invented notes.
 
 Assemble title/link, complete body prose, then JAR links in that order. Remove
 the standalone approved image Markdown from the content and upload that exact
-file in the same multipart webhook request. Reject multiple images, unsupported
-image filenames, or content over Discord's 2,000 UTF-16-unit limit before the
-webhook post. Disable allowed mentions and suppress remote link previews; neither
-setting may hide the uploaded attachment.
+file in the same multipart webhook request. Reference it as the embed image.
+Before posting, reject multiple images, unsupported image filenames, message
+content above 2,000 UTF-16 units or an embed description above 4,096 units.
+Disable allowed mentions. Wrap the release URL in angle brackets to avoid a
+second preview. Suppressing all embeds would hide the downloads too.
 Use webhook server confirmation (`wait=true`), record the returned message ID,
 and report success only for that one confirmed message.
 These limits and confirmation behavior come from the
@@ -77,10 +78,10 @@ the release text comes from [GitHub's release response](https://docs.github.com/
 Acceptance: existing shell tests capture requests with no live posting and prove
 short, multiline, image, empty, and exact-limit bodies produce one message; the
 approved image is downloaded and included as that message's file attachment;
-each JAR URL appears once; and mentions and remote link previews stay disabled.
+each JAR URL appears once; and mentions stay disabled and the release URL stays wrapped.
 Over-limit and multi-image bodies must fail before any webhook request. Compare
-the sent description text with the release `body`, allowing only removal of the
-standalone image Markdown that the attachment replaces. Verify actual Discord
+the sent description text with the release `body`, excluding internal markers and
+the standalone image Markdown that the attachment replaces. Verify actual Discord
 content after the next approved real release, not by publishing a throwaway
 release.
 
@@ -118,18 +119,13 @@ The tracked `.github/workflows/discord-release.yml` workflow runs on GitHub's
 `release: published` event. It checks out the trusted default branch and runs
 `scripts/announce-discord-release.sh` with GitHub's read-only job token. The
 script uses each asset's public `browser_download_url` value for the direct
-download link, resolves the matching CurseForge file URL via the public
-cfwidget API using the matrix `curseProjectId`, and builds the matching
-Modrinth version URL from the matrix `modrinthProjectId` plus the
-`<modVersion>-<loader>-<minecraftVersion>` version number. When an exact CurseForge file link is unavailable,
-the script links to that mod's files page. A missing Modrinth project ID
-omits the Modrinth link. A duplicate target or unexpected JAR stops delivery.
+download link. The CurseForge files link uses the product slug.
+A duplicate target or unexpected JAR stops delivery.
 
 GitHub may start the workflow while `gh release create` is still uploading
 assets. The script reads the expected JAR count from
-the Time or Monitor matrix. Core, Guide and Debug use the Time targets with
-product metadata from `scripts/split-release.json`. The workflow waits for the complete set, and fails instead of
-sending a partial announcement.
+the selected product matrix or the approved partial release marker. The
+workflow waits for the complete set before sending the announcement.
 
 ## Verify the next release
 
@@ -140,12 +136,10 @@ real release:
    confirm it passed.
 2. Confirm the announcements channel contains one complete announcement for the
    release and its image appears inline as an uploaded attachment.
-3. Compare its JAR links with the assets on the GitHub Release. Every asset whose
-   name ends in `.jar` should appear once, kept linked to GitHub, followed by
-   its own `CF` and `MR` links for the same mod version, Minecraft version,
-   and loader.
-4. Open one GitHub link and confirm it downloads the named JAR; open its `CF`
-   and `MR` links and confirm they show the matching file/version.
+3. Check that each JAR appears once under its loader, with the newest Minecraft
+   version first. Check that there are no Modrinth links.
+4. Open a version link to check the download and confirm the single CurseForge
+   link opens the correct project's files page.
 5. Compare the complete Discord description with the GitHub Release body;
    every section and change must appear in the same order, without truncation.
 

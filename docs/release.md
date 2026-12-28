@@ -72,8 +72,8 @@ smoke directories. If another campaign holds the lock, the last campaign perform
 - Keep platform descriptions casual and useful. Explain what the mod helps with,
   mention compatibility that matters, and leave out hype or generic AI wording.
 - Omit the Availability section and any sentence about skipped platforms for
-  every mod, including manually prepared releases. For Time releases without
-  Modrinth, follow the [Discord link rules](discord-release-announcements.md).
+  every mod, including manually prepared releases. For all products,
+  follow the [Discord link rules](discord-release-announcements.md).
 - Name the GitHub Release with only the mod version, for example `1.0.5`. Put
   loader, Minecraft version, artifact, and categorized changelog details in the
   release body. Use the deterministic `release-<mod-version>` tag so a repeated
