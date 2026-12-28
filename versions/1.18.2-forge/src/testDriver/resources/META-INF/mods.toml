@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[40,41)"
+license="MIT"
+[[mods]]
+modId="ae2craftingtime_test_driver"
+version="1.0.0"
+displayName="AE2 Crafting Time ATM7 Test Driver"
+[[dependencies.ae2craftingtime_test_driver]]
+modId="ae2craftingtime"
+mandatory=true
+versionRange="[2.0.4,3)"
+ordering="AFTER"
+side="BOTH"

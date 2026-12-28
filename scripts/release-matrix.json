@@ -139,5 +139,31 @@
       { "project_id": "qelfSMnn", "slug": "ae2-import-export-card", "dependency_type": "optional" }
     ],
     "changelog": "Adds learned crafting times on Forge 1.19.2."
+  },
+  {
+    "id": "1.18.2-forge",
+    "module": "mc_1_18_2_forge",
+    "loader": "forge",
+    "loaderName": "Forge",
+    "minecraftVersion": "1.18.2",
+    "projectDir": "versions/1.18.2-forge",
+    "client": "prism",
+    "modName": "ae2-crafting-time",
+    "initialVersion": "2.1.0",
+    "releaseType": "alpha",
+    "modrinthProjectId": "LyDZjvxd",
+    "curseProjectId": "1591476",
+    "modrinthDependencies": [
+      { "project_id": "XxWD5pD3", "dependency_type": "required" },
+      { "project_id": "545hUrw9", "slug": "applied-botanics", "dependency_type": "optional" },
+      { "project_id": "IiATswDj", "slug": "applied-mekanistics", "dependency_type": "optional" },
+      { "project_id": "E6BFl96N", "slug": "merequester", "dependency_type": "optional" },
+      { "project_id": "jjuIRIVr", "slug": "mega", "dependency_type": "optional" },
+      { "project_id": "pNabrMMw", "slug": "applied-energistics-2-wireless-terminals", "dependency_type": "optional" },
+      { "project_id": "VQhDBNs8", "slug": "aeinfinitybooster", "dependency_type": "optional" },
+      { "project_id": "SOw6jD6x", "slug": "advancedperipherals", "dependency_type": "optional" },
+      { "project_id": "qelfSMnn", "slug": "ae2-import-export-card", "dependency_type": "optional" }
+    ],
+    "changelog": "Adds learned crafting times on Forge 1.18.2."
   }
 ]

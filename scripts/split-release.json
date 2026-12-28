@@ -17,16 +17,16 @@
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
-        { "slug": "applied-botanics-addon", "files": { "1.19.2-forge": 4856395 } },
-        { "slug": "applied-mekanistics", "files": { "1.19.2-forge": 4734608 } },
-        { "slug": "merequester", "files": { "1.19.2-forge": 4720764 } },
-        { "slug": "mega-cells", "files": { "1.19.2-forge": 4780808 } },
-        { "slug": "applied-energistics-2-wireless-terminals", "files": { "1.19.2-forge": 4655495 } },
-        { "slug": "aeinfinitybooster", "files": { "1.19.2-forge": 3940200 } },
-        { "slug": "advanced-peripherals", "files": { "1.19.2-forge": 4617721 } },
-        { "slug": "ae2-things-forge", "files": { "1.19.2-forge": 4367610 } },
+        { "slug": "applied-botanics-addon", "files": { "1.18.2-forge": 4489732, "1.19.2-forge": 4856395 } },
+        { "slug": "applied-mekanistics", "files": { "1.18.2-forge": 3968835, "1.19.2-forge": 4734608 } },
+        { "slug": "merequester", "files": { "1.18.2-forge": 4502641, "1.19.2-forge": 4720764 } },
+        { "slug": "mega-cells", "files": { "1.18.2-forge": 4027408, "1.19.2-forge": 4780808 } },
+        { "slug": "applied-energistics-2-wireless-terminals", "files": { "1.18.2-forge": 4071160, "1.19.2-forge": 4655495 } },
+        { "slug": "aeinfinitybooster", "files": { "1.18.2-forge": 3787188, "1.19.2-forge": 3940200 } },
+        { "slug": "advanced-peripherals", "files": { "1.18.2-forge": 4684137, "1.19.2-forge": 4617721 } },
+        { "slug": "ae2-things-forge", "files": { "1.18.2-forge": 4948360, "1.19.2-forge": 4367610 } },
         { "slug": "ex-pattern-provider", "files": { "1.19.2-forge": 5250574 } },
-        { "slug": "ae2-import-export-card", "files": { "1.19.2-forge": 7377392 } },
+        { "slug": "ae2-import-export-card", "files": { "1.18.2-forge": 7878761, "1.19.2-forge": 7377392 } },
 
         {
           "slug": "just-enough-crafting-tree-ject",
@@ -93,21 +93,27 @@
   },
   "targetChangelogs": {
     "standalone": {
+      "1.18.2-forge": "### ADDED\n\n- Install Core, Time and Guide together on Forge 1.18.2 with Standalone. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Standalone now includes the guide book on Forge 1.19.2. You don’t need GuideME. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "guide": {
+      "1.18.2-forge": "### ADDED\n\n- Read the guide in Minecraft’s book screen on Forge 1.18.2. You don’t need GuideME. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Craft a guide book on Forge 1.19.2 with a book, a clock and a certus quartz crystal. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "monitor": {
+      "1.18.2-forge": "### ADDED\n\n- Find stalled jobs and highlight their providers on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Check stalled AE2 jobs on Forge 1.19.2 with the Issues Monitor. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "debug": {
+      "1.18.2-forge": "### ADDED\n\n- Save local crafting logs on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Record local crafting diagnostics on Forge 1.19.2. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "core": {
+      "1.18.2-forge": "### ADDED\n\n- Core learns from completed jobs on each ME network on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Core learns from completed AE2 jobs on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     },
     "time": {
+      "1.18.2-forge": "### ADDED\n\n- See learned times in Crafting Plan, Crafting Status and terminals on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- See learned job times in Crafting Plan and Crafting Status on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))\n- Check crafting times in wireless terminals and ME Requester on Forge 1.19.2. ([#1008](https://github.com/cTux/ae2-crafting-time/issues/1008))"
     }
   },

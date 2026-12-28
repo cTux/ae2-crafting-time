@@ -2,7 +2,7 @@ package com.ctux.monitor;
 
 import com.ctux.ae2craftingtime.core.UiPrimitives;
 
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -34,7 +34,7 @@ public final class MonitorView {
         return ItemStack.EMPTY;
     }
 
-    private static String tr(String key) { return Component.translatable("monitor." + key).getString(); }
+    private static String tr(String key) { return I18n.get("monitor." + key); }
 
     static void draw(Canvas c, MonitorMenu menu, int x, int y) {
         var data = menu.data;

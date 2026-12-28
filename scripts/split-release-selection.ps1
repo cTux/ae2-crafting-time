@@ -31,8 +31,8 @@ function Get-PublishedTargets {
     foreach ($row in $rows) {
         if ($published.ContainsKey("$($row.product)/$($row.target)")) { continue }
         if ($row.product -eq 'standalone' -and !$latest.standalone) { continue }
-        # The first 1.19.2 release has no earlier file to compare.
-        if ($row.target -eq '1.19.2-forge') { continue }
+        # The first release of each legacy Forge port has no earlier file to compare.
+        if ($row.target -in '1.18.2-forge','1.19.2-forge') { continue }
         throw "Incomplete GitHub release history for $($row.product)/$($row.target)"
     }
     return @{ assets=$published; latest=$latest }
