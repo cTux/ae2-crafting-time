@@ -1,8 +1,3 @@
-buildscript {
-    repositories { mavenCentral() }
-    dependencies { classpath 'org.ow2.asm:asm-commons:9.9.1' }
-}
-
 import java.awt.AlphaComposite
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
@@ -11,92 +6,10 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 import javax.imageio.stream.MemoryCacheImageOutputStream
 import groovy.json.JsonOutput
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.commons.ClassRemapper
-import org.objectweb.asm.commons.Remapper
 
-// Core and Time intentionally compile from neighboring legacy packages. A loader treats
-// their final jars as separate modules, so move only Time-owned classes in packages
-// that Core also exports. Exact class mapping keeps references to Core-owned peers intact.
-def splitClassNames = { sourceSet ->
-    sourceSet.output.classesDirs.files.findAll { it.exists() }.collectMany { dir ->
-        def root = dir.toPath()
-        def names = []
-        dir.eachFileRecurse { file ->
-            if (file.isFile() && file.name.endsWith('.class'))
-                names << root.relativize(file.toPath()).toString().replace('\\', '/').replace('.class', '')
-        }
-        names
-    } as Set
-}
-def timeRelocation = {
-    def corePackages = splitClassNames(sourceSets.splitCore).collect { it.substring(0, it.lastIndexOf('/')) } as Set
-    splitClassNames(sourceSets.splitTime).findAll { name ->
-        name.startsWith('com/ctux/ae2craftingtime/') &&
-                corePackages.contains(name.substring(0, name.lastIndexOf('/')))
-    }.collectEntries { name ->
-        [(name): 'com/ctux/split/time/internal/' + name.substring('com/ctux/ae2craftingtime/'.length())]
-    }
-}
-def relocateTimeArchive = { File archive, Map<String, String> names ->
-    def remapper = new Remapper() {
-        @Override String map(String internalName) { names.getOrDefault(internalName, internalName) }
-    }
-    def temp = new File(archive.parentFile, archive.name + '.relocating')
-    try {
-        new java.util.zip.ZipFile(archive).withCloseable { source ->
-            new java.util.zip.ZipOutputStream(new FileOutputStream(temp)).withCloseable { output ->
-                def written = [] as Set
-                source.entries().each { entry ->
-                    def oldPath = entry.name
-                    def path = oldPath.endsWith('.class') ?
-                            names.getOrDefault(oldPath.substring(0, oldPath.length() - 6),
-                                    oldPath.substring(0, oldPath.length() - 6)) + '.class' : oldPath
-                    if (!entry.isDirectory() && !written.add(path))
-                        throw new GradleException("Time relocation collision: ${path}")
-                    if (entry.isDirectory()) return
-                    byte[] bytes = source.getInputStream(entry).bytes
-                    if (path.endsWith('.class')) {
-                        def before = oldPath.substring(0, oldPath.length() - 6)
-                        def readable = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)
-                        if (names.containsKey(before) || names.keySet().any { owned ->
-                            readable.contains(owned) || readable.contains(owned.replace('/', '.'))
-                        }) {
-                            def reader = new ClassReader(bytes)
-                            def writer = new ClassWriter(0)
-                            reader.accept(new ClassRemapper(writer, remapper), 0)
-                            bytes = writer.toByteArray()
-                        }
-                    } else if (path.endsWith('.mixins.json') || path.endsWith('.refmap.json')) {
-                        def content = new String(bytes, 'UTF-8')
-                        names.each { before, after ->
-                            content = content.replace(before, after)
-                                    .replace(before.replace('/', '.'), after.replace('/', '.'))
-                        }
-                        // Refmap keys may use annotation-processor suffixes such as MixinSrg.
-                        if (path.endsWith('.refmap.json'))
-                            content = content.replace('com/ctux/ae2craftingtime/mc1201/mixin/',
-                                    'com/ctux/split/time/internal/mc1201/mixin/')
-                        if (path.endsWith('.mixins.json'))
-                            content = content.replace('"package": "com.ctux.ae2craftingtime.mc1201.mixin"',
-                                    '"package": "com.ctux.split.time.internal.mc1201.mixin"')
-                        bytes = content.getBytes('UTF-8')
-                    }
-                    def target = new java.util.zip.ZipEntry(path)
-                    target.time = entry.time
-                    output.putNextEntry(target)
-                    output.write(bytes)
-                    output.closeEntry()
-                }
-            }
-        }
-        java.nio.file.Files.move(temp.toPath(), archive.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-    } finally {
-        temp.delete()
-    }
-}
+apply from: rootProject.file('gradle/split-bytecode.gradle')
+def timeRelocation = splitBytecode.timeRelocation
+def relocateTimeArchive = splitBytecode.relocateTimeArchive
 
 // Portable classes belong to the product containing their source root.
 // Only the platform adapters need explicit selection from shared source sets.
@@ -112,41 +25,6 @@ def timeAdapters = rootProject.file('ae2-crafting-time/source-ownership.txt').re
 def timeClasses = portableClasses.time + timeAdapters
 
 def target = project.projectDir.name
-// Data 3.4.7 moved the fixture's block entities, registries and amount menu.
-// Keep one fixture source and package both linkage variants only in the driver.
-if (target == '1.21.1-neoforge') {
-    def fixtures = sourceSets.testDriver.output.classesDirs.asFileTree.matching {
-        include '**/DataEnergisticsTrinity*.class'
-    }
-    def outputDir = layout.buildDirectory.dir('trinity347Fixtures')
-    def generate = tasks.register('generateTrinity347Fixtures') {
-        dependsOn tasks.named('compileTestDriverJava')
-        inputs.files(fixtures)
-        outputs.dir(outputDir)
-        doLast {
-            def root = outputDir.get().asFile
-            project.delete(root)
-            def mapping = new Remapper() {
-                @Override String map(String name) {
-                    return name.replace('com/ctux/ae2craftingtime/testdriver/DataEnergisticsTrinity',
-                                        'com/ctux/ae2craftingtime/testdriver/DataEnergisticsTrinity347')
-                            .replace('data_energistics/blockentity/trinity/', 'data_energistics/common/blockentity/trinity/')
-                            .replace('data_energistics/menu/crafting/', 'data_energistics/common/menu/crafting/')
-                            .replace('data_energistics/registry/', 'data_energistics/common/data/')
-                }
-            }
-            fixtures.each { file ->
-                def reader = new ClassReader(file.bytes)
-                def writer = new ClassWriter(0)
-                reader.accept(new ClassRemapper(writer, mapping), 0)
-                def dest = new File(root, mapping.map(reader.className) + '.class')
-                dest.parentFile.mkdirs()
-                dest.bytes = writer.toByteArray()
-            }
-        }
-    }
-    tasks.named('testDriverUnmappedJar') { from(generate) }
-}
 
 def loader = target.split('-').last()
 def game = target.substring(0, target.lastIndexOf('-'))
