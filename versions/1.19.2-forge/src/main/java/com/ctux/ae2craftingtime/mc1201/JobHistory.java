@@ -12,9 +12,33 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod("ae2craftingcore")
 public final class JobHistory extends SavedData {
+    @Mod("ae2craftingcore")
+    public static final class Bootstrap {
+        public Bootstrap() {
+            appeng.api.networking.GridServices.register(com.ctux.split.core.internal.GridIssues.class,
+                    com.ctux.split.core.internal.GridIssues.class);
+        }
+    }
+
     private final CraftProfiler profiler = new CraftProfiler(32);
+
+    private CompoundTag incidents = new CompoundTag();
+
+    private static String network(IGrid grid) {
+        return "ae2:" + ((GridStorageAccess) grid).craftingTimeStorage().getID();
+    }
+
+    // AE2 12 omits empty grids when the last chunk unloads before the world save.
+    public static net.minecraft.nbt.ListTag incidents(IGrid grid) {
+        return history(grid).incidents.getList(network(grid), Tag.TAG_COMPOUND);
+    }
+
+    public static void saveIncidents(IGrid grid, net.minecraft.nbt.ListTag rows) {
+        var data = history(grid);
+        data.incidents.put(network(grid), rows);
+        data.setDirty();
+    }
 
     private static JobHistory history(IGrid grid) {
         return grid.getPivot().getLevel().getServer().overworld().getDataStorage()
@@ -22,8 +46,7 @@ public final class JobHistory extends SavedData {
     }
 
     private static ProfileKey key(IGrid grid, GenericStack output) {
-        var storage = ((GridStorageAccess) grid).craftingTimeStorage();
-        return new ProfileKey("ae2:" + storage.getID(), output.what().getId().toString());
+        return new ProfileKey(network(grid), output.what().getId().toString());
     }
 
     private static long amount(GenericStack output) {
@@ -52,12 +75,14 @@ public final class JobHistory extends SavedData {
 
     private static JobHistory load(CompoundTag tag) {
         var data = new JobHistory();
+        data.incidents = tag.getCompound("incidents");
         data.profiler.loadSamples(PersistedSamplesTag.readOutputs(tag.getList("outputs", Tag.TAG_COMPOUND)));
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        tag.put("incidents", incidents);
         tag.put("outputs", PersistedSamplesTag.writeOutputs(profiler.snapshotSamples()));
         return tag;
     }

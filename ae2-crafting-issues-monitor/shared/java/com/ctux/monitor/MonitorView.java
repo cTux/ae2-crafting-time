@@ -2,7 +2,6 @@ package com.ctux.monitor;
 
 import com.ctux.ae2craftingtime.core.UiPrimitives;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,7 +27,7 @@ public final class MonitorView {
             int top = 35 + row * 18;
             if (y < top || y >= top + 16) continue;
             int off = 4 + row * MonitorMenu.STRIDE;
-            var item = BuiltInRegistries.ITEM.byId((menu.data.get(off) & 65535) |
+            var item = MonitorAccess.item((menu.data.get(off) & 65535) |
                     menu.data.get(off + 1) << 16);
             return new ItemStack(item == null || item == Items.AIR ? Items.PAPER : item);
         }
@@ -66,7 +65,7 @@ public final class MonitorView {
             UiPrimitives.row(c, 10, top, WIDTH - 20 - shift, 17,
                     selected ? 0xff164255 : located ? 0xff181d24 : 0xff10151c,
                     selected, BLUE, MonitorLayout.ROW_INSET - 10);
-            var item = BuiltInRegistries.ITEM.byId((data.get(off) & 65535) | data.get(off + 1) << 16);
+            var item = MonitorAccess.item((data.get(off) & 65535) | data.get(off + 1) << 16);
             var stack = new ItemStack(item == null ? Items.AIR : item);
             c.icon(stack.isEmpty() ? new ItemStack(Items.PAPER) : stack, 12, top);
             if (!located) c.dimIcon(12, top);

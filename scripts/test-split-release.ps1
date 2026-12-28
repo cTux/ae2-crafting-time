@@ -67,7 +67,7 @@ if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Exp
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 27) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 30) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
@@ -75,7 +75,7 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 27) { throw 'Expected all enabled products' }
+if ($files.Count -ne 30) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
@@ -101,8 +101,8 @@ foreach ($file in $files) {
             throw "Incorrect Modrinth addon relations for $($file.fileName)"
         }
         $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
-        if ($file.product -eq 'standalone') {
-            if ($notes -notmatch 'issues/1024') { throw 'Missing Standalone port notes' }
+        if ($file.product -in 'guide','monitor','debug','standalone') {
+            if ($notes -notmatch 'issues/1026') { throw 'Missing port notes' }
         } elseif ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
     }
     $extra = $notesConfig.targetNotes.($file.product).($file.target)

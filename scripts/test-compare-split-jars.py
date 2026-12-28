@@ -57,7 +57,7 @@ for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
         fabric = row["loader"] == "fabric"
         meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
         paths = [j["file" if fabric else "path"] for j in meta["jars"]]
-        components = ("time",) if row["id"] == "1.19.2-forge" else ("time", "guide")
+        components = ("time", "guide")
         assert len(paths) == len(components) + (row["minecraftVersion"] == "1.20.1")
         assert sorted(paths) == sorted(name for name in archive.namelist() if name.endswith(".jar"))
         for key in components:

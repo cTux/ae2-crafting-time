@@ -1,0 +1,36 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "ae2craftingguide"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "QFQ",
+          "FBF",
+          "QFQ"
+        ],
+        "key": {
+          "Q": {
+            "tag": "ae2:all_certus_quartz"
+          },
+          "F": {
+            "tag": "forge:dusts/fluix"
+          },
+          "B": {
+            "item": "ae2craftingguide:guide"
+          }
+        },
+        "result": {
+          "item": "ae2issuesmonitor:monitor",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

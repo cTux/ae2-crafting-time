@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -44,7 +44,7 @@
       "id": "guide",
       "stem": "ae2-crafting-guide",
       "modId": "ae2craftingguide",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "curseProjectId": 1891508,
       "curseSlug": "ae2-crafting-guide",
       "modrinthProjectId": null
@@ -53,7 +53,7 @@
       "id": "monitor",
       "stem": "ae2-crafting-issues-monitor",
       "modId": "ae2issuesmonitor",
-      "version": "1.1.3",
+      "version": "1.2.0",
       "curseProjectId": 1884429,
       "curseSlug": "ae2-crafting-issues-monitor",
       "modrinthProjectId": null
@@ -62,7 +62,7 @@
       "id": "debug",
       "stem": "ae2-crafting-debug",
       "modId": "ae2craftingdebug",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "curseProjectId": 1891511,
       "curseSlug": "ae2-crafting-debug",
       "modrinthProjectId": null
@@ -93,7 +93,16 @@
   },
   "targetChangelogs": {
     "standalone": {
-      "1.19.2-forge": "### ADDED\n\n- Forge 1.19.2 now bundles Core and Crafting Time in one JAR. Keep AE2 installed and remove the separate Core and Time files. Guide is not included, and you don’t need GuideME. ([#1024](https://github.com/cTux/ae2-crafting-time/issues/1024))"
+      "1.19.2-forge": "### ADDED\n\n- Standalone now includes the guide book on Forge 1.19.2. You don’t need GuideME. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
+    },
+    "guide": {
+      "1.19.2-forge": "### ADDED\n\n- Craft a guide book on Forge 1.19.2 with a book, a clock and a certus quartz crystal. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
+    },
+    "monitor": {
+      "1.19.2-forge": "### ADDED\n\n- Check stalled AE2 jobs on Forge 1.19.2 with the Issues Monitor. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
+    },
+    "debug": {
+      "1.19.2-forge": "### ADDED\n\n- Record local crafting diagnostics on Forge 1.19.2. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "core": {
       "1.19.2-forge": "### ADDED\n\n- Core learns from completed AE2 jobs on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"

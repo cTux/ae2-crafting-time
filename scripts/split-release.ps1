@@ -63,7 +63,7 @@ function Assert-Artifact($item, $target, [string]$path) {
         }
         $expected = @('ae2')
         if ($item.id -ne 'core') { $expected += 'ae2craftingcore' }
-        if ($item.id -eq 'guide' -and $target.loader -ne 'fabric') { $expected += 'guideme' }
+        if ($item.id -eq 'guide' -and $target.loader -ne 'fabric' -and $target.id -ne '1.19.2-forge') { $expected += 'guideme' }
         $dependencies = @()
         if ($target.loader -eq 'fabric') {
             $meta = Read-ZipText $zip 'fabric.mod.json' | ConvertFrom-Json
@@ -116,7 +116,7 @@ function Get-Relations($item, $target) {
     $slugs = @('applied-energistics-2')
     if ($item.id -notin 'core','standalone') { $slugs += 'ae2-crafting-core' }
     if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
-        (!$target.products -or 'guide' -in $target.products)) { $slugs += 'guideme' }
+        $target.id -ne '1.19.2-forge') { $slugs += 'guideme' }
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) { $slugs += 'fabric-api' }
     $slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } }
     foreach ($project in $item.curseDiscovery) {
@@ -130,7 +130,7 @@ function Get-ModrinthRelations($item, $target) {
     $relations = @([ordered]@{ slug = 'applied-energistics-2'; projectId = 'XxWD5pD3'; type = 'required' })
     if ($item.id -notin 'core','standalone') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
     if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
-        (!$target.products -or 'guide' -in $target.products)) {
+        $target.id -ne '1.19.2-forge') {
         $relations += [ordered]@{ slug = 'guideme'; projectId = 'Ck4E7v7R'; type = 'required' }
     }
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) {
@@ -195,7 +195,7 @@ foreach ($productId in $config.stageOrder) {
         }
     }
 }
-if ($rows.Count -ne 27 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
+if ($rows.Count -ne 30 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
 if ($FullRelease -and ($IncludeProduct -or $IncludeTarget)) { throw 'Choose either a full release or explicit targets' }
 foreach ($id in $IncludeProduct) { if ($id -notin $config.stageOrder) { throw "Unknown product $id" } }
