@@ -98,6 +98,19 @@ def relocateTimeArchive = { File archive, Map<String, String> names ->
     }
 }
 
+// Portable classes belong to the product containing their source root.
+// Only the platform adapters need explicit selection from shared source sets.
+def portableClasses = ['core', 'time'].collectEntries { product ->
+    def root = rootProject.file("ae2-crafting-${product}/src/main/java")
+    def classes = fileTree(root).matching { include '**/*.java' }.files.collect { source ->
+        root.toPath().relativize(source.toPath()).toString().replace('\\', '/').replaceFirst(/\.java$/, '')
+    }
+    [(product): classes]
+}
+def timeAdapters = rootProject.file('ae2-crafting-time/source-ownership.txt').readLines('UTF-8')
+        .findAll { it && !it.startsWith('#') }.collect { it.replace('.', '/') }
+def timeClasses = portableClasses.time + timeAdapters
+
 def target = project.projectDir.name
 // Data 3.4.7 moved the fixture's block entities, registries and amount menu.
 // Keep one fixture source and package both linkage variants only in the driver.
@@ -315,9 +328,7 @@ modules.each { key, info ->
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/client/shared/java')
         if (loader == 'neoforge') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-time/neo/java')
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def owned = rootProject.file('ae2-crafting-time/source-ownership.txt').readLines('UTF-8')
-                .findAll { it && !it.startsWith('#') }
-        owned.each { sourceSets[productionSet].java.include(it.replace('.', '/') + '.java') }
+        timeClasses.each { sourceSets[productionSet].java.include(it + '.java') }
         sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-time/${target}/java")
         sourceSets[productionSet].java.include('com/ctux/split/time/**')
         sourceSets[productionSet].compileClasspath += sourceSets.splitCore.output
@@ -426,7 +437,7 @@ modules.each { key, info ->
         sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-core/${target}/java")
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/shared/java')
         def coreNames = [
-                'ThunderboltDispatch', 'ThunderboltCpuMixin', 'ThunderboltJobAccessor', 'ThunderboltOutputMixin',
+                'ThunderboltCpuMixin', 'ThunderboltJobAccessor', 'ThunderboltOutputMixin',
                 'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
                 'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
                 'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi', 'CoreTimeQueries', 'CoreTimeCommands',
@@ -467,8 +478,7 @@ modules.each { key, info ->
                 'NeoEcoCoreBindingMixin'
         ])
         sourceSets.main.java.srcDirs.each { sourceSets[productionSet].java.srcDir it }
-        def pureCore = 'TrinityJobAccounting TrinityQuantityBounds TrinityPlanGraph DebugEvent DebugHub DebugIntegrationDecision ChanceOutputTracker ClientConfig ClientConfigFile ConfigNumbers CoreFilterPolicy CoreIntegrationCatalog IntegrationDataCatalog CraftProfiler CraftingBlockReason CraftingJobEstimate CraftingJobEstimateCodec CraftingJobRecovery CraftingSuspension DispatchPowerTracker DisplayKeySelection FeatureOptions IntegrationContract IntegrationDiagnostics IntegrationRead IntegrationSelection IssueHistory ControllerlessNetworkId MissingProviderTracker OptionFeature PacketLimits PersistedCraftSample PersistedOutputSamples PersistedOutputStatus ProfileAmounts ProfileKey ProfileStats ProfileUnit ProviderDispatchTracker ProviderPositionIndex RowStatsCollection SavedSampleHistory ServerConfig ServerConfigFile ServerOptionsWire StallDiagnostic StatsEntry StatusKind TimeEstimate TrackedWorldClock TtcAccuracyStats TtcAccuracyTracker TtcEstimate SplitSettingsRegistry SplitSettingsStore SplitCapabilities GuideChapterRegistry CoreSettingsValues CoreSettingsWire CoreSettingsPolicy UiPrimitives'.split(' ')
-        pureCore.each { sourceSets[productionSet].java.include("com/ctux/ae2craftingtime/core/${it}.java") }
+        portableClasses.core.each { sourceSets[productionSet].java.include(it + '.java') }
         if (loader == 'forge') sourceSets[productionSet].java.include('com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java')
         coreNames.each { sourceSets[productionSet].java.include("**/${it}.java") }
         sourceSets[productionSet].java.include('com/ctux/split/core/Bootstrap.java')
@@ -886,9 +896,14 @@ tasks.register('checkSplitArtifacts') {
                 def core = key == 'core'
                 def time = key == 'time'
                 def relocation = time ? timeRelocation() : [:]
-                def timeOwners = time ? rootProject.file('ae2-crafting-time/source-ownership.txt').readLines('UTF-8')
-                        .findAll { it && !it.startsWith('#') }
-                        .collect { name -> relocation.getOrDefault(name.replace('.', '/'), name.replace('.', '/')) } as Set : [] as Set
+                def timeOwners = time ? timeClasses.collect { relocation.getOrDefault(it, it) } as Set : [] as Set
+                if (core || time) {
+                    portableClasses[key].each { name ->
+                        def expected = relocation.getOrDefault(name, name) + '.class'
+                        if (!jar.getJarEntry(expected))
+                            throw new GradleException("Missing portable class ${expected} in ${artifact}")
+                    }
+                }
                 def allowedResources = [metadata, 'META-INF/MANIFEST.MF', 'META-INF/LICENSE_ae2-crafting-time',
                         'pack.mcmeta']
                 if (core) allowedResources += ['ae2craftingcore.mixins.json', 'ae2craftingcore.refmap.json']
