@@ -28,6 +28,19 @@ abstract class RequesterTimes {
         var screen = (AbstractContainerScreen<?>) (Object) this;
         if (!(screen.getMenu() instanceof RateMenu menu) || menu.outputRates() == null) return;
         var font = Minecraft.getInstance().font;
+        long total = 0;
+        boolean known = true;
+        for (var line : lines) {
+            if (line instanceof Requests.Request request && request.getKey() != null && request.getState()) {
+                var seconds = menu.outputRates().seconds(request.getKey(), request.getAmount());
+                if (seconds < 0) known = false;
+                else total += seconds;
+            }
+        }
+        if (total > 0 || !known) {
+            var label = TimeDisplay.label(known ? total : -1);
+            font.drawShadow(pose, label, (screen.getXSize() - font.width(label)) / 2f, -11, 0xFFFFFF);
+        }
         int first = scrollbar.getCurrentScroll();
         for (int row = 0; row < rowAmount && first + row < lines.size(); row++) {
             if (lines.get(first + row) instanceof Requests.Request request && request.getKey() != null) {

@@ -81,6 +81,13 @@ foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
         '1.20.1-forge', '1.20.1-fabric', '1.21.1-neoforge', '26.1.2-neoforge')
     foreach ($relations in $file.curseRelations, $file.uploadMetadata.relations.projects) {
+        if ($file.target -eq '1.19.2-forge') {
+            $optional = @($relations | Where-Object type -eq 'optionalDependency')
+            $expected = if ($file.product -eq 'time') { 10 } else { 0 }
+            if (@($optional.slug | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
+                throw "Incorrect Forge 1.19.2 addon relations for $($file.fileName)"
+            }
+        }
         $ject = @($relations | Where-Object slug -eq 'just-enough-crafting-tree-ject')
         if ($ject.Count -ne [int]$expectedJect -or ($expectedJect -and $ject[0].type -ne 'optionalDependency')) {
             throw "Incorrect JECT discovery relation for $($file.fileName)"
@@ -88,6 +95,11 @@ foreach ($file in $files) {
     }
     $notes = $notesConfig.changelogs.($file.product)
     if ($file.target -eq '1.19.2-forge') {
+        $optional = @($file.modrinthRelations | Where-Object type -eq 'optional')
+        $expected = if ($file.product -eq 'time') { 8 } else { 0 }
+        if (@($optional.projectId | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
+            throw "Incorrect Modrinth addon relations for $($file.fileName)"
+        }
         $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
         if ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
     }

@@ -96,7 +96,7 @@
       "1.19.2-forge": "### ADDED\n\n- Core learns from completed AE2 jobs on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     },
     "time": {
-      "1.19.2-forge": "### ADDED\n\n- See learned job times in Crafting Plan and Crafting Status on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
+      "1.19.2-forge": "### ADDED\n\n- See learned job times in Crafting Plan and Crafting Status on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))\n- Check crafting times in wireless terminals and ME Requester on Forge 1.19.2. ([#1008](https://github.com/cTux/ae2-crafting-time/issues/1008))"
     }
   },
   "targetNotes": {

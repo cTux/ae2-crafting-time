@@ -92,6 +92,7 @@ public final class AtmFixture {
                 int slot = player.getInventory().getFreeSlot();
                 if (slot < 0) return 0;
                 player.getInventory().setItem(slot, stack);
+                player.inventoryMenu.broadcastChanges();
                 player.sendSystemMessage(Component.literal("Linked terminal with " + card));
                 return item.openFromInventory(player, slot) ? 1 : 0;
             }
@@ -101,7 +102,7 @@ public final class AtmFixture {
                 return count > 0 ? 1 : 0;
             }
             if (mana == null) return 0;
-            if (action.equals("requester")) return openRequester(player);
+            if (action.equals("requester")) return Requester.open(player, origin);
             if (action.equals("bridge")) return bridge(player);
             var key = action.endsWith("mana") ? mana : gas;
             if (!action.startsWith("return")) return plan(player, key, 1000);
@@ -114,16 +115,18 @@ public final class AtmFixture {
         }
     }
 
-    private int openRequester(ServerPlayer player) {
-        var requester = (com.almostreliable.merequester.requester.RequesterBlockEntity)
-                player.getLevel().getBlockEntity(origin.south().east());
-        var requests = requester.getRequests();
-        requests.setStack(0, new GenericStack(AEItemKey.of(Items.OAK_PLANKS), 1));
-        requests.get(0).updateAmount(256);
-        requests.get(0).updateBatch(64);
-        requests.get(0).updateState(true);
-        return MenuOpener.open(com.almostreliable.merequester.requester.RequesterMenu.TYPE, player,
-                MenuLocators.forBlockEntity(requester)) ? 1 : 0;
+    private static class Requester {
+        static int open(ServerPlayer player, BlockPos origin) {
+            var requester = (com.almostreliable.merequester.requester.RequesterBlockEntity)
+                    player.getLevel().getBlockEntity(origin.south().east());
+            var requests = requester.getRequests();
+            requests.setStack(0, new GenericStack(AEItemKey.of(Items.OAK_PLANKS), 1));
+            requests.get(0).updateAmount(256);
+            requests.get(0).updateBatch(64);
+            requests.get(0).updateState(true);
+            return MenuOpener.open(com.almostreliable.merequester.requester.RequesterMenu.TYPE, player,
+                    MenuLocators.forBlockEntity(requester)) ? 1 : 0;
+        }
     }
 
     private int bridge(ServerPlayer player) throws ReflectiveOperationException {
@@ -182,7 +185,7 @@ public final class AtmFixture {
         }
         if (addons) {
             plot.block("0 1 0", AEBlocks.SECURITY_STATION);
-            plot.block("0 2 0", AEBlocks.WIRELESS_ACCESS_POINT);
+            plot.block("0 1 -1", AEBlocks.WIRELESS_ACCESS_POINT);
         }
         if (addons && !pack) plot.block("1 0 0", block("expatternprovider:ex_pattern_provider"));
         else plot.block("1 0 0", AEBlocks.PATTERN_PROVIDER);
@@ -213,7 +216,7 @@ public final class AtmFixture {
         return ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id));
     }
 
-    private int plan(ServerPlayer player, AEKey output, long amount) {
+    private int plan(ServerPlayer player, AEKey output, int amount) {
         if (origin == null || !(player.getLevel().getBlockEntity(origin) instanceof CableBusBlockEntity cable)) return 0;
         var terminal = (AEBasePart) cable.getPart(Direction.NORTH);
         MenuOpener.open(CraftConfirmMenu.TYPE, player, MenuLocators.forPart(terminal));
