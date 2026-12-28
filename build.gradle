@@ -14,8 +14,13 @@ tasks.register('checkAllSplitArtifacts') {
 tasks.register('checkGuideResources') {
     group = 'verification'
     description = 'Checks the optional GuideME book resources and target boundaries.'
+    dependsOn 'checkGuideSources'
     dependsOn subprojects.findAll { it.name != 'shared' }.collect { it.path + ':checkSplitArtifacts' }
+}
 
+tasks.register('checkGuideSources') {
+    group = 'verification'
+    description = 'Checks guide pages, translations, recipes and release metadata without building JARs.'
     doLast {
         def require = { boolean condition, String message ->
             if (!condition) {
@@ -297,7 +302,7 @@ tasks.register('checkGuideResources') {
 }
 
 tasks.named('test') {
-    dependsOn tasks.named('checkGuideResources')
+    dependsOn tasks.named('checkGuideSources')
 }
 
 def modVersions = new Properties()
