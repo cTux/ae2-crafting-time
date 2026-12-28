@@ -6,7 +6,7 @@
 </p>
 
 **Forge 1.19.2** supports learned job totals in Crafting Plan and Crafting
-Status. Install Core and Crafting Time together. See the
+Status. Install Standalone or use Core and Crafting Time together. See the
 [requirements and limits](docs/dependencies.md#forge-1192).
 
 <p align="center">
@@ -70,7 +70,10 @@ Status. Install Core and Crafting Time together. See the
 
 ## Downloads & compatibility
 
-**AE2 Crafting Time [Standalone]** bundles Core, Time and Guide in one JAR.
+**AE2 Crafting Time [Standalone]** bundles Core and Time on Forge 1.19.2.
+Keep AE2 installed and remove the separate Core and Time files. You don’t need GuideME.
+
+On other supported versions, Standalone bundles Core, Time and Guide in one JAR.
 Remove those three separate files before installing it. Keep AE2 and either
 GuideME (Forge and NeoForge) or Fabric API (Fabric). Issues Monitor and Debug
 stay separate. The Mods screen still lists the three included mods.

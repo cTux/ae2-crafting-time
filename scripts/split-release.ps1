@@ -43,12 +43,13 @@ function Read-ZipText($archive, [string]$name) {
 function Assert-Artifact($item, $target, [string]$path) {
     if ($item.id -eq 'standalone') {
         $parts = foreach ($id in 'core','time','guide') {
+            if ($target.products -and $id -notin $target.products) { continue }
             $part = $config.products | Where-Object id -eq $id
             Join-Path (Split-Path -Parent $path) "$($part.stem)-$($part.version)-$($target.loader)-$($target.minecraftVersion).jar"
         }
         & python "$PSScriptRoot/standalone.py" verify $target.id $path @parts
         if ($LASTEXITCODE) { throw "Invalid Standalone bundle: $path" }
-        # These exact three files have already passed the individual archive checks.
+        # These exact files have already passed the individual archive checks.
         return $rows | Where-Object { $_.target -eq $target.id -and $_.product -in 'core','time','guide' } |
             ForEach-Object { $_.archiveDependencies } | Where-Object { $_.id -notin 'ae2craftingcore','ae2craftingtime' } |
             Sort-Object { $_.id } -Unique
@@ -114,7 +115,8 @@ function Assert-Artifact($item, $target, [string]$path) {
 function Get-Relations($item, $target) {
     $slugs = @('applied-energistics-2')
     if ($item.id -notin 'core','standalone') { $slugs += 'ae2-crafting-core' }
-    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric') { $slugs += 'guideme' }
+    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
+        (!$target.products -or 'guide' -in $target.products)) { $slugs += 'guideme' }
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) { $slugs += 'fabric-api' }
     $slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } }
     foreach ($project in $item.curseDiscovery) {
@@ -127,7 +129,8 @@ function Get-Relations($item, $target) {
 function Get-ModrinthRelations($item, $target) {
     $relations = @([ordered]@{ slug = 'applied-energistics-2'; projectId = 'XxWD5pD3'; type = 'required' })
     if ($item.id -notin 'core','standalone') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
-    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric') {
+    if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
+        (!$target.products -or 'guide' -in $target.products)) {
         $relations += [ordered]@{ slug = 'guideme'; projectId = 'Ck4E7v7R'; type = 'required' }
     }
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) {
@@ -192,7 +195,7 @@ foreach ($productId in $config.stageOrder) {
         }
     }
 }
-if ($rows.Count -ne 26 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
+if ($rows.Count -ne 27 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
 if ($FullRelease -and ($IncludeProduct -or $IncludeTarget)) { throw 'Choose either a full release or explicit targets' }
 foreach ($id in $IncludeProduct) { if ($id -notin $config.stageOrder) { throw "Unknown product $id" } }

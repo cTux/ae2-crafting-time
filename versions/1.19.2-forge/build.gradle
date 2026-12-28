@@ -39,10 +39,13 @@ def versions = new Properties()
 rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
+def bundleInputs = []
 ['core', 'time'].each { product ->
     def release = versions[product + 'Version']
     def stem = "ae2-crafting-${product}"
     def raw = tasks.register("${product}UnmappedJar", Jar) {
+        inputs.property 'releaseVersion', release
+        if (product == 'time') inputs.property 'requiredCoreVersion', versions.coreVersion
         archiveClassifier = product
         from(sourceSets.main.output) {
             if (product == 'core') {
@@ -60,7 +63,7 @@ def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
         archiveFileName = "${stem}-${release}-forge-1.19.2.jar"
         destinationDirectory = rootProject.layout.buildDirectory.dir("split-artifacts/${projectDir.name}")
     }
-    split.configure { dependsOn production }
+    bundleInputs << production.flatMap { it.archiveFile }
     verify.configure {
         doLast {
             def tree = zipTree(production.get().archiveFile)
@@ -70,6 +73,27 @@ def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
                 tree.matching { include mixins.package.replace('.', '/') + '/' + name + '.class' }.singleFile
             }
             tree.matching { include 'META-INF/mods.toml' }.singleFile
+        }
+    }
+}
+def bundle = rootProject.layout.buildDirectory.file(
+        "split-artifacts/$projectDir.name/ae2-crafting-time-standalone-$versions.timeVersion-forge-1.19.2.jar")
+def bundler = rootProject.file('scripts/standalone.py')
+def standaloneJar = tasks.register('standaloneJar', Exec) {
+    inputs.files(bundleInputs)
+    inputs.file(bundler)
+    outputs.file(bundle)
+    doFirst {
+        commandLine 'python', bundler, 'build', projectDir.name, bundle.get().asFile,
+                *bundleInputs.collect { it.get().asFile }
+    }
+}
+split.configure { dependsOn standaloneJar }
+verify.configure {
+    doLast {
+        project.exec {
+            commandLine 'python', bundler, 'verify', projectDir.name, bundle.get().asFile,
+                    *bundleInputs.collect { it.get().asFile }
         }
     }
 }

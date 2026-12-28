@@ -28,9 +28,9 @@ Preview in the approved GitHub release body. Discord checks the listed targets
 against the attached JARs and removes the comment before sending. Without the
 comment it requires every target enabled for that product.
 
-Forge 1.19.2 builds Core and Time only. Use Java 17 and run
+Forge 1.19.2 builds Core, Time and Standalone. Use Java 17 and run
 `./gradlew :mc_1_19_2_forge:checkSplitArtifacts :mc_1_19_2_forge:checkSplitDrivers`
-for the two production JARs and the separate ATM8 test driver. For a release,
+for the three production JARs and the separate ATM8 test driver. For a release,
 build all targets first, then run
 `pwsh ./scripts/split-release.ps1 -Mode Preview -IncludeTarget 1.19.2-forge`.
 A missing baseline selects each new file on its first release. Keep the normal
@@ -40,7 +40,7 @@ version bump, approval, staging and verification steps.
 
 Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
 `python`. Each target builds `ae2-crafting-time-standalone` from the final
-Core JAR with Time and Guide nested inside. Each mod keeps its own version.
+Core JAR with Time nested inside. All targets except Forge 1.19.2 also bundle Guide. Each mod keeps its own version.
 Standalone uses `timeVersion` for its filename, upload and GitHub tag
 `standalone-release-<timeVersion>`. Only change Time's version in the two
 release files. If Core or Guide changes after that Standalone version ships,
@@ -50,7 +50,7 @@ separate Discord post. Core, Time and Guide keep their usual announcements.
 
 Preview with `./scripts/split-release.ps1 -Mode Preview -IncludeProduct standalone`.
 The [Standalone project](https://authors.curseforge.com/#/projects/1906288/files)
-has its own CurseForge ID. Ship all four targets together the first time
+has its own CurseForge ID. Ship all enabled targets together the first time
 so later comparisons have a baseline. During the initial moderation period,
 check that the project is listed in the author settings. Public visibility
 follows approval.
