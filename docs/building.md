@@ -25,9 +25,10 @@ saves and reusable fixtures before removing anything there.
 
 Core and Time each own their portable code in `src/main/java`, their
 version adapters in `src/mcCommon`, `src/mc1201`, `src/mc2612` or
-`src/neoforge`, and the corresponding tests. The `shared` Gradle project
-compiles both portable trees for unit tests and coverage. Cross-mod tests
-and integration fixtures stay in `shared/src`.
+`src/neoforge`, and the corresponding tests. In `shared`, `:shared:compileJava`
+compiles portable Core on its own. `:shared:compileTimeJava` compiles Time
+against Core. Both feed the same JVM tests and coverage check. Cross-mod
+tests and integration fixtures stay in `shared/src`.
 
 The Tests workflow runs `checkGuideSources` through `test`. It checks Guide's
 pages, Time's status translations, recipes and release metadata. The Build
