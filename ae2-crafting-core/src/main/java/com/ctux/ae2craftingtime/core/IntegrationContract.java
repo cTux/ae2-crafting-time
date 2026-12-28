@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** Checks only explicitly named bytecode members, without loading their classes. */
@@ -12,6 +13,18 @@ public final class IntegrationContract {
 
     /** Empty member means class presence; otherwise use field:name or method:name. */
     public record Member(String owner, String member, String descriptorPattern) {}
+
+    static Member method(String owner, String name, String descriptor) {
+        return new Member(owner, "method:" + name, Pattern.quote(descriptor));
+    }
+
+    static Member staticMethod(String owner, String name, String descriptor) {
+        return new Member(owner, "static:method:" + name, Pattern.quote(descriptor));
+    }
+
+    static Member field(String owner, String name, String descriptor) {
+        return new Member(owner, "field:" + name, Pattern.quote(descriptor));
+    }
 
     public record ClassInfo(String superName, Map<String, List<String>> members) {
         public ClassInfo {

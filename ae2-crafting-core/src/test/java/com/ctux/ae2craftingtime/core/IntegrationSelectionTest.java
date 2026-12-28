@@ -13,6 +13,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class IntegrationSelectionTest {
+    @Test
+    void exactContractsTreatArrayAndNestedClassDescriptorsLiterally() {
+        var members = List.of(IntegrationContract.field("Cpu", "ops", "[I"),
+                IntegrationContract.method("Cpu", "submit", "(LJob$Task;)V"),
+                IntegrationContract.staticMethod("Cpu", "restore", "()[LJob$Task;"));
+        var info = new IntegrationContract.ClassInfo(null, Map.of("field:ops", List.of("[I"),
+                "method:submit", List.of("(LJob$Task;)V"), "static:method:restore", List.of("()[LJob$Task;")));
+        assertNull(IntegrationContract.check(members, owner -> info));
+        var wrong = new IntegrationContract.ClassInfo(null, Map.of("field:ops", List.of("[I"),
+                "method:submit", List.of("(LJobTask;)V")));
+        assertEquals("missing:Cpu#method:submit", IntegrationContract.check(members, owner -> wrong));
+    }
+
     private static IntegrationSelection.Candidate candidate(String dependency, String id, boolean client,
             String... mixins) {
         return new IntegrationSelection.Candidate(dependency, id, Set.of("forge"), client, Set.of(mixins), List.of());

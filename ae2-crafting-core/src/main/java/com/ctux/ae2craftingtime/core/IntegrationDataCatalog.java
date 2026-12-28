@@ -1,8 +1,11 @@
 package com.ctux.ae2craftingtime.core;
 
+import static com.ctux.ae2craftingtime.core.IntegrationContract.field;
+import static com.ctux.ae2craftingtime.core.IntegrationContract.method;
+import static com.ctux.ae2craftingtime.core.IntegrationContract.staticMethod;
+
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Server-side execution adapters shared by Core and the legacy Time selector. */
 public final class IntegrationDataCatalog {
@@ -53,9 +56,8 @@ public final class IntegrationDataCatalog {
     private static IntegrationSelection.Candidate eco(String variant, String target, String mixin, String descriptor) {
         return new IntegrationSelection.Candidate("neoecoae", variant, Set.of(target), false,
                 Set.of("ECOCraftingCpuLogicMixin", "NeoEcoEstimateMixin", mixin),
-                List.of(new IntegrationContract.Member(ECO, "method:recordPushedPattern", Pattern.quote(descriptor)),
-                        new IntegrationContract.Member(ECO, "method:getCraftingJobId",
-                                Pattern.quote("()Ljava/util/UUID;"))));
+                List.of(method(ECO, "recordPushedPattern", descriptor),
+                        method(ECO, "getCraftingJobId", "()Ljava/util/UUID;")));
     }
 
     private static List<IntegrationContract.Member> ecoLegacy() {
@@ -132,18 +134,6 @@ public final class IntegrationDataCatalog {
                 method(context, "cpu", "()Lappeng/api/networking/crafting/ICraftingCPU;"),
                 method(result, "successful", "()Z")));
         return List.copyOf(members);
-    }
-
-    private static IntegrationContract.Member method(String owner, String name, String descriptor) {
-        return new IntegrationContract.Member(owner, "method:" + name, Pattern.quote(descriptor));
-    }
-
-    private static IntegrationContract.Member staticMethod(String owner, String name, String descriptor) {
-        return new IntegrationContract.Member(owner, "static:method:" + name, Pattern.quote(descriptor));
-    }
-
-    private static IntegrationContract.Member field(String owner, String name, String descriptor) {
-        return new IntegrationContract.Member(owner, "field:" + name, Pattern.quote(descriptor));
     }
 
     private static IntegrationContract.Member call(String method, String descriptor, String calledOwner,
