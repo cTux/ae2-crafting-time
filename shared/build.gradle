@@ -2,7 +2,21 @@ plugins {
     id 'java-library'
 }
 
+// Core compiles without any consumer on its classpath.
+sourceSets {
+    main.java.srcDir rootProject.file('ae2-crafting-core/src/main/java')
+    time {
+        java.srcDir rootProject.file('ae2-crafting-time/src/main/java')
+    }
+    test {
+        java.srcDir rootProject.file('ae2-crafting-core/src/test/java')
+        java.srcDir rootProject.file('ae2-crafting-time/src/test/java')
+    }
+}
+
 dependencies {
+    timeImplementation sourceSets.main.output
+    testImplementation sourceSets.time.output
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
 
@@ -10,8 +24,12 @@ test {
     useJUnitPlatform()
 }
 
-// One JVM test and coverage suite for both modules' Minecraft-free code.
-['core', 'time'].each { mod ->
-    sourceSets.main.java.srcDir rootProject.file("ae2-crafting-$mod/src/main/java")
-    sourceSets.test.java.srcDir rootProject.file("ae2-crafting-$mod/src/test/java")
+jar {
+    from sourceSets.time.output
+}
+
+// Both the report and the 100% verification gate must see the same classes.
+tasks.withType(JacocoReportBase).configureEach {
+    classDirectories.from(sourceSets.time.output.classesDirs)
+    sourceDirectories.from(sourceSets.time.allJava.srcDirs)
 }
