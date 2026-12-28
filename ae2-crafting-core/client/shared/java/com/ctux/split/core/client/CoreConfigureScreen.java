@@ -17,7 +17,6 @@ import net.minecraft.network.chat.Component;
 
 /** Core-owned Configure surface; one draft survives Client/Server navigation. */
 public final class CoreConfigureScreen extends ScrollingScreen {
-    private static final int ROW_HEIGHT = 24;
     private static int nextRequestId = 1;
     private final Screen parent;
     private final Working working;
@@ -85,28 +84,23 @@ public final class CoreConfigureScreen extends ScrollingScreen {
             inputs.forEach((entry, box) -> pending.put(entry.id(), box.getValue()));
         inputs.clear();
         statusLine = null;
-        int panelWidth = Math.min(width - 8, 430);
-        int frame = (width - panelWidth) / 2;
-        left = frame + 8;
-        right = frame + panelWidth - 8;
-        int sidebar = Math.min(100, panelWidth / 4);
-        int capacity = Math.min(8, Math.max(1, (height - 78) / ROW_HEIGHT));
-        int top = (height - capacity * ROW_HEIGHT - 74) / 2;
-        int start = top + 28;
-        footer = start + capacity * ROW_HEIGHT + 17;
         var categories = categories();
         String selected = currentCategory();
         var visible = entries(scope).stream().filter(entry -> entry.category().equals(selected)).toList();
         rowKey = scope + "/" + selected;
-        groups = new UiPrimitives.Scroll(left, start, sidebar, capacity, categories.size(), ROW_HEIGHT);
-        rows = new UiPrimitives.Scroll(left + sidebar + 8, start, right - left - sidebar - 8,
-                capacity, visible.size(), ROW_HEIGHT);
+        var layout = UiPrimitives.SettingsLayout.fit(width, height, categories.size(), visible.size());
+        groups = layout.groups();
+        rows = layout.rows();
+        left = groups.x();
+        right = rows.x() + rows.width();
+        footer = layout.footer();
+        int top = layout.top();
         int firstGroup = offset(groups);
         int firstRow = offset(rows);
         addRenderableOnly((graphics, mx, my, delta) -> {
             UiPrimitives.Canvas canvas = (x, y, w, h, color) -> graphics.fill(x, y, x + w, y + h, color);
             canvas.box(0, 0, width, height, UiPrimitives.WINDOW_OVERLAY);
-            UiPrimitives.panel(canvas, frame, top + 19, panelWidth, footer + 29 - top - 19,
+            UiPrimitives.panel(canvas, layout.frame(), top + 19, layout.width(), footer + 29 - top - 19,
                     0xff63ddff, 0xff080b10);
             canvas.box(left, footer - 17, right - left, 1, 0xff475668);
             groups.draw(canvas, firstGroup);
@@ -120,21 +114,21 @@ public final class CoreConfigureScreen extends ScrollingScreen {
             tab.active = !working.waiting && scope != target;
             tabX += 88;
         }
-        for (int index = firstGroup; index < Math.min(categories.size(), firstGroup + capacity); index++) {
+        for (int index = firstGroup; index < groups.endExclusive(firstGroup); index++) {
             String group = categories.get(index);
             var name = Component.translatable("config." + (group.startsWith(SplitSettingsRegistry.TIME + ":")
                     ? SplitSettingsRegistry.CORE : group.substring(0, group.indexOf(':'))) + ".group."
                     + group.substring(group.indexOf(':') + 1));
-            var tab = addRenderableWidget(new SettingsButton(left, start + (index - firstGroup) * ROW_HEIGHT,
+            var tab = addRenderableWidget(new SettingsButton(left, groups.rowY(firstGroup, index),
                     groups.contentWidth(), name, button -> navigate(scope, group), SettingsButton.Style.BUTTON,
                     group.equals(selected), null));
             tab.active = !working.waiting && !group.equals(selected);
             if (font.width(name) > tab.getWidth() - 4) tab.setTooltip(Tooltip.create(name));
         }
-        for (int index = firstRow; index < Math.min(visible.size(), firstRow + capacity); index++) {
+        for (int index = firstRow; index < rows.endExclusive(firstRow); index++) {
             var entry = visible.get(index);
             int x = rows.x();
-            int y = start + (index - firstRow) * ROW_HEIGHT;
+            int y = rows.rowY(firstRow, index);
             int rowWidth = rows.contentWidth();
             String value = workingValue(entry);
             if (entry.kind() == SplitSettingsRegistry.Kind.BOOLEAN) {

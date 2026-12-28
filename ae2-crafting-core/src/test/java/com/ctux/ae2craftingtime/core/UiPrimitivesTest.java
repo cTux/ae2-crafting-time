@@ -5,6 +5,35 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 class UiPrimitivesTest {
+    @Test void settingsPanesAlignAndKeepTheFooterFixedWhenListsOverflow() {
+        var layout = UiPrimitives.SettingsLayout.fit(640, 360, 3, 20);
+        assertEquals(105, layout.frame());
+        assertEquals(430, layout.width());
+        assertEquals(47, layout.top());
+        assertEquals(284, layout.footer());
+        var groups = layout.groups();
+        var rows = layout.rows();
+        assertEquals(100, groups.width());
+        assertEquals(groups.x() + groups.width() + 8, rows.x());
+        assertEquals(527, rows.x() + rows.width());
+        assertEquals(3, groups.endExclusive(0));
+        assertEquals(8, rows.endExclusive(-1));
+        assertEquals(20, rows.endExclusive(99));
+        assertEquals(groups.rowY(0, 0), rows.rowY(99, 12));
+        assertEquals(layout.footer() - 17, rows.rowY(12, 19) + rows.stride());
+        assertEquals(layout.footer(), UiPrimitives.SettingsLayout.fit(640, 360, 50, 0).footer());
+    }
+
+    @Test void smallSettingsWindowKeepsOneRowAndHandlesEmptyCategories() {
+        var layout = UiPrimitives.SettingsLayout.fit(320, 100, 0, 2);
+        assertEquals(4, layout.frame());
+        assertEquals(78, layout.groups().width());
+        assertEquals(0, layout.groups().endExclusive(0));
+        assertEquals(1, layout.rows().capacity());
+        assertEquals(2, layout.rows().endExclusive(1));
+        assertEquals(layout.rows().y(), layout.rows().rowY(1, 1));
+    }
+
     @Test void scrollBoundsAndDragMatchTheDrawnThumb() {
         var boxes = new ArrayList<Box>();
         UiPrimitives.Canvas canvas = (x,y,w,h,c) -> boxes.add(new Box(x,y,w,h,c));
