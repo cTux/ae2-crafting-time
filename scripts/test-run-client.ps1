@@ -199,6 +199,10 @@ try {
         if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-1.3.9-hotfix.jar' -in $manifest) {
             throw 'Excluded OmniSequence leaked into the compatible NeoForge graph'
         }
+        if ($entry.id -eq '1.20.1-forge' -and ('4inoel9g.jar' -notin $manifest -or
+                'u6dRKJwZ.jar' -notin $manifest -or @($manifest -like 'jei_plus_plus-*.jar').Count)) {
+            throw 'Forge needs WCWT and JEI in the primary graph and JEI++ in a separate client'
+        }
         $curseCount = $compatibleCurse.Count
         $driverCount = if ($entry.id -in @("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")) { 1 } else { 0 }
         if ($manifest.Count -ne $compatibleProjects.Count + $extraProjects.Count + $curseCount + $driverCount) { throw "Unexpected compatible managed-mod count for $($entry.id)" }
@@ -339,6 +343,14 @@ try {
         & $script @pairArgs -NeoEcoPair -Latest:$false 6>&1 | Out-Null
         throw 'Accepted paired files in a compatible client'
     } catch { if ($_.Exception.Message -notlike 'NeoEcoPair needs*') { throw } }
+    $jeiRuntime = Join-Path $temp 'focused-jei-plus'
+    & $script -Target '1.20.1-forge' -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $jeiRuntime `
+        -ProjectId 1645653 -ResolveOnly 6>&1 | Out-Null
+    $jeiMods = Get-Content (Join-Path $jeiRuntime 'resolved-mods/.ae2-crafting-time-run-mods.json') -Raw | ConvertFrom-Json
+    if ('u6dRKJwZ.jar' -notin $jeiMods -or '4inoel9g.jar' -in $jeiMods -or
+            @($jeiMods -like 'jei_plus_plus-*.jar').Count -ne 1) {
+        throw 'The focused JEI++ client needs JEI and must exclude WCWT'
+    }
     $dataRuntime = Join-Path $temp 'focused-data-energistics'
     & $script -Target '1.21.1-neoforge' -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $dataRuntime `
         -ProjectId 1565514 -ResolveOnly 6>&1 | Out-Null
