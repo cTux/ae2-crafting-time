@@ -1,5 +1,9 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## Forge 1.19.2 fixture
+
+AE2 12 uses the original Plot and menu APIs. A separate Forge driver places a small network in an empty area next to the player. Commands open native menus. The driver has no profiler access and ships separately from both production files.
+
 ## M8 Monitor driver boundary
 
 Monitor production owns its original registered block/entity/menu IDs and a
@@ -52,7 +56,7 @@ probes may send malformed payloads but may not replace permission handlers.
 
 ## Monitor item discovery (#814)
 
-Before opening the monitor, rebuild creative tabs with the current world�s
+Before opening the monitor, rebuild creative tabs with the current world’s
 features and registry access. Match the registered item and English hover name
 in Search. With `-Dae2issuesmonitor.test.jei=true`, query the pinned JEI filter
 and restore its previous text. Keep JEI optional and record both results in
@@ -662,7 +666,7 @@ waits for the common rainbow/beam expiry; connected rejoin checks session clear.
 ## Badge background standard leaf (#532)
 
 Reuse `StandardAe2Scenario` and its existing standard fixture. At stable Plan
-and Status frames, pause the usual flow to navigate native Client → Appearance
+and Status frames, pause the usual flow to navigate native Client â†’ Appearance
 widgets. Set a distinctive badge RGB and opacity through the actual input boxes,
 save, capture On, save Off, capture Off, then save On and capture restoration.
 The same status rows must survive each client-only change. Keep the Plan's
@@ -1346,7 +1350,7 @@ fixture preparation for every leaf. Both target runtime implementations use
 the same dispatch and exact check contracts. The 26.1.2 fixture/observer adapters
 retain their native APIs. `ui-smoke-groups.json` owns host alias expansion and
 required evidence; Java `DriverResult` enforces the matching check sets.
-`SuitePlan` and the host accept 1–64 unique cases. Schema 2 shares one marked
+`SuitePlan` and the host accept 1â€“64 unique cases. Schema 2 shares one marked
 world; schema 1 requires unique worlds for explicit diagnostics. Group results live in
 the campaign report; existing schema-1 leaf and flat-suite reports are preserved.
 Runtime acceptance still requires independent, group and full-suite evidence

@@ -2,7 +2,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const targets = JSON.parse(read('../../scripts/release-matrix.json')).map(t => t.id);
+const targets = JSON.parse(read('../../scripts/release-matrix.json')).filter(t => t.client !== 'prism').map(t => t.id);
 const versions = Object.fromEntries([...read('../../gradle/mod-versions.properties')
   .matchAll(/^(\w+)Version=(.+)$/gm)].map(([, key, value]) => [key, value]));
 const table = read('../dependencies.md').match(/^\| Mod Name \|.*(?:\r?\n\|.*)+/m)[0];

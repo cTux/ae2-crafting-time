@@ -1,5 +1,19 @@
 # Dependencies
 
+## Forge 1.19.2
+
+Install Core and Crafting Time together on the client and server. The minimum
+versions are Forge 43.2.14, AE2 12.9.8 and Java 17. The live test uses All the
+Mods 8 1.1.0 in Prism. The optional integration table and graph below cover the
+four prepared clients. The 1.19.2 port has no optional addon hooks.
+
+Core keeps the last 32 successful jobs for each network and output in
+`data/ae2craftingcore_jobs.dat`. Time uses their average throughput to show
+a total in Crafting Plan and a countdown in Crafting Status. The first job
+shows “No data yet”. After the estimate runs out, AE2 keeps showing its own
+progress. Per-row diagnostics, settings windows, suspension, Guide, Issues
+Monitor, Debug and Standalone are unavailable on this target.
+
 Open [the 3D graph](3d-dependencies-graph/index.html) from a local checkout in your browser.
 Switch between the integration matrix and the split mods to see what each one needs.
 After editing the table or split versions, run `node docs/3d-dependencies-graph/generate.mjs`

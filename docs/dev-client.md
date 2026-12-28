@@ -87,6 +87,14 @@ vertical gaps or borders. Auto selects scale 4 and provides 300 rows for
 the 288-row terminal. The runner restores the desktop even on failure.
 Custom display sizes remain available for [clipping checks](ui-smoke-evidence.md#wcwt-terminal-at-auto).
 
+### Forge 1.19.2
+
+Use the [ATM8 fixture](test-driver/spec.md#forge-1192-atm8-check) on Java 17.
+Stage the two production JARs and the separate test driver from the
+`1.19.2-forge` folders under `build/split-artifacts` and `build/split-drivers`.
+In the disposable copy, match the scale and frame cap in both options.txt
+and config/defaultsettings/Default/options.txt before the first launch.
+
 ### Private desktop and named packs
 
 Start the existing private desktop with

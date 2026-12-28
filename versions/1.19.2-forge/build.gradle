@@ -69,3 +69,28 @@ def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
     }
 }
 tasks.named('build') { dependsOn verify }
+
+sourceSets {
+    testDriver {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+java.registerFeature('testDriver') { usingSourceSet(sourceSets.testDriver) }
+def driver = tasks.register('testDriverUnmappedJar', Jar) {
+    archiveClassifier = 'driver'
+    from sourceSets.testDriver.output
+}
+def mappedDriver = obfuscation.reobfuscate(driver, sourceSets.testDriver) {
+    archiveFileName = "ae2-crafting-time-test-driver-${project.version}-forge-1.19.2.jar"
+    destinationDirectory = rootProject.layout.buildDirectory.dir("split-drivers/${projectDir.name}")
+}
+tasks.register('checkSplitDrivers') {
+    dependsOn mappedDriver
+    doLast {
+        def jar = zipTree(mappedDriver.get().archiveFile)
+        jar.matching { include '**/AtmFixture.class' }.singleFile
+        if (!jar.matching { include '**/JobHistory.class', '**/CraftingTime.class' }.isEmpty()) {
+            throw new GradleException('Production code leaked into the test driver')
+        }
+    }
+}

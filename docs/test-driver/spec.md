@@ -1,5 +1,9 @@
 # AE2 Crafting Time Test Driver Spec
 
+## Forge 1.19.2 ATM8 check
+
+In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, then /ttcfixture plan. Start the 64-plank job. Once it finishes, repeat the plan and check for a learned time. Start it and run /ttcfixture status to inspect the active CPU.
+
 ## M8 isolated Monitor preservation and privacy
 
 The development-only `ae2issuesmonitordriver` has an exact Monitor dependency
@@ -175,11 +179,11 @@ the candidate result qualifies only this focused graph.
 
 | Focused run | UTC window, 2026-10-18 | Result | Retained archive ID |
 | --- | --- | --- | --- |
-| Original Forge 1.5.5 Plus | 18:59:01–19:03:44 | No CPU; no dispatch | `20261018T190344502Z-ea30b2f9` |
-| Corrected Forge 1.5.5 Plus | 19:07:36–19:11:11 | Native CPU PASS | `20261018T191112332Z-2fa92cc9` |
-| Forge ExtendedAE only | 19:11:43–19:15:05 | Native CPU PASS | `20261018T191505493Z-cb9914a4` |
-| Pinned NeoForge 1.6.2 Plus | 19:15:24–19:18:31 | Native CPU PASS | `20261018T191831779Z-82ef912f` |
-| Isolated Forge 1.6.2 Plus | 19:18:53–19:22:00 | Native CPU PASS | `20261018T192234890Z-e67c8106` |
+| Original Forge 1.5.5 Plus | 18:59:01â€“19:03:44 | No CPU; no dispatch | `20261018T190344502Z-ea30b2f9` |
+| Corrected Forge 1.5.5 Plus | 19:07:36â€“19:11:11 | Native CPU PASS | `20261018T191112332Z-2fa92cc9` |
+| Forge ExtendedAE only | 19:11:43â€“19:15:05 | Native CPU PASS | `20261018T191505493Z-cb9914a4` |
+| Pinned NeoForge 1.6.2 Plus | 19:15:24â€“19:18:31 | Native CPU PASS | `20261018T191831779Z-82ef912f` |
+| Isolated Forge 1.6.2 Plus | 19:18:53â€“19:22:00 | Native CPU PASS | `20261018T192234890Z-e67c8106` |
 
 - **EP461-1:** Selecting only `xr109llC` includes ExtendedAE (`JiOqfoFM`)
   and its required dependencies on Forge 1.20.1 and NeoForge 1.21.1, even when
@@ -326,7 +330,7 @@ leaf result alone cannot pass those visual and interaction gates.
 
 ## Millisecond TTC coverage (#692)
 
-The `compact-hover-numbers` leaf also captures reliable `🥇Instant`, unreliable
+The `compact-hover-numbers` leaf also captures reliable `ðŸ¥‡Instant`, unreliable
 `5ms?`, and numeric `5ms` with Instant disabled in native plan/status views.
 The reliable case seeds three identical server observations. Keep the existing
 throughput/chat assertions and restore Compact hover numbers, Instant status,
@@ -1011,7 +1015,7 @@ reload suites remain available for explicit isolation diagnostics.
 
 Use `scenario=suite` with the usual profile, output directory, and first world
 properties. The output directory contains `suite-plan.json`: schema 2 and a
-`cases` array of `{scenario, world}` entries (1–64 unique scenarios) sharing one
+`cases` array of `{scenario, world}` entries (1â€“64 unique scenarios) sharing one
 marked disposable world. Schema 1 requires distinct worlds instead. All referenced
 worlds must be pre-created, marked disposable copies. Reject unknown schemas and
 mixed-world schema-2 plans. Validate the whole plan before acting.
@@ -1371,7 +1375,7 @@ CPU switching and lifecycle; packet tests cover the shared transport boundary.
 
 ## Badge background checkpoints (#532)
 
-The `badge-background` standard AE2 leaf uses the native Client → Appearance
+The `badge-background` standard AE2 leaf uses the native Client â†’ Appearance
 screen to save a nondefault badge RGB and opacity, then saves Badge background
 Off and On. Capture the Crafting Plan and Crafting Status with the same live rows
 in both states, including a tinted Plan row and unchanged text. Supply the

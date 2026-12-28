@@ -80,6 +80,14 @@
     "debug": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
     "time": "### FIXED\n\n- Crafting rows stay readable with Force Unicode Font at GUI scale 2. ([#704](https://github.com/cTux/ae2-crafting-time/issues/704))\n- Turning off delay detection clears delay warnings, even after a reload. ([#617](https://github.com/cTux/ae2-crafting-time/issues/617))"
   },
+  "targetChangelogs": {
+    "core": {
+      "1.19.2-forge": "### ADDED\n\n- Core learns from completed AE2 jobs on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
+    },
+    "time": {
+      "1.19.2-forge": "### ADDED\n\n- See learned job times in Crafting Plan and Crafting Status on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
+    }
+  },
   "targetNotes": {
     "core": {
       "1.21.1-neoforge": "### IMPROVED\n\n- On NeoForge 1.21.1, Core learns crafting times from Data Energistics 3.4.7 Trinity workers. ([#971](https://github.com/cTux/ae2-crafting-time/issues/971))",

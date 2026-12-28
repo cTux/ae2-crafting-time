@@ -20,6 +20,7 @@ $downloads = @{}
 foreach ($mod in $products) {
     $prefix = if ($mod.id -eq 'time') { '' } else { "$($mod.id)-" }
     $assets = foreach ($entry in $matrix) {
+        if ($entry.products -and $mod.id -notin $entry.products) { continue }
         $suffix = "$($entry.loader)-$($entry.minecraftVersion).jar"
         $jar = "$root/build/split-artifacts/$($entry.id)/$($mod.stem)-$($mod.version)-$suffix"
         $hash = (Get-FileHash -LiteralPath $jar).Hash.ToLowerInvariant()
@@ -48,6 +49,14 @@ function script:gh {
 }
 $empty = & $script -Mode Preview 6>&1
 if (($empty[0] | ConvertFrom-Json).files.Count -ne 0) { throw 'Unchanged artifacts were selected' }
+$priorAssets = $mockReleases[1].assets
+$mockReleases[1].assets = @($priorAssets | Where-Object name -notlike '*-forge-1.19.2.jar')
+$firstPort = & $script -Mode Preview 6>&1
+$newFiles = ($firstPort[0] | ConvertFrom-Json).files
+if ($newFiles.Count -ne 1 -or $newFiles[0].target -ne '1.19.2-forge' -or $newFiles[0].product -ne 'core') {
+    throw 'The new port must be selected without a previous release'
+}
+$mockReleases[1].assets = $priorAssets
 $mockReleases[0].assets[0].digest = $priorCore[1].digest
 $partial = & $script -Mode Preview 6>&1
 $plan = $partial[0] | ConvertFrom-Json
@@ -58,7 +67,7 @@ if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Exp
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne ($products.Count * 4)) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 26) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
@@ -66,7 +75,7 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne ($products.Count * 4)) { throw 'Expected all enabled products' }
+if ($files.Count -ne 26) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
@@ -78,6 +87,10 @@ foreach ($file in $files) {
         }
     }
     $notes = $notesConfig.changelogs.($file.product)
+    if ($file.target -eq '1.19.2-forge') {
+        $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
+        if ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
+    }
     $extra = $notesConfig.targetNotes.($file.product).($file.target)
     if ($extra) { $notes += "`n`n$extra" }
     if (!$notes -or $notes -ne $file.changelog -or $notes -ne $file.uploadMetadata.changelog) {
@@ -130,10 +143,10 @@ try {
 
     $second = Join-Path $testRoot 'product-boundary'
     $global:uploadCount = 0
-    $global:failAt = 5
+    $global:failAt = 6
     try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne 5 -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
+    if ($global:uploadCount -ne 6 -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
         (Test-Path (Join-Path $second "time/$($products[1].version)/completed.json")) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }

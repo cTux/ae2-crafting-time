@@ -62,7 +62,7 @@ function Read-Language([string]$Json) {
     }
     return ,$map
 }
-$release = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json
+$release = (Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json) | Where-Object client -ne "prism"
 $ids = @($release.id)
 if ($Target -and $Target -cnotin $ids) { throw "Unknown target: $Target" }
 $rules = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-impact.json') -Raw | ConvertFrom-Json

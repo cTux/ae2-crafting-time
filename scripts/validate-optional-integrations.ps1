@@ -2,7 +2,7 @@ param([string]$Root)
 
 $ErrorActionPreference = "Stop"
 $Root = if ($Root) { $Root } else { Split-Path -Parent $PSScriptRoot }
-$release = Get-Content -LiteralPath (Join-Path $Root "scripts\release-matrix.json") -Raw | ConvertFrom-Json
+$release = (Get-Content -LiteralPath (Join-Path $Root "scripts\release-matrix.json") -Raw | ConvertFrom-Json) | Where-Object client -ne "prism"
 $clients = Get-Content -LiteralPath (Join-Path $Root "scripts\run-client-versions.json") -Raw | ConvertFrom-Json
 if (Compare-Object @($release.id) @($clients.id)) { throw "Release and run-client target rows differ" }
 

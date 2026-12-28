@@ -255,7 +255,7 @@ done
 # Monitor releases use the same formatter with an isolated matrix and channel.
 export RELEASE_PRODUCT=monitor RELEASE_TAG=monitor-release-1.0.0
 unset MATRIX_PATH
-jq 'map(.changelog="Monitor release")' "$root/scripts/release-matrix.json" >"$test_dir/matrix.json"
+jq 'map(select(.products == null or (.products | index("monitor"))) | .changelog="Monitor release")' "$root/scripts/release-matrix.json" >"$test_dir/matrix.json"
 python3 - "$test_dir" <<'PY'
 import json, pathlib, sys
 path = pathlib.Path(sys.argv[1])
@@ -286,7 +286,7 @@ for product in core guide debug; do
     ($split[0].products[] | select(.id == $id)) as $mod |
     ("https://github.com/cTux/ae2-crafting-time/releases/") as $base |
     {tag_name:$tag, html_url:($base+"tag/"+$tag), body:$split[0].changelogs[$id],
-     assets:map(($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |
+     assets:map(select(.products == null or (.products | index($id))) | ($mod.stem+"-1.0.0-"+.loader+"-"+.minecraftVersion+".jar") as $jar |
        {name:$jar, browser_download_url:($base+"download/"+$tag+"/"+$jar)})}
   ' scripts/release-matrix.json >"$test_dir/release.json"
   echo '{}' >"$test_dir/cfwidget.json"
@@ -295,8 +295,8 @@ for product in core guide debug; do
   jq -se --arg mod "$product" --arg title "${product^}" --slurpfile release "$test_dir/release.json" '
     length == 1 and (.[0].content |
       startswith("**AE2 Crafting "+$title+" 1.0.0**") and contains($release[0].body) and
-      (split("/download/") | length == 5) and
-      (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == 5) and
+      (split("/download/") | length == ($release[0].assets | length) + 1) and
+      (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == ($release[0].assets | length) + 1) and
       (contains("[MR]") | not))' "$test_dir/payloads.jsonl"
 done
 echo "Discord release announcement tests passed."

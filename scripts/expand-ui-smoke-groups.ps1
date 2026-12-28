@@ -4,7 +4,7 @@ param(
     [string]$MatrixDirectory = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
-$release = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json
+$release = (Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json) | Where-Object client -ne "prism"
 if ($Target -cnotin $release.id) { throw "Unknown target: $Target" }
 $catalogue = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-groups.json') -Raw | ConvertFrom-Json
 if ($catalogue.schema -ne 1) { throw 'Invalid smoke group schema' }

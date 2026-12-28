@@ -23,7 +23,15 @@ the published baselines will have moved.
 For each partial product, include its exact `releaseBodyMarkers` comment from
 Preview in the approved GitHub release body. Discord checks the listed targets
 against the attached JARs and removes the comment before sending. Without the
-comment it requires all four targets.
+comment it requires every target enabled for that product.
+
+Forge 1.19.2 builds Core and Time only. Use Java 17 and run
+`./gradlew :mc_1_19_2_forge:checkSplitArtifacts :mc_1_19_2_forge:checkSplitDrivers`
+for the two production JARs and the separate ATM8 test driver. For a release,
+build all targets first, then run
+`pwsh ./scripts/split-release.ps1 -Mode Preview -IncludeTarget 1.19.2-forge`.
+A missing baseline selects each new file on its first release. Keep the normal
+version bump, approval, staging and verification steps.
 
 ## Standalone
 

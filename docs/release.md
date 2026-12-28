@@ -1,15 +1,14 @@
 # Release
 
 Follow [release operations](mod-split/split-release-operations.md) to compare,
-preview, stage and verify the enabled products. Check all four loader targets per
+preview, stage and verify the enabled products. Check the enabled targets for each
 product. Release only changed targets by default. Get approval for the exact files and text before publishing.
 
 Use [the product configuration](../scripts/split-release.json) for project IDs
 and release notes, [the loader matrix](../scripts/release-matrix.json) for
 targets and [mod versions](../gradle/mod-versions.properties) for filenames.
 
-The offline check requires PowerShell 7.3+ (`pwsh`). Windows PowerShell 5.1
-counts the four targets as one array. After building the JARs with
+The offline check requires PowerShell 7.3+ (`pwsh`). After building the JARs with
 `./gradlew splitArtifacts`, run `pwsh ./scripts/test-split-release.ps1`
 to exercise upload failures, retries and verification offline.
 
