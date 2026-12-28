@@ -4,18 +4,21 @@ plugins {
     id 'java'
 }
 
+def targetProjects = subprojects.findAll { it.name != 'shared' }
+
 tasks.register('checkAllSplitArtifacts') {
     group = 'verification'
-    description = 'Builds and inspects all production and development split bootstrap JARs.'
-    dependsOn([':mc_1_18_2_forge', ':mc_1_19_2_forge', ':fabric_1_20_1', ':mc_1_20_1_forge', ':mc_1_21_1_neoforge', ':mc_26_1_2_neoforge']
-            .collectMany { path -> ["${path}:checkSplitArtifacts", "${path}:checkSplitDrivers"] })
+    description = 'Builds and inspects production and driver JARs for every release target.'
+    dependsOn targetProjects.collectMany { target ->
+        ["${target.path}:checkSplitArtifacts", "${target.path}:checkSplitDrivers"]
+    }
 }
 
 tasks.register('checkGuideResources') {
     group = 'verification'
     description = 'Checks the optional GuideME book resources and target boundaries.'
     dependsOn 'checkGuideSources'
-    dependsOn subprojects.findAll { it.name != 'shared' }.collect { it.path + ':checkSplitArtifacts' }
+    dependsOn targetProjects.collect { it.path + ':checkSplitArtifacts' }
 }
 
 tasks.register('checkGuideSources') {

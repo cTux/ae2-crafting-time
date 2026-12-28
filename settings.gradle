@@ -27,15 +27,20 @@ plugins {
 rootProject.name = 'ae2-crafting-time'
 
 include ':shared'
-include ':mc_1_18_2_forge'
-project(':mc_1_18_2_forge').projectDir = file('versions/1.18.2-forge')
-include ':mc_1_19_2_forge'
-project(':mc_1_19_2_forge').projectDir = file('versions/1.19.2-forge')
-include ':fabric_1_20_1'
-project(':fabric_1_20_1').projectDir = file('versions/1.20.1-fabric')
-include ':mc_1_20_1_forge'
-project(':mc_1_20_1_forge').projectDir = file('versions/1.20.1-forge')
-include ':mc_1_21_1_neoforge'
-project(':mc_1_21_1_neoforge').projectDir = file('versions/1.21.1-neoforge')
-include ':mc_26_1_2_neoforge'
-project(':mc_26_1_2_neoforge').projectDir = file('versions/26.1.2-neoforge')
+
+def targets = new groovy.json.JsonSlurper().parse(file('scripts/release-matrix.json'))
+def ids = new HashSet<String>()
+targets.each { target ->
+    def id = target.id
+    def module = target.module
+    if (id != "${target.minecraftVersion}-${target.loader}" || !(id ==~ /[0-9.]+-[a-z]+/) ||
+            target.projectDir != "versions/$id" || !file("${target.projectDir}/build.gradle").isFile()) {
+        throw new GradleException("Invalid release target: $id")
+    }
+    if (!ids.add(id) || !module || !(module ==~ /[a-z][a-z0-9_]*/) || findProject(":$module") != null) {
+        throw new GradleException("Duplicate target or invalid Gradle module: $id ($module)")
+    }
+    include ":$module"
+    project(":$module").projectDir = file(target.projectDir)
+}
+if (ids.empty) throw new GradleException('The release matrix has no targets')

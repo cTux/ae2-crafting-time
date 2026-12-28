@@ -1,7 +1,7 @@
 # Architecture
 
-For the planned five-mod split, see the [migration specification](mod-split/spec.md).
-This page describes the current build.
+The [five mods](mod-split/spec.md) build separately. Standalone bundles Core,
+Time and Guide.
 
 AE2 Crafting Time watches real autocrafting throughput on the logical server so
 it can explain slow or stalled jobs. The client only displays what the server
@@ -12,18 +12,20 @@ world still has a logical server.
 
 ## Supported Targets
 
-| Minecraft | Loader | Module |
-| --- | --- | --- |
-| 1.20.1 | Forge | `:mc_1_20_1_forge` |
-| 1.20.1 | Fabric | `:fabric_1_20_1` |
-| 1.21.1 | NeoForge | `:mc_1_21_1_neoforge` |
-| 26.1.2 | NeoForge | `:mc_26_1_2_neoforge` |
+The [release matrix](../scripts/release-matrix.json) defines the supported
+Minecraft versions, loaders, Gradle modules and project directories.
+Run `./gradlew projects` to list the registered modules.
+
+Targets marked `client: prism` use the [legacy Forge fixtures](dev-client.md#forge-1182).
+They share the Forge 1.19.2 sources through [legacy-forge.gradle](../gradle/legacy-forge.gradle).
+Other targets use the [prepared client profiles](../scripts/run-client-versions.json)
+and share the profiler bridge in Core's `mcCommon` directory.
 
 ## Code Boundaries
 
 - `<mod>/src/main/java`: Minecraft-free profiling, estimates, DTOs, cache, and
   helpers.
-- `<mod>/src/mcCommon/java`: AE2/Minecraft-facing code shared by every target.
+- `<mod>/src/mcCommon/java`: AE2/Minecraft-facing code shared by the prepared client targets.
 - `<mod>/src/mc1201/java`: Minecraft 1.20.1/1.21.1 API boundary.
 - `<mod>/src/mc2612/java`: Minecraft 26.1.2/AE2 26 API boundary.
 - `ae2-crafting-core/src/neoforge/java`: code shared by both NeoForge targets; Forge also
