@@ -73,6 +73,11 @@ including automated selection records, bundles, suite plans and driver results.
 }
 ```
 
+On Forge 1.19.2 with ATM8, include debug.log and its SHA-256 in
+`debugSha256`. The check matches the timestamped Oculus GPU line across
+both logs and verifies that each discovered mod file supplied its active
+resource pack.
+
 Take the expected versions from the staged inventory before launch. Include AE2,
 Core and every module under test. Record each file's `(Get-FileHash -LiteralPath
 $path -Algorithm SHA256).Hash` when you collect it. The gate checks the loaded

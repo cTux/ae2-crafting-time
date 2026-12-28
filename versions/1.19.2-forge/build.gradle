@@ -68,7 +68,10 @@ def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
         }
     }
 }
-tasks.named('build') { dependsOn verify }
+// Only the split files carry loader metadata.
+tasks.matching { it.name in ['jar', 'reobfJar'] }.configureEach { enabled = false }
+tasks.named('assemble') { dependsOn split }
+tasks.named('check') { dependsOn verify }
 
 sourceSets {
     testDriver {

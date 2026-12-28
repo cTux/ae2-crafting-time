@@ -1,4 +1,4 @@
-param([string]$Campaign, [string]$Report, [string]$RunId, [int]$ClientPid)
+param([string]$Campaign, [string]$Report, [string]$RunId, [int]$ClientPid, [string]$Target)
 $ErrorActionPreference = 'Stop'
 
 # A manual startup has no driver output. Reject mixed or relabelled campaigns.
@@ -20,13 +20,22 @@ if ($record.schema -ne 1 -or $record.runId -cne $RunId -or $record.pid -ne $Clie
 $logPath = Join-Path $run 'latest.log'
 if ((Get-FileHash -LiteralPath $logPath).Hash -ne $record.logSha256) { throw 'Launch log hash mismatch' }
 $log = Get-Content -LiteralPath $logPath -Raw
-$renderers = [regex]::Matches($log,'(?m)^.*\[Render thread/INFO\].*OpenGL Renderer: ([^\r\n]+)')
+$atm = $Target -ceq '1.19.2-forge'
+$marker = if ($atm) { '\[Oculus/\]: GPU: ' } else { 'OpenGL Renderer: ' }
+$renderers = [regex]::Matches($log,'(?m)^.*\[Render thread/INFO\].*' + $marker + '([^\r\n]+)')
 if ($renderers.Count -ne 1 -or $renderers[0].Groups[1].Value -cnotmatch '^llvmpipe( |$)') {
     throw 'Expected one llvmpipe renderer in the client log'
 }
 $startup = $log.IndexOf('Sound engine started', $renderers[0].Index)
 if ($startup -lt 0 -or $log.IndexOf('Stopping!', $startup) -lt 0 -or $log -match '/FATAL\]|Reported exception thrown|Crash report saved') {
     throw 'Missing clean client startup and shutdown'
+}
+if ($atm) {
+    # Forge 43 reports versions and loaded resource packs in debug.log.
+    $debugPath = Join-Path $run 'debug.log'
+    if ((Get-FileHash -LiteralPath $debugPath).Hash -ne $record.debugSha256) { throw 'Debug log hash mismatch' }
+    $debugLog = Get-Content -LiteralPath $debugPath -Raw
+    if (!$debugLog.Contains($renderers[0].Value)) { throw 'Renderer timestamp differs between logs' }
 }
 $mods = $record.expectedMods
 if (!$mods.ae2 -or !$mods.ae2craftingcore) { throw 'Expected AE2 and Core versions are required' }
@@ -35,7 +44,14 @@ foreach ($mod in $mods.PSObject.Properties) {
         throw 'Invalid expected mod ID or version'
     }
     $version = [regex]::Escape($mod.Value)
-    if ($log -cnotmatch "(?m)^[ \t]*[-|\\+]+ $($mod.Name) $version[ \t]*\r?$") {
+    if ($atm) {
+        $discovery = [regex]::Match($debugLog, "(?m)^\[.*?\] \[main/DEBUG\] \[net\.minecraftforge\.fml\.loading\.moddiscovery\.ModFileInfo/LOADING\]: Found valid mod file ([^/\r\n]+\.jar) with \{$($mod.Name)\} mods - versions \{$version\}\r?$")
+        if (!$discovery.Success) { throw "Missing Forge version for $($mod.Name)" }
+        $jar = [regex]::Escape($discovery.Groups[1].Value)
+        if ($debugLog -cnotmatch "(?m)^\[.*?\] \[Render thread/DEBUG\] \[net\.minecraftforge\.client\.loading\.ClientModLoader/CORE\]: Generating PackInfo named mod:$($mod.Name) for mod file .*/$jar\r?$") {
+            throw "Missing active Forge pack for $($mod.Name)"
+        }
+    } elseif ($log -cnotmatch "(?m)^[ \t]*[-|\\+]+ $($mod.Name) $version[ \t]*\r?$") {
         throw "Missing loaded mod $($mod.Name) $($mod.Value)"
     }
 }

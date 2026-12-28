@@ -82,7 +82,7 @@ try {
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/scripts/catalogue.json')).Hash -eq (Get-FileHash $catalogue).Hash) 'Archive must retain the visual contract'
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/test-fixtures/ui-smoke-visuals/baseline.png')).Hash -eq (Get-FileHash (Join-Path $references 'baseline.png')).Hash) 'Archive must retain baseline pixels'
     }
-    foreach ($mode in @('valid','automatic-no-plan','suite-plan','leaf','selection','bundle','optional','wrong-case','driver-mode',
+    foreach ($mode in @('valid','atm-valid','atm-pack','atm-version','atm-hash','atm-time','automatic-no-plan','suite-plan','leaf','selection','bundle','optional','wrong-case','driver-mode',
         'missing-exit','bad-exit','bad-pid','string-exit','wrong-run','wrong-process','schema','log-hash','renderer','missing-renderer',
         'startup','shutdown','fatal','missing-core','invalid-mod','wrong-version','no-title','extra-image','image-hash','corrupt','bmp')) {
         $sample = Join-Path $temp "manual-$mode"
@@ -134,6 +134,20 @@ try {
             'extra-image' { Copy-Item $title "$evidence/extra.png" }
             'image-hash' { $record.images['title.png']='stale' }
         }
+        if ($mode -like 'atm-*') {
+            $row.target = '1.19.2-forge'
+            $log[3] = '[now] [Render thread/INFO] [Oculus/]: GPU: llvmpipe (LLVM)'
+            $lines = foreach ($id in $mods.Keys) {
+                "[now] [main/DEBUG] [net.minecraftforge.fml.loading.moddiscovery.ModFileInfo/LOADING]: Found valid mod file $id.jar with {$id} mods - versions {$($mods[$id])}"
+                "[now] [Render thread/DEBUG] [net.minecraftforge.client.loading.ClientModLoader/CORE]: Generating PackInfo named mod:$id for mod file /mods/$id.jar"
+            }
+            if ($mode -eq 'atm-pack') { $lines = $lines -notmatch 'PackInfo named mod:ae2 ' }
+            if ($mode -eq 'atm-version') { $mods.ae2 = '12.9.8' }
+            $lines + $log[3] | Set-Content "$run/debug.log"
+            if ($mode -eq 'atm-time') { $log[3] = $log[3].Replace('now','later') }
+            $record.debugSha256 = (Get-FileHash "$run/debug.log").Hash
+            if ($mode -eq 'atm-hash') { $record.debugSha256 = 'wrong' }
+        }
         $log | Set-Content "$run/latest.log"
         $record.logSha256 = (Get-FileHash "$run/latest.log").Hash
         if ($mode -eq 'log-hash') { $record.logSha256='stale' }
@@ -142,7 +156,9 @@ try {
         @{schema=1;runId='prism';commit='fixture';results=@($row)} | ConvertTo-Json -Depth 8 | Set-Content "$sample/result.json"
         $result = & "$PSScriptRoot/complete-ui-smoke-evidence.ps1" -CampaignDirectory $sample -ArchiveRoot $archive
         Assert ($result.archiveResult -eq 'PASS') "Missing manual archive for $mode"
-        if ($mode -eq 'valid') {
+        if ($mode -eq 'atm-valid') {
+            Assert ($result.overall -eq 'REVIEW_REQUIRED') "ATM8 review missing: $($result.reasons)"
+        } elseif ($mode -eq 'valid') {
             Assert ($result.overall -eq 'REVIEW_REQUIRED' -and $result.visualResults[0].checkpoints.Count -eq 2) "Manual review missing: $($result.reasons)"
             $text = Get-Content "$($result.archive)/report.md" -Raw
             Assert ($text.Contains('[Image](forge/run/evidence/title.png)') -and $text.Contains('[Launch log](forge/run/latest.log)') -and !$text.Contains('[Snapshot]')) 'Incorrect manual report links'
