@@ -12,9 +12,12 @@ public final class CraftingTime {
     }
 
     private static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.START && event.player instanceof ServerPlayer player
-                && player.containerMenu instanceof TimedMenu menu) {
-            menu.updateCraftingTime();
+        if (event.phase == TickEvent.Phase.START && event.player instanceof ServerPlayer player) {
+            if (player.containerMenu instanceof TimedMenu menu) menu.updateCraftingTime();
+            if (player.containerMenu instanceof RateMenu menu
+                    && (menu.outputRates() == null || player.tickCount % 100 == 0)) {
+                menu.refreshRates();
+            }
         }
     }
 }

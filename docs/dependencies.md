@@ -5,7 +5,26 @@
 Install Core and Crafting Time together on the client and server. The minimum
 versions are Forge 43.2.14, AE2 12.9.8 and Java 17. The live test uses All the
 Mods 8 1.1.0 in Prism. The optional integration table and graph below cover the
-four prepared clients. The 1.19.2 port has no optional addon hooks.
+four prepared clients. The table here lists the Forge 1.19.2 files separately.
+All ten are optional. The first eight use the versions bundled with ATM8.
+Install the last two together with AE2 on a separate Forge instance.
+
+| Addon | Forge file | Check |
+| --- | --- | --- |
+| Applied Botanics | [Applied-Botanics-forge-1.4.6.jar](https://www.curseforge.com/minecraft/mc-mods/applied-botanics-addon/files/4856395) | Mana processing |
+| Applied Mekanistics | [Applied-Mekanistics-1.3.5.jar](https://www.curseforge.com/minecraft/mc-mods/applied-mekanistics/files/4734608) | Hydrogen processing |
+| ME Requester | [merequester-forge-1.19.2-1.1.4.jar](https://www.curseforge.com/minecraft/mc-mods/merequester/files/4720764) | Request amount and CPU |
+| MEGA Cells | [megacells-forge-2.0.4-1.19.2.jar](https://www.curseforge.com/minecraft/mc-mods/mega-cells/files/4780808) | 1M crafting storage |
+| AE2 Wireless Terminals | [AE2WTLib-12.9.7.jar](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2-wireless-terminals/files/4655495) | Terminal tooltip |
+| AEInfinityBooster | [AEInfinityBooster-1.19.2-1.2.0+11.jar](https://www.curseforge.com/minecraft/mc-mods/aeinfinitybooster/files/3940200) | Infinity card |
+| Advanced Peripherals | [AdvancedPeripherals-1.19.2-0.7.29r.jar](https://www.curseforge.com/minecraft/mc-mods/advanced-peripherals/files/4617721) | ME Bridge craftItem |
+| AE2 Things | [AE2-Things-1.1.1.jar](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge/files/4367610) | DISK storage |
+| ExtendedAE | [ExtendedAE-1.19-0.2.2-forge.jar](https://www.curseforge.com/minecraft/mc-mods/ex-pattern-provider/files/5250574) | Extended provider |
+| AE2 Import Export Card | [ae2insertexportcard-1.19.2-1.0.0.jar](https://www.curseforge.com/minecraft/mc-mods/ae2-import-export-card/files/7377392) | Export card |
+
+Terminal tooltips show the time for one unit. ME Requester rows use the
+configured amount. Both read up to 512 learned craftable outputs from the
+open network and refresh every five seconds.
 
 Core keeps the last 32 successful jobs for each network and output in
 `data/ae2craftingcore_jobs.dat`. Time uses their average throughput to show

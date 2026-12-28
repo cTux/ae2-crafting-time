@@ -10,14 +10,18 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "ae2craftingtime", value = Dist.CLIENT)
 public final class TimeDisplay {
+    public static Component label(long seconds) {
+        return seconds < 0 ? Component.translatable("ae2craftingtime.learning")
+                : Component.translatable("ae2craftingtime.seconds", seconds);
+    }
+
     @SubscribeEvent
     public static void render(ScreenEvent.Render.Post event) {
         if (event.getScreen() instanceof AbstractContainerScreen<?> screen
                 && screen.getMenu() instanceof TimedMenu menu && menu.craftingSeconds() != 0) {
             var font = Minecraft.getInstance().font;
             var seconds = menu.craftingSeconds();
-            var text = seconds < 0 ? Component.translatable("ae2craftingtime.learning")
-                    : Component.translatable("ae2craftingtime.seconds", seconds);
+            var text = label(seconds);
             font.drawShadow(event.getPoseStack(), text, (screen.width - font.width(text)) / 2f,
                     Math.max(1, screen.getGuiTop() - 11), 0xFFFFFF);
         }

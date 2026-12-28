@@ -4,6 +4,8 @@
 
 In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, then /ttcfixture plan. Start the 64-plank job. Once it finishes, repeat the plan and check for a learned time. Start it and run /ttcfixture status to inspect the active CPU.
 
+Run /ttcfixture addons instead of build for the addon check. In ATM8 run /ttcfixture seed after the network comes online. Use plan and status as above, then wireless for the upgraded terminal. In ATM8 also use requester, bridge, mana and gas. Keep ExtendedAE and the export card on a separate clean Forge install.
+
 ## M8 isolated Monitor preservation and privacy
 
 The development-only `ae2issuesmonitordriver` has an exact Monitor dependency

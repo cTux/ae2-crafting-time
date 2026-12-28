@@ -17,6 +17,17 @@
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
+        { "slug": "applied-botanics-addon", "files": { "1.19.2-forge": 4856395 } },
+        { "slug": "applied-mekanistics", "files": { "1.19.2-forge": 4734608 } },
+        { "slug": "merequester", "files": { "1.19.2-forge": 4720764 } },
+        { "slug": "mega-cells", "files": { "1.19.2-forge": 4780808 } },
+        { "slug": "applied-energistics-2-wireless-terminals", "files": { "1.19.2-forge": 4655495 } },
+        { "slug": "aeinfinitybooster", "files": { "1.19.2-forge": 3940200 } },
+        { "slug": "advanced-peripherals", "files": { "1.19.2-forge": 4617721 } },
+        { "slug": "ae2-things-forge", "files": { "1.19.2-forge": 4367610 } },
+        { "slug": "ex-pattern-provider", "files": { "1.19.2-forge": 5250574 } },
+        { "slug": "ae2-import-export-card", "files": { "1.19.2-forge": 7377392 } },
+
         {
           "slug": "just-enough-crafting-tree-ject",
           "files": {

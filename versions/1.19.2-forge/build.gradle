@@ -9,12 +9,17 @@ legacyForge {
 repositories {
     mavenCentral()
     maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
         url = 'https://modmaven.dev/'
         content { includeGroup 'appeng' }
     }
 }
 
 dependencies {
+    compileOnly 'maven.modrinth:E6BFl96N:N0ZIW5Y9'
     modImplementation 'appeng:appliedenergistics2-forge:12.9.8'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
@@ -61,7 +66,7 @@ def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
             def tree = zipTree(production.get().archiveFile)
             def config = tree.matching { include "ae2crafting${product}.mixins.json" }.singleFile
             def mixins = new groovy.json.JsonSlurper().parse(config)
-            mixins.mixins.each { name ->
+            (mixins.mixins + (mixins.client ?: [])).each { name ->
                 tree.matching { include mixins.package.replace('.', '/') + '/' + name + '.class' }.singleFile
             }
             tree.matching { include 'META-INF/mods.toml' }.singleFile
