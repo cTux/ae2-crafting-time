@@ -7,7 +7,7 @@ jq() {
   if [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; then command jq -b "$@"; else command jq "$@"; fi
 }
 jq -e --slurpfile release "$script_dir/release-matrix.json" '
-  ([.[].id] == [$release[0][].id]) and
+  ([.[].id] == [$release[0][] | select(.client != "prism") | .id]) and
   all(.[]; ([.projects[].project_id] | length) == ([.projects[].project_id] | unique | length)) and
   all(.[]; ([.compatible.versions[].project_id] | length) == ([.compatible.versions[].project_id] | unique | length)) and
   all(.[]; ([.compatible.versions[].project_id] as $locks | all(.projects[] | select(.compatible != false); .project_id as $id | $locks | index($id))))

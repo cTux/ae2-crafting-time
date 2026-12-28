@@ -1,5 +1,9 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## Forge 1.19.2 fixture
+
+AE2 12 uses the original Plot and menu APIs. A separate Forge driver places a small network in an empty area next to the player. Commands open native menus. The driver has no profiler access and ships separately from both production files.
+
 ## M8 Monitor driver boundary
 
 Monitor production owns its original registered block/entity/menu IDs and a

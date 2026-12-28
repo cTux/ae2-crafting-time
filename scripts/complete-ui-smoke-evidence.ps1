@@ -41,7 +41,7 @@ foreach ($run in $raw.results) {
                 $gate.cleanupResult = 'FAIL'
                 throw 'Invalid manual client process record'
             }
-            $visuals = @(& "$PSScriptRoot/get-manual-prism-evidence.ps1" -Campaign $campaign -Report $report -RunId $raw.runId -ClientPid $status.pid)
+            $visuals = @(& "$PSScriptRoot/get-manual-prism-evidence.ps1" -Campaign $campaign -Report $report -RunId $raw.runId -ClientPid $status.pid -Target $run.target)
         } else {
             $cases = @($run.cases | ForEach-Object scenario)
             $suitePlan = Join-Path $evidence 'suite-plan.json'

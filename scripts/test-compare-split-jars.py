@@ -47,6 +47,9 @@ products = {p["id"]: p for p in json.loads((root / "scripts/split-release.json")
 assert "version" not in products["standalone"]
 products["standalone"]["version"] = products["time"]["version"]
 for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
+    if "standalone" not in row.get("products", products):
+        assert row["products"] == ["core", "time"]
+        continue
     folder = root / "build/split-artifacts" / row["id"]
     suffix = f'-{row["loader"]}-{row["minecraftVersion"]}.jar'
     names = {k: f'{p["stem"]}-{p["version"]}' for k, p in products.items()}

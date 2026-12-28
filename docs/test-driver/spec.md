@@ -1,5 +1,9 @@
 # AE2 Crafting Time Test Driver Spec
 
+## Forge 1.19.2 ATM8 check
+
+In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, then /ttcfixture plan. Start the 64-plank job. Once it finishes, repeat the plan and check for a learned time. Start it and run /ttcfixture status to inspect the active CPU.
+
 ## M8 isolated Monitor preservation and privacy
 
 The development-only `ae2issuesmonitordriver` has an exact Monitor dependency

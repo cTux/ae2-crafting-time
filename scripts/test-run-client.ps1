@@ -67,7 +67,7 @@ foreach ($entry in $matrix) {
 
 $global:Ae2CtVersions = @{}
 $global:Ae2CtRequestedUris = [Collections.Generic.List[string]]::new()
-$releaseTargets = @((Get-Content -LiteralPath (Join-Path $PSScriptRoot "release-matrix.json") -Raw | ConvertFrom-Json).id)
+$releaseTargets = @(((Get-Content -LiteralPath (Join-Path $PSScriptRoot "release-matrix.json") -Raw | ConvertFrom-Json) | Where-Object client -ne "prism").id)
 if (Compare-Object $releaseTargets @($matrix.id)) { throw "Run-client and release target matrices differ" }
 foreach ($entry in $matrix) {
     if (@($entry.projects.project_id | Group-Object | Where-Object Count -gt 1).Count) { throw "Duplicate projects in $($entry.id)" }

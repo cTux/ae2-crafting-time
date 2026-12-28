@@ -810,6 +810,18 @@ public final class CraftProfiler {
         return filtered;
     }
 
+    /** For CPUs that report a whole completed job instead of individual dispatches. */
+    public void recordJob(ProfileKey key, ProfileUnit unit, long amount, long elapsedNanos) {
+        if (enabled && amount > 0 && elapsedNanos > 0) {
+            addSample(key, new CraftSample(amount, unit, Math.max(1, elapsedNanos / 50_000_000L)));
+        }
+    }
+
+    public long remainingSeconds(ProfileKey key, long amount, long elapsedNanos) {
+        return stats(key).map(stats -> Math.max(0L, (long) Math.ceil(
+                amount / stats.amountPerSecond() - elapsedNanos / 1_000_000_000d))).orElse(-1L);
+    }
+
     private void addSample(ProfileKey key, CraftSample sample) {
         statistics.remove(key);
         changedHistories.add(key);

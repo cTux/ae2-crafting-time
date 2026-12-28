@@ -4,7 +4,7 @@ param(
     [string]$MatrixDirectory = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
-$release = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json
+$release = (Get-Content -LiteralPath (Join-Path $MatrixDirectory 'release-matrix.json') -Raw | ConvertFrom-Json) | Where-Object client -ne "prism"
 $clients = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'run-client-versions.json') -Raw | ConvertFrom-Json
 if (Compare-Object @($release.id) @($clients.id)) { throw 'Release and client target matrices differ' }
 $client = $clients | Where-Object id -eq $Target

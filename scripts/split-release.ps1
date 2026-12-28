@@ -136,7 +136,7 @@ function Get-ModrinthRelations($item, $target) {
     return $relations
 }
 
-if ($targets.Count -ne 4 -or $config.products.Count -ne 6 -or
+if ($targets.Count -ne 5 -or $config.products.Count -ne 6 -or
     (@($config.stageOrder) -join ',') -ne 'core,time,guide,monitor,debug,standalone') { throw 'Unexpected split selection or target matrix' }
 foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508), @('monitor', 1884429), @('debug', 1891511), @('standalone', 1906288))) {
     if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
@@ -153,11 +153,13 @@ foreach ($productId in $config.stageOrder) {
     $item = $config.products | Where-Object id -eq $productId
     if ($item.version -ne $versions[$item.id]) { throw "Version mismatch for $($item.id)" }
     foreach ($target in $targets) {
+        if ($target.products -and $item.id -notin $target.products) { continue }
         $fileName = "$($item.stem)-$($item.version)-$($target.loader)-$($target.minecraftVersion).jar"
         $path = Join-Path $root "build/split-artifacts/$($target.id)/$fileName"
         if (-not (Test-Path -LiteralPath $path)) { throw "Missing production artifact: $path" }
         $archiveDependencies = @(Assert-Artifact $item $target $path)
-        $notes = $config.changelogs.($item.id)
+        $notes = $config.targetChangelogs.($item.id).($target.id)
+        if (!$notes) { $notes = $config.changelogs.($item.id) }
         $extra = $config.targetNotes.($item.id).($target.id)
         if ($extra) { $notes += "`n`n$extra" }
         $rows += [ordered]@{
@@ -183,7 +185,7 @@ foreach ($productId in $config.stageOrder) {
         }
     }
 }
-if ($rows.Count -ne ($config.products.Count * 4) -or @($targets.id | Sort-Object -Unique).Count -ne 4) { throw 'Invalid release matrix' }
+if ($rows.Count -ne 26 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
 if ($FullRelease -and ($IncludeProduct -or $IncludeTarget)) { throw 'Choose either a full release or explicit targets' }
 foreach ($id in $IncludeProduct) { if ($id -notin $config.stageOrder) { throw "Unknown product $id" } }
@@ -210,7 +212,7 @@ $order = @($config.stageOrder | Where-Object { $_ -in $selected.product })
 $markers = [ordered]@{}
 foreach ($id in $order) {
     $ids = @($selected | Where-Object product -eq $id | ForEach-Object { $_.target })
-    if ($ids.Count -lt $targets.Count) { $markers[$id] = "<!-- release-targets: $($ids -join ',') -->" }
+    if ($ids.Count -lt @($rows | Where-Object product -eq $id).Count) { $markers[$id] = "<!-- release-targets: $($ids -join ',') -->" }
 }
 $preview = [ordered]@{ sourceRevision = $source; stageOrder = $order; releaseBodyMarkers = $markers; files = $selected }
 if (!$selected.Count -and $Mode -in 'Stage','Verify') { throw 'No JARs selected for release' }
@@ -267,7 +269,7 @@ if ($Mode -eq 'Compare') {
     if ((git status --porcelain)) { throw 'Stage requires a clean worktree' }
     foreach ($id in $order) {
         if ($id -eq 'standalone' -and !$history.latest[$id] -and
-            @($selected | Where-Object product -eq $id).Count -ne $targets.Count) { throw 'First Standalone release requires all targets' }
+            @($selected | Where-Object product -eq $id).Count -ne @($rows | Where-Object product -eq $id).Count) { throw 'First Standalone release requires all targets' }
         if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $(if ($id -eq 'standalone') { 'time' } else { $id }) above $($history.latest[$id]) before staging" }
     }
     Write-Json $planPath @($selected.fileName)

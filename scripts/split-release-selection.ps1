@@ -14,6 +14,7 @@ function Get-PublishedTargets {
             if (!$latest[$id]) { $latest[$id] = $version }
             $item = $config.products | Where-Object id -eq $id
             foreach ($target in $targets) {
+                if ($target.products -and $id -notin $target.products) { continue }
                 $key = "$id/$($target.id)"
                 if ($published.ContainsKey($key)) { continue }
                 $name = "$($item.stem)-$version-$($target.loader)-$($target.minecraftVersion).jar"
@@ -27,10 +28,13 @@ function Get-PublishedTargets {
         }
         if ($releases.Count -lt 30) { break }
     }
-    # Only the new distribution can have no baseline. Never hide missing established assets.
-    $expected = $rows.Count
-    if (!$latest.standalone) { $expected -= $targets.Count }
-    if ($published.Count -ne $expected) { throw 'Incomplete GitHub release history for the split matrix' }
+    foreach ($row in $rows) {
+        if ($published.ContainsKey("$($row.product)/$($row.target)")) { continue }
+        if ($row.product -eq 'standalone' -and !$latest.standalone) { continue }
+        # The first 1.19.2 release has no earlier file to compare.
+        if ($row.target -eq '1.19.2-forge') { continue }
+        throw "Incomplete GitHub release history for $($row.product)/$($row.target)"
+    }
     return @{ assets=$published; latest=$latest }
 }
 

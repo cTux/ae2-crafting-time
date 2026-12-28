@@ -5,6 +5,10 @@
   Applied Energistics 2.
 </p>
 
+**Forge 1.19.2** supports learned job totals in Crafting Plan and Crafting
+Status. Install Core and Crafting Time together. See the
+[requirements and limits](docs/dependencies.md#forge-1192).
+
 <p align="center">
   <a href="https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-time"><img src="https://img.shields.io/badge/CurseForge-522d1d?style=for-the-badge&logo=curseforge&logoColor=f68440" alt="Download on CurseForge" height="32"></a>
   <a href="https://discord.gg/ENEtbUfH9a"><img src="https://img.shields.io/badge/Discord-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord" height="32"></a>
