@@ -29,8 +29,10 @@ version adapters in `src/mcCommon`, `src/mc1201`, `src/mc2612` or
 compiles both portable trees for unit tests and coverage. Cross-mod tests
 and integration fixtures stay in `shared/src`.
 
-`checkGuideResources` checks Guide's pages and uses Time's status translations.
-It runs `checkSplitArtifacts` on each loader to compare packaged assets and data
-with the product sources, including both Fabric guide paths. The files in
+The Tests workflow runs `checkGuideSources` through `test`. It checks Guide's
+pages, Time's status translations, recipes and release metadata. The Build
+workflow runs `checkSplitArtifacts` on each target to compare packaged assets
+and data with the product sources, including both Fabric guide paths.
+Run `checkGuideResources` to do both checks locally. The files in
 `versions/<target>/compatibility` describe optional integration pins for
 the compatibility audit. The loader reads the metadata in the built JARs.
