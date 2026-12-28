@@ -13,13 +13,13 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(targets = {"appeng.menu.me.common.MEStorageMenu",
         "com.almostreliable.merequester.requester.abstraction.AbstractRequesterMenu"}, remap = false)
 abstract class MenuRates implements RateMenu {
-    @Unique @GuiSync(1193) public OutputRates craftingTimeRates;
+    @Unique @GuiSync(1193) public OutputRates craftingTimeRates = OutputRates.INITIAL;
 
     @Override
     public void refreshRates() {
         if (((AEBaseMenu) (Object) this).getTarget() instanceof IActionHost host) {
             var node = host.getActionableNode();
-            craftingTimeRates = node == null ? null : OutputRates.collect(node.getGrid());
+            craftingTimeRates = node == null ? OutputRates.INITIAL : OutputRates.collect(node.getGrid());
         }
     }
 

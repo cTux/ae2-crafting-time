@@ -88,7 +88,12 @@ public final class AtmFixture {
                 String card = ModList.get().isLoaded("aeinfinitybooster")
                         ? "aeinfinitybooster:infinity_card" : "ae2insertexportcard:export_card";
                 var upgrade = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(card)));
-                if (!item.getUpgrades(stack).addItems(upgrade).isEmpty()) return 0;
+                if (ModList.get().isLoaded("aeinfinitybooster")) {
+                    var access = (appeng.blockentity.networking.WirelessBlockEntity)
+                            player.getLevel().getBlockEntity(origin.above().north());
+                    var upgrades = access.getInternalInventory();
+                    if (!upgrades.getStackInSlot(0).is(upgrade.getItem()) && !upgrades.addItems(upgrade).isEmpty()) return 0;
+                } else if (!item.getUpgrades(stack).addItems(upgrade).isEmpty()) return 0;
                 int slot = player.getInventory().getFreeSlot();
                 if (slot < 0) return 0;
                 player.getInventory().setItem(slot, stack);
@@ -105,10 +110,18 @@ public final class AtmFixture {
             if (action.equals("requester")) return Requester.open(player, origin);
             if (action.equals("bridge")) return bridge(player);
             var key = action.endsWith("mana") ? mana : gas;
-            if (!action.startsWith("return")) return plan(player, key, 1000);
+            if (!action.startsWith("return")) {
+                // Only attach the processing sink after the assembler jobs. Otherwise it accepts their logs.
+                var sink = origin.east().below();
+                if (player.getLevel().isEmptyBlock(sink)) player.getLevel().setBlockAndUpdate(sink, Blocks.CHEST.defaultBlockState());
+                return plan(player, key, 1000);
+            }
+            var cpu = grid.getCraftingService().getCpus().stream().filter(c -> c.isBusy()
+                    && c.getJobStatus().crafting().what().equals(key)).findFirst().orElseThrow();
             var count = inventory.insert(key, 1000, Actionable.MODULATE, source);
-            player.sendSystemMessage(Component.literal("Returned " + count + " " + key.getId()));
-            return count == 1000 ? 1 : 0;
+            player.sendSystemMessage(Component.literal("Delivered 1000 " + key.getId()
+                    + ", stored " + count + ", CPU idle " + !cpu.isBusy()));
+            return cpu.isBusy() ? 0 : 1;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             com.mojang.logging.LogUtils.getLogger().error("Addon fixture failed", failure);
             return 0;
@@ -178,7 +191,6 @@ public final class AtmFixture {
             plot.block("1 0 1", block("merequester:requester"));
             plot.block("-1 0 1", block("advancedperipherals:me_bridge"));
             plot.block("-1 1 1", block("computercraft:computer_advanced"));
-            plot.block("1 -1 0", Blocks.CHEST);
         } else {
             plot.block("-1 0 0", AEBlocks.CRAFTING_STORAGE_64K);
             plot.drive(new BlockPos(0, 0, 1)).addItemCell64k().add(Items.OAK_LOG, 1024);

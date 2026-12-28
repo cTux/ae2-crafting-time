@@ -23,8 +23,15 @@ Install the last two together with AE2 on a separate Forge instance.
 | AE2 Import Export Card | [ae2insertexportcard-1.19.2-1.0.0.jar](https://www.curseforge.com/minecraft/mc-mods/ae2-import-export-card/files/7377392) | Export card |
 
 Terminal tooltips show the time for one unit. ME Requester rows use the
-configured amount. Both read up to 512 learned craftable outputs from the
+configured amount. The header sums enabled rows. Both read up to 512
+learned craftable outputs from the
 open network and refresh every five seconds.
+
+The remaining integration rows below had no matching Forge 1.19.2 file in
+the CurseForge and Modrinth listings checked for [#1008](https://github.com/cTux/ae2-crafting-time/issues/1008).
+These include the Applied Botanics fork and the original Fabric AE2 Things.
+JEI, Botania, Mekanism and CC:Tweaked can supply the UI or resources used by
+the pack. They do not need separate crafting time hooks.
 
 Core keeps the last 32 successful jobs for each network and output in
 `data/ae2craftingcore_jobs.dat`. Time uses their average throughput to show

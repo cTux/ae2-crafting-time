@@ -10,6 +10,7 @@ import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
 
 public record OutputRates(Map<String, Double> rates) implements PacketWritable {
+    public static final OutputRates INITIAL = new OutputRates(Map.of());
     private static final int LIMIT = 512;
 
     public static OutputRates collect(IGrid grid) {
