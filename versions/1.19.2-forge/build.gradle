@@ -89,6 +89,7 @@ tasks.register('checkSplitDrivers') {
     doLast {
         def jar = zipTree(mappedDriver.get().archiveFile)
         jar.matching { include '**/AtmFixture.class' }.singleFile
+        jar.matching { include 'pack.mcmeta' }.singleFile
         if (!jar.matching { include '**/JobHistory.class', '**/CraftingTime.class' }.isEmpty()) {
             throw new GradleException('Production code leaked into the test driver')
         }
