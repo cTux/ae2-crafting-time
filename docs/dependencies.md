@@ -119,6 +119,11 @@ Forge and Fabric 1.20.1 and NeoForge 1.21.1. Select CurseForge project
 assistant plan ingredients and pattern encoding. They have no running AE2
 job to time. Crafting Time continues to show estimates in AE2 Plan and Status.
 
+On Forge 1.20.1, the compatible suite keeps WCWT and JEI together and checks
+JEI++ separately. With all three installed, Forge stops while applying the
+WCWT mixin to JEI's bookmark handler. The latest profile still includes all
+three for [diagnosis](https://github.com/cTux/ae2-crafting-time/issues/1036).
+
 ### AE2 Crafting Optimizer
 
 Use [isolated ACO profiles](ae2-addon-integration/crafting-optimizer.md).
