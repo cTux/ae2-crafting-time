@@ -124,7 +124,7 @@
     "products": ["core", "time"],
     "client": "prism",
     "modName": "ae2-crafting-time",
-    "initialVersion": "2.0.4",
+    "initialVersion": "2.1.0",
     "releaseType": "alpha",
     "modrinthProjectId": "LyDZjvxd",
     "curseProjectId": "1591476",

@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.0.4",
+      "version": "2.1.0",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [

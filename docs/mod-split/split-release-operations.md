@@ -11,7 +11,10 @@ ZIP timestamps, compression, entry order and the mod's own generated version
 numbers don't trigger a release. Changes to classes, resources or dependencies
 do. Check the resulting files before bumping only the selected products in
 `gradle/mod-versions.properties` and `scripts/split-release.json`. Update their
-notes, rebuild and preview again. Stage requires a newer product version.
+notes, rebuild and preview again. When a product adds support for a new
+Minecraft version, increase its minor version and reset the patch to zero.
+For example, Crafting Time goes from 2.0.4 to 2.1.0. Update the new matrix
+row's `initialVersion` to the first Crafting Time release for that target. Stage requires a newer product version.
 An empty preview means there's nothing to publish.
 
 To force a specific set, pass e.g. `-IncludeProduct core,time -IncludeTarget 1.20.1-forge`.
