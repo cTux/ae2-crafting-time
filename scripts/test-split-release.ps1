@@ -160,10 +160,10 @@ try {
 
     $second = Join-Path $testRoot 'product-boundary'
     $global:uploadCount = 0
-    $global:failAt = 6
+    $global:failAt = $matrix.Count + 1
     try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne 6 -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
+    if ($global:uploadCount -ne $global:failAt -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
         (Test-Path (Join-Path $second "time/$($products[1].version)/completed.json")) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
