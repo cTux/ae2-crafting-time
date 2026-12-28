@@ -4,6 +4,8 @@
 
 AE2 12 uses the original Plot and menu APIs. A separate Forge driver places a small network in an empty area next to the player. Commands open native menus. The driver has no profiler access and ships separately from both production files.
 
+The addons layout uses registry lookups for optional blocks and cards. The pack supplies a DISK, MEGA CPU, Requester and bridge. The standalone layout substitutes an extended provider. Processing tests use native addon keys and return output through AE2 storage in place of a machine.
+
 ## M8 Monitor driver boundary
 
 Monitor production owns its original registered block/entity/menu IDs and a

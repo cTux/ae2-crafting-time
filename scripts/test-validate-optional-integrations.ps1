@@ -36,7 +36,7 @@ try {
         }
     }
     $original = Get-Content -LiteralPath $coveragePath -Raw
-    $addonRow = (Get-Content -LiteralPath $coveragePath | Where-Object { $_ -like '| Applied Mekanistics*' }) -join ""
+    $addonRow = (Get-Content -LiteralPath $coveragePath | Where-Object { $_ -like '| Applied Mekanistics (*' }) -join ""
     foreach ($case in @(
         @{ Before = '`15.3.3-forge`'; After = '`wrong`'; Expected = '1.20.1-forge coverage/version pin mismatch for ae2wtlib' },
         @{ Before = '`1.21.1-1.1.1`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for ae2ct' },

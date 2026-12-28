@@ -133,6 +133,13 @@ function Get-ModrinthRelations($item, $target) {
     if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) {
         $relations += [ordered]@{ slug = 'fabric-api'; projectId = 'P7dR8mSH'; type = 'required' }
     }
+    if ($item.id -eq 'time' -and $target.client -eq 'prism') {
+        foreach ($dependency in $target.modrinthDependencies) {
+            if ($dependency.dependency_type -eq 'optional') {
+                $relations += [ordered]@{ slug = $dependency.slug; projectId = $dependency.project_id; type = 'optional' }
+            }
+        }
+    }
     return $relations
 }
 

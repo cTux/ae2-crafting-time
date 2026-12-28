@@ -41,6 +41,11 @@ public final class JobHistory extends SavedData {
         data.setDirty();
     }
 
+    public static double rate(IGrid grid, GenericStack output) {
+        return history(grid).profiler.stats(key(grid, output))
+                .map(stats -> stats.amountPerSecond() / amount(output)).orElse(0d);
+    }
+
     public static long estimate(IGrid grid, GenericStack output, long elapsed) {
         return history(grid).profiler.remainingSeconds(key(grid, output), amount(output), elapsed);
     }
