@@ -1,0 +1,71 @@
+plugins {
+    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
+}
+
+legacyForge {
+    enable { forgeVersion = '1.19.2-43.2.14' }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://modmaven.dev/'
+        content { includeGroup 'appeng' }
+    }
+}
+
+dependencies {
+    modImplementation 'appeng:appliedenergistics2-forge:12.9.8'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+test { useJUnitPlatform() }
+
+sourceSets.main.java {
+    srcDir '../../ae2-crafting-core/src/main/java'
+    srcDir '../../ae2-crafting-core/src/mc1201/java'
+    include 'com/ctux/ae2craftingtime/core/**'
+    include 'com/ctux/ae2craftingtime/mc1201/PersistedSamplesTag.java'
+    include 'com/ctux/ae2craftingtime/mc1201/legacy/**'
+    include 'com/ctux/ae2craftingtime/mc1201/JobHistory.java'
+}
+
+def versions = new Properties()
+rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+def split = tasks.register('splitArtifacts')
+def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
+['core', 'time'].each { product ->
+    def release = versions[product + 'Version']
+    def stem = "ae2-crafting-${product}"
+    def raw = tasks.register("${product}UnmappedJar", Jar) {
+        archiveClassifier = product
+        from(sourceSets.main.output) {
+            if (product == 'core') {
+                exclude '**/legacy/time/**'
+            } else {
+                include '**/legacy/time/**'
+            }
+        }
+        from("src/${product}/resources") {
+            filesMatching('META-INF/mods.toml') { expand(version: release, core: versions.coreVersion) }
+        }
+        manifest.attributes('MixinConfigs': "ae2crafting${product}.mixins.json")
+    }
+    def production = obfuscation.reobfuscate(raw, sourceSets.main) {
+        archiveFileName = "${stem}-${release}-forge-1.19.2.jar"
+        destinationDirectory = rootProject.layout.buildDirectory.dir("split-artifacts/${projectDir.name}")
+    }
+    split.configure { dependsOn production }
+    verify.configure {
+        doLast {
+            def tree = zipTree(production.get().archiveFile)
+            def config = tree.matching { include "ae2crafting${product}.mixins.json" }.singleFile
+            def mixins = new groovy.json.JsonSlurper().parse(config)
+            mixins.mixins.each { name ->
+                tree.matching { include mixins.package.replace('.', '/') + '/' + name + '.class' }.singleFile
+            }
+            tree.matching { include 'META-INF/mods.toml' }.singleFile
+        }
+    }
+}
+tasks.named('build') { dependsOn verify }
