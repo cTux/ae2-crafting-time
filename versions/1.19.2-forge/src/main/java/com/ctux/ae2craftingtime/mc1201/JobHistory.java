@@ -46,11 +46,11 @@ public final class JobHistory extends SavedData {
     }
 
     private static ProfileKey key(IGrid grid, GenericStack output) {
-        return new ProfileKey(network(grid), output.what().getId().toString());
+        return new ProfileKey(network(grid), LegacyOutput.id(output.what()));
     }
 
     private static long amount(GenericStack output) {
-        return ProfileAmounts.normalize(output.what().getId().toString(),
+        return ProfileAmounts.normalize(LegacyOutput.id(output.what()),
                 output.what().getAmountPerUnit(), output.amount());
     }
 

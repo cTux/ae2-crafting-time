@@ -4,7 +4,9 @@
 
 Use a disposable creative world named ttc-atm7. Follow the plan and status
 steps below. ATM7 has Lazier AE2, so test ME Requester separately. Run the
-bridge, mana and gas checks on the pack network.
+bridge, mana and gas checks on the pack network. After returning hydrogen,
+check that /ttcfixture oxygen has no estimate. Start it, run /ttcfixture
+returnoxygen and repeat. Verify separate hydrogen and oxygen IDs in Debug.
 
 ## Forge 1.19.2 ATM8 check
 

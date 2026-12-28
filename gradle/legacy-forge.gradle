@@ -56,6 +56,7 @@ sourceSets.main.java {
     exclude { e -> e.file.path.replace('\\', '/').contains('/ae2-crafting-debug/shared/') &&
             e.name in ['DebugRuntime.java', 'DebugClientEntrypoint.java', 'ScreenMixin.java', 'RenderFeatureMixin.java'] }
     include 'com/ctux/ae2craftingtime/mc1201/JobHistory.java'
+    include 'com/ctux/ae2craftingtime/mc1201/LegacyOutput.java'
 }
 
 def versions = new Properties()
@@ -152,6 +153,10 @@ tasks.named('check') { dependsOn verify }
 
 sourceSets {
     testDriver {
+        if (older) {
+            java.srcDir new File(legacy, 'testDriver/java')
+            java.exclude { e -> e.file.toPath().startsWith(legacy.toPath()) && e.name == 'AtmPlatform.java' }
+        }
         compileClasspath += sourceSets.main.compileClasspath
     }
 }
