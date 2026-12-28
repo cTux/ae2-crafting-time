@@ -20,7 +20,7 @@ if ($record.schema -ne 1 -or $record.runId -cne $RunId -or $record.pid -ne $Clie
 $logPath = Join-Path $run 'latest.log'
 if ((Get-FileHash -LiteralPath $logPath).Hash -ne $record.logSha256) { throw 'Launch log hash mismatch' }
 $log = Get-Content -LiteralPath $logPath -Raw
-$atm = $Target -ceq '1.19.2-forge'
+$atm = $Target -cin '1.18.2-forge','1.19.2-forge'
 $marker = if ($atm) { '\[Oculus/\]: GPU: ' } else { 'OpenGL Renderer: ' }
 $renderers = [regex]::Matches($log,'(?m)^.*\[Render thread/INFO\].*' + $marker + '([^\r\n]+)')
 if ($renderers.Count -ne 1 -or $renderers[0].Groups[1].Value -cnotmatch '^llvmpipe( |$)') {
@@ -31,7 +31,7 @@ if ($startup -lt 0 -or $log.IndexOf('Stopping!', $startup) -lt 0 -or $log -match
     throw 'Missing clean client startup and shutdown'
 }
 if ($atm) {
-    # Forge 43 reports versions and loaded resource packs in debug.log.
+    # Forge 40 and 43 report versions and loaded resource packs in debug.log.
     $debugPath = Join-Path $run 'debug.log'
     if ((Get-FileHash -LiteralPath $debugPath).Hash -ne $record.debugSha256) { throw 'Debug log hash mismatch' }
     $debugLog = Get-Content -LiteralPath $debugPath -Raw
