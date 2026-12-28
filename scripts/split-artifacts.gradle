@@ -367,6 +367,7 @@ modules.each { key, info ->
     }
     if (key == 'monitor') {
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/shared/java')
+        sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/modern/java')
         if (game != '26.1.2') sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-issues-monitor/mc1201/java')
         sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-issues-monitor/${target}/java")
         sourceSets[productionSet].resources.srcDir rootProject.file('ae2-crafting-issues-monitor/shared/resources')

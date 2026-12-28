@@ -70,12 +70,9 @@ Status. Install Standalone or use Core and Crafting Time together. See the
 
 ## Downloads & compatibility
 
-**AE2 Crafting Time [Standalone]** bundles Core and Time on Forge 1.19.2.
-Keep AE2 installed and remove the separate Core and Time files. You don’t need GuideME.
-
-On other supported versions, Standalone bundles Core, Time and Guide in one JAR.
-Remove those three separate files before installing it. Keep AE2 and either
-GuideME (Forge and NeoForge) or Fabric API (Fabric). Issues Monitor and Debug
+**AE2 Crafting Time [Standalone]** bundles Core, Time and Guide in one JAR.
+Remove those three separate files before installing it. Keep AE2 installed. Forge 1.19.2 uses AE2’s built-in reader. Other Forge and
+NeoForge builds need GuideME. Fabric needs Fabric API. Issues Monitor and Debug
 stay separate. The Mods screen still lists the three included mods.
 
 For the separate Time 2.x download, install AE2 and [AE2 Crafting Core](https://www.curseforge.com/minecraft/mc-mods/ae2-crafting-core)

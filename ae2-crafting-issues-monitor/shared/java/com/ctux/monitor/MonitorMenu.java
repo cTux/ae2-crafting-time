@@ -3,7 +3,6 @@ package com.ctux.monitor;
 import appeng.api.networking.IGrid;
 import com.ctux.split.core.internal.CoreMonitorDiagnostics;
 import com.ctux.ae2craftingtime.core.IssueHistory.Filter;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +40,7 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
     }
 
     @Override public boolean stillValid(Player player) {
-        return monitor == null ? player.level().isClientSide() :
+        return monitor == null ? MonitorAccess.level(player).isClientSide() :
                 grid != null && monitor.canUse(player) && monitor.node.getGrid() == grid;
     }
 
@@ -77,12 +76,12 @@ public final class MonitorMenu extends AbstractContainerMenu implements CoreMoni
         data.set(3, shown.rows().size());
         int start = 4;
         for (var row : shown.rows()) {
-            int item = BuiltInRegistries.ITEM.getId(MonitorMod.item(row.output()));
+            int item = MonitorAccess.id(MonitorMod.item(row.output()));
             data.set(start, item & 65535);
             data.set(start + 1, item >>> 16);
             data.set(start + 2, java.util.Arrays.asList(REASONS).indexOf(row.reason()) + 1);
             data.set(start + 3, (row.active() ? 1 : 0) | (row.located() ? 2 : 0));
-            long age = Math.max(0, (viewer.level().getGameTime() - row.tick()) / 20);
+            long age = Math.max(0, (MonitorAccess.level(viewer).getGameTime() - row.tick()) / 20);
             data.set(start + 4, (int) age & 65535);
             data.set(start + 5, (int) (age >>> 16));
             start += STRIDE;

@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class MonitorHost extends BlockEntity implements IInWorldGridNodeHost {
-    public final IManagedGridNode node = GridHelper.createManagedNode(this, (host, ignored) -> host.setChanged())
+    public final IManagedGridNode node = MonitorAccess.createNode(this)
             .setInWorldNode(true).setExposedOnSides(EnumSet.allOf(Direction.class))
             .setVisualRepresentation(getBlockState().getBlock()).setIdlePowerUsage(0.5);
 
@@ -29,14 +29,14 @@ public abstract class MonitorHost extends BlockEntity implements IInWorldGridNod
     }
 
     boolean canUse(Player player) {
-        return !isRemoved() && level == player.level() && !player.isSpectator()
+        return !isRemoved() && level == MonitorAccess.level(player) && !player.isSpectator()
                 && worldPosition.closerToCenterThan(player.position(), 8)
                 && level.getBlockEntity(worldPosition) == this && level.mayInteract(player, worldPosition)
-                && node.isReady() && node.isActive() && node.getGrid() != null;
+                && node.isReady() && node.isActive() && node.getGrid() != null && MonitorAccess.allowed(node.getGrid(), player);
     }
 
     public static void open(Player player, BlockPos pos) {
-        if (player.level().getBlockEntity(pos) instanceof MonitorEntity host && host.canUse(player)) {
+        if (MonitorAccess.level(player).getBlockEntity(pos) instanceof MonitorEntity host && host.canUse(player)) {
             player.openMenu(new SimpleMenuProvider((id, inv, p) -> new MonitorMenu(id, inv, host),
                     Component.translatable("block.ae2issuesmonitor.monitor")));
         }

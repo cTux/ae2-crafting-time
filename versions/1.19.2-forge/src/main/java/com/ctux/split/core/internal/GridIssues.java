@@ -1,0 +1,120 @@
+package com.ctux.split.core.internal;
+
+import appeng.api.networking.*;
+import appeng.api.networking.crafting.ICraftingCPU;
+import appeng.api.networking.crafting.ICraftingProvider;
+import appeng.api.stacks.AEKey;
+import com.ctux.ae2craftingtime.core.*;
+import java.util.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+/** AE2 12 exposes whole-job progress. Sample it once per second, never per menu viewer. */
+public final class GridIssues implements IGridService, IGridServiceProvider {
+    private final IGrid grid;
+    final IssueHistory history = new IssueHistory();
+    private final Map<ICraftingCPU, Watch> jobs = new IdentityHashMap<>();
+    private int ticks;
+
+    private record Watch(AEKey output, long progress, long since, boolean delayed) {}
+
+    public GridIssues(IGrid grid) {
+        this.grid = grid;
+    }
+
+    @Override public void onServerEndTick() {
+        if (++ticks < 20 || grid.isEmpty()) return;
+        ticks = 0;
+        var cpus = grid.getCraftingService().getCpus();
+        for (var cpu : List.copyOf(jobs.keySet())) {
+            if (!cpus.contains(cpu) || !cpu.isBusy()) finish(cpu, false);
+        }
+        long now = grid.getPivot().getLevel().getGameTime();
+        for (var cpu : cpus) {
+            var status = cpu.getJobStatus();
+            if (status == null) continue;
+            var key = status.crafting().what();
+            var last = jobs.get(cpu);
+            if (last == null || !last.output.equals(key)) {
+                finish(cpu, false);
+                DebugHub.beginJob(cpu);
+                report(cpu, key, DebugEvent.Kind.JOB_STARTED, DebugEvent.Outcome.STARTED);
+            }
+            if (last == null || !last.output.equals(key) || last.progress != status.progress()) {
+                if (last != null && last.delayed) resolve(cpu, last.output);
+                jobs.put(cpu, new Watch(key, status.progress(), now, false));
+            } else if (!last.delayed && now - last.since >= 600) {
+                var fault = new IssueHistory.Fault(key.getId().toString(), "DELAYED");
+                history.poll(cpu, now, List.of(fault), ignored -> providers(key));
+                jobs.put(cpu, new Watch(key, last.progress, last.since, true));
+                report(cpu, key, DebugEvent.Kind.INCIDENT_OPENED, DebugEvent.Outcome.STALLED);
+            }
+        }
+    }
+
+    private IssueHistory.Detail providers(AEKey key) {
+        var positions = new LinkedHashSet<Long>();
+        var level = grid.getPivot().getLevel();
+        for (var node : grid.getNodes()) {
+            if (node.getLevel() != level || !(node.getOwner() instanceof BlockEntity host)) continue;
+            var provider = node.getService(ICraftingProvider.class);
+            if (provider != null && provider.getAvailablePatterns().stream()
+                    .anyMatch(pattern -> pattern.getPrimaryOutput().what().equals(key))) {
+                positions.add(host.getBlockPos().asLong());
+                if (positions.size() == PacketLimits.MAX_HIGHLIGHT_POSITIONS) break;
+            }
+        }
+        return new IssueHistory.Detail(key.getDisplayName().getString(),
+                level.dimension().location().toString(), List.copyOf(positions));
+    }
+
+    private void resolve(ICraftingCPU cpu, AEKey key) {
+        history.finish(cpu);
+        report(cpu, key, DebugEvent.Kind.INCIDENT_RESOLVED, DebugEvent.Outcome.RECOVERED);
+    }
+
+    public void finish(ICraftingCPU cpu, boolean completed) {
+        var watch = jobs.remove(cpu);
+        if (watch == null) return;
+        if (watch.delayed) resolve(cpu, watch.output);
+        report(cpu, watch.output, completed ? DebugEvent.Kind.JOB_FINISHED : DebugEvent.Kind.JOB_CANCELLED,
+                completed ? DebugEvent.Outcome.COMPLETED : DebugEvent.Outcome.CANCELLED);
+        DebugHub.endJob(cpu);
+    }
+
+    private static void report(ICraftingCPU cpu, AEKey key, DebugEvent.Kind kind, DebugEvent.Outcome outcome) {
+        var token = DebugHub.job(cpu);
+        if (token != null) DebugHub.emit(DebugEvent.Side.SERVER, () -> DebugEvent.of(DebugEvent.Side.SERVER,
+                DebugEvent.Module.CORE, kind, token, DebugEvent.safeResource(key.getId().toString()), outcome));
+    }
+
+    @Override public void populateGridStorage(IGridStorage storage) {
+        var tag = new net.minecraft.nbt.ListTag();
+        for (var row : history.snapshot()) {
+            var t = new net.minecraft.nbt.CompoundTag();
+            t.putUUID("id", row.id());
+            t.putLong("tick", row.tick());
+            t.putString("output", row.fault().output());
+            t.putString("name", row.detail().name());
+            t.putString("dimension", row.detail().dimension());
+            t.putLongArray("providers", row.detail().positions());
+            tag.add(t);
+        }
+        storage.dataObject().put("ae2craftingcore:delays", tag);
+    }
+
+    @Override public void onJoin(IGridStorage storage) {
+        var tag = storage.dataObject().getList("ae2craftingcore:delays", 10);
+        var saved = new ArrayList<IssueHistory.Entry>();
+        for (int i = 0; i < Math.min(tag.size(), IssueHistory.LIMIT); i++) {
+            var t = tag.getCompound(i);
+            String output = t.getString("output");
+            if (!t.hasUUID("id") || net.minecraft.resources.ResourceLocation.tryParse(output) == null) continue;
+            var positions = Arrays.stream(t.getLongArray("providers")).limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS)
+                    .boxed().toList();
+            saved.add(new IssueHistory.Entry(t.getUUID("id"), t.getLong("tick"),
+                    new IssueHistory.Fault(output, "DELAYED"),
+                    new IssueHistory.Detail(t.getString("name"), t.getString("dimension"), positions), false));
+        }
+        history.restore(saved);
+    }
+}

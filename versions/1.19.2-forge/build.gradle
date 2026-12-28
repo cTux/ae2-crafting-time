@@ -32,6 +32,14 @@ sourceSets.main.java {
     include 'com/ctux/ae2craftingtime/core/**'
     include 'com/ctux/ae2craftingtime/mc1201/PersistedSamplesTag.java'
     include 'com/ctux/ae2craftingtime/mc1201/legacy/**'
+    include 'com/ctux/split/**', 'com/ctux/monitor/**'
+    srcDir '../../ae2-crafting-issues-monitor/shared/java'
+    srcDir '../../ae2-crafting-issues-monitor/1.20.1-forge/java'
+    exclude { e -> e.file.path.replace('\\', '/').contains('/1.20.1-forge/') &&
+            e.name in ['MonitorScreen.java', 'MonitorMod.java', 'MonitorHighlightRender.java'] }
+    srcDir '../../ae2-crafting-debug/shared/java'
+    exclude { e -> e.file.path.replace('\\', '/').contains('/ae2-crafting-debug/shared/') &&
+            e.name in ['DebugRuntime.java', 'DebugClientEntrypoint.java', 'ScreenMixin.java', 'RenderFeatureMixin.java'] }
     include 'com/ctux/ae2craftingtime/mc1201/JobHistory.java'
 }
 
@@ -40,39 +48,52 @@ rootProject.file('gradle/mod-versions.properties').withInputStream { versions.lo
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
 def bundleInputs = []
-['core', 'time'].each { product ->
+def packages = [core: ['com/ctux/ae2craftingtime/**', 'com/ctux/split/core/**'],
+                time: ['com/ctux/ae2craftingtime/mc1201/legacy/time/**'],
+                guide: ['com/ctux/split/guide/**'], monitor: ['com/ctux/monitor/**'],
+                debug: ['com/ctux/split/debug/**']]
+packages.each { product, paths ->
     def release = versions[product + 'Version']
-    def stem = "ae2-crafting-${product}"
+    def stem = product == "monitor" ? "ae2-crafting-issues-monitor" : "ae2-crafting-${product}"
     def raw = tasks.register("${product}UnmappedJar", Jar) {
         inputs.property 'releaseVersion', release
-        if (product == 'time') inputs.property 'requiredCoreVersion', versions.coreVersion
+        inputs.property 'requiredCoreVersion', versions.coreVersion
         archiveClassifier = product
         from(sourceSets.main.output) {
-            if (product == 'core') {
-                exclude '**/legacy/time/**'
-            } else {
-                include '**/legacy/time/**'
-            }
+            include paths
+            if (product == 'core') exclude '**/legacy/time/**'
+        }
+        if (product == 'monitor') {
+            from('../../ae2-crafting-issues-monitor/shared/resources') { include 'assets/ae2issuesmonitor/**' }
+            from('../../ae2-crafting-issues-monitor/1.20.1-forge/resources') { include 'data/**/loot_tables/**' }
+        }
+        if (product == 'guide') {
+            from('../../ae2-crafting-guide/resources') { include 'assets/ae2craftingtime/lang/**' }
         }
         from("src/${product}/resources") {
             filesMatching('META-INF/mods.toml') { expand(version: release, core: versions.coreVersion) }
         }
-        manifest.attributes('MixinConfigs': "ae2crafting${product}.mixins.json")
+        if (product != 'monitor') manifest.attributes('MixinConfigs': "ae2crafting${product}.mixins.json")
     }
     def production = obfuscation.reobfuscate(raw, sourceSets.main) {
         archiveFileName = "${stem}-${release}-forge-1.19.2.jar"
         destinationDirectory = rootProject.layout.buildDirectory.dir("split-artifacts/${projectDir.name}")
     }
-    bundleInputs << production.flatMap { it.archiveFile }
+    split.configure { dependsOn production }
+    if (product in ['core', 'time', 'guide']) bundleInputs << production.flatMap { it.archiveFile }
     verify.configure {
         doLast {
             def tree = zipTree(production.get().archiveFile)
+            tree.matching { include 'META-INF/mods.toml' }.singleFile
+            if (product == 'monitor') {
+                tree.matching { include '**/MonitorMod.class' }.singleFile
+                return
+            }
             def config = tree.matching { include "ae2crafting${product}.mixins.json" }.singleFile
             def mixins = new groovy.json.JsonSlurper().parse(config)
             (mixins.mixins + (mixins.client ?: [])).each { name ->
                 tree.matching { include mixins.package.replace('.', '/') + '/' + name + '.class' }.singleFile
             }
-            tree.matching { include 'META-INF/mods.toml' }.singleFile
         }
     }
 }

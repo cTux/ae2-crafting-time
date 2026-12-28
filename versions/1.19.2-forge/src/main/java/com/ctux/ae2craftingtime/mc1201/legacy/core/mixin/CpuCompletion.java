@@ -16,6 +16,8 @@ abstract class CpuCompletion {
 
     @Inject(method = "finishJob", at = @At("HEAD"))
     private void recordJob(boolean success, CallbackInfo ci) {
+        if (cluster.getGrid() != null)
+            cluster.getGrid().getService(com.ctux.split.core.internal.GridIssues.class).finish(cluster, success);
         if (success) JobHistory.record(cluster.getGrid(), cluster.getJobStatus());
     }
 }

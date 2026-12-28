@@ -1,4 +1,4 @@
-"""Package Core with Time and, where supported, Guide as native nested mods."""
+"""Package Core with Time and Guide as native nested mods."""
 import json
 import sys
 from pathlib import Path
@@ -13,12 +13,7 @@ def contents(target, core, time, guide):
         entries = {item.filename: source.read(item) for item in source.infolist() if not item.is_dir()}
     # Preserve Core's MixinExtras declaration on both 1.20.1 loaders.
     descriptor = json.loads(entries.get(metadata, b'{"jars":[]}'))
-    if (guide is None) != (target == "1.19.2-forge"):
-        raise ValueError(f"Unexpected Guide selection for {target}")
-    components = [("time", time)]
-    if guide is not None:
-        components.append(("guide", guide))
-    for key, jar in components:
+    for key, jar in (("time", time), ("guide", guide)):
         stem = "ae2-crafting-" + key
         version = jar.name.removeprefix(stem + "-").split("-")[0]
         if key == "time":
@@ -39,7 +34,7 @@ def contents(target, core, time, guide):
     return entries
 
 
-def main(mode, target, output, core, time, guide=None):
+def main(mode, target, output, core, time, guide):
     entries = contents(target, core, time, guide)
     if mode == "build":
         from zipfile import ZipInfo
