@@ -80,6 +80,9 @@
       {
         "name": "JEI++",
         "project_id": 1645653,
+        "compatible_full_profile": false,
+        "reason": "JEI++ and WCWT both target JEI's bookmark handler. Forge stops during mixin preparation. Check JEI++ separately.",
+        "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/1036",
         "side": "client",
         "modrinth_dependencies": ["u6dRKJwZ"],
         "compatible": {"file_id": 10079656, "filename": "jei_plus_plus-1.1.2-1.20.1.jar", "sha512": "b38f577a2f1a73751c74844a0284e93bc7550213dd38ea516b66163035b614b7d4a3c6d9bc769d8c649495f031aa87c045527d1fa13c76e234191c9cbe7ec12b"},
