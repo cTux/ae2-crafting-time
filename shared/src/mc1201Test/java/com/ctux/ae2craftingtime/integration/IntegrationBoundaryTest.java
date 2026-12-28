@@ -24,6 +24,35 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 class IntegrationBoundaryTest {
     @Test
+    void jobCompletionReleasesOnlyUntrackedOutputsAndKeepsPlatformCleanup() throws Exception {
+        var bridge = new ClassNode();
+        try (var input = getClass().getResourceAsStream(
+                "/com/ctux/ae2craftingtime/mc1201/ProfilerBridge.class")) {
+            assertNotNull(input);
+            new ClassReader(input).accept(bridge, 0);
+        }
+        var calls = new java.util.ArrayList<String>();
+        var config = new HashSet<String>();
+        for (var method : bridge.methods) {
+            for (var instruction : method.instructions) {
+                if (!(instruction instanceof MethodInsnNode call)) continue;
+                if (method.name.equals("configure")) config.add(call.name);
+                if (method.name.equals("finishJob") || method.name.startsWith("lambda$finishJob$")) {
+                    calls.add(call.name);
+                }
+            }
+        }
+        assertTrue(calls.containsAll(List.of("scopedKeys", "clearPending", "hasActiveOutput",
+                "clearWarnings", "clearScope", "removeStarts", "removeRecordsForKeys", "endJob")));
+        assertTrue(calls.indexOf("scopedKeys") < calls.indexOf("clearPending"));
+        assertTrue(calls.indexOf("clearPending") < calls.indexOf("removeStarts"));
+        boolean externalJobs = !IntegrationPlatform.TARGET.equals("26.1.2-neoforge");
+        assertEquals(externalJobs, config.contains("externalJobScopes"));
+        assertEquals(externalJobs, config.contains("clearDisabledScopes"));
+        assertEquals(!externalJobs, config.contains("removeJobEstimates"));
+    }
+
+    @Test
     void contractInspectionRetainsOverloadsStaticFlagsAndPerCallerMultiplicity() {
         var node = new ClassNode();
         node.superName = "example/Parent";

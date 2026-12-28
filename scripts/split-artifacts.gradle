@@ -438,7 +438,7 @@ modules.each { key, info ->
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/shared/java')
         def coreNames = [
                 'ThunderboltCpuMixin', 'ThunderboltJobAccessor', 'ThunderboltOutputMixin',
-                'ProfilerBridge', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
+                'ProfilerBridge', 'ProfilerPlatform', 'Ae2CraftingTimeConfig', 'Ae2CraftingTimeSavedData',
                 'OptionsBaseScreen', 'ServerOptionsRuntime', 'ServerOptionsPermission', 'CoreOptionsDelivery', 'CoreSettingsDelivery',
                 'CorePresentationSink', 'CoreIssueObservation', 'CoreSpaceProbe', 'CoreReadApi', 'CoreTimeQueries', 'CoreTimeCommands',
                 'CoreMenuAccess', 'CoreLocateOperation', 'CoreSuspensionOperation',
