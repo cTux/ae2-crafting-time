@@ -1,11 +1,9 @@
 package com.ctux.ae2craftingtime.core;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,56 +14,36 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 public final class CraftProfiler {
-    private int maxSamples;
-    private double outlierMultiplier;
+    private final SampleHistory history;
+    private final JobTracking jobs = new JobTracking();
+    private final DelayTracker delays = new DelayTracker();
+    private final OutputStatusHistory statuses = new OutputStatusHistory();
     private static final Object DEFAULT_SCOPE = new Object();
     private long minimumDelayTicks = 200L;
     private double typicalDurationMultiplier = 2.0;
-    private boolean delayedEnabled = true;
-    private final Map<Object, Map<ProfileKey, ArrayDeque<PendingCraft>>> pending = new IdentityHashMap<>();
+    private final Map<Object, Map<ProfileKey, PendingCrafts>> pending = new IdentityHashMap<>();
     private final Map<ProfileKey, Set<Object>> pendingScopes = new HashMap<>();
     private final Map<ProfileKey, Set<Object>> waitingScopes = new HashMap<>();
     private final Map<Object, Map<ProfileKey, Long>> lastProgressTicks = new IdentityHashMap<>();
     private final Map<Object, CapacityState> capacities = new IdentityHashMap<>();
     private final Map<Object, WaitingState> waiting = new IdentityHashMap<>();
-    private final Map<Object, UUID> jobOwners = new IdentityHashMap<>();
-    private final Map<Object, CraftingJobEstimate> jobEstimates = new IdentityHashMap<>();
-    private final Set<Object> externalJobs = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Map<Object, Set<ProfileKey>> delayedNotified = new IdentityHashMap<>();
-    private final Map<Object, Set<ProfileKey>> delayedResolved = new IdentityHashMap<>();
     private final Set<Object> suspended = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Object> ignoreRemembered = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Map<ProfileKey, CompletionInterval> completionIntervals = new HashMap<>();
-    private final Set<ProfileKey> dirtySampleKeys = new HashSet<>();
-    private final Map<ProfileKey, Long> retainedTailTicks = new HashMap<>();
-    private final Map<ProfileKey, ArrayDeque<CraftSample>> samples = new HashMap<>();
-    private final Map<ProfileKey, ProfileStats> statistics = new HashMap<>();
-    private final Set<ProfileKey> changedHistories = new HashSet<>();
-    private final Map<ProfileKey, PersistedOutputStatus> rememberedStatuses = new HashMap<>();
     private final MissingProviderTracker<Object> missingProviders = new MissingProviderTracker<>();
     private final DispatchPowerTracker dispatchPower = new DispatchPowerTracker();
     private final ProviderDispatchTracker providerDispatch = new ProviderDispatchTracker();
-    private boolean statusesDirty = true;
     private boolean enabled = true;
-    private long newestEventTick = Long.MIN_VALUE;
 
     public CraftProfiler(int maxSamples) {
         this(maxSamples, 4.0);
     }
 
     public CraftProfiler(int maxSamples, double outlierMultiplier) {
-        if (maxSamples <= 0) {
-            throw new IllegalArgumentException("maxSamples must be positive");
-        }
-        if (!Double.isFinite(outlierMultiplier) || outlierMultiplier < 1.0) {
-            throw new IllegalArgumentException("outlierMultiplier must be finite and at least 1");
-        }
-        this.maxSamples = maxSamples;
-        this.outlierMultiplier = outlierMultiplier;
+        history = new SampleHistory(maxSamples, outlierMultiplier, this::hasPending);
     }
 
     public void setEnabled(boolean enabled) {
-        statusesDirty |= this.enabled != enabled;
+        if (this.enabled != enabled) statuses.markDirty();
         this.enabled = enabled;
         missingProviders.setEnabled(enabled);
         dispatchPower.setEnabled(enabled);
@@ -77,35 +55,18 @@ public final class CraftProfiler {
             lastProgressTicks.clear();
             capacities.clear();
             waiting.clear();
-            completionIntervals.clear();
-            dirtySampleKeys.clear();
-            retainedTailTicks.clear();
-            newestEventTick = Long.MIN_VALUE;
-            jobOwners.clear();
-            jobEstimates.clear();
-            externalJobs.clear();
-            delayedNotified.clear();
-            delayedResolved.clear();
-            statusesDirty |= !rememberedStatuses.isEmpty();
-            rememberedStatuses.clear();
+            history.resetIntervals();
+            jobs.clear();
+            delays.clear();
+            statuses.clear();
         }
     }
 
     public void configure(ServerConfig config) {
-        statistics.clear();
-        changedHistories.addAll(samples.keySet());
-        maxSamples = config.maxSamples();
-        outlierMultiplier = config.outlierMultiplier();
+        history.configure(config);
         minimumDelayTicks = config.minimumNoProgressSeconds() * 20L;
         typicalDurationMultiplier = config.typicalDurationMultiplier();
-        boolean detect = config.features().enabled(OptionFeature.DELAYED_DETECTION);
-        if (delayedEnabled && !detect) {
-            // Resolve the visible warning without rearming chat for the same episode.
-            delayedNotified.forEach((scope, keys) ->
-                    delayedResolved.computeIfAbsent(scope, ignored -> new HashSet<>()).addAll(keys));
-        }
-        delayedEnabled = detect;
-        for (var queue : samples.values()) trim(queue);
+        delays.configure(config.features().enabled(OptionFeature.DELAYED_DETECTION));
     }
 
     public void observeProviders(Object scope, Object pattern, Map<ProfileKey, Long> outputs, boolean hasProvider) {
@@ -138,7 +99,7 @@ public final class CraftProfiler {
             return;
         }
 
-        statusesDirty = true;
+        statuses.markDirty();
         removeWaiting(scope);
         missingProviders.clear(scope);
         suspended.remove(scope);
@@ -146,8 +107,7 @@ public final class CraftProfiler {
         dispatchPower.clear(scope);
         providerDispatch.clear(scope);
         // A new job starts a fresh delayed-notification episode.
-        delayedNotified.remove(scope);
-        delayedResolved.remove(scope);
+        delays.clear(scope);
         var waitingKeys = new HashSet<ProfileKey>();
         for (var key : keys) {
             if (key != null) {
@@ -178,21 +138,21 @@ public final class CraftProfiler {
         if (!enabled || amount <= 0) {
             return;
         }
-        advanceTick(key, tick);
+        history.advanceTick(key, tick);
         // Fresh live observations supersede any remembered status for the key.
-        forgetStatus(key);
+        statuses.forgetStatus(key);
         var waitingState = waiting.get(scope);
         if (waitingState != null && waitingState.keys.remove(key)) {
-            statusesDirty = true;
+            statuses.markDirty();
             unindex(waitingScopes, key, scope);
             if (waitingState.keys.isEmpty()) waiting.remove(scope);
         }
         pending.computeIfAbsent(scope, ignored -> new HashMap<>())
-                .computeIfAbsent(key, ignored -> new ArrayDeque<>())
-                .addLast(new PendingCraft(amount, unit, tick));
+                .computeIfAbsent(key, ignored -> new PendingCrafts())
+                .start(amount);
         index(pendingScopes, key, scope);
         lastProgressTicks.computeIfAbsent(scope, ignored -> new HashMap<>()).putIfAbsent(key, tick);
-        completionIntervals.computeIfAbsent(key, ignored -> new CompletionInterval(unit, tick));
+        history.start(key, unit, tick);
     }
 
     public boolean complete(ProfileKey key, long amount, long tick) {
@@ -212,7 +172,7 @@ public final class CraftProfiler {
             return false;
         }
 
-        var jobEstimate = jobEstimates.get(scope);
+        var jobEstimate = jobs.jobEstimate(scope).orElse(null);
         var graphMatched = !requireDispatch && jobEstimate != null && jobEstimate.complete(key, amount);
 
         var scopedPending = pending.get(scope);
@@ -221,21 +181,8 @@ public final class CraftProfiler {
             return graphMatched;
         }
 
-        advanceTick(key, tick);
-        var remaining = amount;
-        long consumedTotal = 0;
-        while (remaining > 0 && !queue.isEmpty()) {
-            var craft = queue.peekFirst();
-            var consumed = Math.min(remaining, craft.remainingAmount);
-            craft.remainingAmount -= consumed;
-            remaining -= consumed;
-            consumedTotal = Math.addExact(consumedTotal, consumed);
-
-            if (craft.remainingAmount == 0) {
-                queue.removeFirst();
-            }
-        }
-
+        history.advanceTick(key, tick);
+        long consumedTotal = queue.complete(amount);
         if (queue.isEmpty()) {
             scopedPending.remove(key);
             unindex(pendingScopes, key, scope);
@@ -250,8 +197,8 @@ public final class CraftProfiler {
         if (requireDispatch && jobEstimate != null) {
             jobEstimate.complete(key, consumedTotal);
         }
-        recordCompleted(key, consumedTotal, tick);
-        forgetStatus(key);
+        history.recordCompleted(key, consumedTotal, tick);
+        statuses.forgetStatus(key);
         return true;
     }
 
@@ -261,25 +208,17 @@ public final class CraftProfiler {
         var scoped = pending.get(scope);
         var queue = scoped == null ? null : scoped.get(key);
         if (queue == null) return 0;
-        long left = amount;
-        while (left > 0 && !queue.isEmpty()) {
-            var craft = queue.peekLast();
-            long removed = Math.min(left, craft.remainingAmount);
-            craft.remainingAmount -= removed;
-            left -= removed;
-            if (craft.remainingAmount == 0) queue.removeLast();
-        }
+        long withdrawn = queue.withdraw(amount);
         if (queue.isEmpty()) {
             scoped.remove(key);
             unindex(pendingScopes, key, scope);
             removeLastProgress(scope, key);
             if (scoped.isEmpty()) pending.remove(scope);
             if (!hasPending(key)) {
-                var interval = completionIntervals.get(key);
-                if (interval.returnedAmount == 0) completionIntervals.remove(key);
+                history.discardEmptyInterval(key);
             }
         }
-        return amount - left;
+        return withdrawn;
     }
 
     /** Completes an output whose CPU scope changed during a chunk reload. */
@@ -288,24 +227,12 @@ public final class CraftProfiler {
         var scopes = pendingScopes.getOrDefault(key, Set.of());
         if (scopes.size() != 1) return false;
         var onlyScope = scopes.iterator().next();
-        if (onlyScope == null || externalJobs.contains(onlyScope)) return false;
+        if (onlyScope == null || jobs.tracksExternalJob(onlyScope)) return false;
         return complete(key, onlyScope, amount, tick);
     }
 
     public boolean flushCompletedSamples() {
-        if (dirtySampleKeys.isEmpty()) {
-            return false;
-        }
-        var changed = false;
-        for (var key : List.copyOf(dirtySampleKeys)) {
-            var interval = completionIntervals.get(key);
-            if (interval != null && interval.returnedAmount > 0) {
-                finalizeInterval(key, interval);
-            }
-            changed = true;
-        }
-        dirtySampleKeys.clear();
-        return changed;
+        return history.flushCompletedSamples();
     }
 
     /**
@@ -327,8 +254,7 @@ public final class CraftProfiler {
         if (scopedPending != null) {
             keys.addAll(scopedPending.keySet());
         }
-        keys.addAll(delayedNotified.getOrDefault(scope, Set.of()));
-        keys.addAll(delayedResolved.getOrDefault(scope, Set.of()));
+        delays.collectKeys(scope, keys);
         return Set.copyOf(keys);
     }
 
@@ -344,14 +270,13 @@ public final class CraftProfiler {
             var waitingState = waiting.get(scope);
             if (waitingState != null) waiting.put(scope, new WaitingState(tick, waitingState.keys));
         }
-        statusesDirty = true;
+        statuses.markDirty();
         ignoreRemembered.add(scope);
         missingProviders.clear(scope);
         dispatchPower.clear(scope);
         providerDispatch.clear(scope);
         capacities.remove(scope);
-        delayedNotified.remove(scope);
-        delayedResolved.remove(scope);
+        delays.clear(scope);
         return true;
     }
 
@@ -365,36 +290,30 @@ public final class CraftProfiler {
         missingProviders.clear(scope);
         dispatchPower.clear(scope);
         providerDispatch.clear(scope);
-        delayedResolved.remove(scope);
         var removed = pending.remove(scope);
         lastProgressTicks.remove(scope);
         capacities.remove(scope);
         removeWaiting(scope);
-        jobOwners.remove(scope);
-        jobEstimates.remove(scope);
-        externalJobs.remove(scope);
-        delayedNotified.remove(scope);
+        jobs.clear(scope);
+        delays.clear(scope);
         if (removed == null) {
             return;
         }
         for (var key : removed.keySet()) {
             unindex(pendingScopes, key, scope);
             if (!hasPending(key)) {
-                forgetStatus(key);
-                var interval = completionIntervals.get(key);
-                if (interval.returnedAmount == 0) {
-                    completionIntervals.remove(key);
-                }
+                statuses.forgetStatus(key);
+                history.discardEmptyInterval(key);
             }
         }
     }
 
     /** Drop disabled scopes at configuration time, even while their CPU is unloaded. */
-    public Set<Object> clearDisabledScopes(java.util.function.Predicate<Object> disabled) {
+    public Set<Object> clearDisabledScopes(Predicate<Object> disabled) {
         var scopes = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
         scopes.addAll(pending.keySet());
         scopes.addAll(waiting.keySet());
-        scopes.addAll(jobEstimates.keySet());
+        jobs.collectScopes(scopes);
         scopes.removeIf(scope -> !disabled.test(scope));
         for (var scope : scopes) clearPending(scope);
         return Collections.unmodifiableSet(scopes);
@@ -409,7 +328,7 @@ public final class CraftProfiler {
     }
 
     public Optional<StallDiagnostic> stall(ProfileKey key, Object scope, long tick) {
-        if (!delayedEnabled || suspended.contains(scope)) return Optional.empty();
+        if (!delays.enabled() || suspended.contains(scope)) return Optional.empty();
         var scopedPending = pending.get(scope);
         var queue = scopedPending == null ? null : scopedPending.get(key);
         var stats = stats(key);
@@ -436,53 +355,40 @@ public final class CraftProfiler {
         if (scope == null || !enabled) {
             return;
         }
-        if (owner == null) {
-            jobOwners.remove(scope);
-        } else {
-            jobOwners.put(scope, owner);
-        }
-                // A new job starts a fresh delayed-notification episode.
-        delayedNotified.remove(scope);
-        delayedResolved.remove(scope);
+        jobs.setOwner(scope, owner);
+        delays.clear(scope);
     }
 
     public void setJobEstimate(Object scope, CraftingJobEstimate estimate) {
-        jobEstimates.put(scope, estimate);
+        jobs.setJobEstimate(scope, estimate);
     }
 
     public Optional<CraftingJobEstimate> jobEstimate(Object scope) {
-        return Optional.ofNullable(jobEstimates.get(scope));
+        return jobs.jobEstimate(scope);
     }
 
     public void setExternalJobEstimate(Object scope, CraftingJobEstimate estimate) {
-        setJobEstimate(scope, estimate);
-        externalJobs.add(scope);
+        jobs.setExternalJobEstimate(scope, estimate);
     }
 
     public boolean tracksExternalJob(Object scope) {
-        return externalJobs.contains(scope);
+        return jobs.tracksExternalJob(scope);
     }
 
     public List<Object> externalJobScopes() {
-        return List.copyOf(externalJobs);
+        return jobs.externalJobScopes();
     }
 
     public void removeJobEstimate(Object scope) {
-        jobEstimates.remove(scope);
+        jobs.removeJobEstimate(scope);
     }
 
-    public void removeJobEstimates(java.util.function.Predicate<Object> disabledScope) {
-        jobEstimates.keySet().removeIf(disabledScope);
+    public void removeJobEstimates(Predicate<Object> disabledScope) {
+        jobs.removeJobEstimates(disabledScope);
     }
 
     public void rebindJobEstimate(Object previousScope, Object currentScope) {
-        if (previousScope == null || currentScope == null || previousScope == currentScope) {
-            return;
-        }
-        var estimate = jobEstimates.remove(previousScope);
-        if (estimate != null) {
-            jobEstimates.put(currentScope, estimate);
-        }
+        jobs.rebindJobEstimate(previousScope, currentScope);
     }
 
     public Optional<TtcEstimate> remainingJobEstimate(Object scope,
@@ -493,16 +399,17 @@ public final class CraftProfiler {
     public Optional<TtcEstimate> remainingJobEstimate(Object scope,
             BiFunction<ProfileKey, Long, Optional<TtcEstimate>> estimate, Set<ProfileKey> blocked) {
         if (suspended.contains(scope)) return Optional.empty();
-        var jobEstimate = jobEstimates.get(scope);
+        var jobEstimate = jobs.jobEstimate(scope).orElse(null);
         return jobEstimate == null ? Optional.empty() : jobEstimate.remainingEstimate((key, amount) ->
                 estimate.apply(key, amount).map(value -> new TtcEstimate(value.durationMs(),
                         value.reliable() && !blocked.contains(key) && waitingTicks(key, scope, 0).isEmpty())));
     }
 
-    public Optional<UUID> jobOwner(Object scope) {        if (scope == null || !enabled) {
+    public Optional<UUID> jobOwner(Object scope) {
+        if (scope == null || !enabled) {
             return Optional.empty();
         }
-        return Optional.ofNullable(jobOwners.get(scope));
+        return Optional.ofNullable(jobs.owner(scope));
     }
 
     public record DelayedEvent(ProfileKey key, StallDiagnostic diagnostic) {
@@ -522,34 +429,10 @@ public final class CraftProfiler {
     /** Consume the same live evidence used for this CPU's warning plates. */
     public List<DelayedEvent> pollNewlyDelayed(Object scope, long tick,
             Map<ProfileKey, StallDiagnostic> currentlyDelayed) {
-        if (!enabled || !delayedEnabled || scope == null || suspended.contains(scope)) {
+        if (!enabled || !delays.enabled() || scope == null || suspended.contains(scope)) {
             return List.of();
         }
-        var notified = delayedNotified.computeIfAbsent(scope, ignored -> new HashSet<>());
-        // Progress that clears the stall ends the episode and re-arms notification.
-        // Drop remembered DELAYED for resolved keys so login resync and world
-        // save never resurrect a recovered plate; a later transition re-adds it.
-        var resolved = new HashSet<>(notified);
-        resolved.removeAll(currentlyDelayed.keySet());
-        if (!resolved.isEmpty()) {
-            delayedResolved.computeIfAbsent(scope, ignored -> new HashSet<>()).addAll(resolved);
-            for (var key : resolved) {
-                forgetStatus(key);
-            }
-        }
-        notified.retainAll(currentlyDelayed.keySet());
-        var newly = new ArrayList<DelayedEvent>();
-        for (var entry : currentlyDelayed.entrySet()) {
-            if (notified.add(entry.getKey())) {
-                newly.add(new DelayedEvent(entry.getKey(), entry.getValue()));
-                rememberStatus(new PersistedOutputStatus(entry.getKey(), StatusKind.DELAYED,
-                                entry.getValue().idleTicks(), entry.getValue().typicalDurationTicks(), tick));
-            }
-        }
-        if (notified.isEmpty()) {
-            delayedNotified.remove(scope);
-        }
-        return List.copyOf(newly);
+        return delays.pollNewlyDelayed(scope, tick, currentlyDelayed, statuses);
     }
 
     /**
@@ -559,14 +442,7 @@ public final class CraftProfiler {
      * scope is unknown or nothing resolved.
      */
     public List<ProfileKey> pollResolvedDelayed(Object scope) {
-        if (scope == null) {
-            return List.of();
-        }
-        var resolved = delayedResolved.remove(scope);
-        if (resolved == null) {
-            return List.of();
-        }
-        return List.copyOf(resolved);
+        return delays.pollResolvedDelayed(scope);
     }
 
     /**
@@ -575,19 +451,11 @@ public final class CraftProfiler {
      * or recovers while another still needs red.
      */
     public boolean isDelayed(ProfileKey key) {
-        if (!delayedEnabled || key == null) {
-            return false;
-        }
-        for (var notified : delayedNotified.values()) {
-            if (notified.contains(key)) {
-                return true;
-            }
-        }
-        return false;
+        return delays.isDelayed(key);
     }
 
     public Set<ProfileKey> delayedKeys(Object scope) {
-        return delayedEnabled ? Set.copyOf(delayedNotified.getOrDefault(scope, Set.of())) : Set.of();
+        return delays.delayedKeys(scope);
     }
 
     /** Current stall evidence, independent of whether chat notification was polled. */
@@ -605,21 +473,11 @@ public final class CraftProfiler {
     }
 
     public void rememberStatus(PersistedOutputStatus status) {
-        // Older saves can contain a power failure that has already ended.
-        if (status == null || status.kind() == StatusKind.NO_POWER) {
-            return;
-        }
-        statusesDirty |= !status.equals(rememberedStatuses.put(status.key(), status));
+        statuses.rememberStatus(status);
     }
 
     public void rememberBlockReason(ProfileKey key, CraftingBlockReason reason, long tick) {
-        if (reason != CraftingBlockReason.NO_PROVIDER) {
-            return;
-        }
-        var previous = rememberedStatuses.get(key);
-        if (previous == null || previous.kind() != StatusKind.NO_PROVIDER) {
-            rememberStatus(new PersistedOutputStatus(key, StatusKind.NO_PROVIDER, 0, 0, tick));
-        }
+        statuses.rememberBlockReason(key, reason, tick);
     }
 
     /**
@@ -628,33 +486,15 @@ public final class CraftProfiler {
      * after a reload until fresh observations arrive.
      */
     public Optional<List<PersistedOutputStatus>> takeChangedStatuses() {
-        if (!statusesDirty) return Optional.empty();
-        statusesDirty = false;
-        return Optional.of(snapshotStatuses());
-    }
-
-    private void forgetStatus(ProfileKey key) {
-        statusesDirty |= rememberedStatuses.remove(key) != null;
+        return statuses.takeChangedStatuses(waiting.values());
     }
 
     public List<PersistedOutputStatus> snapshotStatuses() {
-        var snapshot = new HashMap<>(rememberedStatuses);
-        for (var state : waiting.values()) {
-            for (var key : state.keys) {
-                snapshot.putIfAbsent(key,
-                        new PersistedOutputStatus(key, StatusKind.WAITING, 0, 0, state.acceptedAtTick));
-            }
-        }
-        return List.copyOf(snapshot.values());
+        return statuses.snapshotStatuses(waiting.values());
     }
 
     public void restoreStatuses(List<PersistedOutputStatus> statuses) {
-        statusesDirty = true;
-        rememberedStatuses.clear();
-        if (statuses == null) {
-            return;
-        }
-        statuses.forEach(this::rememberStatus);
+        this.statuses.restoreStatuses(statuses);
     }
 
     /**
@@ -663,25 +503,12 @@ public final class CraftProfiler {
      * live stall check (or its absence) is authoritative.
      */
     public Optional<StallDiagnostic> rememberedStall(ProfileKey key) {
-        if (!enabled || !delayedEnabled || key == null) {
-            return Optional.empty();
-        }
-        var remembered = rememberedStatuses.get(key);
-        if (remembered == null || remembered.kind() != StatusKind.DELAYED || hasPending(key)) {
-            return Optional.empty();
-        }
-        return Optional.of(new StallDiagnostic(remembered.idleTicks(), remembered.typicalDurationTicks(), 0, 0, 0));
+        if (!enabled || !delays.enabled()) return Optional.empty();
+        return statuses.rememberedStall(key, hasPending(key));
     }
 
     public OptionalLong rememberedWaitingTicks(ProfileKey key, long tick) {
-        if (key == null) {
-            return OptionalLong.empty();
-        }
-        var remembered = rememberedStatuses.get(key);
-        if (remembered == null || remembered.kind() != StatusKind.WAITING || hasPending(key)) {
-            return OptionalLong.empty();
-        }
-        return OptionalLong.of(Math.max(0, tick - remembered.acceptedAtTick()));
+        return statuses.rememberedWaitingTicks(key, tick, hasPending(key));
     }
 
     public Map<ProfileKey, CraftingBlockReason> rememberedReasons() {
@@ -690,17 +517,7 @@ public final class CraftProfiler {
 
     public Map<ProfileKey, CraftingBlockReason> rememberedReasons(Object liveScope) {
         if (suspended.contains(liveScope) || ignoreRemembered.contains(liveScope)) return Map.of();
-        var reasons = new HashMap<ProfileKey, CraftingBlockReason>();
-        var livePending = liveScope == null ? null : pending.get(liveScope);
-        for (var status : rememberedStatuses.values()) {
-            if (livePending != null && livePending.containsKey(status.key())) {
-                continue;
-            }
-            if (status.kind() == StatusKind.NO_PROVIDER) {
-                reasons.put(status.key(), CraftingBlockReason.NO_PROVIDER);
-            }
-        }
-        return reasons;
+        return statuses.rememberedReasons(liveScope == null ? null : pending.get(liveScope));
     }
 
     public boolean hasPending(ProfileKey key) {
@@ -711,109 +528,36 @@ public final class CraftProfiler {
     public boolean hasActiveOutput(ProfileKey key, UUID owner) {
         if (key == null) return false;
         for (var scope : pendingScopes.getOrDefault(key, Set.of())) {
-            if (owner == null || owner.equals(jobOwners.get(scope)))
+            if (owner == null || owner.equals(jobs.owner(scope)))
                 return true;
         }
         for (var scope : waitingScopes.getOrDefault(key, Set.of())) {
-            if (owner == null || owner.equals(jobOwners.get(scope)))
+            if (owner == null || owner.equals(jobs.owner(scope)))
                 return true;
         }
         return false;
     }
 
     public Optional<ProfileStats> stats(ProfileKey key) {
-        var queue = samples.get(key);
-        if (queue == null) {
-            return Optional.empty();
-        }
-        return Optional.of(statistics.computeIfAbsent(key, ignored -> calculateStats(queue)));
-    }
-
-    private ProfileStats calculateStats(ArrayDeque<CraftSample> queue) {
-        double durationTotal = 0;
-        long lastDuration = 0;
-        var filtered = filteredSamples(queue, outlierMultiplier);
-        var sampleDurationTicks = new ArrayList<Long>(queue.size());
-        var sampleAmounts = new ArrayList<Long>(queue.size());
-        double weightedDurationTotal = 0;
-        double weightedAmountTotal = 0;
-        double weight = 1;
-        ProfileUnit unit = null;
-
-        for (var sample : queue) {
-            durationTotal += sample.durationTicks;
-            lastDuration = sample.durationTicks;
-            sampleDurationTicks.add(sample.durationTicks);
-            sampleAmounts.add(sample.amount);
-            unit = sample.unit;
-        }
-        for (var sample : filtered) {
-            weightedDurationTotal += sample.durationTicks * weight;
-            weightedAmountTotal += sample.amount * weight;
-            weight++;
-        }
-
-        var averageDuration = durationTotal / queue.size();
-        var amountPerTick = weightedAmountTotal / weightedDurationTotal;
-        return new ProfileStats(
-                queue.size(),
-                averageDuration,
-                amountPerTick,
-                amountPerTick * 20.0,
-                lastDuration,
-                unit,
-                queue.size() >= 3 && filtered.size() == queue.size(),
-                filtered.size(),
-                outlierMultiplier,
-                sampleDurationTicks,
-                sampleAmounts);
+        return history.stats(key);
     }
 
     public boolean clearSamples(ProfileKey key) {
-        statistics.remove(key);
-        changedHistories.add(key);
-        var cleared = samples.remove(key) != null;
-        completionIntervals.remove(key);
-        dirtySampleKeys.remove(key);
-        retainedTailTicks.remove(key);
-        forgetStatus(key);
+        var cleared = history.clearSamples(key);
+        statuses.forgetStatus(key);
         pending.values().forEach(scoped -> scoped.remove(key));
         pending.values().removeIf(Map::isEmpty);
         pendingScopes.remove(key);
         lastProgressTicks.values().forEach(scoped -> scoped.remove(key));
         lastProgressTicks.values().removeIf(Map::isEmpty);
-        delayedNotified.values().forEach(notified -> notified.remove(key));
-        delayedNotified.values().removeIf(Set::isEmpty);
+        delays.forget(key);
         return cleared;
-    }
-
-    private static List<CraftSample> filteredSamples(ArrayDeque<CraftSample> queue, double outlierMultiplier) {
-        if (queue.size() < 5) {
-            return List.copyOf(queue);
-        }
-
-        var samples = List.copyOf(queue);
-        var durationsPerUnit = new ArrayList<Double>(samples.size());
-        // Judge outliers at the same 5ms minimum shown to players.
-        for (var sample : samples) {
-            durationsPerUnit.add(Math.max(0.1, (double) sample.durationTicks / sample.amount));
-        }
-        durationsPerUnit.sort(Double::compare);
-        var median = durationsPerUnit.get(durationsPerUnit.size() / 2);
-        var filtered = new ArrayList<CraftSample>();
-        for (var sample : samples) {
-            var durationPerUnit = Math.max(0.1, (double) sample.durationTicks / sample.amount);
-            if (durationPerUnit >= median / outlierMultiplier && durationPerUnit <= median * outlierMultiplier) {
-                filtered.add(sample);
-            }
-        }
-        return filtered;
     }
 
     /** For CPUs that report a whole completed job instead of individual dispatches. */
     public void recordJob(ProfileKey key, ProfileUnit unit, long amount, long elapsedNanos) {
         if (enabled && amount > 0 && elapsedNanos > 0) {
-            addSample(key, new CraftSample(amount, unit, Math.max(1, elapsedNanos / 50_000_000L)));
+            history.recordJob(key, unit, amount, elapsedNanos);
         }
     }
 
@@ -822,50 +566,21 @@ public final class CraftProfiler {
                 amount / stats.amountPerSecond() - elapsedNanos / 1_000_000_000d))).orElse(-1L);
     }
 
-    private void addSample(ProfileKey key, CraftSample sample) {
-        statistics.remove(key);
-        changedHistories.add(key);
-        var queue = samples.computeIfAbsent(key, ignored -> new ArrayDeque<>());
-        queue.addLast(sample);
-        trim(queue);
-    }
-
-    private void trim(ArrayDeque<CraftSample> queue) {
-        while (queue.size() > maxSamples) queue.removeFirst();
-    }
-
     public List<PersistedOutputSamples> snapshotSamples() {
-        var snapshot = new ArrayList<PersistedOutputSamples>();
-        for (var key : samples.keySet()) snapshot.add(snapshotSamples(key));
-        return snapshot;
+        return history.snapshotSamples();
     }
 
     /** Empty sample lists are deletions. Independent of interval flush and stats-cache invalidation. */
     public List<PersistedOutputSamples> takeChangedSamples() {
-        var updates = new ArrayList<PersistedOutputSamples>(changedHistories.size());
-        for (var key : changedHistories) updates.add(snapshotSamples(key));
-        changedHistories.clear();
-        return updates;
-    }
-
-    private PersistedOutputSamples snapshotSamples(ProfileKey key) {
-        var persisted = new ArrayList<PersistedCraftSample>();
-        var unit = ProfileUnit.ITEM;
-        for (var sample : samples.getOrDefault(key, new ArrayDeque<>())) {
-            unit = sample.unit;
-            persisted.add(new PersistedCraftSample(sample.amount, sample.durationTicks));
-        }
-        return new PersistedOutputSamples(key, unit, persisted);
+        return history.takeChangedSamples();
     }
 
     public void loadSamples(List<PersistedOutputSamples> persisted) {
-        statistics.clear();
-        changedHistories.addAll(samples.keySet());
+        history.loadSamples(persisted);
         suspended.clear();
         ignoreRemembered.clear();
-        samples.clear();
-        statusesDirty = true;
-        rememberedStatuses.clear();
+        statuses.markDirty();
+        statuses.clear();
         missingProviders.clear();
         dispatchPower.clear();
         providerDispatch.clear();
@@ -875,26 +590,8 @@ public final class CraftProfiler {
         lastProgressTicks.clear();
         capacities.clear();
         waiting.clear();
-        completionIntervals.clear();
-        dirtySampleKeys.clear();
-        retainedTailTicks.clear();
-        newestEventTick = Long.MIN_VALUE;
-        jobOwners.clear();
-        jobEstimates.clear();
-        externalJobs.clear();
-        delayedNotified.clear();
-        delayedResolved.clear();
-        for (var output : persisted) {
-            if (output == null || output.key() == null || output.unit() == null) {
-                continue;
-            }
-            output = ProfileAmounts.migrate(output);
-            for (var sample : output.samples()) {
-                if (sample.amount() > 0 && sample.durationTicks() > 0) {
-                    addSample(output.key(), new CraftSample(sample.amount(), output.unit(), sample.durationTicks()));
-                }
-            }
-        }
+        jobs.clear();
+        delays.clear();
     }
 
     private static void index(Map<ProfileKey, Set<Object>> index, ProfileKey key, Object scope) {
@@ -910,20 +607,8 @@ public final class CraftProfiler {
     private void removeWaiting(Object scope) {
         var state = waiting.remove(scope);
         if (state != null) {
-            statusesDirty = true;
+            statuses.markDirty();
             for (var key : state.keys) unindex(waitingScopes, key, scope);
-        }
-    }
-
-    private static final class PendingCraft {
-        private final ProfileUnit unit;
-        private final long startedTick;
-        private long remainingAmount;
-
-        private PendingCraft(long amount, ProfileUnit unit, long startedTick) {
-            this.remainingAmount = amount;
-            this.unit = unit;
-            this.startedTick = startedTick;
         }
     }
 
@@ -935,104 +620,9 @@ public final class CraftProfiler {
         }
     }
 
-    private void advanceTick(ProfileKey key, long tick) {
-        if (tick > newestEventTick) {
-            retainedTailTicks.clear();
-            newestEventTick = tick;
-        }
-        var interval = completionIntervals.get(key);
-        if (interval == null) {
-            return;
-        }
-        if (tick < interval.anchorTick || interval.returnTick != null && tick < interval.returnTick) {
-            completionIntervals.put(key, new CompletionInterval(interval.unit, tick));
-            dirtySampleKeys.remove(key);
-            retainedTailTicks.remove(key);
-            return;
-        }
-        if (interval.returnTick != null && tick > interval.returnTick) {
-            finalizeInterval(key, interval);
-            dirtySampleKeys.add(key);
-        }
-        var tailTick = retainedTailTicks.get(key);
-        if (tailTick != null && tick > tailTick) {
-            retainedTailTicks.remove(key);
-        }
-    }
-
-    private void recordCompleted(ProfileKey key, long amount, long tick) {
-        var tailTick = retainedTailTicks.get(key);
-        if (tailTick != null) {
-            statistics.remove(key);
-            changedHistories.add(key);
-            var queue = samples.get(key);
-            var tail = queue.removeLast();
-            try {
-                queue.addLast(new CraftSample(Math.addExact(tail.amount, amount), tail.unit, tail.durationTicks));
-            } catch (ArithmeticException ignored) {
-                if (queue.isEmpty()) {
-                    samples.remove(key);
-                }
-                retainedTailTicks.remove(key);
-                if (hasPending(key)) {
-                    completionIntervals.put(key, new CompletionInterval(tail.unit, tick));
-                } else {
-                    completionIntervals.remove(key);
-                }
-            }
-            dirtySampleKeys.add(key);
-            if (!hasPending(key)) {
-                completionIntervals.remove(key);
-            }
-            return;
-        }
-        var interval = completionIntervals.get(key);
-        try {
-            interval.returnedAmount = Math.addExact(interval.returnedAmount, amount);
-            interval.returnTick = tick;
-            dirtySampleKeys.add(key);
-        } catch (ArithmeticException ignored) {
-            if (hasPending(key)) {
-                completionIntervals.put(key, new CompletionInterval(interval.unit, tick));
-            } else {
-                completionIntervals.remove(key);
-            }
-            dirtySampleKeys.add(key);
-        }
-    }
-
-    private void finalizeInterval(ProfileKey key, CompletionInterval interval) {
-        var returnTick = interval.returnTick;
-        addSample(key, new CraftSample(interval.returnedAmount, interval.unit,
-                Math.max(1, returnTick - interval.anchorTick)));
-        retainedTailTicks.put(key, returnTick);
-        if (hasPending(key)) {
-            interval.anchorTick = returnTick;
-            interval.returnTick = null;
-            interval.returnedAmount = 0;
-        } else {
-            completionIntervals.remove(key);
-        }
-    }
-
-    private static final class CompletionInterval {
-        private final ProfileUnit unit;
-        private long anchorTick;
-        private Long returnTick;
-        private long returnedAmount;
-
-        private CompletionInterval(ProfileUnit unit, long startedTick) {
-            this.unit = unit;
-            this.anchorTick = startedTick;
-        }
-    }
-
-    private record CraftSample(long amount, ProfileUnit unit, long durationTicks) {
-    }
-
     private record CapacityState(int usedParallelSlots, int totalParallelSlots, long tick) {
     }
 
-    private record WaitingState(long acceptedAtTick, Set<ProfileKey> keys) {
+    record WaitingState(long acceptedAtTick, Set<ProfileKey> keys) {
     }
 }

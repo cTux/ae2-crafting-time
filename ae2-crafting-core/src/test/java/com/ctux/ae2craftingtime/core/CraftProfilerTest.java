@@ -16,6 +16,42 @@ import org.junit.jupiter.api.Test;
 
 class CraftProfilerTest {
     @Test
+    void equalCpuObjectsKeepSeparateJobsAndShareOnlyTheOutputHistory() {
+        var profiler = new CraftProfiler(4);
+        var key = new ProfileKey("network", "test:output");
+        record Cpu(int id) {}
+        var first = new Cpu(1);
+        var second = new Cpu(1);
+        var owner = new java.util.UUID(0, 1);
+        profiler.setJobOwner(second, owner);
+        profiler.start(key, first, 3, ProfileUnit.ITEM, 10);
+        profiler.start(key, second, 5, ProfileUnit.ITEM, 10);
+        profiler.complete(key, first, 3, 15);
+        profiler.clearPending(first);
+        assertTrue(profiler.hasActiveOutput(key, owner));
+        assertEquals(0, profiler.withdraw(key, first, 5));
+        assertTrue(profiler.complete(key, second, 5, 15));
+        assertTrue(profiler.flushCompletedSamples());
+        assertEquals(List.of(new PersistedCraftSample(8, 5)), profiler.snapshotSamples().get(0).samples());
+        assertFalse(profiler.hasPending(key));
+    }
+
+    @Test
+    void returnsConsumeOldestWorkAndWithdrawalsUndoNewestWork() {
+        var pending = new PendingCrafts();
+        pending.start(2);
+        pending.start(5);
+        pending.start(3);
+        assertEquals(2, pending.complete(2));
+        assertEquals(2, pending.size());
+        assertEquals(3, pending.withdraw(3));
+        assertEquals(1, pending.size());
+        assertEquals(1, pending.withdraw(1));
+        assertEquals(4, pending.complete(Long.MAX_VALUE));
+        assertTrue(pending.isEmpty());
+    }
+
+    @Test
     void largeSamplesKeepPositiveWeightedRatesAndExactRawPairs() {
         var key = new ProfileKey("test:large");
         for (int count : List.of(1, 2, 10, 100)) {
