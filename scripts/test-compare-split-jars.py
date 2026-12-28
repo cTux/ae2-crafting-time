@@ -47,9 +47,7 @@ products = {p["id"]: p for p in json.loads((root / "scripts/split-release.json")
 assert "version" not in products["standalone"]
 products["standalone"]["version"] = products["time"]["version"]
 for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
-    if "standalone" not in row.get("products", products):
-        assert row["products"] == ["core", "time"]
-        continue
+    assert "standalone" in row.get("products", products)
     folder = root / "build/split-artifacts" / row["id"]
     suffix = f'-{row["loader"]}-{row["minecraftVersion"]}.jar'
     names = {k: f'{p["stem"]}-{p["version"]}' for k, p in products.items()}
@@ -59,8 +57,10 @@ for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
         fabric = row["loader"] == "fabric"
         meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
         paths = [j["file" if fabric else "path"] for j in meta["jars"]]
-        assert len(paths) == (3 if row["minecraftVersion"] == "1.20.1" else 2)
-        for key in ("time", "guide"):
+        components = ("time",) if row["id"] == "1.19.2-forge" else ("time", "guide")
+        assert len(paths) == len(components) + (row["minecraftVersion"] == "1.20.1")
+        assert sorted(paths) == sorted(name for name in archive.namelist() if name.endswith(".jar"))
+        for key in components:
             product = products[key]
             path = next(path for path in paths if path.endswith("/" + names[key] + ".jar"))
             assert archive.read(path) == (folder / (names[key] + suffix)).read_bytes()

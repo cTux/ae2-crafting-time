@@ -2,7 +2,8 @@
 
 ## Forge 1.19.2
 
-Install Core and Crafting Time together on the client and server. The minimum
+Install Standalone or the separate Core and Crafting Time files on the client
+and server. Standalone on Forge 1.19.2 omits Guide and needs no GuideME. The minimum
 versions are Forge 43.2.14, AE2 12.9.8 and Java 17. The live test uses All the
 Mods 8 1.1.0 in Prism. The optional integration table and graph below cover the
 four prepared clients. The table here lists the Forge 1.19.2 files separately.

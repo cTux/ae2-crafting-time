@@ -67,7 +67,7 @@ if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Exp
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 26) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 27) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
@@ -75,7 +75,7 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 26) { throw 'Expected all enabled products' }
+if ($files.Count -ne 27) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
@@ -101,7 +101,9 @@ foreach ($file in $files) {
             throw "Incorrect Modrinth addon relations for $($file.fileName)"
         }
         $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
-        if ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
+        if ($file.product -eq 'standalone') {
+            if ($notes -notmatch 'issues/1024') { throw 'Missing Standalone port notes' }
+        } elseif ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
     }
     $extra = $notesConfig.targetNotes.($file.product).($file.target)
     if ($extra) { $notes += "`n`n$extra" }
@@ -194,7 +196,7 @@ try {
     $mockReleases[0].assets[0].digest = $priorCore[0].digest
     $initial = & $verifyScript -Mode Preview 6>&1
     $initialFiles = ($initial[0] | ConvertFrom-Json).files
-    if ($initialFiles.Count -ne 4 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
+    if ($initialFiles.Count -ne 5 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
         throw 'Only Standalone should lack a baseline'
     }
     $mockReleases[0].assets[0].digest = $priorCore[1].digest
@@ -208,8 +210,15 @@ try {
     $bundleArgs.ApprovalDigest = "$($bundlePreview[1])" -replace '^Approval digest: ',''
     $originalFiles = $files
     $files = ($bundlePreview[0] | ConvertFrom-Json).files
-    if ($files.Count -ne 4) { throw 'Expected four Standalone JARs' }
+    if ($files.Count -ne 5) { throw 'Expected five Standalone JARs' }
     foreach ($row in $files) {
+        if ($row.target -eq '1.19.2-forge') {
+            if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
+                ($row.curseRelations.slug -join ',') -ne 'applied-energistics-2' -or
+                ($row.modrinthRelations.slug -join ',') -ne 'applied-energistics-2' -or
+                ($row.archiveDependencies.id -join ',') -ne 'ae2,forge,minecraft') { throw 'Invalid Forge 1.19.2 bundle' }
+            continue
+        }
         $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }
         if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
             ($row.curseRelations.slug -join ',') -ne "applied-energistics-2,$api" -or

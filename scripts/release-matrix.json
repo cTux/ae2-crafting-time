@@ -121,7 +121,7 @@
     "loaderName": "Forge",
     "minecraftVersion": "1.19.2",
     "projectDir": "versions/1.19.2-forge",
-    "products": ["core", "time"],
+    "products": ["core", "time", "standalone"],
     "client": "prism",
     "modName": "ae2-crafting-time",
     "initialVersion": "2.1.0",
