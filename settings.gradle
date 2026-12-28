@@ -27,6 +27,8 @@ plugins {
 rootProject.name = 'ae2-crafting-time'
 
 include ':shared'
+include ':mc_1_18_2_forge'
+project(':mc_1_18_2_forge').projectDir = file('versions/1.18.2-forge')
 include ':mc_1_19_2_forge'
 project(':mc_1_19_2_forge').projectDir = file('versions/1.19.2-forge')
 include ':fabric_1_20_1'

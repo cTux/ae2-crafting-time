@@ -2,6 +2,7 @@ package com.ctux.split.core.internal;
 
 import appeng.api.networking.*;
 import com.ctux.ae2craftingtime.mc1201.JobHistory;
+import com.ctux.ae2craftingtime.mc1201.LegacyOutput;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.AEKey;
@@ -57,7 +58,7 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
             if (!next.delayed()) {
                 if (last != null && last.progress.delayed()) resolve(cpu, last.output);
             } else {
-                var fault = new IssueHistory.Fault(key.getId().toString(), "DELAYED");
+                var fault = new IssueHistory.Fault(LegacyOutput.id(key), "DELAYED");
                 history().poll(cpu, now, List.of(fault), ignored -> providers(key));
                 save();
                 report(cpu, key, DebugEvent.Kind.INCIDENT_OPENED, DebugEvent.Outcome.STALLED);
@@ -98,7 +99,7 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
     private static void report(ICraftingCPU cpu, AEKey key, DebugEvent.Kind kind, DebugEvent.Outcome outcome) {
         var token = DebugHub.job(cpu);
         if (token != null) DebugHub.emit(DebugEvent.Side.SERVER, () -> DebugEvent.of(DebugEvent.Side.SERVER,
-                DebugEvent.Module.CORE, kind, token, DebugEvent.safeResource(key.getId().toString()), outcome));
+                DebugEvent.Module.CORE, kind, token, DebugEvent.safeResource(LegacyOutput.id(key)), outcome));
     }
 
     private void save() {

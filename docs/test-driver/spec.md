@@ -1,5 +1,19 @@
 # AE2 Crafting Time Test Driver Spec
 
+## Forge 1.18.2 ATM7 check
+
+Use a disposable creative world named ttc-atm7. Follow the plan and status
+steps below. ATM7 has Lazier AE2, so test ME Requester separately. Run the
+bridge, mana and gas checks on the pack network. After returning hydrogen,
+check that /ttcfixture oxygen has no estimate. Start it, run /ttcfixture
+returnoxygen and repeat. Verify separate hydrogen and oxygen IDs in Debug.
+
+For the separate Requester check, install ME Requester, Wireless Terminals
+and the export card with their dependencies. Run /ttcfixture addons and
+/ttcfixture requester. Wait for a learned time, then run /ttcfixture wireless.
+With Wireless Terminals installed, select the linked terminal and right-click
+to open it. Hover over oak planks and check the time per item.
+
 ## Forge 1.19.2 ATM8 check
 
 In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, then /ttcfixture plan. Start the 64-plank job. Once it finishes, repeat the plan and check for a learned time. Start it and run /ttcfixture status to inspect the active CPU.

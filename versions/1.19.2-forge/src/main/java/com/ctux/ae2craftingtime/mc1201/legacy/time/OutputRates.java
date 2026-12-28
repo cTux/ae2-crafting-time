@@ -5,6 +5,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.menu.guisync.PacketWritable;
 import com.ctux.ae2craftingtime.mc1201.JobHistory;
+import com.ctux.ae2craftingtime.mc1201.LegacyOutput;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,7 +17,7 @@ public record OutputRates(Map<String, Double> rates) implements PacketWritable {
     public static OutputRates collect(IGrid grid) {
         var rates = new HashMap<String, Double>();
         for (var key : grid.getCraftingService().getCraftables(k -> true)) {
-            var id = key.getId().toString();
+            var id = LegacyOutput.id(key);
             if (id.length() > 256) continue;
             double rate = JobHistory.rate(grid, new GenericStack(key, key.getAmountPerUnit()));
             if (rate > 0) rates.put(id, rate);
@@ -36,7 +37,7 @@ public record OutputRates(Map<String, Double> rates) implements PacketWritable {
     }
 
     public long seconds(AEKey key, long amount) {
-        var rate = rates.get(key.getId().toString());
+        var rate = rates.get(LegacyOutput.id(key));
         return rate == null ? -1 : (long) Math.ceil(amount / (rate * key.getAmountPerUnit()));
     }
 }

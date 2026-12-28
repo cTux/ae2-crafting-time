@@ -1,5 +1,11 @@
 # AE2 Crafting Time Test Driver Technical Design
 
+## Forge 1.18.2 fixture
+
+The Java 17 driver uses the AE2 11 Plot and native menus. Only a creative
+player in the singleplayer world ttc-atm7 can use its commands. Keep the
+driver out of every production file.
+
 ## Forge 1.19.2 fixture
 
 AE2 12 uses the original Plot and menu APIs. A separate Forge driver places a small network in an empty area next to the player. Commands open native menus. The driver has no profiler access and ships separately from both production files.

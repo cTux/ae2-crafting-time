@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[43,)"
+loaderVersion="[${loader},)"
 license="MIT"
 [[mods]]
 modId="ae2craftingtime"
@@ -9,21 +9,21 @@ displayName="AE2 Crafting Time"
 [[dependencies.ae2craftingtime]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.19.2]"
+versionRange="[${minecraft}]"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.ae2craftingtime]]
 modId="forge"
 mandatory=true
-versionRange="[43.2.14,44)"
+versionRange="[${forge},${nextLoader})"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.ae2craftingtime]]
 modId="ae2"
 mandatory=true
-versionRange="[12.9.8,13)"
+versionRange="[${ae2},${nextAe2})"
 ordering="AFTER"
 side="BOTH"
 

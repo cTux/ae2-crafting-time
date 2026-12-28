@@ -10,7 +10,6 @@ import appeng.helpers.iface.PatternProviderLogicHost;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.ModList;
@@ -47,6 +46,7 @@ public final class AtmFixture {
     private BlockPos origin;
     private AEKey mana;
     private AEKey gas;
+    private AEKey oxygen;
 
     public AtmFixture() {
         MinecraftForge.EVENT_BUS.addListener(this::register);
@@ -55,7 +55,7 @@ public final class AtmFixture {
     private void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("ttcfixture")
                 .requires(source -> source.getServer().isSingleplayer()
-                        && source.getServer().getWorldData().getLevelName().equals("ttc-atm8")
+                        && source.getServer().getWorldData().getLevelName().equals(AtmPlatform.WORLD)
                         && source.getEntity() instanceof ServerPlayer player && player.isCreative())
                 .then(Commands.literal("build").executes(ctx -> build(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("addons").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "addons")))
@@ -66,6 +66,8 @@ public final class AtmFixture {
                 .then(Commands.literal("mana").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "mana")))
                 .then(Commands.literal("gas").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "gas")))
                 .then(Commands.literal("returnmana").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "returnmana")))
+                .then(Commands.literal("oxygen").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "oxygen")))
+                .then(Commands.literal("returnoxygen").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "returnoxygen")))
                 .then(Commands.literal("returngas").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "returngas")))
                 .then(Commands.literal("plan").executes(ctx -> plan(ctx.getSource().getPlayerOrException(), AEItemKey.of(Items.OAK_PLANKS), 64)))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource().getPlayerOrException()))));
@@ -98,18 +100,22 @@ public final class AtmFixture {
                 if (slot < 0) return 0;
                 player.getInventory().setItem(slot, stack);
                 player.inventoryMenu.broadcastChanges();
-                player.sendSystemMessage(Component.literal("Linked terminal with " + card));
+                AtmPlatform.message(player, "Linked terminal with " + card);
+                // WTLib replaces the direct inventory opener. Use the linked item in hand there.
+                if (ModList.get().isLoaded("ae2wtlib")) return 1;
                 return item.openFromInventory(player, slot) ? 1 : 0;
             }
             if (action.equals("seed")) {
                 var count = inventory.insert(AEItemKey.of(Items.OAK_LOG), 1024, Actionable.MODULATE, source);
-                player.sendSystemMessage(Component.literal("Stored logs " + count));
+                AtmPlatform.message(player, "Stored logs " + count);
                 return count > 0 ? 1 : 0;
             }
+            if (action.equals("requester")) {
+                return ModList.get().isLoaded("merequester") ? Requester.open(player, origin) : 0;
+            }
             if (mana == null) return 0;
-            if (action.equals("requester")) return Requester.open(player, origin);
             if (action.equals("bridge")) return bridge(player);
-            var key = action.endsWith("mana") ? mana : gas;
+            var key = action.endsWith("mana") ? mana : action.endsWith("oxygen") ? oxygen : gas;
             if (!action.startsWith("return")) {
                 // Only attach the processing sink after the assembler jobs. Otherwise it accepts their logs.
                 var sink = origin.east().below();
@@ -119,8 +125,8 @@ public final class AtmFixture {
             var cpu = grid.getCraftingService().getCpus().stream().filter(c -> c.isBusy()
                     && c.getJobStatus().crafting().what().equals(key)).findFirst().orElseThrow();
             var count = inventory.insert(key, 1000, Actionable.MODULATE, source);
-            player.sendSystemMessage(Component.literal("Delivered 1000 " + key.getId()
-                    + ", stored " + count + ", CPU idle " + !cpu.isBusy()));
+            AtmPlatform.message(player, "Delivered 1000 " + key.getDisplayName().getString()
+                    + ", stored " + count + ", CPU idle " + !cpu.isBusy());
             return cpu.isBusy() ? 0 : 1;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             com.mojang.logging.LogUtils.getLogger().error("Addon fixture failed", failure);
@@ -154,17 +160,22 @@ public final class AtmFixture {
                 Class.forName("dan200.computercraft.api.peripheral.IComputerAccess"),
                 Class.forName("dan200.computercraft.api.lua.IArguments")).invoke(peripheral, computers.get(0), arguments);
         var values = (Object[]) result.getClass().getMethod("getResult").invoke(result);
-        player.sendSystemMessage(Component.literal("ME Bridge " + Arrays.toString(values)));
+        AtmPlatform.message(player, "ME Bridge " + Arrays.toString(values));
         return 1;
     }
 
     private void resources() throws ReflectiveOperationException {
         mana = (AEKey) Class.forName("appbot.ae2.ManaKey").getField("KEY").get(null);
-        var hydrogen = Class.forName("mekanism.common.registries.MekanismGases").getField("HYDROGEN").get(null);
+        gas = gas("HYDROGEN");
+        oxygen = gas("OXYGEN");
+    }
+
+    private static AEKey gas(String name) throws ReflectiveOperationException {
+        var chemical = Class.forName("mekanism.common.registries.MekanismGases").getField(name).get(null);
         var stack = Class.forName("mekanism.api.chemical.gas.GasStack")
                 .getConstructor(Class.forName("mekanism.api.providers.IGasProvider"), long.class)
-                .newInstance(hydrogen, 1000L);
-        gas = (AEKey) Class.forName("me.ramidzkh.mekae2.ae2.MekanismKey")
+                .newInstance(chemical, 1000L);
+        return (AEKey) Class.forName("me.ramidzkh.mekae2.ae2.MekanismKey")
                 .getMethod("of", Class.forName("mekanism.api.chemical.ChemicalStack")).invoke(null, stack);
     }
 
@@ -188,7 +199,6 @@ public final class AtmFixture {
             plot.block("-1 0 0", block("megacells:1m_crafting_storage"));
             plot.blockEntity("0 0 1", AEBlocks.DRIVE, drive -> drive.getInternalInventory().addItems(
                     new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("ae2things:disk_drive_64k")))));
-            plot.block("1 0 1", block("merequester:requester"));
             plot.block("-1 0 1", block("advancedperipherals:me_bridge"));
             plot.block("-1 1 1", block("computercraft:computer_advanced"));
         } else {
@@ -199,7 +209,10 @@ public final class AtmFixture {
             plot.block("0 1 0", AEBlocks.SECURITY_STATION);
             plot.block("0 1 -1", AEBlocks.WIRELESS_ACCESS_POINT);
         }
-        if (addons && !pack) plot.block("1 0 0", block("expatternprovider:ex_pattern_provider"));
+        if (addons && ModList.get().isLoaded("merequester"))
+            plot.block("1 0 1", block("merequester:requester"));
+        if (addons && !pack && ModList.get().isLoaded("expatternprovider"))
+            plot.block("1 0 0", block("expatternprovider:ex_pattern_provider"));
         else plot.block("1 0 0", AEBlocks.PATTERN_PROVIDER);
         plot.block("2 0 0", AEBlocks.MOLECULAR_ASSEMBLER);
         plot.build(level, player, pos);
@@ -208,7 +221,7 @@ public final class AtmFixture {
         if (pack) {
             try {
                 resources();
-                for (var key : List.of(mana, gas)) {
+                for (var key : List.of(mana, gas, oxygen)) {
                     patterns.addItems(PatternDetailsHelper.encodeProcessingPattern(
                             new GenericStack[]{new GenericStack(AEItemKey.of(Items.OAK_LOG), 1)},
                             new GenericStack[]{new GenericStack(key, 1000)}));

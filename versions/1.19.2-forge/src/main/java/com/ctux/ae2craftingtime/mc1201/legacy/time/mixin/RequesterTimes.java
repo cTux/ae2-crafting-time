@@ -3,6 +3,7 @@ package com.ctux.ae2craftingtime.mc1201.legacy.time.mixin;
 import appeng.client.gui.widgets.Scrollbar;
 import com.almostreliable.merequester.requester.Requests;
 import com.ctux.ae2craftingtime.mc1201.legacy.time.RateMenu;
+import com.ctux.ae2craftingtime.mc1201.legacy.time.RequesterKey;
 import com.ctux.ae2craftingtime.mc1201.legacy.time.TimeDisplay;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
@@ -31,8 +32,8 @@ abstract class RequesterTimes {
         long total = 0;
         boolean known = true;
         for (var line : lines) {
-            if (line instanceof Requests.Request request && request.getKey() != null && request.getState()) {
-                var seconds = menu.outputRates().seconds(request.getKey(), request.getAmount());
+            if (line instanceof Requests.Request request && RequesterKey.of(request) != null && request.getState()) {
+                var seconds = menu.outputRates().seconds(RequesterKey.of(request), request.getAmount());
                 if (seconds < 0) known = false;
                 else total += seconds;
             }
@@ -43,8 +44,8 @@ abstract class RequesterTimes {
         }
         int first = scrollbar.getCurrentScroll();
         for (int row = 0; row < rowAmount && first + row < lines.size(); row++) {
-            if (lines.get(first + row) instanceof Requests.Request request && request.getKey() != null) {
-                var label = TimeDisplay.label(menu.outputRates().seconds(request.getKey(), request.getAmount()));
+            if (lines.get(first + row) instanceof Requests.Request request && RequesterKey.of(request) != null) {
+                var label = TimeDisplay.label(menu.outputRates().seconds(RequesterKey.of(request), request.getAmount()));
                 int left = -font.width(label) - 3;
                 if (screen.getGuiLeft() + left >= 0) font.drawShadow(pose, label, left, 24 + row * 19, 0xFFFFFF);
             }

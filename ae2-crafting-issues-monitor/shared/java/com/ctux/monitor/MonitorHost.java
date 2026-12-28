@@ -4,7 +4,6 @@ import appeng.api.networking.*;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,7 +37,7 @@ public abstract class MonitorHost extends BlockEntity implements IInWorldGridNod
     public static void open(Player player, BlockPos pos) {
         if (MonitorAccess.level(player).getBlockEntity(pos) instanceof MonitorEntity host && host.canUse(player)) {
             player.openMenu(new SimpleMenuProvider((id, inv, p) -> new MonitorMenu(id, inv, host),
-                    Component.translatable("block.ae2issuesmonitor.monitor")));
+                    host.getBlockState().getBlock().getName()));
         }
     }
 }

@@ -1,5 +1,20 @@
 # Dependencies
 
+## Forge 1.18.2
+
+Use Java 17, Forge 40.2.17 and AE2 11.7.6 or a later 11.x build. Install
+Standalone or Core with Crafting Time on both sides. Standalone includes
+Guide. It uses Minecraft’s book screen and only shows chapters for installed
+mods. GuideME isn’t required. Issues Monitor and Debug are separate downloads.
+The monitor flags whole jobs after 30 seconds without progress.
+
+All the Mods 7 1.0.4 includes Applied Botanics, Applied Mekanistics, MEGA
+Cells, AEInfinityBooster, Advanced Peripherals and AE2 Things. Check ME
+Requester 1.1.2 in a separate instance. It declares Lazier AE2 incompatible.
+Wireless Terminals 11.6.3 and Import Export Card 1.0.0 are optional too.
+Applied Mekanistics 1.2.2 reports a generic ID for gas keys. Core uses the
+Forge registry name so hydrogen and oxygen learn separate times.
+
 ## Forge 1.19.2
 
 Install Standalone or the separate Core and Crafting Time files on the client

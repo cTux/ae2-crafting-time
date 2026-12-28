@@ -28,7 +28,9 @@ Preview in the approved GitHub release body. Discord checks the listed targets
 against the attached JARs and removes the comment before sending. Without the
 comment it requires every target enabled for that product.
 
-Forge 1.19.2 builds all six distributions. Use Java 17 and run
+Forge 1.18.2 and 1.19.2 each build six distributions. For ATM7, use
+`mc_1_18_2_forge` and `1.18.2-forge` in the commands below.
+For ATM8, follow these steps. Use Java 17 and run
 `./gradlew :mc_1_19_2_forge:checkSplitArtifacts :mc_1_19_2_forge:checkSplitDrivers`
 for the six production JARs and the separate ATM8 test driver. For a release,
 build all targets first, then run
@@ -40,7 +42,7 @@ version bump, approval, staging and verification steps.
 
 Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
 `python`. Each target builds `ae2-crafting-time-standalone` from the final
-Core JAR with Time and Guide nested inside. Forge 1.19.2 needs only AE2. Each mod keeps its own version.
+Core JAR with Time and Guide nested inside. Forge 1.18.2 and 1.19.2 need only AE2. Each mod keeps its own version.
 Standalone uses `timeVersion` for its filename, upload and GitHub tag
 `standalone-release-<timeVersion>`. Only change Time's version in the two
 release files. If Core or Guide changes after that Standalone version ships,

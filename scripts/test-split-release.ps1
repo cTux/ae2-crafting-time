@@ -50,10 +50,11 @@ function script:gh {
 $empty = & $script -Mode Preview 6>&1
 if (($empty[0] | ConvertFrom-Json).files.Count -ne 0) { throw 'Unchanged artifacts were selected' }
 $priorAssets = $mockReleases[1].assets
-$mockReleases[1].assets = @($priorAssets | Where-Object name -notlike '*-forge-1.19.2.jar')
+$mockReleases[1].assets = @($priorAssets | Where-Object name -notlike '*-forge-1.1[89].2.jar')
 $firstPort = & $script -Mode Preview 6>&1
 $newFiles = ($firstPort[0] | ConvertFrom-Json).files
-if ($newFiles.Count -ne 1 -or $newFiles[0].target -ne '1.19.2-forge' -or $newFiles[0].product -ne 'core') {
+if ($newFiles.Count -ne 2 -or ($newFiles.target | Sort-Object) -join ',' -ne '1.18.2-forge,1.19.2-forge' -or
+        @($newFiles | Where-Object product -ne 'core').Count) {
     throw 'The new port must be selected without a previous release'
 }
 $mockReleases[1].assets = $priorAssets
@@ -67,7 +68,7 @@ if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Exp
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 30) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 36) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
@@ -75,17 +76,17 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 30) { throw 'Expected all enabled products' }
+if ($files.Count -ne 36) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
         '1.20.1-forge', '1.20.1-fabric', '1.21.1-neoforge', '26.1.2-neoforge')
     foreach ($relations in $file.curseRelations, $file.uploadMetadata.relations.projects) {
-        if ($file.target -eq '1.19.2-forge') {
+        if ($file.target -in '1.18.2-forge','1.19.2-forge') {
             $optional = @($relations | Where-Object type -eq 'optionalDependency')
-            $expected = if ($file.product -eq 'time') { 10 } else { 0 }
+            $expected = if ($file.product -ne 'time') { 0 } elseif ($file.target -eq '1.18.2-forge') { 9 } else { 10 }
             if (@($optional.slug | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
-                throw "Incorrect Forge 1.19.2 addon relations for $($file.fileName)"
+                throw "Incorrect legacy Forge addon relations for $($file.fileName)"
             }
         }
         $ject = @($relations | Where-Object slug -eq 'just-enough-crafting-tree-ject')
@@ -94,14 +95,16 @@ foreach ($file in $files) {
         }
     }
     $notes = $notesConfig.changelogs.($file.product)
-    if ($file.target -eq '1.19.2-forge') {
+    if ($file.target -in '1.18.2-forge','1.19.2-forge') {
         $optional = @($file.modrinthRelations | Where-Object type -eq 'optional')
         $expected = if ($file.product -eq 'time') { 8 } else { 0 }
         if (@($optional.projectId | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
             throw "Incorrect Modrinth addon relations for $($file.fileName)"
         }
         $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
-        if ($file.product -in 'guide','monitor','debug','standalone') {
+        if ($file.target -eq '1.18.2-forge') {
+            if ($notes -notmatch 'issues/1028') { throw 'Missing 1.18.2 port notes' }
+        } elseif ($file.product -in 'guide','monitor','debug','standalone') {
             if ($notes -notmatch 'issues/1026') { throw 'Missing port notes' }
         } elseif ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
     }
@@ -157,10 +160,10 @@ try {
 
     $second = Join-Path $testRoot 'product-boundary'
     $global:uploadCount = 0
-    $global:failAt = 6
+    $global:failAt = $matrix.Count + 1
     try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne 6 -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
+    if ($global:uploadCount -ne $global:failAt -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
         (Test-Path (Join-Path $second "time/$($products[1].version)/completed.json")) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
@@ -196,7 +199,7 @@ try {
     $mockReleases[0].assets[0].digest = $priorCore[0].digest
     $initial = & $verifyScript -Mode Preview 6>&1
     $initialFiles = ($initial[0] | ConvertFrom-Json).files
-    if ($initialFiles.Count -ne 5 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
+    if ($initialFiles.Count -ne 6 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
         throw 'Only Standalone should lack a baseline'
     }
     $mockReleases[0].assets[0].digest = $priorCore[1].digest
@@ -210,13 +213,13 @@ try {
     $bundleArgs.ApprovalDigest = "$($bundlePreview[1])" -replace '^Approval digest: ',''
     $originalFiles = $files
     $files = ($bundlePreview[0] | ConvertFrom-Json).files
-    if ($files.Count -ne 5) { throw 'Expected five Standalone JARs' }
+    if ($files.Count -ne 6) { throw 'Expected six Standalone JARs' }
     foreach ($row in $files) {
-        if ($row.target -eq '1.19.2-forge') {
+        if ($row.target -in '1.18.2-forge','1.19.2-forge') {
             if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
                 ($row.curseRelations.slug -join ',') -ne 'applied-energistics-2' -or
                 ($row.modrinthRelations.slug -join ',') -ne 'applied-energistics-2' -or
-                ($row.archiveDependencies.id -join ',') -ne 'ae2,forge,minecraft') { throw 'Invalid Forge 1.19.2 bundle' }
+                ($row.archiveDependencies.id -join ',') -ne 'ae2,forge,minecraft') { throw 'Invalid legacy Forge bundle' }
             continue
         }
         $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }

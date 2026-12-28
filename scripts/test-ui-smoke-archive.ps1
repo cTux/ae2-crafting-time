@@ -82,7 +82,7 @@ try {
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/scripts/catalogue.json')).Hash -eq (Get-FileHash $catalogue).Hash) 'Archive must retain the visual contract'
         Assert ((Get-FileHash (Join-Path $result.archive 'visual-contracts/test-fixtures/ui-smoke-visuals/baseline.png')).Hash -eq (Get-FileHash (Join-Path $references 'baseline.png')).Hash) 'Archive must retain baseline pixels'
     }
-    foreach ($mode in @('valid','atm-valid','atm-pack','atm-version','atm-hash','atm-time','automatic-no-plan','suite-plan','leaf','selection','bundle','optional','wrong-case','driver-mode',
+    foreach ($mode in @('valid','atm-valid','atm-seven','atm-pack','atm-version','atm-hash','atm-time','automatic-no-plan','suite-plan','leaf','selection','bundle','optional','wrong-case','driver-mode',
         'missing-exit','bad-exit','bad-pid','string-exit','wrong-run','wrong-process','schema','log-hash','renderer','missing-renderer',
         'startup','shutdown','fatal','missing-core','invalid-mod','wrong-version','no-title','extra-image','image-hash','corrupt','bmp')) {
         $sample = Join-Path $temp "manual-$mode"
@@ -135,7 +135,7 @@ try {
             'image-hash' { $record.images['title.png']='stale' }
         }
         if ($mode -like 'atm-*') {
-            $row.target = '1.19.2-forge'
+            $row.target = if ($mode -eq 'atm-seven') { '1.18.2-forge' } else { '1.19.2-forge' }
             $log[3] = '[now] [Render thread/INFO] [Oculus/]: GPU: llvmpipe (LLVM)'
             $lines = foreach ($id in $mods.Keys) {
                 "[now] [main/DEBUG] [net.minecraftforge.fml.loading.moddiscovery.ModFileInfo/LOADING]: Found valid mod file $id.jar with {$id} mods - versions {$($mods[$id])}"
@@ -156,8 +156,8 @@ try {
         @{schema=1;runId='prism';commit='fixture';results=@($row)} | ConvertTo-Json -Depth 8 | Set-Content "$sample/result.json"
         $result = & "$PSScriptRoot/complete-ui-smoke-evidence.ps1" -CampaignDirectory $sample -ArchiveRoot $archive
         Assert ($result.archiveResult -eq 'PASS') "Missing manual archive for $mode"
-        if ($mode -eq 'atm-valid') {
-            Assert ($result.overall -eq 'REVIEW_REQUIRED') "ATM8 review missing: $($result.reasons)"
+        if ($mode -in 'atm-valid','atm-seven') {
+            Assert ($result.overall -eq 'REVIEW_REQUIRED') "ATM review missing: $($result.reasons)"
         } elseif ($mode -eq 'valid') {
             Assert ($result.overall -eq 'REVIEW_REQUIRED' -and $result.visualResults[0].checkpoints.Count -eq 2) "Manual review missing: $($result.reasons)"
             $text = Get-Content "$($result.archive)/report.md" -Raw

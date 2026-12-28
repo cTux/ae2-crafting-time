@@ -31,11 +31,10 @@ public final class DebugRuntime {
 
     private static final class Client {
         static void register() {
-            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> {
+            SessionEvents.register(() -> {
                 stop(Side.CLIENT, client);
                 client = start(Side.CLIENT);
-            });
-            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
+            }, () -> {
                 stop(Side.CLIENT, client);
                 client = null;
             });
