@@ -4,6 +4,21 @@ The project uses Java 17 for Minecraft 1.18.2 through 1.20.1, Java 21 for Minecr
 NeoForge, and Java 25 for Minecraft 26.1.2 NeoForge. Gradle handles the declared
 toolchains.
 
+## Check a change locally
+
+Run `./gradlew fastCheck` for portable Core and Time changes or guide edits.
+It runs the shared tests, enforces 100% line and branch coverage and checks
+the guide sources. Gradle still configures the loader projects.
+
+To focus on one test class, run `./gradlew :shared:test --tests '*CraftProfilerTest'`.
+Run `fastCheck` again before relying on the coverage report.
+
+For loader changes, run `./gradlew test jacocoTestReport`. For packaging
+changes, run `./gradlew checkAllSplitArtifacts`. Use the
+[client checks](dev-client.md) for runtime behavior.
+
+## Build all targets
+
 To build every supported version:
 
 ```powershell

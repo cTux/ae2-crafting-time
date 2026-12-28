@@ -21,6 +21,12 @@ tasks.register('checkGuideResources') {
 
 apply from: 'gradle/guide-sources.gradle'
 
+tasks.register('fastCheck') {
+    group = 'verification'
+    description = 'Runs portable tests, shared coverage and guide source checks without building loader JARs.'
+    dependsOn ':shared:jacocoTestReport', 'checkGuideSources'
+}
+
 tasks.named('test') {
     dependsOn tasks.named('checkGuideSources')
 }
