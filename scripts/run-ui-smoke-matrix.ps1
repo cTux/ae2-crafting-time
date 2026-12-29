@@ -93,10 +93,7 @@ foreach ($targetEntry in $targets) {
             & (Join-Path $PSScriptRoot 'run-client.ps1') -Target $row.target -Latest:$runLatest -NeoEcoPair:($graph.id -eq 'neoeco-lightning') -ResolveOnly -Packaged -RuntimeDirectory $staging -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
             & (Join-Path $PSScriptRoot 'prepare-ui-smoke-adapters.ps1') -Target $row.target -BundleDirectory $staging `
                 -ProjectId $runProjects -BaseOnly:([bool]$graph.baseOnly)
-            $cacheParameters.CacheDirectory = $staging
-            $cacheIdentity = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') @cacheParameters -Mode Seal
-            [IO.Directory]::CreateDirectory((Split-Path -Parent $cache)) | Out-Null
-            [IO.Directory]::Move($staging,$cache)
+            $cacheIdentity = & (Join-Path $PSScriptRoot 'publish-ui-smoke-bundle.ps1') -Staging $staging -CacheParameters $cacheParameters
         }
         $bundles += $cache
         # Stage an immutable bundle per Ubuntu run.
