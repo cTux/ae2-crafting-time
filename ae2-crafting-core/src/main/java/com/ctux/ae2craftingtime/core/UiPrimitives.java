@@ -72,8 +72,28 @@ public final class UiPrimitives {
             }
         }
     }
+
+    /** Both settings lists share a header, row height and fixed action area. */
+    public record SettingsLayout(int frame, int top, int width, int footer, Scroll groups, Scroll rows) {
+        public static SettingsLayout fit(int screenWidth, int screenHeight, int groupCount, int rowCount) {
+            int width = Math.min(screenWidth - 8, 430);
+            int frame = (screenWidth - width) / 2;
+            int sidebar = Math.min(100, width / 4);
+            int stride = 24;
+            int capacity = Math.min(8, Math.max(1, (screenHeight - 78) / stride));
+            int top = (screenHeight - capacity * stride - 74) / 2;
+            int start = top + 28;
+            int footer = start + capacity * stride + 17;
+            var groups = new Scroll(frame + 8, start, sidebar, capacity, groupCount, stride);
+            var rows = new Scroll(frame + sidebar + 16, start, width - sidebar - 24, capacity, rowCount, stride);
+            return new SettingsLayout(frame, top, width, footer, groups, rows);
+        }
+    }
+
     /** Row-aligned viewport. Drawing, wheel and thumb dragging use identical bounds. */
     public record Scroll(int x, int y, int width, int capacity, int count, int stride) {
+        public int endExclusive(int first) { return Math.min(count, clamp(first) + capacity); }
+        public int rowY(int first, int index) { return y + (index - clamp(first)) * stride; }
         public int max() { return Math.max(0, count - capacity); }
         public int clamp(int offset) { return Math.max(0, Math.min(max(), offset)); }
         public int wheel(int offset, double delta) {
