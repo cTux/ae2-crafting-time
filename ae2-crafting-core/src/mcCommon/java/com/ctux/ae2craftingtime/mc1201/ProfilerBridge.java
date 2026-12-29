@@ -798,9 +798,9 @@ public final class ProfilerBridge {
 
     public static boolean clearStats(ProfileKey key) {
         if (key == null || !isEnabled()) {
-        var current = session;
             return false;
         }
+        var current = session;
         var cleared = current.profiler.clearSamples(key);
         current.accuracy.clear(key);
         if (cleared && current.savedData != null) {
