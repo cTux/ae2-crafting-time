@@ -34,7 +34,7 @@ import sun.misc.Unsafe;
 class TrinityCpuClockBoundaryTest {
     private static final long OLD_WORLD_TIME = 2_000_000;
     private static Object previousConfig;
-    private static CraftProfiler previousProfiler;
+    private static Object previousSession;
     private static final Map<Object, Object> previousConfigCache = new IdentityHashMap<>();
 
     @BeforeAll
@@ -55,17 +55,13 @@ class TrinityCpuClockBoundaryTest {
         field.setAccessible(true);
         previousConfig = field.get(Ae2CraftingTimeConfig.SPEC);
         field.set(Ae2CraftingTimeConfig.SPEC, loaded);
-        previousProfiler = profiler();
-        var profilerField = ProfilerBridge.class.getDeclaredField("PROFILER");
-        profilerField.setAccessible(true);
-        profilerField.set(null, new CraftProfiler(10));
+        previousSession = sessionField().get(null);
+        ProfilerBridge.endServer(null);
     }
 
     @AfterAll
     static void restoreProfilerAndConfig() throws Exception {
-        var profilerField = ProfilerBridge.class.getDeclaredField("PROFILER");
-        profilerField.setAccessible(true);
-        profilerField.set(null, previousProfiler);
+        sessionField().set(null, previousSession);
         var cache = ModConfigSpec.ConfigValue.class.getDeclaredField("cachedValue");
         cache.setAccessible(true);
         previousConfigCache.forEach((value, old) -> {
@@ -162,10 +158,37 @@ class TrinityCpuClockBoundaryTest {
         }
     }
 
-    private static CraftProfiler profiler() throws Exception {
-        var field = ProfilerBridge.class.getDeclaredField("PROFILER");
+    @Test
+    void shutdownDropsOnlyTheMatchingServerSession() throws Exception {
+        var type = net.minecraft.server.dedicated.DedicatedServer.class;
+        var active = type.cast(unsafe().allocateInstance(type));
+        var stale = type.cast(unsafe().allocateInstance(type));
+        var before = sessionField().get(null);
+        try {
+            ProfilerBridge.beginServer(active);
+            ProfilerBridge.endServer(stale);
+            assertTrue(before == sessionField().get(null));
+            assertTrue(active == ProfilerBridge.recoveryServer());
+            ProfilerBridge.endServer(active);
+            assertFalse(before == sessionField().get(null));
+            assertTrue(ProfilerBridge.recoveryServer() == null);
+        } finally {
+            ProfilerBridge.endServer(active);
+            sessionField().set(null, before);
+        }
+    }
+
+    private static java.lang.reflect.Field sessionField() throws Exception {
+        var field = ProfilerBridge.class.getDeclaredField("session");
         field.setAccessible(true);
-        return (CraftProfiler) field.get(null);
+        return field;
+    }
+
+    private static CraftProfiler profiler() throws Exception {
+        var session = sessionField().get(null);
+        var field = session.getClass().getDeclaredField("profiler");
+        field.setAccessible(true);
+        return (CraftProfiler) field.get(session);
     }
 
     private static boolean warned(TrinityCpuLogicMixin observer) throws Exception {

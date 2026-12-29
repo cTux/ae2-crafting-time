@@ -31,9 +31,12 @@ class SuspensionScopeTest {
         var other = new Object();
         try {
             DelayedNotificationServer.installAsLegacySink();
-            var tracker = ProfilerBridge.class.getDeclaredField("ACCURACY");
+            var sessionField = ProfilerBridge.class.getDeclaredField("session");
+            sessionField.setAccessible(true);
+            var session = sessionField.get(null);
+            var tracker = session.getClass().getDeclaredField("accuracy");
             tracker.setAccessible(true);
-            var accuracy = (TtcAccuracyTracker) tracker.get(null);
+            var accuracy = (TtcAccuracyTracker) tracker.get(session);
             var field = DelayedNotificationServer.class.getDeclaredField("PLATES");
             field.setAccessible(true);
             var plates = (ProviderPlateState<BlockPos, AEKey>) field.get(null);

@@ -9,6 +9,7 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.blockentity.networking.ControllerBlockEntity;
 import appeng.me.service.CraftingService;
+import com.ctux.ae2craftingtime.core.ChanceOutputTracker;
 import com.ctux.ae2craftingtime.core.CraftProfiler;
 import com.ctux.ae2craftingtime.core.CraftingBlockReason;
 import com.ctux.ae2craftingtime.core.CraftingJobEstimate;
@@ -38,28 +39,41 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 
 public final class ProfilerBridge {
-    private static CraftProfiler PROFILER = new CraftProfiler(
+    private static final class Session {
+        final CraftProfiler profiler;
+        final TtcAccuracyTracker accuracy;
+        final ChanceOutputTracker chance = new ChanceOutputTracker();
+        final Map<ProfileKey, String> displayNames = new ConcurrentHashMap<>();
+        final Ae2CraftingTimeSavedData savedData;
+
+        Session(int maxSamples, double outlierMultiplier, Ae2CraftingTimeSavedData savedData) {
+            profiler = new CraftProfiler(maxSamples, outlierMultiplier);
+            accuracy = new TtcAccuracyTracker(maxSamples);
+            this.savedData = savedData;
+        }
+    }
+
+    private static volatile Session session = new Session(
             ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().maxSamples()
                     : Ae2CraftingTimeConfig.MAX_SAMPLES.get(),
             ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().outlierMultiplier()
-                    : Ae2CraftingTimeConfig.OUTLIER_MULTIPLIER.get());
-    private static final com.ctux.ae2craftingtime.core.ChanceOutputTracker CHANCE = new com.ctux.ae2craftingtime.core.ChanceOutputTracker();
-    private static TtcAccuracyTracker ACCURACY = new TtcAccuracyTracker(
-            ServerOptionsRuntime.coreOwnership() ? ServerOptionsRuntime.current().maxSamples()
-                    : Ae2CraftingTimeConfig.MAX_SAMPLES.get());
-    private static final Map<ProfileKey, String> DISPLAY_NAMES = new ConcurrentHashMap<>();
-    private static Ae2CraftingTimeSavedData savedData;
+                    : Ae2CraftingTimeConfig.OUTLIER_MULTIPLIER.get(), null);
     private static final CraftingJobRecovery.Lifecycle RECOVERY = new CraftingJobRecovery.Lifecycle();
 
     public static void beginServer(net.minecraft.server.MinecraftServer server) { RECOVERY.begin(server); }
-    public static void endServer(net.minecraft.server.MinecraftServer server) { RECOVERY.stop(server); }
+    public static void endServer(net.minecraft.server.MinecraftServer server) {
+        if (RECOVERY.server() != server) return;
+        RECOVERY.stop(server);
+        var config = ServerOptionsRuntime.current();
+        session = new Session(config.maxSamples(), config.outlierMultiplier(), null);
+    }
     public static net.minecraft.server.MinecraftServer recoveryServer() {
         return (net.minecraft.server.MinecraftServer) RECOVERY.server();
     }
     public static CraftingJobRecovery newRecovery() { return new CraftingJobRecovery(RECOVERY); }
 
     public static void readEstimate(Object scope, CraftingJobRecovery recovery, byte[] bytes) {
-        PROFILER.removeJobEstimate(scope);
+        session.profiler.removeJobEstimate(scope);
         recovery.read(bytes, integration(scope));
     }
 
@@ -68,7 +82,7 @@ public final class ProfilerBridge {
             boolean acceptedOutput) {
         recovery.attach(server, jobId, output == null ? null : key(output).outputId(),
                 recoveryNetwork(scope, grid), trackingEnabled(scope))
-                .ifPresent(estimate -> PROFILER.setJobEstimate(scope, estimate));
+                .ifPresent(estimate -> session.profiler.setJobEstimate(scope, estimate));
         if (acceptedOutput) recovery.missedOutput();
     }
 
@@ -77,7 +91,7 @@ public final class ProfilerBridge {
         if (jobId == null || output == null || !trackingEnabled(scope)) return Optional.empty();
         var network = recoveryNetwork(scope, grid);
         var outputId = key(output).outputId();
-        var live = PROFILER.jobEstimate(scope);
+        var live = session.profiler.jobEstimate(scope);
         if (live.isPresent()) {
             recovery.clear();
             // NeoEco, Lightning Tech and Trinity save multiblock logic after its grid detaches.
@@ -129,7 +143,7 @@ public final class ProfilerBridge {
             boolean hasProvider) {
         if (!trackingEnabled(scope)) return;
         if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.NO_PROVIDER_DETECTION))
-            PROFILER.observeProviders(scope, pattern, outputs, hasProvider);
+            session.profiler.observeProviders(scope, pattern, outputs, hasProvider);
     }
 
     public static void observeChanceOutput(String networkId, Object scope, IPatternDetails pattern,
@@ -143,7 +157,7 @@ public final class ProfilerBridge {
             var chance = verifiedChance.get(output.what());
             if (chance != null) chances.put(key, chance);
         }
-        CHANCE.observe(scope, outputs, chances);
+        session.chance.observe(scope, outputs, chances);
     }
 
     static Map<ProfileKey, Long> patternOutputs(String networkId, IPatternDetails pattern) {
@@ -154,11 +168,11 @@ public final class ProfilerBridge {
         return outputs;
     }
 
-    public static void clearChanceEvidence() { CHANCE.clearAll(); }
+    public static void clearChanceEvidence() { session.chance.clearAll(); }
 
     public static java.util.OptionalInt chanceOutput(Object scope, ProfileKey key) {
         return scope == null || !isEnabled() || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.CHANCE_OUTPUT_DETECTION)
-                ? java.util.OptionalInt.empty() : CHANCE.chance(scope, key);
+                ? java.util.OptionalInt.empty() : session.chance.chance(scope, key);
     }
     public static void observeDispatchPower(String networkId, Object scope, IPatternDetails pattern,
             double required, double extracted, long tick) {
@@ -172,7 +186,7 @@ public final class ProfilerBridge {
             double required, double extracted, long tick) {
         if (!trackingEnabled(scope)) return;
         if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.NO_POWER_DETECTION))
-            PROFILER.observeDispatchPower(scope, pattern, outputs, required, extracted, tick);
+            session.profiler.observeDispatchPower(scope, pattern, outputs, required, extracted, tick);
     }
 
     public static void observeProviderDispatch(String networkId, Object scope, IPatternDetails pattern,
@@ -185,12 +199,12 @@ public final class ProfilerBridge {
     static void observeProviderDispatch(Object scope, IPatternDetails pattern, Map<ProfileKey, Long> outputs,
             CraftingBlockReason reason, long tick) {
         if (!trackingEnabled(scope)) return;
-        if (reason == null || reasonEnabled(reason)) PROFILER.observeProviderDispatch(scope, pattern, outputs, reason, tick);
+        if (reason == null || reasonEnabled(reason)) session.profiler.observeProviderDispatch(scope, pattern, outputs, reason, tick);
     }
 
     public static java.util.Map<ProfileKey, com.ctux.ae2craftingtime.core.CraftingBlockReason> blockReasons(
             Object scope, IGrid grid, long tick) {
-        if (grid == null || PROFILER.isSuspended(scope)) {
+        if (grid == null || session.profiler.isSuspended(scope)) {
             return java.util.Map.of();
         }
         return blockReasons(scope, tick, liveBlockReasons(scope, grid, tick));
@@ -199,10 +213,10 @@ public final class ProfilerBridge {
     public static Map<ProfileKey, CraftingBlockReason> blockReasons(Object scope, long tick,
             Map<ProfileKey, CraftingBlockReason> live) {
         for (var entry : live.entrySet()) {
-            PROFILER.rememberBlockReason(entry.getKey(), entry.getValue(), tick);
+            session.profiler.rememberBlockReason(entry.getKey(), entry.getValue(), tick);
         }
         var merged = new java.util.HashMap<>(live);
-        PROFILER.rememberedReasons(scope).forEach((key, reason) -> {
+        session.profiler.rememberedReasons(scope).forEach((key, reason) -> {
             if (reasonEnabled(reason)) merged.putIfAbsent(key, reason);
         });
         return merged;
@@ -210,21 +224,21 @@ public final class ProfilerBridge {
 
     public static java.util.Map<ProfileKey, CraftingBlockReason> liveBlockReasons(Object scope, IGrid grid,
             long tick) {
-        if (grid == null || scope == null || PROFILER.isSuspended(scope)) return java.util.Map.of();
-        var live = PROFILER.blockReasons(scope, tick, missingProviders(scope, grid));
+        if (grid == null || scope == null || session.profiler.isSuspended(scope)) return java.util.Map.of();
+        var live = session.profiler.blockReasons(scope, tick, missingProviders(scope, grid));
         live.entrySet().removeIf(entry -> !reasonEnabled(entry.getValue()));
         return live;
     }
 
     public static Set<ProfileKey> liveDelayedKeys(Object scope, long tick) {
-        return PROFILER.liveDelayedKeys(scope, tick);
+        return session.profiler.liveDelayedKeys(scope, tick);
     }
 
     public static Set<ProfileKey> missingProviders(Object scope, IGrid grid) {
         isEnabled();
-        return grid == null || PROFILER.isSuspended(scope)
+        return grid == null || session.profiler.isSuspended(scope)
                 || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.NO_PROVIDER_DETECTION)
-                ? Set.of() : PROFILER.missingProviderOutputs(scope,
+                ? Set.of() : session.profiler.missingProviderOutputs(scope,
                 pattern -> ((CraftingService) grid.getCraftingService())
                         .getProviders((IPatternDetails) pattern).iterator().hasNext());
     }
@@ -247,11 +261,11 @@ public final class ProfilerBridge {
         }
         var profileKey = key(networkId, what);
         try {
-            DISPLAY_NAMES.put(profileKey, what.getDisplayName().getString());
+            session.displayNames.put(profileKey, what.getDisplayName().getString());
         } catch (Exception ignored) {
             // Display name is best-effort; output id remains the fallback.
         }
-        PROFILER.start(profileKey, scope, normalizeAmount(what, amount), unit(what), tick);
+        session.profiler.start(profileKey, scope, normalizeAmount(what, amount), unit(what), tick);
     }
 
     public static void complete(String networkId, AEKey what, long amount, long tick) {
@@ -260,20 +274,20 @@ public final class ProfilerBridge {
 
     public static void withdraw(String networkId, Object scope, AEKey what, long amount) {
         if (what != null && amount > 0 && isEnabled() && ServerOptionsRuntime.scopeEnabled(scope))
-            PROFILER.withdraw(key(networkId, what), scope, normalizeAmount(what, amount));
+            session.profiler.withdraw(key(networkId, what), scope, normalizeAmount(what, amount));
     }
 
     /** Advances a restored graph without fabricating a dispatch timestamp or timing sample. */
     public static void completeRestoredEstimate(String networkId, Object scope, AEKey what, long amount) {
         if (what != null && amount > 0 && isEnabled() && ServerOptionsRuntime.scopeEnabled(scope))
-            PROFILER.jobEstimate(scope).ifPresent(estimate ->
+            session.profiler.jobEstimate(scope).ifPresent(estimate ->
                     estimate.complete(key(networkId, what), normalizeAmount(what, amount)));
     }
 
     public static void discardUnsupportedJob(Object scope) {
-        PROFILER.clearPending(scope);
+        session.profiler.clearPending(scope);
         ProviderStartTracker.clear(scope);
-        CHANCE.clear(scope);
+        session.chance.clear(scope);
     }
 
     public static void complete(String networkId, Object scope, AEKey what, long amount, long tick) {
@@ -305,9 +319,9 @@ public final class ProfilerBridge {
         var profileKey = key(networkId, what);
         var normalizedAmount = normalizeAmount(what, amount);
         if (requireDispatch) {
-            if (!PROFILER.completeDispatched(profileKey, scope, normalizedAmount, tick)) return;
-        } else if (!PROFILER.complete(profileKey, scope, normalizedAmount, tick)) {
-            PROFILER.completeUniquePending(profileKey, normalizedAmount, tick);
+            if (!session.profiler.completeDispatched(profileKey, scope, normalizedAmount, tick)) return;
+        } else if (!session.profiler.complete(profileKey, scope, normalizedAmount, tick)) {
+            session.profiler.completeUniquePending(profileKey, normalizedAmount, tick);
         }
         String debugOutputJob = com.ctux.ae2craftingtime.core.DebugHub.job(scope);
         if (debugOutputJob != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
@@ -321,8 +335,8 @@ public final class ProfilerBridge {
                         com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED));
         // A reloaded CPU can accept its final output without invoking finishJob.
         // The last completed output must still clear its persistent plate.
-        var owner = PROFILER.jobOwner(scope).orElse(null);
-        if (server != null && !PROFILER.hasActiveOutput(profileKey, owner)) {
+        var owner = session.profiler.jobOwner(scope).orElse(null);
+        if (server != null && !session.profiler.hasActiveOutput(profileKey, owner)) {
             CorePresentationSink.clearKey(scope, profileKey, server);
             if (owner == null) ProviderLocateRecords.removeStarts(Set.of(profileKey));
             else ProviderLocateRecords.removeStarts(Set.of(profileKey), owner);
@@ -332,13 +346,14 @@ public final class ProfilerBridge {
     }
 
     public static boolean flushCompletedSamples() {
+        var current = session;
         var enabled = isEnabled();
         flushProviderState();
         if (!enabled) return false;
-        var changed = PROFILER.flushCompletedSamples();
-        if (savedData != null) {
+        var changed = current.profiler.flushCompletedSamples();
+        if (current.savedData != null) {
             if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SAVE_HISTORY))
-                savedData.updateSamples(PROFILER.takeChangedSamples());
+                current.savedData.updateSamples(current.profiler.takeChangedSamples());
         }
         return changed;
     }
@@ -354,7 +369,7 @@ public final class ProfilerBridge {
 
     public static void startExternalJob(String networkId, Object scope, ICraftingPlan plan, long tick, UUID owner) {
         long now = System.nanoTime();
-        if (PROFILER.tracksExternalJob(scope)) finishJob(scope, false, tick, now, recoveryServer());
+        if (session.profiler.tracksExternalJob(scope)) finishJob(scope, false, tick, now, recoveryServer());
         startJob(networkId, scope, plan, tick, now, owner, true);
     }
 
@@ -384,7 +399,7 @@ public final class ProfilerBridge {
             var key = key(networkId, crafted.getKey());
             sourceKeys.add(crafted.getKey());
             remainingAmounts.put(key, normalizeAmount(crafted.getKey(), crafted.getLongValue()));
-            var stats = PROFILER.stats(key);
+            var stats = session.profiler.stats(key);
             if (!stats.isEmpty() && TimeEstimate.milliseconds(
                     normalizeAmount(crafted.getKey(), crafted.getLongValue()), stats.get()).isPresent()) knownRows++;
         }
@@ -414,7 +429,7 @@ public final class ProfilerBridge {
         });
         int knownRows = 0;
         for (var row : rows.entrySet()) {
-            var stats = PROFILER.stats(row.getKey());
+            var stats = session.profiler.stats(row.getKey());
             if (!stats.isEmpty() && TimeEstimate.milliseconds(row.getValue(), stats.get()).isPresent()) knownRows++;
         }
         publishJob(networkId, scope, plan.finalOutput().what(), rows, sourceKeys, graph,
@@ -426,14 +441,14 @@ public final class ProfilerBridge {
             CraftingJobEstimate.DependencyGraph graph, Iterable<Set<ProfileKey>> chancePatterns,
             int knownRows, int totalRows, long tick, long nanoTime, UUID owner, boolean external) {
         var jobEstimate = new CraftingJobEstimate(key(networkId, finalOutput), remainingAmounts, graph);
-        PROFILER.startWaiting(scope,
+        session.profiler.startWaiting(scope,
                 ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.WAITING_TRACKING)
                         ? remainingAmounts.keySet() : Set.of(), tick);
-        PROFILER.setJobOwner(scope, owner);
+        session.profiler.setJobOwner(scope, owner);
         if (external) {
-            PROFILER.setExternalJobEstimate(scope, jobEstimate);
+            session.profiler.setExternalJobEstimate(scope, jobEstimate);
         } else {
-            PROFILER.setJobEstimate(scope, jobEstimate);
+            session.profiler.setJobEstimate(scope, jobEstimate);
         }
         String debugJob = com.ctux.ae2craftingtime.core.DebugHub.beginJob(scope);
         if (debugJob != null) com.ctux.ae2craftingtime.core.DebugHub.emit(
@@ -445,13 +460,13 @@ public final class ProfilerBridge {
                         com.ctux.ae2craftingtime.core.DebugEvent.safeResource(finalOutput.getId().toString()),
                         com.ctux.ae2craftingtime.core.DebugEvent.Outcome.STARTED));
         ProviderStartTracker.clear(scope);
-        CHANCE.plan(scope, chancePatterns);
+        session.chance.plan(scope, chancePatterns);
         for (var original : sourceKeys) ProviderLocateRecords.noteStart(key(networkId, original), owner, "", null,
                 displayNameOf(original), original);
         var predictedSeconds = jobEstimate.remainingEstimate(ProfilerBridge::estimateMilliseconds)
                 .map(value -> value.durationMs() / 1000.0).orElse(0.0);
         if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ACCURACY_RECORDING))
-            ACCURACY.start(key(networkId, finalOutput), scope, predictedSeconds, knownRows, totalRows, tick,
+            session.accuracy.start(key(networkId, finalOutput), scope, predictedSeconds, knownRows, totalRows, tick,
                     nanoTime);
     }
 
@@ -487,7 +502,7 @@ public final class ProfilerBridge {
         if (amount <= 0) {
             return Optional.empty();
         }
-        var stats = PROFILER.stats(key);
+        var stats = session.profiler.stats(key);
         return stats.isEmpty() ? Optional.empty() : TimeEstimate.milliseconds(amount, stats.get());
     }
 
@@ -495,31 +510,31 @@ public final class ProfilerBridge {
         var blocked = new HashSet<>(blockReasons(scope, grid, tick).keySet());
         blocked.addAll(liveDelayedKeys(scope, tick));
         return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
-                ? Optional.empty() : PROFILER.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds, blocked);
+                ? Optional.empty() : session.profiler.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds, blocked);
     }
 
     public static Optional<TtcEstimate> remainingJobEstimate(Object scope) {
         return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
                 ? Optional.empty()
-                : PROFILER.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds);
+                : session.profiler.remainingJobEstimate(scope, ProfilerBridge::estimateMilliseconds);
     }
 
     /** A read-only graph snapshot for native saved-job verification. */
     public static Optional<CraftingJobEstimate.Snapshot> activeJobGraph(Object scope) {
         return scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)
-                ? Optional.empty() : PROFILER.jobEstimate(scope).flatMap(CraftingJobEstimate::snapshot);
+                ? Optional.empty() : session.profiler.jobEstimate(scope).flatMap(CraftingJobEstimate::snapshot);
     }
 
-    public static boolean isSuspended(Object scope) { return PROFILER.isSuspended(scope); }
+    public static boolean isSuspended(Object scope) { return session.profiler.isSuspended(scope); }
 
     public static boolean tracksExternalJob(Object scope) {
-        return trackingEnabled(scope) && PROFILER.tracksExternalJob(scope);
+        return trackingEnabled(scope) && session.profiler.tracksExternalJob(scope);
     }
 
     public static void setSuspended(Object scope, boolean suspended, long tick,
             net.minecraft.server.MinecraftServer server) {
-        if (scope == null || !PROFILER.setSuspended(scope, suspended, tick)) return;
-        if (suspended) ACCURACY.finish(scope, false, tick, System.nanoTime());
+        if (scope == null || !session.profiler.setSuspended(scope, suspended, tick)) return;
+        if (suspended) session.accuracy.finish(scope, false, tick, System.nanoTime());
         CorePresentationSink.clearWarnings(scope);
         IssueService.finish(scope);
         CorePresentationSink.clearScope(scope, server);
@@ -527,7 +542,7 @@ public final class ProfilerBridge {
 
     public static void rebindJobEstimate(Object previousScope, Object currentScope) {
         if (isEnabled()) {
-            PROFILER.rebindJobEstimate(previousScope, currentScope);
+            session.profiler.rebindJobEstimate(previousScope, currentScope);
         }
     }
 
@@ -550,28 +565,28 @@ public final class ProfilerBridge {
         if (scope == null || !isEnabled() || !ServerOptionsRuntime.scopeEnabled(scope)) {
             return Optional.empty();
         }
-        return PROFILER.jobOwner(scope);
+        return session.profiler.jobOwner(scope);
     }
 
     public static List<CraftProfiler.DelayedEvent> pollNewlyDelayed(Object scope, long tick) {
-        if (scope == null || !isEnabled() || PROFILER.isSuspended(scope)) {
+        if (scope == null || !isEnabled() || session.profiler.isSuspended(scope)) {
             return List.of();
         }
-        return PROFILER.pollNewlyDelayed(scope, tick);
+        return session.profiler.pollNewlyDelayed(scope, tick);
     }
 
     static Map<ProfileKey, StallDiagnostic> delayedDiagnostics(Object scope, long tick) {
-        return PROFILER.delayedDiagnostics(scope, tick);
+        return session.profiler.delayedDiagnostics(scope, tick);
     }
 
     public static List<CraftProfiler.DelayedEvent> pollNewlyDelayed(Object scope, long tick,
             Map<ProfileKey, StallDiagnostic> diagnostics) {
-        return PROFILER.pollNewlyDelayed(scope, tick, diagnostics);
+        return session.profiler.pollNewlyDelayed(scope, tick, diagnostics);
     }
 
     public static boolean discardDisabledScope(Object scope, long tick, net.minecraft.server.MinecraftServer server) {
         if (scope == null || ServerOptionsRuntime.scopeEnabled(scope)) return false;
-        if (!PROFILER.scopedKeys(scope).isEmpty()) finishJob(scope, false, tick, 0, server);
+        if (!session.profiler.scopedKeys(scope).isEmpty()) finishJob(scope, false, tick, 0, server);
         return true;
     }
 
@@ -584,14 +599,14 @@ public final class ProfilerBridge {
         if (scope == null || !isEnabled()) {
             return List.of();
         }
-        return PROFILER.pollResolvedDelayed(scope);
+        return session.profiler.pollResolvedDelayed(scope);
     }
 
     public static String displayName(ProfileKey key) {
         if (key == null) {
             return "?";
         }
-        var name = DISPLAY_NAMES.get(key);
+        var name = session.displayNames.get(key);
         return name != null && !name.isBlank() ? name : key.outputId();
     }
 
@@ -655,20 +670,21 @@ public final class ProfilerBridge {
         if (key == null || !isEnabled()) {
             return false;
         }
-        return PROFILER.isDelayed(key);
+        return session.profiler.isDelayed(key);
     }
 
     public static boolean hasPending(ProfileKey key) {
-        return PROFILER.hasPending(key);
+        return session.profiler.hasPending(key);
     }
 
     private static void flushProviderState() {
-        if (savedData == null || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SAVE_HISTORY)) return;
+        var current = session;
+        if (current.savedData == null || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SAVE_HISTORY)) return;
         if (ProviderLocateRecords.takeDirty()) {
-            savedData.replaceProviderStarts(ProviderLocateRecords.snapshotStarts());
-            savedData.replaceProviderRecords(ProviderLocateRecords.snapshotRecords());
+            current.savedData.replaceProviderStarts(ProviderLocateRecords.snapshotStarts());
+            current.savedData.replaceProviderRecords(ProviderLocateRecords.snapshotRecords());
         }
-        PROFILER.takeChangedStatuses().ifPresent(savedData::replaceStatuses);
+        current.profiler.takeChangedStatuses().ifPresent(current.savedData::replaceStatuses);
     }
 
     public static void finishJob(Object scope, boolean success, long tick, long nanoTime) {
@@ -678,17 +694,17 @@ public final class ProfilerBridge {
     public static void finishJob(Object scope, boolean success, long tick, long nanoTime,
             net.minecraft.server.MinecraftServer server) {
         String debugJob = com.ctux.ae2craftingtime.core.DebugHub.job(scope);
-        var highlightKeys = scope == null ? Set.<ProfileKey>of() : PROFILER.scopedKeys(scope);
-        var owner = PROFILER.jobOwner(scope).orElse(null);
-        ACCURACY.finish(scope, success && isEnabled()
+        var highlightKeys = scope == null ? Set.<ProfileKey>of() : session.profiler.scopedKeys(scope);
+        var owner = session.profiler.jobOwner(scope).orElse(null);
+        session.accuracy.finish(scope, success && isEnabled()
                 && ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ACCURACY_RECORDING), tick, nanoTime);
-        PROFILER.clearPending(scope);
+        session.profiler.clearPending(scope);
         ProviderStartTracker.clear(scope);
-        CHANCE.clear(scope);
+        session.chance.clear(scope);
         CorePresentationSink.clearWarnings(scope);
         // Identical outputs on another CPU/network still need red: only clear
         // and forget keys with no remaining live tracking.
-        var releasable = highlightKeys.stream().filter(key -> key != null && !PROFILER.hasActiveOutput(key, owner)).toList();
+        var releasable = highlightKeys.stream().filter(key -> key != null && !session.profiler.hasActiveOutput(key, owner)).toList();
         IssueService.finish(scope);
         CorePresentationSink.clearScope(scope, server);
         // Finished and cancelled targets must never return after a reload:
@@ -732,14 +748,14 @@ public final class ProfilerBridge {
         if (what == null || !isEnabled()) {
             return Optional.empty();
         }
-        return PROFILER.stats(key(what));
+        return session.profiler.stats(key(what));
     }
 
     public static Optional<ProfileStats> stats(ProfileKey key) {
         if (key == null || !isEnabled()) {
             return Optional.empty();
         }
-        return PROFILER.stats(key);
+        return session.profiler.stats(key);
     }
 
     public static Optional<TtcAccuracyStats> accuracy(ProfileKey key) {
@@ -747,21 +763,21 @@ public final class ProfilerBridge {
             return Optional.empty();
         }
         return ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ACCURACY_RECORDING)
-                ? ACCURACY.stats(key) : Optional.empty();
+                ? session.accuracy.stats(key) : Optional.empty();
     }
 
     public static OptionalLong waitingTicks(ProfileKey key, Object scope, long tick) {
-        if (key == null || !isEnabled() || PROFILER.isSuspended(scope)
+        if (key == null || !isEnabled() || session.profiler.isSuspended(scope)
                 || !ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.WAITING_TRACKING)) {
             return OptionalLong.empty();
         }
-        var live = PROFILER.waitingTicks(key, scope, tick);
-        return live.isPresent() || PROFILER.ignoreRemembered(scope) ? live : PROFILER.rememberedWaitingTicks(key, tick);
+        var live = session.profiler.waitingTicks(key, scope, tick);
+        return live.isPresent() || session.profiler.ignoreRemembered(scope) ? live : session.profiler.rememberedWaitingTicks(key, tick);
     }
 
     public static void updateCapacity(Object scope, int usedParallelSlots, int totalParallelSlots, long tick) {
         if (isEnabled()) {
-            PROFILER.updateCapacity(scope, usedParallelSlots, totalParallelSlots, tick);
+            session.profiler.updateCapacity(scope, usedParallelSlots, totalParallelSlots, tick);
         }
     }
 
@@ -772,9 +788,9 @@ public final class ProfilerBridge {
     public static Optional<StatsEntry> entry(ProfileKey lookupKey, ProfileKey displayKey, Object scope, long tick) {
         return stats(lookupKey).map(stats -> {
             var stall = scope == null ? Optional.<StallDiagnostic>empty()
-                    : PROFILER.stall(lookupKey, scope, tick);
-            if (stall.isEmpty() && !PROFILER.ignoreRemembered(scope)) {
-                stall = PROFILER.rememberedStall(lookupKey);
+                    : session.profiler.stall(lookupKey, scope, tick);
+            if (stall.isEmpty() && !session.profiler.ignoreRemembered(scope)) {
+                stall = session.profiler.rememberedStall(lookupKey);
             }
             return new StatsEntry(displayKey, stats, accuracy(lookupKey), stall);
         });
@@ -782,13 +798,14 @@ public final class ProfilerBridge {
 
     public static boolean clearStats(ProfileKey key) {
         if (key == null || !isEnabled()) {
+        var current = session;
             return false;
         }
-        var cleared = PROFILER.clearSamples(key);
-        ACCURACY.clear(key);
-        if (cleared && savedData != null) {
+        var cleared = current.profiler.clearSamples(key);
+        current.accuracy.clear(key);
+        if (cleared && current.savedData != null) {
             if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SAVE_HISTORY))
-                savedData.updateSamples(PROFILER.takeChangedSamples());
+                current.savedData.updateSamples(current.profiler.takeChangedSamples());
         }
         return cleared;
     }
@@ -800,7 +817,7 @@ public final class ProfilerBridge {
 
     private static boolean isEnabled() {
         var enabled = ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING);
-        PROFILER.setEnabled(enabled);
+        session.profiler.setEnabled(enabled);
         return enabled;
     }
 
@@ -826,25 +843,22 @@ public final class ProfilerBridge {
     }
 
     public static void load(Ae2CraftingTimeSavedData data) {
-        savedData = data;
         var config = ServerOptionsRuntime.current();
-        PROFILER = new CraftProfiler(config.maxSamples(), config.outlierMultiplier());
-        ACCURACY = new TtcAccuracyTracker(config.maxSamples());
-        PROFILER.configure(config);
-        PROFILER.loadSamples(data.samples());
+        session = new Session(config.maxSamples(), config.outlierMultiplier(), data);
+        session.profiler.configure(config);
+        session.profiler.loadSamples(data.samples());
         ProviderStartTracker.clearAll();
-        CHANCE.clearAll();
         ProviderLocateRecords.clearAll();
         CorePresentationSink.clearAllWarnings();
         IssueService.clear();
         CorePresentationSink.clearAll();
         ProviderLocateRecords.restoreStarts(data.providerStarts());
         ProviderLocateRecords.restoreRecords(data.providerRecords());
-        PROFILER.restoreStatuses(data.statuses());
-        var migrated = PROFILER.snapshotSamples();
+        session.profiler.restoreStatuses(data.statuses());
+        var migrated = session.profiler.snapshotSamples();
         if (!migrated.equals(data.samples())) {
             if (ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.SAVE_HISTORY))
-                savedData.replaceFrom(migrated);
+                data.replaceFrom(migrated);
         }
         RECOVERY.ready(ServerOptionsRuntime.server());
     }
@@ -862,23 +876,23 @@ public final class ProfilerBridge {
     }
 
     public static void configure(com.ctux.ae2craftingtime.core.ServerConfig config) {
-        PROFILER.configure(config);
-        ACCURACY.configure(config.maxSamples());
+        session.profiler.configure(config);
+        session.accuracy.configure(config.maxSamples());
         if (!ProfilerPlatform.EXTERNAL_JOBS) {
             isEnabled();
-            PROFILER.removeJobEstimates(scope -> !ServerOptionsRuntime.scopeEnabled(scope));
+            session.profiler.removeJobEstimates(scope -> !ServerOptionsRuntime.scopeEnabled(scope));
             return;
         }
         var server = recoveryServer();
-        for (var scope : PROFILER.externalJobScopes()) {
+        for (var scope : session.profiler.externalJobScopes()) {
             if (!trackingEnabled(scope)) {
                 finishJob(scope, false, server == null ? 0 : server.overworld().getGameTime(), 0, server);
             }
         }
         isEnabled();
-        for (var scope : PROFILER.clearDisabledScopes(scope -> !ServerOptionsRuntime.scopeEnabled(scope))) {
+        for (var scope : session.profiler.clearDisabledScopes(scope -> !ServerOptionsRuntime.scopeEnabled(scope))) {
             ProviderStartTracker.clear(scope);
-            CHANCE.clear(scope);
+            session.chance.clear(scope);
         }
     }
 
