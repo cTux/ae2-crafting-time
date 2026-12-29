@@ -27,7 +27,7 @@ try {
     $machineHome = $null
     Assert-Failure { & $resolve -Major 17 } 'Set JAVA_HOME_17*'
     $env:JAVA_HOME_17 = Join-Path $temp 'missing'
-    Assert-Failure { & $resolve -Major 17 } '*has no bin\java.exe*'
+    Assert-Failure { & $resolve -Major 17 } "JAVA_HOME_17 has no Java executable: $env:JAVA_HOME_17"
     $env:JAVA_HOME_17 = $homes[21]
     Assert-Failure { & $resolve -Major 17 } '*requires JDK 17*'
     $failed = Join-Path $temp 'failed\bin'
