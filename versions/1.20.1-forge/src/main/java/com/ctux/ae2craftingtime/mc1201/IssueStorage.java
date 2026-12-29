@@ -17,7 +17,8 @@ abstract class IssueStorage implements IGridServiceProvider {
         this.grid = grid;
     }
 
-    // AE2 15.4 dispatches the node callbacks. The minimum 15.0 API only declares grid storage.
+    // AE2 15.1+ dispatches node callbacks. Only the two grid callbacks below work on 15.0.10.
+    // Remove them and their removal warnings when the minimum supports node storage.
     public void addNode(IGridNode node, CompoundTag tag) {
         read(tag);
     }
@@ -26,10 +27,12 @@ abstract class IssueStorage implements IGridServiceProvider {
         if (node == grid.getPivot()) write(tag);
     }
 
+    @SuppressWarnings("removal")
     @Override public void onJoin(IGridStorage storage) {
         read(storage.dataObject());
     }
 
+    @SuppressWarnings("removal")
     @Override public void populateGridStorage(IGridStorage storage) {
         write(storage.dataObject());
     }
