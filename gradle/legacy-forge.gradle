@@ -44,6 +44,8 @@ test { useJUnitPlatform() }
 sourceSets.main.java {
     srcDir '../../ae2-crafting-core/src/main/java'
     srcDir '../../ae2-crafting-core/src/mc1201/java'
+    srcDir '../../ae2-crafting-core/src/mcCommon/java'
+    include 'com/ctux/ae2craftingtime/mc1201/SampleTagAccess.java'
     include 'com/ctux/ae2craftingtime/core/**'
     include 'com/ctux/ae2craftingtime/mc1201/PersistedSamplesTag.java'
     include 'com/ctux/ae2craftingtime/mc1201/legacy/**'

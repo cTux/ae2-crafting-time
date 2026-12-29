@@ -6,6 +6,20 @@ import org.junit.jupiter.api.Test;
 
 class SavedSampleHistoryTest {
     @Test
+    void invalidHeadersSkipSampleReadsAndEmptyHistoriesAreIgnored() {
+        String id = "minecraft:stone";
+        assertTrue(SavedSampleHistory.decode("", "", "ITEM", () -> fail("bad key")).isEmpty());
+        assertTrue(SavedSampleHistory.decode("", id, "UNKNOWN", () -> fail("bad unit")).isEmpty());
+        assertTrue(SavedSampleHistory.decode("", id, "ITEM", List::of).isEmpty());
+        var samples = List.of(new PersistedCraftSample(Long.MAX_VALUE, 1));
+        assertEquals(new PersistedOutputSamples(new ProfileKey("grid", id), ProfileUnit.ITEM, samples),
+                SavedSampleHistory.decode("grid", id, "ITEM", () -> samples).orElseThrow());
+        assertFalse(PersistedCraftSample.valid(0, 1));
+        assertFalse(PersistedCraftSample.valid(1, -1));
+        assertTrue(PersistedCraftSample.valid(Long.MAX_VALUE, Long.MAX_VALUE));
+    }
+
+    @Test
     void oneChangedOutputReusesAllUnchangedHistoriesAndSnapshotsStayStable() {
         var profiler = new CraftProfiler(10);
         var saved = new SavedSampleHistory();

@@ -152,7 +152,7 @@ public final class SampleHistory {
             }
             output = ProfileAmounts.migrate(output);
             for (var sample : output.samples()) {
-                if (sample.amount() > 0 && sample.durationTicks() > 0) {
+                if (PersistedCraftSample.valid(sample.amount(), sample.durationTicks())) {
                     addSample(output.key(), new CraftSample(sample.amount(), output.unit(), sample.durationTicks()));
                 }
             }
