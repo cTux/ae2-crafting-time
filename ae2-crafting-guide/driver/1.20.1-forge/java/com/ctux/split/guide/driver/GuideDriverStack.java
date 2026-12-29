@@ -3,7 +3,7 @@ package com.ctux.split.guide.driver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +16,7 @@ final class GuideDriverStack {
         }
     }
     static String itemId(ItemStack stack) {
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString();
     }
     static String serialize(ItemStack stack, ServerPlayer player) {
         return stack.save(new CompoundTag()).toString();

@@ -1,7 +1,7 @@
 package com.ctux.split.monitor.driver;
 
 import com.ctux.monitor.MonitorMod;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -10,6 +10,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 
 final class MonitorDriverRecipe {
+    static String itemId(net.minecraft.world.item.Item item) {
+        return ForgeRegistries.ITEMS.getKey(item).toString();
+    }
+
     static ItemStack verify(ServerPlayer player) {
         var recipes = player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
         var id = "ae2issuesmonitor:monitor";
@@ -40,7 +44,7 @@ final class MonitorDriverRecipe {
     }
 
     private static net.minecraft.world.item.Item item(String id) {
-        return BuiltInRegistries.ITEM.get(new ResourceLocation(id));
+        return ForgeRegistries.ITEMS.getValue(java.util.Objects.requireNonNull(ResourceLocation.tryParse(id)));
     }
 }
 

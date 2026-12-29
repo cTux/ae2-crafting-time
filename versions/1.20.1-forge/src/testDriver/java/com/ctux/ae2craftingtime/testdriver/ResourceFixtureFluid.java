@@ -20,8 +20,8 @@ final class ResourceFixtureFluid {
             FluidType.Properties.create().density(1_000).viscosity(1_000)) {
         @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
             consumer.accept(new IClientFluidTypeExtensions() {
-                @Override public ResourceLocation getStillTexture() { return new ResourceLocation("minecraft", "block/water_still"); }
-                @Override public ResourceLocation getFlowingTexture() { return new ResourceLocation("minecraft", "block/water_flow"); }
+                @Override public ResourceLocation getStillTexture() { return java.util.Objects.requireNonNull(ResourceLocation.tryBuild("minecraft", "block/water_still")); }
+                @Override public ResourceLocation getFlowingTexture() { return java.util.Objects.requireNonNull(ResourceLocation.tryBuild("minecraft", "block/water_flow")); }
                 @Override public int getTintColor() { return 0xff00ffff; }
             });
         }

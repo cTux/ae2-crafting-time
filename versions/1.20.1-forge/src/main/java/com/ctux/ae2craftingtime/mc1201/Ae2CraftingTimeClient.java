@@ -11,6 +11,8 @@ import net.minecraftforge.client.ConfigScreenHandler;
 
 @Mod.EventBusSubscriber(modid = TimeModIds.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class Ae2CraftingTimeClient {
+    // Forge 47.1.3 has no loading context injection. Switch to injection when the minimum supports it.
+    @SuppressWarnings("removal")
     public static void registerConfigScreen() {
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> ClientOptionsRuntime.configure(parent)));

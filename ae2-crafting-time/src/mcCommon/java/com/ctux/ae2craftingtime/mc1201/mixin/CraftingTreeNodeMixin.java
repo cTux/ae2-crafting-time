@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(CraftingTreeNode.class)
 public abstract class CraftingTreeNodeMixin {
-    @Shadow private ArrayList<CraftingTreeProcess> nodes;
+    @Shadow(remap = false) private ArrayList<CraftingTreeProcess> nodes;
     @Unique private boolean ae2craftingtime$rejected;
 
     @WrapOperation(method = "buildChildPatterns", at = @At(value = "INVOKE",

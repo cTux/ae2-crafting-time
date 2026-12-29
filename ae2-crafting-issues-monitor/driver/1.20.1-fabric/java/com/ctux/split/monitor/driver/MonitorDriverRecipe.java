@@ -10,6 +10,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 
 final class MonitorDriverRecipe {
+    static String itemId(net.minecraft.world.item.Item item) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+
     static ItemStack verify(ServerPlayer player) {
         var recipes = player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
         var id = "ae2issuesmonitor:monitor";

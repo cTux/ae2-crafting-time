@@ -19,7 +19,7 @@ import net.minecraftforge.network.NetworkHooks;
 
 /** Forge's actual FML channel negotiation is copied from the connected requester. */
 final class MonitorRecipientNative {
-    private static final ResourceLocation HIGHLIGHT = new ResourceLocation("ae2issuesmonitor", "highlight");
+    private static final ResourceLocation HIGHLIGHT = java.util.Objects.requireNonNull(ResourceLocation.tryBuild("ae2issuesmonitor", "highlight"));
 
     static EmbeddedChannel channel(Connection connection) {
         var channel = new EmbeddedChannel(connection);

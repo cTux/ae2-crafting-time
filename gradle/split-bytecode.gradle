@@ -8,6 +8,11 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.commons.ClassRemapper
 import org.objectweb.asm.commons.Remapper
 
+abstract class TrinityFiles {
+    @javax.inject.Inject abstract FileSystemOperations getFiles()
+}
+def fileOps = objects.newInstance(TrinityFiles).files
+
 // Core and Time intentionally compile from neighboring legacy packages. A loader treats
 // their final jars as separate modules, so move only Time-owned classes in packages
 // that Core also exports. Exact class mapping keeps references to Core-owned peers intact.
@@ -105,7 +110,7 @@ if (project.projectDir.name == '1.21.1-neoforge') {
         outputs.dir(outputDir)
         doLast {
             def root = outputDir.get().asFile
-            project.delete(root)
+            fileOps.delete { delete root }
             def mapping = new Remapper() {
                 @Override String map(String name) {
                     return name.replace('com/ctux/ae2craftingtime/testdriver/DataEnergisticsTrinity',

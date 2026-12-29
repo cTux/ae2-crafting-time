@@ -29,19 +29,19 @@ public abstract class CPUSelectionListOrderMixin {
     private static final String AE2CRAFTINGTIME_CPUS =
             "Lappeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuList;cpus()Ljava/util/List;";
 
-    @Shadow
+    @Shadow(remap = false)
     @Final
     private CraftingStatusMenu menu;
 
-    @Shadow
+    @Shadow(remap = false)
     @Final
     private Scrollbar scrollbar;
 
-    @Shadow
+    @Shadow(remap = false)
     @Final
     private Blitter buttonBg;
 
-    @Shadow
+    @Shadow(remap = false)
     private Rect2i bounds;
 
     @Unique

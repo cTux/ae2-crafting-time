@@ -11,10 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 public final class MonitorDriverGuideProbe {
     public static boolean searchSupported() { return true; }
     public static boolean hasPage(Screen screen, String path) {
-        return ((GuideScreen) screen).getGuide().pageExists(new ResourceLocation("ae2craftingtime", path));
+        return ((GuideScreen) screen).getGuide().pageExists(java.util.Objects.requireNonNull(ResourceLocation.tryBuild("ae2craftingtime", path)));
     }
     public static void navigate(Screen screen, String path) {
-        ((GuideScreen) screen).navigateTo(new ResourceLocation("ae2craftingtime", path));
+        ((GuideScreen) screen).navigateTo(java.util.Objects.requireNonNull(ResourceLocation.tryBuild("ae2craftingtime", path)));
     }
     public static String currentPage(Screen screen) {
         return ((GuideScreen) screen).getCurrentPageId().toString();

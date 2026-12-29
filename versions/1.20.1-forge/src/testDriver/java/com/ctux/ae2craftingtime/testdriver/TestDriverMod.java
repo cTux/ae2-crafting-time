@@ -10,6 +10,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class TestDriverMod {
     public static final String MOD_ID = "ae2craftingtime_test_driver";
 
+    // Forge 47.1.3 has no loading context injection. Switch to injection when the minimum supports it.
+    @SuppressWarnings("removal")
     public TestDriverMod() {
         if (Boolean.getBoolean("ae2ct.timeEngineNative")) return;
         ConnectionObservation.ready();

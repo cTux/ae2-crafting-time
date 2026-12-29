@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.ItemStack;
 
 final class GuideDriverClientPlatform {
@@ -19,7 +19,7 @@ final class GuideDriverClientPlatform {
     static void selectBook(LocalPlayer player) { player.getInventory().selected = 1; }
     static void selectOrdinaryBook(LocalPlayer player) { player.getInventory().selected = 2; }
     static String itemId(ItemStack stack) {
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString();
     }
     static CompletableFuture<Void> capture(Minecraft client, Path path) {
         try (var image = net.minecraft.client.Screenshot.takeScreenshot(client.getMainRenderTarget())) {

@@ -68,7 +68,7 @@ final class DebugDriverOptionalMonitor {
             int base = 4 + row * MonitorMenu.STRIDE;
             if ((menu.data.get(base + 3) & 3) != 3) continue;
             int item = (menu.data.get(base) & 65535) | (menu.data.get(base + 1) << 16);
-            if (item != net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(
+            if (item != net.minecraft.world.item.Item.getId(
                     net.minecraft.world.item.Items.SMOOTH_STONE)) continue;
             if (!vanillaMenu.clickMenuButton(player, row)) continue;
             clicked = true;

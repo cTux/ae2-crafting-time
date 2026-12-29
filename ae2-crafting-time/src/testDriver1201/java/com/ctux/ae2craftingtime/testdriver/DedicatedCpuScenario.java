@@ -37,8 +37,8 @@ public final class DedicatedCpuScenario {
     private final FixtureMarker origin = new FixtureMarker(1, "craft-plan", "ae2-crafting-time",
             "dedicated-disposable", new FixtureMarker.Position(0, 80, 0, "NORTH"), "minecraft:smooth_stone");
     private ServerPlayer player;
-    private AddonCpuFixture<Object> addon;
-    private Object placement;
+    private AddonCpuFixture<?> addon;
+    private boolean placed;
     private ICraftingCPU cpu;
     private IGrid grid;
     private Future<ICraftingPlan> calculation;
@@ -117,7 +117,6 @@ public final class DedicatedCpuScenario {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void step(MinecraftServer server) throws Exception {
         var level = server.overworld();
         if (scenario.equals("startup-only")) {
@@ -168,19 +167,19 @@ public final class DedicatedCpuScenario {
                             new GameProfile(UUID.fromString("a27ed489-e2c1-4fa8-a110-ab742882a210"), "AdapterSmoke"));
             // Keep this disposable fixture ticking without a connected graphical client.
             for (int x = 2; x <= 6; x++) for (int z = -2; z <= 2; z++) level.setChunkForced(x, z, true);
-            addon = (AddonCpuFixture<Object>) (scenario.equals("advancedae-read-recovery")
+            addon = (scenario.equals("advancedae-read-recovery")
                     ? new NativeCpuFixture() : AddonCpuFixture.create(scenario));
         }
         if (!gridFixture.prepare(player, origin)) return;
         var terminal = gridFixture.terminal;
         var marker = new FixtureMarker(1, "craft-plan", "ae2-crafting-time", "dedicated-disposable",
                 new FixtureMarker.Position(terminal.getX(), terminal.getY(), terminal.getZ(), "NORTH"), origin.outputId());
-        if (placement == null) { placement = addon.place(player, marker); return; }
-        if (!ready) { ready = addon.finish(player, placement); if (!ready) return; }
+        if (!placed) { addon.placeDedicated(player, marker); placed = true; return; }
+        if (!ready) { ready = addon.finishDedicated(player); if (!ready) return; }
         if (grid == null) {
             grid = ((IInWorldGridNodeHost) level.getBlockEntity(terminal)).getGridNode(Direction.NORTH).getGrid();
             network = ProfilerBridge.networkId(grid);
-            outputId = addon.outputId(placement, marker);
+            outputId = addon.outputId(marker);
             if (scenario.equals("advancedae-read-recovery")) {
                 var host = (appeng.api.storage.ITerminalHost) ((appeng.api.parts.IPartHost)
                         level.getBlockEntity(terminal)).getPart(Direction.NORTH);
@@ -197,7 +196,7 @@ public final class DedicatedCpuScenario {
                 } finally { player.containerMenu = previousMenu; }
             }
         }
-        if (cpu == null) { cpu = addon.cpu(player, placement, grid); if (cpu == null) return; }
+        if (cpu == null) { cpu = addon.cpu(player, grid); if (cpu == null) return; }
         if (calculation == null) {
             var key = AEItemKey.of(scenario.equals("neoeco-fastpath-cpu") ? Items.BIRCH_PLANKS : Items.SMOOTH_STONE);
             grid.getStorageService().getInventory().extract(key, Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
@@ -409,7 +408,7 @@ public final class DedicatedCpuScenario {
             recurrentAddonRoute = RecurrentCampaign.addonRoute(
                     ServerDriverPlatform.isModLoaded("wcwt"), ServerDriverPlatform.isModLoaded("advanced_ae"));
             if (recurrentAddonRoute) {
-                addon = (AddonCpuFixture<Object>) AddonCpuFixture.create("advancedae-cpu");
+                addon = AddonCpuFixture.create("advancedae-cpu");
                 recurrentWireless = ServerDriverPlatform.wcwtTerminal();
             }
         }
@@ -474,10 +473,10 @@ public final class DedicatedCpuScenario {
         var marker = new FixtureMarker(1, "craft-plan", "ae2-crafting-time", "dedicated-disposable",
                 new FixtureMarker.Position(recurrentFixture.terminal.getX(), recurrentFixture.terminal.getY(),
                         recurrentFixture.terminal.getZ(), "NORTH"), origin.outputId());
-        if (placement == null) { placement = addon.place(rolePlayer, marker); return false; }
-        if (!ready) { ready = addon.finish(rolePlayer, placement); if (!ready) return false; }
+        if (!placed) { addon.placeDedicated(rolePlayer, marker); placed = true; return false; }
+        if (!ready) { ready = addon.finishDedicated(rolePlayer); if (!ready) return false; }
         if (grid == null) grid = recurrentFixture.cpu(rolePlayer).getMainNode().getGrid();
-        if (cpu == null) { cpu = addon.cpu(rolePlayer, placement, grid); if (cpu == null) return false; }
+        if (cpu == null) { cpu = addon.cpu(rolePlayer, grid); if (cpu == null) return false; }
         if (!recurrentWirelessReady) {
             if (recurrentWireless.setup(rolePlayer, marker) == null) return false;
             recurrentWirelessReady = true;

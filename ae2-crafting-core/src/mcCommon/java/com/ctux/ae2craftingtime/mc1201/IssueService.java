@@ -8,7 +8,7 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 
-public final class IssueService extends IssueStorage implements IGridService, IGridServiceProvider {
+public final class IssueService extends IssueStorage implements IGridService {
     private static final Gson JSON = new Gson();
     private record ScopeHistory(IssueHistory history, String networkId) { }
     private static final Map<Object, ScopeHistory> SCOPES = new IdentityHashMap<>();

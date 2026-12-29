@@ -5,6 +5,7 @@ import net.neoforged.fml.loading.FMLLoader;
 /** Early loader metadata only; never accesses the late runtime ModList. */
 public final class IntegrationPlatform {
     private IntegrationPlatform() {}
+    public static final boolean REMAP_MINECRAFT = false;
     public static final String TARGET = "1.21.1-neoforge";
 
     public static boolean isClient() {

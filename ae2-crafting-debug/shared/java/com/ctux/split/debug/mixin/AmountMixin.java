@@ -7,16 +7,17 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Surrogate;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = CraftAmountMenu.class, remap = false)
 abstract class AmountMixin {
-    @Inject(method = "confirm(IZ)V", at = @At("HEAD"), require = 0)
-    private void ae2craftingdebug$legacy(int amount, boolean flag, CallbackInfo ci) {
+    @Inject(method = "confirm", at = @At("HEAD"), require = 0)
+    private void ae2craftingdebug$confirm(int amount, boolean flag, CallbackInfo ci) {
         ae2craftingdebug$amount(amount);
     }
 
-    @Inject(method = "confirm(IZZ)V", at = @At("HEAD"), require = 0)
+    @Surrogate
     private void ae2craftingdebug$confirm(int amount, boolean stock, boolean auto, CallbackInfo ci) {
         ae2craftingdebug$amount(amount);
     }

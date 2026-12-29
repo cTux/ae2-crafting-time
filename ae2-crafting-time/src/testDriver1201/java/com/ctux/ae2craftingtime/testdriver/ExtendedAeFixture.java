@@ -8,7 +8,7 @@ import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,9 +24,9 @@ class ExtendedAeFixture extends AddonCpuFixture<ExtendedAeFixture.Placement> {
         }
         var level = player.serverLevel();
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var ae2Assembler = BuiltInRegistries.BLOCK.getOptional(
+        var ae2Assembler = player.level().registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild("ae2", "molecular_assembler"))).orElse(null);
-        var extendedAssembler = BuiltInRegistries.BLOCK.getOptional(
+        var extendedAssembler = player.level().registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild(DriverPlatform.EXTENDED_AE_ID, "ex_molecular_assembler"))).orElse(null);
         if (ae2Assembler == null || extendedAssembler == null) {
             throw new IllegalStateException("ExtendedAE assembler blocks are unavailable");

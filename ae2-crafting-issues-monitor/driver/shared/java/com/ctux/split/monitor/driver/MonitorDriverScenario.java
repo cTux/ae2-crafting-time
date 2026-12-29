@@ -327,8 +327,7 @@ public final class MonitorDriverScenario {
             throw new IllegalStateException("Historical incident count changed");
         if (CASE.startsWith("migration")) {
             var guide = player.getInventory().getItem(1);
-            var guideId = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getKey(guide.getItem()).toString();
+            var guideId = MonitorDriverRecipe.itemId(guide.getItem());
             if (guide.isEmpty() || !(guideId.equals("guideme:guide") ||
                     guideId.equals("minecraft:book")))
                 throw new IllegalStateException("Historical guide stack lost");
@@ -362,8 +361,7 @@ public final class MonitorDriverScenario {
             receipt.add("incidents", new com.google.gson.Gson().toJsonTree(history.snapshot()));
             receipt.addProperty("monitorItemCount", player.getInventory().getItem(0).getCount());
             receipt.addProperty("guideItemCount", player.getInventory().getItem(1).getCount());
-            receipt.addProperty("historicalGuideItem", net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getKey(player.getInventory().getItem(1).getItem()).toString());
+            receipt.addProperty("historicalGuideItem", MonitorDriverRecipe.itemId(player.getInventory().getItem(1).getItem()));
         }
         success(player, receipt);
     }

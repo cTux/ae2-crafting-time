@@ -7,6 +7,11 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.stream.MemoryCacheImageOutputStream
 import groovy.json.JsonOutput
 
+abstract class SplitSourceFiles {
+    @javax.inject.Inject abstract FileSystemOperations getFiles()
+}
+def fileOps = objects.newInstance(SplitSourceFiles).files
+
 apply from: rootProject.file('gradle/split-bytecode.gradle')
 def timeRelocation = splitBytecode.timeRelocation
 def relocateTimeArchive = splitBytecode.relocateTimeArchive
@@ -110,7 +115,7 @@ modules.each { key, info ->
         outputs.dir(dir)
         doLast {
             // Replacing the M2 generated bootstrap must also work without clean.
-            project.delete(dir.get().asFile)
+            fileOps.delete { delete dir }
             if (key in ['core', 'time', 'guide', 'monitor', 'debug']) {
                 def versionSource = new File(dir.get().asFile,
                         "production/com/ctux/split/${key}/${key.capitalize()}Version.java")
@@ -182,6 +187,11 @@ modules.each { key, info ->
         compileClasspath += sourceSets.main.compileClasspath
         if (key in ['core', 'time']) compileClasspath += configurations.testDriverCompileClasspath
         runtimeClasspath += output + compileClasspath
+    }
+    // Loom checks every Java source set for mapping outputs, even those without mixins.
+    if (loader == 'fabric') {
+        loom.mixin.add sourceSets[driverSet], "ae2crafting${key}_driver.refmap.json".toString()
+        if (key == 'monitor') loom.mixin.add sourceSets[productionSet], 'ae2issuesmonitor.refmap.json'
     }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/client/shared/java')

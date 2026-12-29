@@ -35,8 +35,10 @@ class ProviderDisplayKeyTagTest {
                 "Water", AEFluidKey.of(Fluids.WATER));
         var data = new Ae2CraftingTimeSavedData();
         data.replaceProviderStarts(java.util.List.of(start));
-        var encoded = Ae2CraftingTimeSavedData.TYPE.codec().encodeStart(ops, data).result().orElseThrow();
-        var decoded = Ae2CraftingTimeSavedData.TYPE.codec().parse(ops, encoded).result().orElseThrow();
+        // This codec is independent of the level. The test supplies registry context through ops.
+        var codec = Ae2CraftingTimeSavedData.TYPE.codecFactory().create(null);
+        var encoded = codec.encodeStart(ops, data).result().orElseThrow();
+        var decoded = codec.parse(ops, encoded).result().orElseThrow();
         assertEquals(java.util.List.of(start), decoded.providerStarts());
     }
 }

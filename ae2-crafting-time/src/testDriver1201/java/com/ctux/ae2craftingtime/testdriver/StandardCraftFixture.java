@@ -51,9 +51,25 @@ final class StandardCraftFixture {
         return java.util.List.copyOf(cases);
     }
 
+    static net.minecraft.core.Registry<net.minecraft.world.item.Item> items() {
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY)
+                .registryOrThrow(net.minecraft.core.registries.Registries.ITEM);
+    }
+
+    static appeng.menu.me.crafting.CraftingStatus fullStatus(
+            java.util.List<appeng.menu.me.crafting.CraftingStatusEntry> entries) {
+        return fullStatus(0, 0, 0, entries);
+    }
+
+    // AE2 19.2.18 deprecates this overload. Use the six-argument form once 15.x and 19.0.24 no longer share it.
+    @SuppressWarnings("removal")
+    private static appeng.menu.me.crafting.CraftingStatus fullStatus(long elapsed, long remaining, long total,
+            java.util.List<appeng.menu.me.crafting.CraftingStatusEntry> entries) {
+        return new appeng.menu.me.crafting.CraftingStatus(true, elapsed, remaining, total, entries);
+    }
+
     static appeng.menu.me.crafting.CraftingStatus addonQuantityStatus(AddonQuantityCase addon) {
-        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0,
-                java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900010L, addon.key(),
+        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900010L, addon.key(),
                         addon.stored(), addon.active(), addon.pending())));
     }
 
@@ -64,14 +80,12 @@ final class StandardCraftFixture {
         var values = amounts[index];
         var key = index == 9 ? appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)
                 : AEItemKey.of(Items.STONE);
-        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0,
-                java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900000L + index, key,
+        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900000L + index, key,
                         values[0], values[1], values[2])));
     }
 
     static appeng.menu.me.crafting.CraftingStatus progressStatus(long elapsedNanos, long remaining) {
-        return new appeng.menu.me.crafting.CraftingStatus(true,
-                elapsedNanos, remaining, 100, quantityStatus(0).getEntries());
+        return fullStatus(elapsedNanos, remaining, 100, quantityStatus(0).getEntries());
     }
 
     BlockPos terminal;

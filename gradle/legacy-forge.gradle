@@ -142,10 +142,10 @@ def standaloneJar = tasks.register('standaloneJar', Exec) {
 split.configure { dependsOn standaloneJar }
 verify.configure {
     doLast {
-        project.exec {
+        providers.exec {
             commandLine 'python', bundler, 'verify', projectDir.name, bundle.get().asFile,
                     *bundleInputs.collect { it.get().asFile }
-        }
+        }.result.get().assertNormalExitValue()
     }
 }
 // Only the split files carry loader metadata.

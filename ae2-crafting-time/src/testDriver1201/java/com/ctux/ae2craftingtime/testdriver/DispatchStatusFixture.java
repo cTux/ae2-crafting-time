@@ -25,7 +25,7 @@ import appeng.menu.locator.MenuLocators;
 import appeng.menu.me.crafting.CraftingCPUMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -123,7 +123,7 @@ final class DispatchStatusFixture {
             var drive = (DriveBlockEntity) level.getBlockEntity(
                     channelScenario ? cpuPosition.east(2).south() : cpuPosition.east(4));
             drive.getInternalInventory().setItemDirect(0,
-                    new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("ae2:item_storage_cell_4k"))));
+                    new ItemStack(level.registryAccess().registryOrThrow(Registries.ITEM).get(ResourceLocation.tryParse("ae2:item_storage_cell_4k"))));
             drive.getCellInventory(0).insert(AEItemKey.of(Items.COBBLESTONE), outputAmount * inputAmount,
                     Actionable.MODULATE, IActionSource.empty());
             if (channelScenario) {
@@ -371,7 +371,7 @@ final class DispatchStatusFixture {
 
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
-                BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+                player.level().registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
 
     private boolean prepareAdvancedCpu(ServerPlayer player, FixtureMarker marker) {
