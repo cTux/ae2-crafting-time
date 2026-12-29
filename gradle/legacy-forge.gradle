@@ -41,6 +41,13 @@ if (older) {
 
 test { useJUnitPlatform() }
 
+sourceSets.test.java {
+    srcDir '../../ae2-crafting-issues-monitor/test/java'
+    srcDir '../../ae2-crafting-debug/test/java'
+    // The split Debug driver isn't part of the legacy Forge build.
+    exclude 'com/ctux/split/debug/driver/**'
+}
+
 sourceSets.main.java {
     srcDir '../../ae2-crafting-core/src/main/java'
     srcDir '../../ae2-crafting-core/src/mc1201/java'
