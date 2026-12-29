@@ -2,14 +2,11 @@ package com.ctux.ae2craftingtime.mc1201;
 
 import com.ctux.ae2craftingtime.core.PersistedCraftSample;
 import com.ctux.ae2craftingtime.core.PersistedOutputSamples;
-import com.ctux.ae2craftingtime.core.PacketLimits;
-import com.ctux.ae2craftingtime.core.ProfileKey;
-import com.ctux.ae2craftingtime.core.ProfileUnit;
+import com.ctux.ae2craftingtime.core.SavedSampleHistory;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 final class PersistedSamplesTag {
     static final int VERSION = 1;
@@ -20,30 +17,25 @@ final class PersistedSamplesTag {
             if (!(outputTag instanceof CompoundTag output)) {
                 continue;
             }
-            String outputId;
-            ProfileUnit unit;
-            try {
-                outputId = PacketLimits.checkedOutputId(output.getString("key"));
-                unit = ProfileUnit.valueOf(output.getString("unit"));
-            } catch (IllegalArgumentException e) {
-                continue;
-            }
-            var sampleTags = output.getList("samples", Tag.TAG_COMPOUND);
-            var samples = new ArrayList<PersistedCraftSample>();
-            for (var sampleTag : sampleTags) {
-                var sample = (CompoundTag) sampleTag;
-                var amount = sample.getLong("amount");
-                var duration = sample.getLong("durationTicks");
-                if (amount > 0 && duration > 0) {
+            SavedSampleHistory.decode(SampleTagAccess.text(output, "networkId"),
+                    SampleTagAccess.text(output, "key"), SampleTagAccess.text(output, "unit"),
+                    () -> readSamples(SampleTagAccess.samples(output))).ifPresent(persisted::add);
+        }
+        return persisted;
+    }
+
+    private static List<PersistedCraftSample> readSamples(ListTag tags) {
+        var samples = new ArrayList<PersistedCraftSample>();
+        for (var tag : tags) {
+            if (tag instanceof CompoundTag sample) {
+                long amount = SampleTagAccess.number(sample, "amount");
+                long duration = SampleTagAccess.number(sample, "durationTicks");
+                if (PersistedCraftSample.valid(amount, duration)) {
                     samples.add(new PersistedCraftSample(amount, duration));
                 }
             }
-            if (!samples.isEmpty()) {
-                persisted.add(new PersistedOutputSamples(
-                        new ProfileKey(output.getString("networkId"), outputId), unit, samples));
-            }
         }
-        return persisted;
+        return samples;
     }
 
     static ListTag writeOutputs(List<PersistedOutputSamples> outputs) {

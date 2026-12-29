@@ -5,6 +5,8 @@ import com.ctux.ae2craftingtime.core.PersistedCraftSample;
 import com.ctux.ae2craftingtime.core.PersistedOutputSamples;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.core.ProfileUnit;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,6 +14,29 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ManaPersistenceTest {
+    @Test
+    void versionOneKeepsLegacyNetworkAndDropsOnlyMalformedSamples() {
+        var sample = new CompoundTag();
+        sample.putLong("amount", 8);
+        sample.putLong("durationTicks", 27);
+        var samples = new ListTag();
+        samples.add(new CompoundTag());
+        samples.add(sample);
+        var output = new CompoundTag();
+        output.putString("key", "minecraft:stone");
+        output.putString("unit", "ITEM");
+        output.put("samples", samples);
+        var outputs = new ListTag();
+        outputs.add(output);
+        var expected = List.of(new PersistedOutputSamples(new ProfileKey("minecraft:stone"), ProfileUnit.ITEM,
+                List.of(new PersistedCraftSample(8, 27))));
+        assertEquals(1, PersistedSamplesTag.VERSION);
+        assertEquals(expected, PersistedSamplesTag.readOutputs(outputs));
+        samples.remove(0);
+        output.putString("networkId", "");
+        assertEquals(outputs, PersistedSamplesTag.writeOutputs(expected));
+    }
+
     @Test
     void maximumRawSampleRoundTripsExactly() {
         var raw = List.of(new PersistedOutputSamples(new ProfileKey("grid", "minecraft:stone"), ProfileUnit.ITEM,

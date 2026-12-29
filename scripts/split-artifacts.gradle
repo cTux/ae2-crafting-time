@@ -325,7 +325,7 @@ modules.each { key, info ->
                 'CraftingSuspensionAccess', 'CraftingCPUMenuAccessor', 'CraftingSuspensionLogicMixin',
                 'IssueService', 'IssueStorage', 'NoSpaceProbe', 'GridNetworkIds',
                 'ProviderStartTracker', 'ProviderLocateRecords', 'AeKeyAmounts',
-                'PersistedProviderTag', 'PersistedSamplesTag', 'PersistedStatusTag',
+                'PersistedProviderTag', 'PersistedSamplesTag', 'SampleTagAccess', 'PersistedStatusTag',
                 'ProviderDisplayKeyTag', 'SavedEstimateTag', 'SavedEstimateValue',
                 'ProviderDispatchObserver', 'ProviderDispatchContext', 'EstimateRecoveryAccess',
                 'CoreEventSink', 'ChanceOutputHooks',
