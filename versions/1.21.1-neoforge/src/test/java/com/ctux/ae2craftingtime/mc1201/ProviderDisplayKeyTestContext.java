@@ -3,7 +3,8 @@ package com.ctux.ae2craftingtime.mc1201;
 /** Native registry context for the shared display-key boundary checks. */
 final class ProviderDisplayKeyTestContext {
     static net.minecraft.network.FriendlyByteBuf buffer() {
-        return new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), registries());
+        return new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), registries(),
+                net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
     }
 
     static Object persistence() {
