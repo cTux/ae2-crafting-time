@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class CoreIntegrationCatalogTest {
@@ -124,86 +123,74 @@ class CoreIntegrationCatalogTest {
     @Test
     void retainedNeoEcoDataContractsSelectWithoutPresentationMixins() throws Exception {
         for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.2.0-beta4", "neoeco-21.3.1", "neoeco-21.3.2")) {
-            try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
-                var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
-                var identity = lines.get(0).substring(2).split("\t");
-                var members = new HashMap<String, Map<String, List<String>>>();
-                for (var line : lines) {
-                    if (line.startsWith("#")) continue;
-                    var row = line.split("\t");
-                    if (row[1].equals("class")) members.put(row[0], new HashMap<>());
-                    else members.get(row[0]).computeIfAbsent(row[1], key -> new ArrayList<>()).add(row[2]);
+            var contract = IntegrationFixture.load(fixture);
+            var classes = contract.classes();
+            if (contract.variant().equals("execution-lifecycle")) {
+                var target = "26.1.2-neoforge";
+                var selected = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
+                        id -> "26.3.2", c -> IntegrationContract.check(c.contract(), classes::get), ignored -> {});
+                assertTrue(selected.shouldApply("NeoEcoGridMixin",
+                        "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"));
+                assertFalse(selected.shouldApply("NeoEcoGridMixin",
+                        "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"));
+                assertEquals(contract.variant(), selected.snapshot().get("neoecoae").variant());
+                var changed = new HashMap<>(classes);
+                changed.remove("cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingOutputDelivery");
+                for (String version : new String[]{null, "unknown"}) {
+                    var skipped = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
+                            id -> version, c -> IntegrationContract.check(c.contract(), changed::get), ignored -> {});
+                    for (var mixin : selected.snapshot().get("neoecoae").mixins())
+                        assertFalse(skipped.shouldApply(mixin));
                 }
-                var classes = new HashMap<String, IntegrationContract.ClassInfo>();
-                members.forEach((owner, values) -> classes.put(owner,
-                        new IntegrationContract.ClassInfo("java/lang/Object", values)));
-                if (identity[2].equals("execution-lifecycle")) {
-                    var target = "26.1.2-neoforge";
-                    var selected = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
-                            id -> "26.3.2", c -> IntegrationContract.check(c.contract(), classes::get), ignored -> {});
-                    assertTrue(selected.shouldApply("NeoEcoGridMixin",
-                            "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"));
-                    assertFalse(selected.shouldApply("NeoEcoGridMixin",
-                            "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"));
-                    assertEquals(identity[2], selected.snapshot().get("neoecoae").variant());
-                    var changed = new HashMap<>(classes);
-                    changed.remove("cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingOutputDelivery");
-                    for (String version : new String[]{null, "unknown"}) {
-                        var skipped = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, target, false,
-                                id -> version, c -> IntegrationContract.check(c.contract(), changed::get), ignored -> {});
-                        for (var mixin : selected.snapshot().get("neoecoae").mixins())
-                            assertFalse(skipped.shouldApply(mixin));
-                    }
-                }
-                var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, identity[0], false,
-                        id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
-                        ignored -> { });
-                assertTrue(selector.shouldApply("NativeMixin", "other"));
-                assertFalse(selector.shouldApply("NeoEcoGridMixin", "other"));
-                assertEquals(identity[2].equals("batched-int"), selector.shouldApply("NeoEcoGridMixin",
-                        "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"), fixture);
-                assertEquals(identity[2].equals("execution-lifecycle"), selector.shouldApply("NeoEcoGridMixin",
-                        "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"), fixture);
-                assertEquals(identity[2].startsWith("grid-"), selector.shouldApply("NeoEcoGridMixin",
-                        "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"), fixture);
-                if (identity[2].equals("batched-int")) {
-                    assertTrue(selector.shouldApply("NeoEcoGridMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoLegacyAccessMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoIntBatchDispatchMixin"));
-                    assertFalse(selector.shouldApply("NeoEcoEstimateMixin"));
-                    assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
-                    assertEquals(identity[2], selector.snapshot().get("neoecoae").variant());
-                    continue;
-                }
-                if (identity[2].equals("execution-lifecycle")) {
-                    assertTrue(selector.shouldApply("NeoEcoGridMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoExecutionAccessMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoExecutionDeliveryMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoExecutionLifecycleMixin"));
-                    assertFalse(selector.shouldApply("NeoEcoGridAccessMixin"));
-                    assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
-                    assertEquals(identity[2], selector.snapshot().get("neoecoae").variant());
-                    continue;
-                }
-                boolean grid = identity[2].startsWith("grid-");
-                assertTrue(selector.shouldApply(grid ? "NeoEcoGridMixin" : "ECOCraftingCpuLogicMixin"), fixture);
-                assertEquals(identity[2], selector.snapshot().get("neoecoae").variant(), fixture);
-                assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
-                var selected = CoreIntegrationCatalog.CANDIDATES.stream()
-                        .filter(candidate -> candidate.dependency().equals("neoecoae")
-                                && candidate.variant().equals(identity[2])).findFirst().orElseThrow();
-                if (grid) {
-                    assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoDeliveryMixin"));
-                    assertEquals(identity[2].equals("grid-lifecycle"), selector.shouldApply("NeoEcoExactDeliveryMixin"));
-                    assertTrue(selector.shouldApply("NeoEcoLifecycleMixin"));
-                    continue;
-                }
-                var missingCpu = new HashMap<>(classes);
-                missingCpu.remove("cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU");
-                assertEquals("missing:cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU#method:getGrid",
-                        IntegrationContract.check(selected.contract(), missingCpu::get), fixture);
             }
+            var selector = new IntegrationSelection(CoreIntegrationCatalog.CANDIDATES, contract.target(), false,
+                    id -> "fixture", candidate -> IntegrationContract.check(candidate.contract(), classes::get),
+                    ignored -> { });
+            assertTrue(selector.shouldApply("NativeMixin", "other"));
+            assertFalse(selector.shouldApply("NeoEcoGridMixin", "other"));
+            assertEquals(contract.variant().equals("batched-int"), selector.shouldApply("NeoEcoGridMixin",
+                    "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"), fixture);
+            assertEquals(contract.variant().equals("execution-lifecycle"), selector.shouldApply("NeoEcoGridMixin",
+                    "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic"), fixture);
+            assertEquals(contract.variant().startsWith("grid-"), selector.shouldApply("NeoEcoGridMixin",
+                    "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"), fixture);
+            if (contract.variant().equals("batched-int")) {
+                assertTrue(selector.shouldApply("NeoEcoGridMixin"));
+                assertTrue(selector.shouldApply("NeoEcoLegacyAccessMixin"));
+                assertTrue(selector.shouldApply("NeoEcoIntBatchDispatchMixin"));
+                assertFalse(selector.shouldApply("NeoEcoEstimateMixin"));
+                assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
+                assertEquals(contract.variant(), selector.snapshot().get("neoecoae").variant());
+                continue;
+            }
+            if (contract.variant().equals("execution-lifecycle")) {
+                assertTrue(selector.shouldApply("NeoEcoGridMixin"));
+                assertTrue(selector.shouldApply("NeoEcoExecutionAccessMixin"));
+                assertTrue(selector.shouldApply("NeoEcoExecutionDeliveryMixin"));
+                assertTrue(selector.shouldApply("NeoEcoExecutionLifecycleMixin"));
+                assertFalse(selector.shouldApply("NeoEcoGridAccessMixin"));
+                assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
+                assertEquals(contract.variant(), selector.snapshot().get("neoecoae").variant());
+                continue;
+            }
+            boolean grid = contract.variant().startsWith("grid-");
+            assertTrue(selector.shouldApply(grid ? "NeoEcoGridMixin" : "ECOCraftingCpuLogicMixin"), fixture);
+            assertEquals(contract.variant(), selector.snapshot().get("neoecoae").variant(), fixture);
+            assertFalse(selector.snapshot().get("neoecoae").mixins().contains("NeoEcoStatusPageMixin"), fixture);
+            var selected = CoreIntegrationCatalog.CANDIDATES.stream()
+                    .filter(candidate -> candidate.dependency().equals("neoecoae")
+                            && candidate.variant().equals(contract.variant())).findFirst().orElseThrow();
+            if (grid) {
+                assertFalse(selector.shouldApply("ECOCraftingCpuLogicMixin"));
+                assertTrue(selector.shouldApply("NeoEcoDeliveryMixin"));
+                assertEquals(contract.variant().equals("grid-lifecycle"), selector.shouldApply("NeoEcoExactDeliveryMixin"));
+                assertTrue(selector.shouldApply("NeoEcoLifecycleMixin"));
+                continue;
+            }
+            var missingCpu = new HashMap<>(classes);
+            missingCpu.remove("cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU");
+            assertEquals("missing:cn/dancingsnow/neoecoae/api/me/ECOCraftingCPU#method:getGrid",
+                    IntegrationContract.check(selected.contract(), missingCpu::get), fixture);
         }
     }
 

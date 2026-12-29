@@ -2,8 +2,6 @@ package com.ctux.ae2craftingtime.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,50 +14,38 @@ class IntegrationCatalogTest {
         for (var fixture : List.of("forge-tree-summary", "tree-helper-forge", "tree-helper-neo", "tree-layout-forge", "tree-layout-neo",
                 "neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.2.0-beta4", "neoeco-21.3.1", "neoeco-21.3.2", "aelis-1.1.4-forge",
                 "aelis-1.2.1-neo")) {
-            try (var input = getClass().getResourceAsStream("/integration-contracts/" + fixture + ".tsv")) {
-                var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
-                var identity = lines.get(0).substring(2).split("\t");
-                var classes = new HashMap<String, IntegrationContract.ClassInfo>();
-                var members = new HashMap<String, Map<String, List<String>>>();
-                for (var line : lines) {
-                    if (line.startsWith("#")) continue;
-                    var row = line.split("\t");
-                    if (row[1].equals("class")) members.put(row[0], new HashMap<>());
-                    else members.get(row[0]).computeIfAbsent(row[1], key -> new ArrayList<>()).add(row[2]);
+            var contract = IntegrationFixture.load(fixture);
+            var classes = contract.classes();
+            var selection = selector(contract.target(), true, classes);
+            var accepted = IntegrationCatalog.CANDIDATES.stream()
+                    .filter(c -> c.dependency().equals(contract.dependency())).flatMap(c -> c.mixins().stream())
+                    .distinct().filter(selection::shouldApply).collect(java.util.stream.Collectors.toSet());
+            assertEquals(contract.variant(), selection.snapshot().get(contract.dependency()).variant(), fixture);
+            assertEquals(expectedBundle(contract.variant()), accepted, fixture);
+            if (contract.dependency().equals("thunderbolt")) {
+                var hook = "ThunderboltTreeSummaryMixin";
+                assertTrue(selector(contract.target(), false, classes).shouldApply(hook));
+                assertFalse(selector("1.21.1-neoforge", true, classes).shouldApply(hook));
+                for (var owner : classes.keySet()) {
+                    var missing = new HashMap<>(classes);
+                    missing.remove(owner);
+                    assertFalse(selector(contract.target(), true, missing).shouldApply(hook), owner);
                 }
-                members.forEach((owner, data) -> classes.put(owner,
-                        new IntegrationContract.ClassInfo("java/lang/Object", data)));
-                var selection = selector(identity[0], true, classes);
-                var accepted = IntegrationCatalog.CANDIDATES.stream()
-                        .filter(c -> c.dependency().equals(identity[1])).flatMap(c -> c.mixins().stream())
-                        .distinct().filter(selection::shouldApply).collect(java.util.stream.Collectors.toSet());
-                assertEquals(identity[2], selection.snapshot().get(identity[1]).variant(), fixture);
-                assertEquals(expectedBundle(identity[2]), accepted, fixture);
-                if (identity[1].equals("thunderbolt")) {
-                    var hook = "ThunderboltTreeSummaryMixin";
-                    assertTrue(selector(identity[0], false, classes).shouldApply(hook));
-                    assertFalse(selector("1.21.1-neoforge", true, classes).shouldApply(hook));
-                    for (var owner : classes.keySet()) {
-                        var missing = new HashMap<>(classes);
-                        missing.remove(owner);
-                        assertFalse(selector(identity[0], true, missing).shouldApply(hook), owner);
-                    }
+            }
+            if (contract.dependency().equals("appliedenhancements")) {
+                var candidate = IntegrationCatalog.CANDIDATES.stream()
+                        .filter(c -> c.variant().equals(contract.variant())).findFirst().orElseThrow();
+                for (var member : candidate.contract()) {
+                    var broken = new HashMap<>(classes);
+                    var data = new HashMap<>(classes.get(member.owner()).members());
+                    data.remove(member.member());
+                    broken.put(member.owner(), new IntegrationContract.ClassInfo(null, data));
+                    assertFalse(selector(contract.target(), true, broken).shouldApply("AelisPlanScreenMixin"), member.toString());
                 }
-                if (identity[1].equals("appliedenhancements")) {
-                    var candidate = IntegrationCatalog.CANDIDATES.stream()
-                            .filter(c -> c.variant().equals(identity[2])).findFirst().orElseThrow();
-                    for (var member : candidate.contract()) {
-                        var broken = new HashMap<>(classes);
-                        var data = new HashMap<>(classes.get(member.owner()).members());
-                        data.remove(member.member());
-                        broken.put(member.owner(), new IntegrationContract.ClassInfo(null, data));
-                        assertFalse(selector(identity[0], true, broken).shouldApply("AelisPlanScreenMixin"), member.toString());
-                    }
-                    assertFalse(selector(identity[0], false, classes).shouldApply("AelisPlanScreenMixin"));
-                    var other = identity[0].equals("1.20.1-forge") ? "1.21.1-neoforge" : "1.20.1-forge";
-                    assertFalse(selector(other, true, classes).shouldApply("AelisPlanLayoutMixin"));
-                    assertFalse(selector(identity[0], true, Map.of()).shouldApply("AelisPlanLayoutMixin"));
-                }
+                assertFalse(selector(contract.target(), false, classes).shouldApply("AelisPlanScreenMixin"));
+                var other = contract.target().equals("1.20.1-forge") ? "1.21.1-neoforge" : "1.20.1-forge";
+                assertFalse(selector(other, true, classes).shouldApply("AelisPlanLayoutMixin"));
+                assertFalse(selector(contract.target(), true, Map.of()).shouldApply("AelisPlanLayoutMixin"));
             }
         }
     }
