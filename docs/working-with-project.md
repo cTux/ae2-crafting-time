@@ -9,21 +9,33 @@ and Crafting Co-Processors.
 
 ## Start Here
 
-Start from the repo root:
+Find the [feature spec](feature-coverage.md), then follow the data from the
+[server to the client](architecture.md). The [repo layout](repo-layout.md)
+shows which source sets each mod owns. From the repo root, run
+`./gradlew projects` to see the modules registered from the
+[release matrix](../scripts/release-matrix.json).
 
-```powershell
-.\gradlew.bat projects
-```
+| Change | Start here | What to verify |
+| --- | --- | --- |
+| Profiling or TTC math | [CraftProfiler](../ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/CraftProfiler.java) and [sample history](../ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/internal/samples) | Cover the calculation in a portable test, including empty history, reset and overflow. |
+| Saved data | [Save format](world-save-persistence.md) and [sample tags](../ae2-crafting-core/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/PersistedSamplesTag.java) | Read an existing-format fixture and check the written fields independently. |
+| Windows and controls | [UiPrimitives](../ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/UiPrimitives.java) and [settings](mod-split/m5-settings.md) | Test geometry and input, then inspect the screen at different GUI scales. |
+| Optional add-on | [Adapter selection](ae2-addon-integration/spec.md) and [contract fixtures](../shared/src/test/resources/integration-contracts) | Test absent, supported and incompatible versions. Check which mixins actually load. |
+| Build or packaging | [Gradle settings](../settings.gradle) and [artifact ownership](mod-split/artifacts.md) | Check the affected production JARs and test drivers separately. |
 
-Use the printed Gradle project names. The current modules are:
+## Add a feature or target
 
-```text
-:shared
-:fabric_1_20_1
-:mc_1_20_1_forge
-:mc_1_21_1_neoforge
-:mc_26_1_2_neoforge
-```
+For a feature, put the decision in the owning mod's portable code and call
+it from the thinnest shared adapter that works. For a new TTC status, add
+the toggle, English and Ukrainian text, GuideME entry and wiki documentation.
+Keep optional execution hooks in Core and presentation hooks in Time.
+Use the [test driver](test-driver/spec.md) to exercise the native UI.
+
+For a target, create its build under `versions/<minecraft>-<loader>` and
+register the matching directory and unique module in the release matrix.
+Check `./gradlew projects`, then run the target's tests and inspect its JARs
+before including the target in a release. Check the
+[client setup](dev-client.md) and [dependency pins](dependencies.md) too.
 
 ## Code Boundaries
 
@@ -53,11 +65,11 @@ Commit each fix or feature so the post-commit hook opens or updates its PR. Do
 not run local tests before that PR exists. Afterward, run the checks required
 by the applicable skill and report GitHub CI separately.
 
-When you need the JARs, run:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-all-versions.ps1
-```
+After the PR opens, use `./gradlew fastCheck` for portable code and guide
+edits. Run `./gradlew test jacocoTestReport` for loader changes and
+`./gradlew checkAllSplitArtifacts` for packaging. See the
+[build guide](building.md) for focused tests and the
+[Ubuntu workflow](dev-client.md#ubuntu-live-checks) for runtime checks.
 
 ## TTC And Profiling Rules
 
@@ -100,4 +112,4 @@ Build the JARs and run the offline release check with PowerShell 7.3+ (`pwsh`).
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-split-release.ps1
 ```
 
-Do not add a release matrix row until its Gradle module builds a real jar.
+Verify the registered module produces the expected JARs before publishing.
