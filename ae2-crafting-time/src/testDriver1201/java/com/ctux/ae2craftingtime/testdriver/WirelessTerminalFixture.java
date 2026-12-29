@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -49,7 +49,7 @@ abstract class WirelessTerminalFixture {
         var terminalNode = Arrays.stream(Direction.values()).map(terminalHost::getGridNode)
                 .filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("fixture terminal node is unavailable"));
-        var accessPointBlock = BuiltInRegistries.BLOCK.getOptional(
+        var accessPointBlock = player.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild("ae2", "wireless_access_point"))).orElse(null);
         if (accessPointBlock == null) {
             throw new IllegalStateException("AE2 wireless access point is unavailable");

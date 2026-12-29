@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -61,7 +61,7 @@ final class MeRequesterFixture implements RequesterFixture {
     private BlockPos place(ServerPlayer player, FixtureMarker marker) {
         var level = player.serverLevel();
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryBuild("merequester", "requester")).orElse(null);
+        var block = player.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(ResourceLocation.tryBuild("merequester", "requester")).orElse(null);
         if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) {
             throw new IllegalStateException("ME Requester block is unavailable");
         }

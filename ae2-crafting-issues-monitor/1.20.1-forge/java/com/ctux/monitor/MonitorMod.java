@@ -8,6 +8,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.fml.common.Mod;
 import java.util.function.Supplier;
 
@@ -55,7 +56,7 @@ public final class MonitorMod {
     static BlockEntityType<MonitorEntity> entity() { return ENTITY.get(); }
     public static Item item(String output) {
         var id = ResourceLocation.tryParse(output);
-        return id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
+        return id == null ? Items.AIR : ForgeRegistries.ITEMS.getValue(id);
     }
 }
 

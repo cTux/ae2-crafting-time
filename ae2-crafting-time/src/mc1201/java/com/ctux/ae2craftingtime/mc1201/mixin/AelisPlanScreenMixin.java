@@ -39,7 +39,7 @@ public abstract class AelisPlanScreenMixin {
 
     @ModifyArg(method = {"render", "m_88315_"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphics;renderComponentTooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V",
-            remap = true), index = 1, require = 0)
+            remap = com.ctux.ae2craftingtime.integration.IntegrationPlatform.REMAP_MINECRAFT), index = 1, require = 0)
     private List<Component> ae2craftingtime$ttcTooltip(List<Component> lines) {
         return AelisTtc.tooltip(this, lines, ae2craftingtime$mouseX, ae2craftingtime$mouseY);
     }

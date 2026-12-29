@@ -26,7 +26,7 @@ import java.util.List;
 
 @Mixin(CPUSelectionList.class)
 public abstract class CPUSelectionListMixin {
-    @Shadow @Final private Blitter buttonBg;
+    @Shadow(remap = false) @Final private Blitter buttonBg;
 
     // A standard STORE injection is complete before the plugin's postApply readiness check.
     @ModifyVariable(method = "drawBackgroundLayer", at = @At("STORE"), ordinal = 0,

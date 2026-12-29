@@ -1,7 +1,7 @@
 package com.ctux.split.monitor.driver;
 
 import com.ctux.monitor.MonitorMod;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -40,7 +40,7 @@ final class MonitorDriverRecipe {
     }
 
     private static net.minecraft.world.item.Item item(String id) {
-        return BuiltInRegistries.ITEM.get(new ResourceLocation(id));
+        return ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
     }
 }
 

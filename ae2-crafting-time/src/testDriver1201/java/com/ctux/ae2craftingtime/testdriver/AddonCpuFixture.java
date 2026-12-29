@@ -123,6 +123,14 @@ abstract class AddonCpuFixture<P> {
 
     protected String setupDetail() { return "finishing"; }
 
+    final void placeDedicated(ServerPlayer player, FixtureMarker marker) {
+        placementFuture = CompletableFuture.completedFuture(place(player, marker));
+    }
+
+    final boolean finishDedicated(ServerPlayer player) {
+        return finish(player, placementFuture.join());
+    }
+
     final ICraftingCPU cpu(ServerPlayer player, IGrid grid) {
         return cpu(player, placementFuture.join(), grid);
     }

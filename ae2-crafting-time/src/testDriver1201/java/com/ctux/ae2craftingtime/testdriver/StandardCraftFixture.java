@@ -51,9 +51,18 @@ final class StandardCraftFixture {
         return java.util.List.copyOf(cases);
     }
 
+    static net.minecraft.core.Registry<net.minecraft.world.item.Item> items() {
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY)
+                .registryOrThrow(net.minecraft.core.registries.Registries.ITEM);
+    }
+
+    static appeng.menu.me.crafting.CraftingStatus fullStatus(
+            java.util.List<appeng.menu.me.crafting.CraftingStatusEntry> entries) {
+        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0, entries);
+    }
+
     static appeng.menu.me.crafting.CraftingStatus addonQuantityStatus(AddonQuantityCase addon) {
-        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0,
-                java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900010L, addon.key(),
+        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900010L, addon.key(),
                         addon.stored(), addon.active(), addon.pending())));
     }
 
@@ -64,8 +73,7 @@ final class StandardCraftFixture {
         var values = amounts[index];
         var key = index == 9 ? appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)
                 : AEItemKey.of(Items.STONE);
-        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0,
-                java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900000L + index, key,
+        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900000L + index, key,
                         values[0], values[1], values[2])));
     }
 

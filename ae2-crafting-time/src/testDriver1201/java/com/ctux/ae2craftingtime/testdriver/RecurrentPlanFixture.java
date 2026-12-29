@@ -111,7 +111,7 @@ final class RecurrentPlanFixture implements ICraftingProvider {
                     }
                 }
                 case "large" -> {
-                    var keys = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                    var keys = StandardCraftFixture.items().stream()
                             .filter(item -> item != Items.AIR && item != Items.SMOOTH_STONE)
                             .limit(258).map(AEItemKey::of).toList();
                     for (int i = 0; i < 129; i++) {

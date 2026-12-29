@@ -25,7 +25,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -381,7 +381,7 @@ public final class CraftPlanScenario {
                 }
                 return;
             }
-            if (BuiltInRegistries.ITEM.getKey(minecraft.player.getMainHandItem().getItem()).toString()
+            if (minecraft.player.registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem()).toString()
                     .equals(Ae2NetworkAnalyserFixture.ITEM)) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
             }
@@ -407,7 +407,7 @@ public final class CraftPlanScenario {
                 }
                 return;
             }
-            if (!wirelessOpenRequested && BuiltInRegistries.ITEM.getKey(minecraft.player.getMainHandItem().getItem())
+            if (!wirelessOpenRequested && minecraft.player.registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem())
                     .toString().equals(wirelessFixture.itemId())) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
                 wirelessOpenRequested = true;
@@ -463,7 +463,7 @@ public final class CraftPlanScenario {
 
     private boolean blockTerminalClientReady(BlockPos position, Direction face, Vec3 hit, double range) {
         return BlockTerminalReadiness.clientReady(minecraft.level, minecraft.player,
-                () -> minecraft.level.hasChunkAt(position),
+                () -> minecraft.level.isLoaded(position),
                 () -> {
                     var blockEntity = minecraft.level.getBlockEntity(position);
                     return BlockTerminalReadiness.terminalPresent(blockEntity instanceof IPartHost,

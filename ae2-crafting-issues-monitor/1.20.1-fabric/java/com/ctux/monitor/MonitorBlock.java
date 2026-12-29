@@ -23,6 +23,8 @@ final class MonitorBlock extends Block implements EntityBlock {
         };
     }
 
+    // Fabric 1.20.1 dispatches BlockState.use here. Drop this override when moving to useWithoutItem.
+    @SuppressWarnings("deprecation")
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) MonitorHost.open(player, pos);

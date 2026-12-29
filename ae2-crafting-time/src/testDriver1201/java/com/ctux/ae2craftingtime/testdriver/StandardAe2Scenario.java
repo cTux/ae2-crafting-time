@@ -452,7 +452,7 @@ final class StandardAe2Scenario {
         if (phase == Stage.TERMINAL) {
             if (minecraft.screen == null) {
                 if (recurrenceAddonRoute && !recurrenceVisited) {
-                    var held = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                    var held = StandardCraftFixture.items().getKey(
                             minecraft.player.getMainHandItem().getItem()).toString();
                     if (!held.equals("wcwt:wireless_comprehensive_work_terminal")) return false;
                     minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
@@ -3819,7 +3819,7 @@ final class StandardAe2Scenario {
                 entries.add(new appeng.menu.me.crafting.CraftingStatusEntry(910000L + index,
                         appeng.api.stacks.AEItemKey.of(items.get(index)), 0, 1, 0));
             }
-            statusInteractionFixture = new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0, entries);
+            statusInteractionFixture = StandardCraftFixture.fullStatus(entries);
             var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
             originalStatusSortControl = options.features().enabled(
                     com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL);

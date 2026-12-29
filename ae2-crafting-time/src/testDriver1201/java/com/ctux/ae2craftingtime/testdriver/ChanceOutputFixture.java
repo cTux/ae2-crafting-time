@@ -20,7 +20,7 @@ import appeng.menu.me.crafting.CraftingCPUMenu;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -45,7 +45,7 @@ final class ChanceOutputFixture {
     String dispatchDiagnostic() { return dispatchDiagnostic; }
 
     AEItemKey output() {
-        var item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("mekanism:sawdust"));
+        var item = StandardCraftFixture.items().get(ResourceLocation.tryParse("mekanism:sawdust"));
         if (item == Items.AIR) throw new IllegalStateException("Mekanism sawdust is missing");
         return AEItemKey.of(item);
     }
@@ -76,7 +76,7 @@ final class ChanceOutputFixture {
             DispatchStatusFixture.place(player, providerPos, "pattern_provider");
             level.setBlockAndUpdate(providerPos,
                     level.getBlockState(providerPos).setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
-            var sawmill = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("mekanism:precision_sawmill"));
+            var sawmill = player.registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("mekanism:precision_sawmill"));
             if (sawmill == Blocks.AIR) throw new IllegalStateException("Mekanism precision sawmill is missing");
             level.setBlockAndUpdate(providerPos.below(), sawmill.defaultBlockState());
             player.teleportTo(cpuPos.getX() + 0.5, cpuPos.getY(), cpuPos.getZ() + 2.5);

@@ -10,7 +10,7 @@ import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.Objects;
 
@@ -46,7 +46,7 @@ final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
     @Override
     ItemStack finishSetup(ServerPlayer player, FixtureMarker marker, IGrid grid,
             WirelessAccessPointBlockEntity accessPoint, ItemStack stack) {
-        var card = BuiltInRegistries.ITEM.getOptional(
+        var card = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild(modId(), "infinity_card"))).orElse(null);
         var normalRange = accessPoint.getRange();
         if (card == null || !accessPoint.getInternalInventory().addItems(new ItemStack(card)).isEmpty()) {
@@ -59,7 +59,7 @@ final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
         if (player.distanceToSqr(position.getX(), position.getY(), position.getZ()) <= normalRange * normalRange) {
             throw new IllegalStateException("wireless range fixture did not move beyond normal range");
         }
-        var output = BuiltInRegistries.ITEM.getOptional(
+        var output = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryParse(marker.outputId()))).orElse(null);
         if (output == null) {
             throw new IllegalStateException("fixture output is unavailable");

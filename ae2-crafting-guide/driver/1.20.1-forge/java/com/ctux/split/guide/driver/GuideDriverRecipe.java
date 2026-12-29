@@ -1,6 +1,6 @@
 package com.ctux.split.guide.driver;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -13,7 +13,7 @@ final class GuideDriverRecipe {
         var recipe = player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)
                 .stream().filter(candidate -> candidate.getId().toString().equals("ae2craftingtime:guide_book"))
                 .findFirst().orElseThrow(() -> new IllegalStateException("Guide recipe absent"));
-        var crystal = BuiltInRegistries.ITEM.get(new ResourceLocation("ae2", "certus_quartz_crystal"));
+        var crystal = ForgeRegistries.ITEMS.getValue(new ResourceLocation("ae2", "certus_quartz_crystal"));
         var input = new TransientCraftingContainer(player.inventoryMenu, 3, 3);
         input.setItem(0, new ItemStack(Items.BOOK));
         input.setItem(1, new ItemStack(crystal));

@@ -402,7 +402,7 @@ final class ResourceFixtureServer {
             return false;
         }
         if (unloadPhase == 1) {
-            if (level.hasChunkAt(unloadProvider)) return false;
+            if (level.isLoaded(unloadProvider)) return false;
             unloadObserved = true;
             grid.refreshCpuIdentities();
             player.teleportTo(grid.terminal.getX() + 0.5, grid.terminal.getY() - 1,
@@ -410,7 +410,7 @@ final class ResourceFixtureServer {
             unloadPhase = 2;
             return false;
         }
-        if (!level.hasChunkAt(unloadProvider)) return false;
+        if (!level.isLoaded(unloadProvider)) return false;
         // The disposable grid uses explicit connections; rebind native nodes after chunk reload.
         if (!grid.prepare(player, marker) || !processing.delayed(player)) return false;
         if (connected) retainResourceChunks(level);
@@ -487,10 +487,10 @@ final class ResourceFixtureServer {
                 var level = (ServerLevel) fixturePlayer.level();
                 readiness.put("playerPosition", fixturePlayer.blockPosition().toShortString());
                 readiness.put("providerPosition", unloadProvider == null ? "" : unloadProvider.toShortString());
-                boolean providerLoaded = unloadProvider != null && level.hasChunkAt(unloadProvider);
-                boolean terminalLoaded = grid.terminal != null && level.hasChunkAt(grid.terminal);
-                boolean cpuLoaded = grid.terminal != null && level.hasChunkAt(grid.terminal.west(2))
-                        && level.hasChunkAt(grid.terminal.west(4));
+                boolean providerLoaded = unloadProvider != null && level.isLoaded(unloadProvider);
+                boolean terminalLoaded = grid.terminal != null && level.isLoaded(grid.terminal);
+                boolean cpuLoaded = grid.terminal != null && level.isLoaded(grid.terminal.west(2))
+                        && level.isLoaded(grid.terminal.west(4));
                 readiness.put("providerLoaded", providerLoaded);
                 readiness.put("terminalLoaded", terminalLoaded);
                 readiness.put("cpuLoaded", cpuLoaded);

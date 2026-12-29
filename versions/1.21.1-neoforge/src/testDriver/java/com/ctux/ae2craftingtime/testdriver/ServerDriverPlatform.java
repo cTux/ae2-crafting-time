@@ -21,7 +21,8 @@ final class ServerDriverPlatform {
     }
     static byte[] encodeResourceKey(appeng.api.stacks.AEKey key, net.minecraft.server.level.ServerPlayer player) {
         var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(
-                io.netty.buffer.Unpooled.buffer(), player.registryAccess());
+                io.netty.buffer.Unpooled.buffer(), player.registryAccess(),
+                net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
         try {
             appeng.api.stacks.AEKey.writeKey(buffer, key);
             var bytes = new byte[buffer.readableBytes()];

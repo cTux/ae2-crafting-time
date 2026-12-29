@@ -50,6 +50,6 @@ public final class MonitorMod {
     static BlockEntityType<MonitorEntity> entity() { return ENTITY.get(); }
     public static Item item(String output) {
         var id = ResourceLocation.tryParse(output);
-        return id == null ? Items.AIR : Registry.ITEM.get(id);
+        return id == null ? Items.AIR : ForgeRegistries.ITEMS.getValue(id);
     }
 }

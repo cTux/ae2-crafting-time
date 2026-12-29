@@ -15,7 +15,7 @@ import appeng.menu.me.crafting.CraftingCPUMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -122,7 +122,7 @@ final class NoSpaceScenario {
                     throw new IllegalStateException("Stored-only NO SPACE reset its retained sample");
                 }
                 var drive = (DriveBlockEntity) player.serverLevel().getBlockEntity(cpuPosition.east(2));
-                drive.getInternalInventory().setItemDirect(0, cell());
+                drive.getInternalInventory().setItemDirect(0, cell(player));
                 return true;
             })) {
                 phase++;
@@ -201,7 +201,7 @@ final class NoSpaceScenario {
         if (!cpu.getCluster().isActive() || !drive.isPowered()) {
             return false;
         }
-        drive.getInternalInventory().setItemDirect(0, cell());
+        drive.getInternalInventory().setItemDirect(0, cell(player));
         var inventory = drive.getCellInventory(0);
         inventory.insert(AEItemKey.of(Items.DIAMOND), Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
         if (inventory.insert(AEItemKey.of(Items.FURNACE), 1, Actionable.SIMULATE, IActionSource.empty()) != 0) {
@@ -211,12 +211,12 @@ final class NoSpaceScenario {
         return true;
     }
 
-    private static ItemStack cell() {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("ae2:item_storage_cell_1k")));
+    private static ItemStack cell(ServerPlayer player) {
+        return new ItemStack(player.registryAccess().registryOrThrow(Registries.ITEM).get(ResourceLocation.tryParse("ae2:item_storage_cell_1k")));
     }
 
     private static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
-                BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+                player.registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
 }

@@ -3,7 +3,8 @@ package com.ctux.ae2craftingtime.testdriver;
 final class DriverPlatform {
     static byte[] encodeResourceKey(appeng.api.stacks.AEKey key, net.minecraft.client.Minecraft minecraft) {
         var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(
-                io.netty.buffer.Unpooled.buffer(), minecraft.level.registryAccess());
+                io.netty.buffer.Unpooled.buffer(), minecraft.level.registryAccess(),
+                net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
         try {
             appeng.api.stacks.AEKey.writeKey(buffer, key);
             var bytes = new byte[buffer.readableBytes()];
