@@ -7,6 +7,10 @@ investigated. For a multiplayer problem, collect both client and server
 evidence. Verify supported side combinations in the compatibility matrix.
 No other addon requires Debug.
 
+For current crash reports, follow [Reading a failure](../../ae2-crafting-debug/README.md#reading-a-failure).
+Check the likely origin against the recent actions and enabled features.
+The first external frame alone cannot establish which mod caused the failure.
+
 ## What to record
 
 The [M9 implementation and verification plan](m9-debug.md) defines the event,

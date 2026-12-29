@@ -1,5 +1,9 @@
 # Why Crafting Stats Stay On The Server
 
+The detailed profiler and packet paths below cover Minecraft 1.20.1 and newer.
+Forge [1.18.2](dependencies.md#forge-1182) and [1.19.2](dependencies.md#forge-1192)
+use a separate whole-job history in `data/ae2craftingcore_jobs.dat`.
+
 Date: 2026-06-21
 
 ## The Rule

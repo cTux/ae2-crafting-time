@@ -6,7 +6,8 @@ Use Java 17, Forge 40.2.17 and AE2 11.7.6 or a later 11.x build. Install
 Standalone or Core with Crafting Time on both sides. Standalone includes
 Guide. It uses Minecraft’s book screen and only shows chapters for installed
 mods. GuideME isn’t required. Issues Monitor and Debug are separate downloads.
-The monitor flags whole jobs after 30 seconds without progress.
+For job history, Requester amounts and monitor limits, see the shared behavior
+under [Forge 1.19.2](#forge-1192). The monitor flags whole jobs after 30 seconds without progress.
 
 All the Mods 7 1.0.4 includes Applied Botanics, Applied Mekanistics, MEGA
 Cells, AEInfinityBooster, Advanced Peripherals and AE2 Things. Check ME
@@ -64,6 +65,8 @@ The monitor requires crafting permission. Crafting it consumes the Guide book.
 Debug writes separate client and server JSONL files in `logs/ae2-crafting`.
 Core samples jobs once per second, so a shorter job can finish between samples.
 The book shows chapters for installed mods in English or Ukrainian.
+
+## Prepared clients for Minecraft 1.20.1 and newer
 
 Open [the 3D graph](3d-dependencies-graph/index.html) from a local checkout in your browser.
 Switch between the integration matrix and the split mods to see what each one needs.
@@ -412,7 +415,7 @@ is available through `IntegrationMixinPlugin.snapshot()`.
 | NeoEco | Forge uses `external-cpu` for the 20.5 stable caller. Core checks the external binding on 20.5.9 through [20.5.13](https://modrinth.com/mod/neoecoae/version/LZNJlf3y). NeoEco 20.5.9 and 20.5.10 also support per-item TTC in the native Status grid and hover card. The older Forge contracts are `batched-long` on 20.4.2 and `pending-accounting` on 20.3.0. When NeoEco pages the CPU list, it controls CPU order and selection. Crafting Time requests estimates for the visible page. NeoForge 1.21.1 selects `grid-long` for 21.3.2, `grid-lifecycle` for 21.3.1 `execution-lifecycle` for [21.2.0-beta4](https://modrinth.com/mod/neoecoae/version/c1xX1P0i) and `batched-int` for 21.1.1. Only 21.3.1 uses the separate exact output hook. [Forge 20.5 scope and verification](ae2-addon-integration/neoeco-forge-20-5/spec.md) · [Per-item Status TTC](ae2-addon-integration/neoeco-forge-20-5/status-item-ttc/spec.md). |
 | AdvancedAE | `advanced-cpu-1201`, `advanced-cpu-1211`, or `advanced-cpu-26` by target; each bundles execution and saved-job hooks on both physical sides. |
 | Lightning Tech | `time-wheel`; Forge and NeoForge 1.21.1, both physical sides. Its 26.1.2 native coverage does not imply a custom adapter. |
-| ME Requester | `requester-screen`; all four targets. |
+| ME Requester | `requester-screen` on all four prepared clients. The smoke scenario is `merequester-screen`. |
 
 Raw class metadata is inspected before optional mixin application, without
 initializing addon or Minecraft classes. Expected missing contracts skip the
@@ -773,7 +776,7 @@ status scenarios; their results apply only to the actual tested artifacts.
 
 ## Running-job TTC after restart
 
-Native AE2 CPUs on all four release rows and the supported AdvancedAE CPU on
+Native AE2 CPUs on all four prepared clients and the supported AdvancedAE CPU on
 Forge 1.20.1 and NeoForge 1.21.1/26.1.2 carry a bounded, optional remaining-job
 graph in their saved job. NeoEco and AE2 Lightning Tech time-wheel CPUs use
 their custom saved-job paths on Forge 1.20.1 and NeoForge 1.21.1. The 26.1.2

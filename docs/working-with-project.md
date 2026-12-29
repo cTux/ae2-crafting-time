@@ -42,7 +42,8 @@ before including the target in a release. Check the
 - Reuse existing shared code, resources, docs, tests, and Gradle wiring as much
   as possible before adding version-specific copies.
 - Put Minecraft-free logic in `<mod>/src/main/java`.
-- Put AE2/Minecraft code used unchanged by every target in `<mod>/src/mcCommon/java`.
+- Put AE2/Minecraft code shared by the four prepared clients in `<mod>/src/mcCommon/java`.
+- For Forge 1.18.2 and 1.19.2, check [shared legacy sources and overrides](repo-layout.md) and verify both consumers.
 - Put Minecraft 1.20.1/1.21.1 API-specific code in `<mod>/src/mc1201/java`.
 - Put Minecraft 26.1.2/AE2 26 API ports in `<mod>/src/mc2612/java`.
 - Put NeoForge-shared code in `ae2-crafting-core/src/neoforge/java`. Forge also includes

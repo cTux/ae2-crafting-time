@@ -11,16 +11,24 @@ portable test harness. Guide, Monitor and Debug own their separate resources.
 | Path | Owns |
 | --- | --- |
 | `<mod>/src/main/java` | Minecraft-free profiling, value types, TTC/accuracy/stall calculations, cache, sorting, color, limits, cooldowns, and rate limits. |
-| `<mod>/src/mcCommon/java` | AE2/Minecraft code shared by every target: server hooks, request handling, codecs, chat, client text/cache bridges, and common UI mixins. |
-| `<mod>/src/mc1201/java` | AE2 15/19 and Minecraft 1.20.1/1.21.1 API adapters, UI mixins, input, persistence tags, and profiler bridge. |
+| `<mod>/src/mcCommon/java` | AE2/Minecraft code shared by the four prepared clients: server hooks, request handling, codecs, chat, client text/cache bridges, and common UI mixins. |
+| `<mod>/src/mc1201/java` | AE2 15/19 and Minecraft 1.20.1/1.21.1 API adapters, UI mixins, input, and NBT access. |
 | `<mod>/src/mc2612/java` | AE2 26 and Minecraft 26.1.2 ports of the API-sensitive adapters. |
 | `ae2-crafting-core/src/neoforge/java` | Config and integrations shared by NeoForge targets; Forge also includes the optional CPU mixin directory for AdvancedAE. |
 | `versions/<target>` | Loader entrypoints, networking registration and packet records, SavedData glue, metadata, target tests, and Gradle packaging. |
 | `ae2-crafting-time/resources` | English and Ukrainian translations. |
-| `shared/src/mc1201/resources`, `versions/*/src/main/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
+| `<mod>/<target>/resources`, `versions/*/src/main/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
 | `scripts` | Git hook setup, development-client dependency resolution, multi-target builds, and release automation. |
 
-Current Gradle projects are `:shared`, `:fabric_1_20_1`, `:mc_1_20_1_forge`, `:mc_1_21_1_neoforge`, and `:mc_26_1_2_neoforge`. Java toolchains are 17, 17, 21, and 25 for the four game targets.
+Run `./gradlew projects` for `:shared` and the six modules registered from
+`scripts/release-matrix.json`. Use Java 17 through 1.20.1, 21 for 1.21.1 and
+25 for 26.1.2. Forge 1.18.2 shares 1.19.2 sources with overrides. Check
+`gradle/legacy-forge.gradle` and the Prism fixtures for those two ports.
+
+The flow below applies to the four prepared clients. Core's `mcCommon`
+`ProfilerBridge` keeps one server session and uses `PersistedSamplesTag`
+with version-specific `SampleTagAccess`. Portable sample calculations live
+in `core/internal/samples`. Keep Core independent of Time.
 
 ## The Pure-Java Core
 
@@ -78,7 +86,7 @@ adapter only for a proven custom or overridden crafting loop.
 - Color context is render-scoped across the current plan: green fastest, yellow midpoint, red slowest; equal known values are green.
 - Ctrl-click shows server-authoritative details; Ctrl-Alt-click resets retained stats. Chat actions carry structured intent, never arbitrary client text.
 - Prefer `CraftConfirmTableRendererMixin`, `CraftingStatusTableRendererMixin`, and existing screen mixins. `TtcText`, `ClientStats`, `ClientStatsRequests`, and `StatsChatMessages` are the shared UI paths.
-- AE2: Crafting Tree and ME Requester integrations exist only on pre-26 targets. Applied Mekanistics is handled through key normalization where supported. AdvancedAE profiling supports Forge 1.20.1 and both NeoForge targets.
+- Crafting Tree supports 1.20.1 and 1.21.1. ME Requester also has a dedicated `mc2612` adapter. The legacy Forge Requester uses configured amounts instead of network shortfalls. Applied Mekanistics is handled through key normalization where supported. AdvancedAE profiling supports Forge 1.20.1 and both NeoForge targets.
 
 ## Wire, Persistence, and Configuration Boundaries
 

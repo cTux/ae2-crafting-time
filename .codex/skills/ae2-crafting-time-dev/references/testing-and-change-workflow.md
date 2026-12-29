@@ -16,7 +16,7 @@ The root Gradle build applies JaCoCo. For `:shared`, `jacocoTestCoverageVerifica
 
 For every executable change:
 
-- Put decisions and calculations in `<mod>/src/main/java` and cover every line and branch under `shared/src/test/java`.
+- Put decisions and calculations in `<mod>/src/main/java` and cover every line and branch under the owning mod’s `src/test/java`.
 - Use parameterized tests only when they reduce duplication without hiding which boundary failed.
 - Test externally visible behavior and state transitions, not private implementation details.
 - Include both sides of boolean conditions, switch cases, early returns, exceptional paths, min/max clamps, empty optionals, and collection limits.
@@ -34,10 +34,10 @@ membership, dependency truth, links and paths, or release-matrix consistency.
 
 | Change | Test home |
 | --- | --- |
-| Profiling, samples, stalls, accuracy, TTC, cache, sort, color, limits, rate limits, DTOs | `shared/src/test/java/com/ctux/ae2craftingtime/core` |
+| Profiling, samples, stalls, accuracy, TTC, cache, sort, color, limits, rate limits, DTOs | `<mod>/src/test/java/com/ctux/ae2craftingtime/core` |
 | 1.20.1/1.21.1 packet codecs and bounds | `shared/src/mc1201Test/java/.../StatsPacketTest.java`, included by target modules |
 | Loader SavedData formats | `versions/<target>/src/test/java/.../Ae2CraftingTimeSavedDataTest.java` |
-| Controller-derived network identity | `versions/1.20.1-forge/src/test/java/.../ProfilerBridgeTest.java` |
+| Controller-derived network identity | `ae2-crafting-core/src/mc1201Test/java/.../GridNetworkIdsTest.java` and `ControllerlessNetworkIdTest` |
 | Release automation or matrix | `scripts/test-split-release.ps1`; also use `ae2-crafting-time-release` |
 
 When adding a target, do not copy every test. Reuse shared test source sets, then add only API-boundary tests unique to that loader or Minecraft version.
@@ -46,6 +46,7 @@ When adding a target, do not copy every test. Reuse shared test source sets, the
 
 Inspect all affected rows even if the implementation is shared:
 
+- `1.18.2 Forge` and `1.19.2 Forge`: Java 17, shared legacy sources and Prism fixtures on private Ubuntu.
 - `1.20.1 Forge`: Java 17, SimpleChannel, Forge SavedData/config/events.
 - `1.20.1 Fabric`: Java 17, Fabric networking/lifecycle, local config parser.
 - `1.21.1 NeoForge`: Java 21, custom payloads, NeoForge SavedData/config/events.
@@ -54,6 +55,10 @@ Inspect all affected rows even if the implementation is shared:
 For packets, NBT, mixins, translations, config, or dependency changes, compare every affected implementation and metadata file. Wire-layout changes require a compatible protocol strategy or coordinated version boundary; persisted-format changes require explicit version handling.
 
 ## Commit, CI, and Readback
+
+After PR creation, use `./gradlew fastCheck` for portable or guide edits.
+It runs the shared tests, coverage verification and guide source checks.
+Use `./gradlew checkAllSplitArtifacts` for packaging changes.
 
 1. Review `git diff --check`, the complete diff, and untracked files. Skill validation and static inspection are allowed before the PR; repository test execution is not.
 2. Commit one fix or feature using a conventional title. The tracked post-commit hook pushes and creates or updates the PR.

@@ -29,6 +29,23 @@ and links to PRs, checks, CI, and evidence. For no-change runs, explain the
 evidence supporting that outcome. Use `Refs #375`, never a closing keyword;
 remove only the current run's claim and leave this recurring issue open.
 
+## Follow-up review through #1069
+
+The [193 first-parent commits](https://github.com/cTux/ae2-crafting-time/compare/dce06822...5682e4a6)
+after #727 include the split, Standalone, two Forge ports and the build changes.
+Use the following checks to distinguish current behavior from older evidence.
+
+| Area | What to compare |
+| --- | --- |
+| Installation and bug reports | Match the six rows in the [matrix](../../scripts/release-matrix.json) to the form. Check [legacy limits](../dependencies.md#forge-1182) before applying the four prepared clients’ feature list or migration steps. |
+| Guide and wiki | Compare both languages with [upgrade requirements](../mod-split/upgrade.md), [Monitor](../../ae2-crafting-issues-monitor/README.md), [Debug](../../ae2-crafting-debug/README.md), [Trinity](../data-energistics-trinity/spec.md) and the WCWT row in the integration matrix. |
+| Requester | Compare the [26.1.2 smoke case](../mod-automation-coverage.md#me-requester-on-neoforge-2612) with the two screen adapters and legacy `RequesterTimes`. Only the prepared clients use the shortfall calculation. |
+| Development | Check [Gradle registration](../../settings.gradle), [portable source sets](../../shared/build.gradle), [legacy overrides](../../gradle/legacy-forge.gradle), [session and tag ownership](../world-save-persistence.md#code-shape) and [local checks](../building.md#check-a-change-locally). |
+| Releases | Match partial selections to the [Discord download groups](../mod-split/split-release-operations.md) and keep Standalone out of separate announcements. |
+
+This review covers documentation. Earlier runtime results stay tied to their
+original versions and do not qualify new combinations.
+
 ## Shipped-state review, 2026-10-18
 
 This first shipped-state review uses source

@@ -8,6 +8,14 @@ navigation:
 
 # Chapter 1: Your first estimate
 
+Install AE2 with Standalone, or install AE2, Core and Time separately.
+Standalone includes Core, Time and Guide. Remove their separate files before
+starting the game. The book needs Guide. Issues Monitor and Debug are separate.
+
+On Forge 1.18.2 and 1.19.2 install on both sides. Plan and Status estimate
+the whole job. These versions omit row diagnostics, settings windows and
+crafting suspension. The rest of this chapter covers Minecraft 1.20.1 and newer.
+
 ## Make and open the guide
 
 Combine a book, an uncharged Certus Quartz Crystal, and a clock in any order in your crafting grid. You get this guide, and all three ingredients are used up. Hold the guide and use it to open these pages. You can read it as often as you like.

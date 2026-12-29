@@ -36,8 +36,8 @@ non-missing groups. TTC longest first remains the default mode.
 
 ## Compatibility
 
-- Apply the same Crafting Plan behavior to all four targets in
-  `scripts/release-matrix.json`.
+- Apply the same Crafting Plan behavior to the four prepared clients on
+  Minecraft 1.20.1 and newer.
 - Keep the sort client-only and use the plan data AE2 already sends.
 - Keep rendering, scrolling, hover, TTC details, and TTC reset clicks aligned
   with the displayed row order.

@@ -95,7 +95,9 @@ omit the affected optional UI result.
 
 ### ME Requester
 
-`MERequesterScreenMixin` is a pre-26 string-target `@Pseudo` mixin. It reads the
+`MERequesterScreenMixin` has separate string-target `@Pseudo` implementations
+in `mc1201` and `mc2612`. The latter draws through `GuiGraphicsExtractor`.
+Both use `RequesterTtc` and `RequesterTtcLayout`. Each reads the
 request key and wanted amount reflectively, requests both aggregate stats and
 current stored network amounts, then estimates only the positive shortfall.
 It draws half-scale row badges and a header total using the shared TTC, color,
@@ -137,6 +139,6 @@ the same keys. Placeholders and key sets must stay matched.
 - 1.20.1 and 1.21.1 include Crafting Tree and ME Requester adapters.
 - 1.20.1 Forge, 1.21.1 NeoForge and 26.1.2 NeoForge include the AE2 WCWT terminal adapter.
 - Forge and both NeoForge targets include the AdvancedAE adapter.
-- 26.1.2 omits the pre-26 optional UI adapters.
+- 26.1.2 registers its own ME Requester adapter and omits Crafting Tree.
 - loader metadata keeps optional dependencies optional and agrees with
   `docs/dependencies.md`.

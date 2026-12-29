@@ -41,7 +41,7 @@ screens do not automatically gain badges unless a dedicated UI integration is
 listed separately. Installed addon versions may require a restart before the
 compatible integration is selected.
 
-On NeoForge 1.21.1 with Data Energistics 3.3.5, the Trinity Plan shows
+On NeoForge 1.21.1 with Data Energistics 3.3.5 or 3.4.7, the Trinity Plan shows
 learned times beside materials. AE2 Status shows the active worker's estimate.
 Only the worker records a sample when it accepts output.
 
@@ -49,6 +49,10 @@ The **Data Energistics Trinity CPU profiling** server option is on by default. T
 this option or **Profiling** stops tracking the current job. Learned times
 stay available. Tracking starts again with a new job after you enable both
 options.
+
+In AE2 WCWT, hover over a craftable entry to see the learned time for one
+item. This works on Forge 1.20.1 and NeoForge 1.21.1 and 26.1.2. You still
+choose a CPU on AE2’s usual screen.
 
 ![Optional Crafting Tree integration using shared TTC data](images/crafting-tree-tooltip.png)
 

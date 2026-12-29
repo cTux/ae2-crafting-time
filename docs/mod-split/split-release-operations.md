@@ -28,6 +28,11 @@ Preview in the approved GitHub release body. Discord checks the listed targets
 against the attached JARs and removes the comment before sending. Without the
 comment it requires every target enabled for that product.
 
+Check the Discord embed against that selection. Each loader groups its
+Minecraft versions with links to the matching JARs. Standalone has no
+separate announcement. Run `bash scripts/test-discord-release-announcement.sh`
+to check the message offline.
+
 Forge 1.18.2 and 1.19.2 each build six distributions. For ATM7, use
 `mc_1_18_2_forge` and `1.18.2-forge` in the commands below.
 For ATM8, follow these steps. Use Java 17 and run

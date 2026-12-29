@@ -6,7 +6,7 @@ boundary and the native profiling data. The separate
 `ae2craftingdebugdriver` requires Core's test driver, so it remains loadable
 when Debug production is removed. No feature module requires Debug.
 
-The four loader adapters register an optional `context_v1` S2C capability.
+On Minecraft 1.20.1 and newer, the four loader adapters register an optional `context_v1` S2C capability.
 It sends a bounded opaque token only for an already authorized Time request
 and only to peers advertising the Debug channel. The writer is local to a
 logical side and session; `logs/ae2-crafting` contains no automatic uploads.

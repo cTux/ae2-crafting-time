@@ -5,9 +5,9 @@ body:
   - type: input
     id: mod-version
     attributes:
-      label: AE2 Crafting Time version
+      label: Installed AE2 Crafting mods and versions
       description: Please check that the problem still happens on the latest release.
-      placeholder: "Example: 1.0.8"
+      placeholder: "Example: Core 1.1.0 and Time 2.1.0"
     validations:
       required: true
 
@@ -16,6 +16,8 @@ body:
     attributes:
       label: Minecraft version and mod loader
       options:
+        - Minecraft 1.18.2 - Forge
+        - Minecraft 1.19.2 - Forge
         - Minecraft 1.20.1 - Forge
         - Minecraft 1.20.1 - Fabric
         - Minecraft 1.21.1 - NeoForge

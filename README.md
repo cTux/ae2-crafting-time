@@ -36,6 +36,11 @@ Status. Install Standalone or use Core and Crafting Time together. See the
 
 ## From planning to troubleshooting
 
+The screen features below cover Minecraft 1.20.1 and newer. On Forge
+[1.18.2](docs/dependencies.md#forge-1182) and [1.19.2](docs/dependencies.md#forge-1192),
+install on both sides for whole-job estimates. These builds omit per-row
+diagnostics, settings windows and suspension.
+
 | 01 Estimate your craft | 02 Track progress | 03 Diagnose delays |
 | --- | --- | --- |
 | See timing estimates before starting. | Follow remaining time as work runs. | Find stalled recipes and bottlenecks. |
@@ -81,7 +86,7 @@ If you already have a guide book or monitor block, keep its addon installed.
 [Read the upgrade steps and find all five downloads](docs/mod-split/upgrade.md)
 before opening an existing world.
 
-Crafting Time can be installed on the client, server, or both. Install it on both
+On Minecraft 1.20.1 and newer, Crafting Time can be installed on the client, server, or both. Install it on both
 sides to see estimates, warnings, and controls while the server records crafts.
 With only the server installed, crafting history is still collected and saved,
 but clients without the mod see native AE2 screens. With only the client
