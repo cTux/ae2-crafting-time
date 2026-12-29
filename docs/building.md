@@ -6,6 +6,11 @@ toolchains.
 
 ## Check a change locally
 
+Use four spaces for Java and Gradle indentation. CI checks added lines for
+indentation tabs and trailing whitespace, including extra blank lines at the
+end of a file. To check your edits against the last commit, run
+`git -c core.whitespace=trailing-space,tab-in-indent,cr-at-eol diff --check HEAD -- '*.java' '*.gradle'`.
+
 Run `./gradlew fastCheck` for portable Core and Time changes or guide edits.
 It runs the shared tests, enforces 100% line and branch coverage and checks
 the guide sources. Gradle still configures the loader projects.

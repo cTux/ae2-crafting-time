@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Check changed Java and Gradle lines
+        run: git -c core.whitespace=trailing-space,tab-in-indent,cr-at-eol diff --check HEAD^1 HEAD -- '*.java' '*.gradle'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
