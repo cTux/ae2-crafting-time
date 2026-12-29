@@ -110,7 +110,7 @@ class TrinityCpuClockBoundaryTest {
             profiler.start(key, cpu, 1, ProfileUnit.ITEM, OLD_WORLD_TIME);
             profiler.setJobEstimate(cpu, new CraftingJobEstimate(key, Map.of(key, 1L), Map.of()));
             assertTrue(profiler.hasPending(key));
-            assertTrue(profiler.jobEstimate(cpu).isPresent());
+            assertEquals(key, ProfilerBridge.activeJobGraph(cpu).orElseThrow().root());
             assertEquals(1, profiler.stats(key).orElseThrow().sampleCount());
             assertFalse(warned(observer));
             observe.invoke(observer, (Runnable) () -> {
@@ -121,6 +121,7 @@ class TrinityCpuClockBoundaryTest {
             assertTrue(warned(observer));
             assertFalse(profiler.hasPending(key));
             assertTrue(profiler.jobEstimate(cpu).isEmpty());
+            assertTrue(ProfilerBridge.activeJobGraph(cpu).isEmpty());
             assertEquals(1, profiler.stats(key).orElseThrow().sampleCount());
         }
     }

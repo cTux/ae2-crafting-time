@@ -2,7 +2,6 @@ package com.ctux.ae2craftingtime.testdriver.mixin;
 
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.stacks.AEKey;
-import com.ctux.ae2craftingtime.core.CraftProfiler;
 import com.ctux.ae2craftingtime.core.CraftingJobEstimate;
 import com.ctux.ae2craftingtime.core.IntegrationRead;
 import com.ctux.ae2craftingtime.core.TrinityQuantityBounds;
@@ -13,15 +12,12 @@ import com.ctux.ae2craftingtime.testdriver.TrinityGraphObservation;
 import java.math.BigInteger;
 import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ProfilerBridge.class, remap = false)
 public abstract class TrinityRestoredGraphObservationMixin {
-    @Shadow private static CraftProfiler PROFILER;
-
     @Inject(method = "startTrinityJob", at = @At("HEAD"))
     private static void acceptedTrinity(String network, Object scope, ICraftingPlan plan,
             Map<AEKey, BigInteger> exactOutputs, TrinityQuantityBounds.Projection projection,
@@ -40,6 +36,6 @@ public abstract class TrinityRestoredGraphObservationMixin {
             AEKey what, long amount, CallbackInfo ci) {
         if (scope != null && scope.getClass().getName().startsWith(
                 "com.fish_dan_.data_energistics.common.crafting.trinity."))
-            PROFILER.jobEstimate(scope).ifPresent(estimate -> TrinityGraphObservation.capture(scope, estimate));
+            ProfilerBridge.activeJobGraph(scope).ifPresent(snapshot -> TrinityGraphObservation.capture(scope, snapshot));
     }
 }
