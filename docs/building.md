@@ -42,7 +42,9 @@ Core and Time each own their portable code in `src/main/java`, their
 version adapters in `src/mcCommon`, `src/mc1201`, `src/mc2612` or
 `src/neoforge`, and the corresponding tests. In `shared`, `:shared:compileJava`
 compiles portable Core on its own. `:shared:compileTimeJava` compiles Time
-against Core. Both feed the same JVM tests and coverage check. Cross-mod
+against Core. Both compilers allow only the JDK's `java.base` module and reject
+extra classpath entries. Keep loader and GUI library calls in the adapters.
+Both products feed the same JVM tests and coverage check. Cross-mod
 tests and integration fixtures stay in `shared/src`.
 
 The Tests workflow runs `checkGuideSources` through `test`. It checks Guide's

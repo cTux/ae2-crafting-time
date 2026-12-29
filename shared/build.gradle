@@ -20,6 +20,19 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
 
+// Keep loader APIs, client libraries and test fixtures out of portable production code.
+[main: files(), time: sourceSets.main.output].each { product, allowed ->
+    tasks.named(sourceSets[product].compileJavaTaskName, JavaCompile) {
+        options.compilerArgs.addAll(['--limit-modules', 'java.base'])
+        doFirst {
+            def unexpected = classpath.files - allowed.files
+            if (unexpected) {
+                throw new GradleException("Unexpected portable dependencies for ${path}: ${unexpected}")
+            }
+        }
+    }
+}
+
 test {
     useJUnitPlatform()
 }
