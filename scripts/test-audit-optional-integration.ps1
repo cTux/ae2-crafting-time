@@ -80,6 +80,7 @@ versionRange="[26.1.10-beta,27)"
     function Invoke-RestMethod {
         param([string]$Uri)
         $decoded = [uri]::UnescapeDataString($Uri)
+        if ($decoded -match '1\.19\.2|1\.18\.2') { throw "Queried a Prism-only target without client pins" }
         if ($decoded -like '*"forge"*') { return $global:Ae2CtAuditVersions.forge }
         if ($decoded -like '*"fabric"*') { return $global:Ae2CtAuditVersions.fabric }
         if ($decoded -like '*26.1.2*') { return $global:Ae2CtAuditVersions.neoforge2612 }
@@ -93,6 +94,14 @@ versionRange="[26.1.10-beta,27)"
     }
 
     $result = @(& $script -ProjectId demo)
+    $emptyMatrix = Join-Path $temp "empty.json"
+    '[]' | Set-Content -LiteralPath $emptyMatrix
+    try {
+        & $script -ProjectId demo -RunClientMatrix $emptyMatrix
+        throw "Accepted a missing prepared client"
+    } catch {
+        if ($_.Exception.Message -ne "Missing run-client row 1.20.1-forge") { throw }
+    }
     if ($result.Count -ne 4 -or @($result | Where-Object Status -eq "SUPPORTED").Count -ne 4) {
         throw "Audit did not report all supported rows: $($result | ConvertTo-Json -Compress)"
     }

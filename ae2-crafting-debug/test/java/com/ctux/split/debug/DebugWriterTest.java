@@ -22,6 +22,66 @@ class DebugWriterTest {
                 DebugEvent.Kind.STARTUP, null, "ae2craftingcore:startup", DebugEvent.Outcome.STARTED);
     }
 
+    @Test void rejectsEventsFromAnotherSideAndAfterShutdown() throws Exception {
+        var directory = temporary.resolve("admission");
+        var writer = new DebugWriter(directory, DebugLimits.DEFAULT,
+                DebugEvent.Side.SERVER, PROCESS, ignored -> { });
+        try (writer) {
+            assertFalse(writer.submit(null));
+            assertFalse(writer.submit(DebugEvent.of(DebugEvent.Side.CLIENT, DebugEvent.Module.DEBUG,
+                    DebugEvent.Kind.STARTUP, null, null, DebugEvent.Outcome.STARTED)));
+            assertTrue(writer.submit(event()));
+        }
+        assertFalse(writer.submit(event()));
+        writer.close();
+        try (var files = Files.list(directory)) {
+            var logs = files.filter(file -> file.toString().endsWith(".jsonl")).toList();
+            assertEquals(1, logs.size());
+            assertEquals(1, Files.readAllLines(logs.get(0)).size());
+        }
+    }
+
+    @Test void pruningRequiresAReadableBoundedOwnershipMarker() throws Exception {
+        var directory = Files.createDirectory(temporary.resolve("ownership"));
+        var warnings = new ArrayList<String>();
+        var foreign = new ArrayList<Path>();
+        for (int i = 0; i < 3; i++) {
+            var log = directory.resolve("debug-" + PROCESS + "-server-" + PROCESS + "-000" + i + ".jsonl");
+            Files.writeString(log, "foreign");
+            Files.setLastModifiedTime(log, java.nio.file.attribute.FileTime.from(Instant.EPOCH));
+            var marker = log.resolveSibling(log.getFileName() + ".lock");
+            if (i == 1) Files.writeString(marker, "x".repeat(161));
+            if (i == 2) Files.write(marker, new byte[] {(byte) 0xff});
+            foreign.add(log);
+        }
+        for (int session = 0; session < 2; session++) {
+            try (var writer = new DebugWriter(directory, new DebugLimits(4, 1),
+                    DebugEvent.Side.SERVER, PROCESS, warnings::add)) {
+                assertTrue(writer.submit(event()));
+            }
+        }
+        for (var log : foreign) assertEquals("foreign", Files.readString(log));
+        try (var files = Files.list(directory)) {
+            assertEquals(4, files.filter(file -> file.toString().endsWith(".jsonl")).count());
+        }
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
+    void linkedAncestorCannotRedirectDebugOutput() throws Exception {
+        var target = Files.createDirectory(temporary.resolve("foreign"));
+        var link = Files.createSymbolicLink(temporary.resolve("link"), target);
+        var warnings = new ArrayList<String>();
+        try (var writer = new DebugWriter(link.resolve("logs"), DebugLimits.DEFAULT,
+                DebugEvent.Side.SERVER, PROCESS, warnings::add)) {
+            for (int i = 0; i < 200 && !writer.failed(); i++) Thread.sleep(10);
+            assertTrue(writer.failed());
+            assertFalse(writer.submit(event()));
+        }
+        assertTrue(Files.notExists(target.resolve("logs")));
+        assertTrue(warnings.stream().anyMatch(message -> message.contains("disabled")));
+    }
+
     @Test void unusedSessionDoesNotLeaveAnEmptyFile() throws Exception {
         var directory = temporary.resolve("logs/ae2-crafting");
         try (var writer = new DebugWriter(directory, new DebugLimits(4, 2),
@@ -34,6 +94,7 @@ class DebugWriterTest {
     }
 
     @Test void codecHasFixedSchemaAndRejectsSessionForgery() {
+        assertThrows(IllegalArgumentException.class, () -> DebugLogCodec.encode(event(), null, PROCESS, 1, Instant.EPOCH));
         var line = DebugLogCodec.encode(event(), PROCESS, PROCESS, 1, Instant.EPOCH);
         assertTrue(line.startsWith("{\"schema\":1,\"timestamp\":\"1970-01-01T00:00:00Z\""));
         assertTrue(line.contains("\"resource\":\"ae2craftingcore:startup\""));

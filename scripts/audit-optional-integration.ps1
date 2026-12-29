@@ -98,7 +98,7 @@ function Get-ArtifactRanges([string]$path, [string]$loader) {
     } finally { $archive.Dispose() }
 }
 
-$releaseRows = Get-Content -LiteralPath $ReleaseMatrix -Raw | ConvertFrom-Json
+$releaseRows = (Get-Content -LiteralPath $ReleaseMatrix -Raw | ConvertFrom-Json) | Where-Object client -ne "prism"
 $runRows = Get-Content -LiteralPath $RunClientMatrix -Raw | ConvertFrom-Json
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("ae2ct-integration-audit-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $temp -Force | Out-Null

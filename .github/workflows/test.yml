@@ -28,6 +28,14 @@ jobs:
       - run: pwsh ./scripts/test-smoke-output.ps1
       - run: pwsh ./scripts/test-validate-optional-integrations.ps1
       - run: bash ./gradlew test jacocoTestReport
+      - name: Retain failed test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-failures
+          path: '**/build/test-results/test/TEST-*.xml'
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: codecov/codecov-action@v7
         with:
           use_oidc: true

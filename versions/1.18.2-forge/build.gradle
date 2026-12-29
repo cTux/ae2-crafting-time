@@ -3,7 +3,11 @@ plugins {
 }
 
 legacyForge {
-    enable { forgeVersion = '1.18.2-40.2.17' }
+    enable {
+        forgeVersion = '1.18.2-40.2.17'
+        // Tests load Forge classes. Use recompiled classes with their development mappings.
+        disableRecompilation = false
+    }
 }
 
 repositories {

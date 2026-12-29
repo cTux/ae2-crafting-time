@@ -84,23 +84,25 @@ class PresentationHookBoundaryTest {
     }
     @Test
     void rendererNeedsEveryTransformedCallSiteInBothAdapters() {
-        var older = renderer(false);
-        assertTrue(IntegrationMixinPlugin.tableReady(older));
-        var newest = renderer(true);
-        assertTrue(IntegrationMixinPlugin.tableReady(newest));
-        var render = method(newest, "render");
-        for (var instruction : render.instructions) {
-            if (instruction instanceof MethodInsnNode call && call.name.endsWith("$beginTtcColors")) {
-                render.instructions.remove(instruction);
-                break;
+        for (boolean newest : new boolean[] {false, true}) {
+            var node = renderer(newest);
+            assertTrue(IntegrationMixinPlugin.tableReady(node));
+            for (var method : node.methods) {
+                for (var instruction : method.instructions.toArray()) {
+                    var call = (MethodInsnNode) instruction;
+                    var original = call.name;
+                    call.name = "unrelated";
+                    assertFalse(IntegrationMixinPlugin.tableReady(node), original);
+                    call.name = original;
+                    var duplicate = call.clone(null);
+                    method.instructions.add(duplicate);
+                    assertFalse(IntegrationMixinPlugin.tableReady(node), original);
+                    method.instructions.remove(duplicate);
+                }
             }
+            method(node, "getScrollableRows").desc = "(J)I";
+            assertFalse(IntegrationMixinPlugin.tableReady(node));
         }
-        assertFalse(IntegrationMixinPlugin.tableReady(newest));
-        newest = renderer(true);
-        call(method(newest, "render"), "ae2craftingtime$textScale");
-        assertFalse(IntegrationMixinPlugin.tableReady(newest));
-        method(older, "render").instructions.remove(method(older, "render").instructions.getFirst());
-        assertFalse(IntegrationMixinPlugin.tableReady(older));
         assertFalse(IntegrationMixinPlugin.tableReady(new ClassNode()));
     }
 
@@ -179,6 +181,10 @@ class PresentationHookBoundaryTest {
                 method.instructions.set(replacement, instruction);
             }
         }
+        var mouseHit = (MethodInsnNode) mouse.instructions.getFirst();
+        mouseHit.desc = "()V";
+        assertFalse(IntegrationMixinPlugin.cpuOrderTargetReady(node));
+        mouseHit.desc = cpuEntry;
         call(init, "ae2craftingtime$open");
         for (var name : new String[] {"prepareDisplay", "refresh"})
             call(update, "ae2craftingtime$" + name);
@@ -200,6 +206,8 @@ class PresentationHookBoundaryTest {
         try {
             plugin.preApply("list", node, mixin, null);
             plugin.postApply("list", node, mixin, null);
+            plugin.preApply("other", new ClassNode(), "test.OtherMixin", null);
+            plugin.postApply("other", new ClassNode(), "test.OtherMixin", null);
             assertTrue(PresentationHooks.cpuOrder());
             plugin.preApply("list", new ClassNode(), mixin, null);
             plugin.postApply("list", node, mixin, null);
