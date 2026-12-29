@@ -1,6 +1,16 @@
 # Moving to the split mods
 
-Choose the same target for every download. The first split release supports
+Choose the same target for every download. For current files, see the
+[download options](../../README.md#downloads--compatibility). Standalone
+replaces Core, Time and Guide together. Remove those separate JARs when
+switching to the bundle. Keep Issues Monitor and Debug separate.
+
+On Forge [1.18.2](../dependencies.md#forge-1182) and
+[1.19.2](../dependencies.md#forge-1192), use matching newer files on both
+sides. Neither needs GuideME. The versions and migration steps below cover
+the original split from Time 1.x.
+
+The first split release supports
 Forge and Fabric 1.20.1, NeoForge 1.21.1 and NeoForge 26.1.2.
 
 | Download | When to install it |

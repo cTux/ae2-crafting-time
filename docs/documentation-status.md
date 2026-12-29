@@ -10,6 +10,13 @@ Writing a complete plan makes it ready to implement; it does not finish the feat
 | `in-progress` | Implementation or required verification has started but is incomplete. | Link the implementation PR or investigation and name the remaining gate. |
 | `finished` | The defined scope is delivered and its required checks are complete. | Link merged implementation (or a completed research/no-change outcome) and verification evidence. |
 
+## Reading older target counts
+
+Earlier four-target checks cover Forge and Fabric 1.20.1 and NeoForge 1.21.1
+and 26.1.2. Keep that evidence scoped to those builds. The [release matrix](../scripts/release-matrix.json)
+also includes two [legacy Forge ports](dependencies.md#forge-1182) with separate
+Prism checks. A prepared-client pass does not verify either port.
+
 ## Where the status lives
 
 Put one canonical block immediately below the title in `docs/<feature>/spec.md`.

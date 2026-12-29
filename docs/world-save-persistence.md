@@ -1,5 +1,9 @@
 # Saving Crafting History With The World
 
+The sample format and save paths below cover Minecraft 1.20.1 and newer.
+Forge [1.18.2](dependencies.md#forge-1182) and [1.19.2](dependencies.md#forge-1192)
+use a separate whole-job history in `data/ae2craftingcore_jobs.dat`.
+
 Date: 2026-06-21
 
 ## Goal
@@ -190,20 +194,21 @@ Call `setDirty()` whenever a completed craft sample is recorded. Minecraft later
 
 The pure-Java core owns `PersistedOutputSamples`, `PersistedCraftSample`,
 `SavedSampleHistory`, and profiler import/export. Each of the four loader modules
-owns its `Ae2CraftingTimeSavedData` adapter. Shared API-specific tag serializers
-handle NBT; `ProfilerBridge` hydrates the profiler from overworld storage.
+owns its `Ae2CraftingTimeSavedData` adapter. Core's shared `PersistedSamplesTag`
+reads and writes version-one sample data through the `mc1201` and `mc2612`
+implementations of `SampleTagAccess`. `ProfilerBridge` hydrates the profiler from overworld storage.
 
 ## Dirty Tracking
 
 The current update path is:
 
-1. `ProfilerBridge` owns a nullable `Ae2CraftingTimeSavedData`.
+1. `ProfilerBridge` keeps the profiler, accuracy tracker and nullable saved data in one server session.
 2. On load, saved data hydrates `CraftProfiler`.
 3. At the server-tick/save flush, finalized intervals produce only changed
    output histories. While Save History is enabled, the bridge calls:
 
 ```java
-savedData.updateSamples(profiler.takeChangedSamples());
+current.savedData.updateSamples(current.profiler.takeChangedSamples());
 ```
 
 `updateSamples` marks nonempty changes dirty. Empty histories delete reset or

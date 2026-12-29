@@ -10,6 +10,10 @@ Shipped behavior can still have unfinished verification or separately planned ad
 
 ## Shipped Features
 
+The detailed screen and profiling specs cover the four prepared clients.
+For the two older Forge builds, see the job history, reader and monitor limits
+under [1.18.2](dependencies.md#forge-1182) and [1.19.2](dependencies.md#forge-1192).
+
 | Feature | Spec and technical design |
 | --- | --- |
 | Learned throughput, retained samples, confidence, and outlier filtering | [Profiling and diagnostics spec](profiling-and-diagnostics/spec.md) and [technical design](profiling-and-diagnostics/technical-design.md) |
@@ -36,7 +40,11 @@ Shipped behavior can still have unfinished verification or separately planned ad
 | Warning provider plates and chat-locate sky beams | [Provider locate](provider-locate/spec.md#planned-red-sky-beam) |
 | Opt-in Forge crafting suspension | [Suspension](crafting-suspension/spec.md) |
 | Waiting, blocked, recurrent and stored-variant diagnostics; experimental Mekanism Precision Sawmill chance-output diagnostics on Forge 1.20.1 | [Waiting](waiting-to-start/spec.md), [dispatch](provider-dispatch-statuses/spec.md), [recurrent](recurrent-crafting-status/spec.md), [stored variants](exact-ingredient-mismatch/spec.md), and [chance output](chance-output/spec.md) |
-| Four supported Minecraft/loader targets | [Architecture](architecture.md#supported-targets) |
+| Six Minecraft and loader combinations | [Architecture](architecture.md#supported-targets) |
+| Core, Time, Guide and the Standalone bundle | [Install and upgrade](mod-split/upgrade.md) and [packaging](mod-split/artifacts.md) |
+| Network issue history and provider highlights | [Issues Monitor](crafting-issues-monitor/spec.md) |
+| Diagnostic logs and crash context | [Debug](mod-split/debugging.md) |
+| Trinity worker timing, AELIS plans, wireless terminals and NeoEco Status | [Trinity](data-energistics-trinity/spec.md) and [integration matrix](dependencies.md#dependency-and-integration-matrix) |
 | Builds, development clients, release automation, automatic PR setup, CI, and review | [Building](building.md), [development client](dev-client.md), [release](release.md), [working with this project](working-with-project.md), and [repository workflow](../AGENTS.md) |
 
 ## Other feature and verification scopes

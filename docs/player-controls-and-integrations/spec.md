@@ -85,7 +85,9 @@ here does not require enabling disabled colors, shadows, or badge backgrounds.
 
 ### ME Requester
 
-- Available on the 1.20.1 and 1.21.1 targets, not the 26.1.2 target.
+- On NeoForge 26.1.2 use ME Requester 1.5.1 or a compatible newer build.
+  The rules below also apply to 1.20.1 and 1.21.1. On older Forge builds,
+  [configured amounts and enabled rows](../dependencies.md#forge-1192) apply instead.
 - Estimate only the current network shortfall:
 
 ```text
@@ -116,7 +118,7 @@ max(0, requested amount - stored network amount)
   scrolling.
 - The server ignores malformed, excessive, cooldown-blocked, and context-free
   requests.
-- Every config key has identical defaults and ranges across loaders.
+- Compare defaults and ranges across the four targets with settings windows.
 - Each optional integration disappears cleanly when its mod is absent, and
   26.1.2 contains no pre-26 optional UI mixins.
 
