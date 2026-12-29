@@ -152,8 +152,9 @@ profile resolves Modrinth and loader releases at launch. CurseForge-only files
 have explicit `compatible` and `latest` records because CurseForge has no
 anonymous version API; update their file IDs, names, and hashes in the matrix.
 
-Before adding a Modrinth integration, audit every supported row from its
-official artifacts:
+Before adding a Modrinth integration, audit the official artifacts for every
+prepared client. Check Prism-only targets separately because they don't have
+loader and AE2 pins in `run-client-versions.json`.
 
 ```powershell
 .\scripts\audit-optional-integration.ps1 -ProjectId <id>
