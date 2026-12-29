@@ -1,4 +1,12 @@
-package com.ctux.ae2craftingtime.core;
+package com.ctux.ae2craftingtime.core.internal.samples;
+
+import com.ctux.ae2craftingtime.core.PersistedCraftSample;
+import com.ctux.ae2craftingtime.core.PersistedOutputSamples;
+import com.ctux.ae2craftingtime.core.ProfileAmounts;
+import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.ProfileStats;
+import com.ctux.ae2craftingtime.core.ProfileUnit;
+import com.ctux.ae2craftingtime.core.ServerConfig;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,7 +19,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /** Owns tick-batched completions, retained samples, cached stats and persistence updates. */
-final class SampleHistory {
+public final class SampleHistory {
     private int maxSamples;
     private double outlierMultiplier;
     private final Map<ProfileKey, CompletionInterval> completionIntervals = new HashMap<>();
@@ -23,7 +31,7 @@ final class SampleHistory {
     private long newestEventTick = Long.MIN_VALUE;
     private final Predicate<ProfileKey> hasPending;
 
-    SampleHistory(int maxSamples, double outlierMultiplier, Predicate<ProfileKey> hasPending) {
+    public SampleHistory(int maxSamples, double outlierMultiplier, Predicate<ProfileKey> hasPending) {
         this.hasPending = hasPending;
         if (maxSamples <= 0) {
             throw new IllegalArgumentException("maxSamples must be positive");
@@ -35,7 +43,7 @@ final class SampleHistory {
         this.outlierMultiplier = outlierMultiplier;
     }
 
-    void configure(ServerConfig config) {
+    public void configure(ServerConfig config) {
         statistics.clear();
         changedHistories.addAll(samples.keySet());
         maxSamples = config.maxSamples();
@@ -43,23 +51,23 @@ final class SampleHistory {
         for (var queue : samples.values()) trim(queue);
     }
 
-    void resetIntervals() {
+    public void resetIntervals() {
         completionIntervals.clear();
         dirtySampleKeys.clear();
         retainedTailTicks.clear();
         newestEventTick = Long.MIN_VALUE;
     }
 
-    void start(ProfileKey key, ProfileUnit unit, long tick) {
+    public void start(ProfileKey key, ProfileUnit unit, long tick) {
         completionIntervals.computeIfAbsent(key, ignored -> new CompletionInterval(unit, tick));
     }
 
-    void discardEmptyInterval(ProfileKey key) {
+    public void discardEmptyInterval(ProfileKey key) {
         var interval = completionIntervals.get(key);
         if (interval.returnedAmount == 0) completionIntervals.remove(key);
     }
 
-    boolean flushCompletedSamples() {
+    public boolean flushCompletedSamples() {
         if (dirtySampleKeys.isEmpty()) {
             return false;
         }
@@ -75,7 +83,7 @@ final class SampleHistory {
         return changed;
     }
 
-    Optional<ProfileStats> stats(ProfileKey key) {
+    public Optional<ProfileStats> stats(ProfileKey key) {
         var queue = samples.get(key);
         if (queue == null) {
             return Optional.empty();
@@ -83,7 +91,7 @@ final class SampleHistory {
         return Optional.of(statistics.computeIfAbsent(key, ignored -> SampleStatistics.calculate(queue, outlierMultiplier)));
     }
 
-    boolean clearSamples(ProfileKey key) {
+    public boolean clearSamples(ProfileKey key) {
         statistics.remove(key);
         changedHistories.add(key);
         var cleared = samples.remove(key) != null;
@@ -93,7 +101,7 @@ final class SampleHistory {
         return cleared;
     }
 
-    void recordJob(ProfileKey key, ProfileUnit unit, long amount, long elapsedNanos) {
+    public void recordJob(ProfileKey key, ProfileUnit unit, long amount, long elapsedNanos) {
         addSample(key, new CraftSample(amount, unit, Math.max(1, elapsedNanos / 50_000_000L)));
     }
 
@@ -109,14 +117,14 @@ final class SampleHistory {
         while (queue.size() > maxSamples) queue.removeFirst();
     }
 
-    List<PersistedOutputSamples> snapshotSamples() {
+    public List<PersistedOutputSamples> snapshotSamples() {
         var snapshot = new ArrayList<PersistedOutputSamples>();
         for (var key : samples.keySet()) snapshot.add(snapshotSamples(key));
         return snapshot;
     }
 
     /** Empty sample lists are deletions. Independent of interval flush and stats-cache invalidation. */
-    List<PersistedOutputSamples> takeChangedSamples() {
+    public List<PersistedOutputSamples> takeChangedSamples() {
         var updates = new ArrayList<PersistedOutputSamples>(changedHistories.size());
         for (var key : changedHistories) updates.add(snapshotSamples(key));
         changedHistories.clear();
@@ -133,7 +141,7 @@ final class SampleHistory {
         return new PersistedOutputSamples(key, unit, persisted);
     }
 
-    void loadSamples(List<PersistedOutputSamples> persisted) {
+    public void loadSamples(List<PersistedOutputSamples> persisted) {
         statistics.clear();
         changedHistories.addAll(samples.keySet());
         samples.clear();
@@ -151,7 +159,7 @@ final class SampleHistory {
         }
     }
 
-    void advanceTick(ProfileKey key, long tick) {
+    public void advanceTick(ProfileKey key, long tick) {
         if (tick > newestEventTick) {
             retainedTailTicks.clear();
             newestEventTick = tick;
@@ -176,7 +184,7 @@ final class SampleHistory {
         }
     }
 
-    void recordCompleted(ProfileKey key, long amount, long tick) {
+    public void recordCompleted(ProfileKey key, long amount, long tick) {
         var tailTick = retainedTailTicks.get(key);
         if (tailTick != null) {
             statistics.remove(key);

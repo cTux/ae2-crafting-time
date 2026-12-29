@@ -1,5 +1,6 @@
 package com.ctux.ae2craftingtime.core;
 
+import com.ctux.ae2craftingtime.core.internal.samples.SampleHistory;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;

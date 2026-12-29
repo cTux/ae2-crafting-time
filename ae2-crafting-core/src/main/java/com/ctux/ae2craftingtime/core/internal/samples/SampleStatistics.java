@@ -1,6 +1,8 @@
-package com.ctux.ae2craftingtime.core;
+package com.ctux.ae2craftingtime.core.internal.samples;
 
-import com.ctux.ae2craftingtime.core.SampleHistory.CraftSample;
+import com.ctux.ae2craftingtime.core.ProfileStats;
+import com.ctux.ae2craftingtime.core.ProfileUnit;
+import com.ctux.ae2craftingtime.core.internal.samples.SampleHistory.CraftSample;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
