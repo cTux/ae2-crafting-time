@@ -52,7 +52,7 @@ final class ProjectCellFixture extends AddonCpuFixture<ProjectCellFixture.Placem
         var cobblestone = AEItemKey.of(Blocks.COBBLESTONE);
         grid.getStorageService().getInventory().extract(cobblestone, Long.MAX_VALUE, Actionable.MODULATE, source);
         var cellItem = Objects.requireNonNull(
-                ForgeRegistries.ITEMS.getValue(new ResourceLocation("projectcell", "emc_storage_cell")),
+                ForgeRegistries.ITEMS.getValue(java.util.Objects.requireNonNull(ResourceLocation.tryBuild("projectcell", "emc_storage_cell"))),
                 "ProjectCell EMC Storage Cell is unavailable");
         var cell = new ItemStack(cellItem);
         cell.getOrCreateTag().putUUID("owner_uuid", player.getUUID());

@@ -27,6 +27,8 @@ public final class MonitorMod {
     private static final Supplier<MenuType<MonitorMenu>> MENU = MENUS.register("monitor",
             () -> new MenuType<>(MonitorMenu::new, FeatureFlags.VANILLA_SET));
 
+    // Forge 47.1.3 has no loading context injection. Switch to injection when the minimum supports it.
+    @SuppressWarnings("removal")
     public MonitorMod() {
         org.slf4j.LoggerFactory.getLogger(ID).info("AE2 split bootstrap: {} {}", ID,
                 com.ctux.split.monitor.MonitorVersion.VALUE);

@@ -44,7 +44,7 @@ final class MonitorDriverRecipe {
     }
 
     private static net.minecraft.world.item.Item item(String id) {
-        return ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
+        return ForgeRegistries.ITEMS.getValue(java.util.Objects.requireNonNull(ResourceLocation.tryParse(id)));
     }
 }
 

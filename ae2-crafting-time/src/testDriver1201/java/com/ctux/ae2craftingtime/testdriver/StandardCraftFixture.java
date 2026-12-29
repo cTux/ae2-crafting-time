@@ -58,7 +58,14 @@ final class StandardCraftFixture {
 
     static appeng.menu.me.crafting.CraftingStatus fullStatus(
             java.util.List<appeng.menu.me.crafting.CraftingStatusEntry> entries) {
-        return new appeng.menu.me.crafting.CraftingStatus(true, 0, 0, 0, entries);
+        return fullStatus(0, 0, 0, entries);
+    }
+
+    // AE2 19.2.18 deprecates this overload. Use the six-argument form once 15.x and 19.0.24 no longer share it.
+    @SuppressWarnings("removal")
+    private static appeng.menu.me.crafting.CraftingStatus fullStatus(long elapsed, long remaining, long total,
+            java.util.List<appeng.menu.me.crafting.CraftingStatusEntry> entries) {
+        return new appeng.menu.me.crafting.CraftingStatus(true, elapsed, remaining, total, entries);
     }
 
     static appeng.menu.me.crafting.CraftingStatus addonQuantityStatus(AddonQuantityCase addon) {
@@ -78,8 +85,7 @@ final class StandardCraftFixture {
     }
 
     static appeng.menu.me.crafting.CraftingStatus progressStatus(long elapsedNanos, long remaining) {
-        return new appeng.menu.me.crafting.CraftingStatus(true,
-                elapsedNanos, remaining, 100, quantityStatus(0).getEntries());
+        return fullStatus(elapsedNanos, remaining, 100, quantityStatus(0).getEntries());
     }
 
     BlockPos terminal;
