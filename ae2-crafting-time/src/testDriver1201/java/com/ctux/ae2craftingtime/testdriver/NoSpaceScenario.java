@@ -212,11 +212,11 @@ final class NoSpaceScenario {
     }
 
     private static ItemStack cell(ServerPlayer player) {
-        return new ItemStack(player.registryAccess().registryOrThrow(Registries.ITEM).get(ResourceLocation.tryParse("ae2:item_storage_cell_1k")));
+        return new ItemStack(player.level().registryAccess().registryOrThrow(Registries.ITEM).get(ResourceLocation.tryParse("ae2:item_storage_cell_1k")));
     }
 
     private static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
-                player.registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+                player.level().registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
 }

@@ -76,7 +76,7 @@ final class ChanceOutputFixture {
             DispatchStatusFixture.place(player, providerPos, "pattern_provider");
             level.setBlockAndUpdate(providerPos,
                     level.getBlockState(providerPos).setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
-            var sawmill = player.registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("mekanism:precision_sawmill"));
+            var sawmill = player.level().registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("mekanism:precision_sawmill"));
             if (sawmill == Blocks.AIR) throw new IllegalStateException("Mekanism precision sawmill is missing");
             level.setBlockAndUpdate(providerPos.below(), sawmill.defaultBlockState());
             player.teleportTo(cpuPos.getX() + 0.5, cpuPos.getY(), cpuPos.getZ() + 2.5);

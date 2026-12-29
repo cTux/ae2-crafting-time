@@ -49,7 +49,7 @@ abstract class WirelessTerminalFixture {
         var terminalNode = Arrays.stream(Direction.values()).map(terminalHost::getGridNode)
                 .filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("fixture terminal node is unavailable"));
-        var accessPointBlock = player.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
+        var accessPointBlock = player.level().registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild("ae2", "wireless_access_point"))).orElse(null);
         if (accessPointBlock == null) {
             throw new IllegalStateException("AE2 wireless access point is unavailable");

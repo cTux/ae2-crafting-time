@@ -29,7 +29,7 @@ class NativeCpuFixture extends AddonCpuFixture<NativeCpuFixture.Placement> {
         var grid = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
                 .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("native CPU fixture grid is unavailable"));
-        var storage = player.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
+        var storage = player.level().registryAccess().registryOrThrow(Registries.BLOCK).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild("ae2", "1k_crafting_storage"))).orElse(null);
         if (storage == null) {
             throw new IllegalStateException("AE2 1k crafting storage is unavailable");

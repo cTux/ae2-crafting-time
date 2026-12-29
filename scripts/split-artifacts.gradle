@@ -188,6 +188,11 @@ modules.each { key, info ->
         if (key in ['core', 'time']) compileClasspath += configurations.testDriverCompileClasspath
         runtimeClasspath += output + compileClasspath
     }
+    // Loom checks every Java source set for mapping outputs, even those without mixins.
+    if (loader == 'fabric') {
+        loom.mixin.add sourceSets[driverSet], "ae2crafting${key}_driver.refmap.json".toString()
+        if (key == 'monitor') loom.mixin.add sourceSets[productionSet], 'ae2issuesmonitor.refmap.json'
+    }
     if (key == 'core') {
         sourceSets[productionSet].java.srcDir rootProject.file('ae2-crafting-core/client/shared/java')
         sourceSets[productionSet].java.srcDir rootProject.file("ae2-crafting-core/client/${game}/java")

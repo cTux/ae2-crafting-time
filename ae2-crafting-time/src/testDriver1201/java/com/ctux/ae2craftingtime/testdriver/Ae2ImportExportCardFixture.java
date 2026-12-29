@@ -47,12 +47,12 @@ final class Ae2ImportExportCardFixture extends WirelessTerminalFixture {
     ItemStack finishSetup(ServerPlayer player, FixtureMarker marker, IGrid grid,
             WirelessAccessPointBlockEntity accessPoint, ItemStack stack) {
         var terminal = (WirelessTerminalItem) stack.getItem();
-        var exportCard = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
+        var exportCard = player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild(modId(), "export_card"))).orElse(null);
         if (exportCard == null || !terminal.getUpgrades(stack).addItems(new ItemStack(exportCard)).isEmpty()) {
             throw new IllegalStateException("AE2 Import Export Card could not be installed");
         }
-        var output = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
+        var output = player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryParse(marker.outputId()))).orElse(null);
         if (output == null) {
             throw new IllegalStateException("fixture output is unavailable");

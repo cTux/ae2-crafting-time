@@ -61,7 +61,7 @@ final class MeRequesterFixture implements RequesterFixture {
     private BlockPos place(ServerPlayer player, FixtureMarker marker) {
         var level = player.serverLevel();
         var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var block = player.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(ResourceLocation.tryBuild("merequester", "requester")).orElse(null);
+        var block = player.level().registryAccess().registryOrThrow(Registries.BLOCK).getOptional(ResourceLocation.tryBuild("merequester", "requester")).orElse(null);
         if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) {
             throw new IllegalStateException("ME Requester block is unavailable");
         }

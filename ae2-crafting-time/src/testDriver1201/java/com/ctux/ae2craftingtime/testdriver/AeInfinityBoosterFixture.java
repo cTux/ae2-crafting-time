@@ -46,7 +46,7 @@ final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
     @Override
     ItemStack finishSetup(ServerPlayer player, FixtureMarker marker, IGrid grid,
             WirelessAccessPointBlockEntity accessPoint, ItemStack stack) {
-        var card = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
+        var card = player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryBuild(modId(), "infinity_card"))).orElse(null);
         var normalRange = accessPoint.getRange();
         if (card == null || !accessPoint.getInternalInventory().addItems(new ItemStack(card)).isEmpty()) {
@@ -59,7 +59,7 @@ final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
         if (player.distanceToSqr(position.getX(), position.getY(), position.getZ()) <= normalRange * normalRange) {
             throw new IllegalStateException("wireless range fixture did not move beyond normal range");
         }
-        var output = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(
+        var output = player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                 Objects.requireNonNull(ResourceLocation.tryParse(marker.outputId()))).orElse(null);
         if (output == null) {
             throw new IllegalStateException("fixture output is unavailable");

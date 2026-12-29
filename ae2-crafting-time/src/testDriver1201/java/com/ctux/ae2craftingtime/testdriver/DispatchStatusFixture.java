@@ -371,7 +371,7 @@ final class DispatchStatusFixture {
 
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
-                player.registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+                player.level().registryAccess().registryOrThrow(Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
 
     private boolean prepareAdvancedCpu(ServerPlayer player, FixtureMarker marker) {

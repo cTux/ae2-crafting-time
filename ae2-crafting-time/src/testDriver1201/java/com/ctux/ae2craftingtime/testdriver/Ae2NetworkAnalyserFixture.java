@@ -18,7 +18,7 @@ final class Ae2NetworkAnalyserFixture {
         if (!DriverPlatform.isModLoaded("ae2netanalyser")) {
             throw new IllegalStateException("AE2 Network Analyser is unavailable");
         }
-        var item = player.registryAccess().registryOrThrow(Registries.ITEM).getOptional(Objects.requireNonNull(ResourceLocation.tryParse(ITEM))).orElse(null);
+        var item = player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(Objects.requireNonNull(ResourceLocation.tryParse(ITEM))).orElse(null);
         if (item == null) {
             throw new IllegalStateException("AE2 Network Analyser item is unavailable");
         }

@@ -36,10 +36,10 @@ final class CoreDriverPlatform {
     }
     static void place(ServerPlayer player, BlockPos pos, String id) {
         player.serverLevel().setBlockAndUpdate(pos,
-                player.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
+                player.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BLOCK).get(ResourceLocation.tryParse("ae2:" + id)).defaultBlockState());
     }
     static void placeQualified(ServerPlayer player, BlockPos pos, String id) {
-        var block = player.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BLOCK).get(ResourceLocation.tryParse(id));
+        var block = player.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BLOCK).get(ResourceLocation.tryParse(id));
         if (block == net.minecraft.world.level.block.Blocks.AIR)
             throw new IllegalStateException("Missing addon block " + id);
         player.serverLevel().setBlockAndUpdate(pos, block.defaultBlockState());

@@ -381,7 +381,7 @@ public final class CraftPlanScenario {
                 }
                 return;
             }
-            if (minecraft.player.registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem()).toString()
+            if (minecraft.player.level().registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem()).toString()
                     .equals(Ae2NetworkAnalyserFixture.ITEM)) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
             }
@@ -407,7 +407,7 @@ public final class CraftPlanScenario {
                 }
                 return;
             }
-            if (!wirelessOpenRequested && minecraft.player.registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem())
+            if (!wirelessOpenRequested && minecraft.player.level().registryAccess().registryOrThrow(Registries.ITEM).getKey(minecraft.player.getMainHandItem().getItem())
                     .toString().equals(wirelessFixture.itemId())) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
                 wirelessOpenRequested = true;
