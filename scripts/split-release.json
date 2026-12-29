@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.2.1",
+      "version": "2.3.0",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -84,12 +84,12 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### CHANGED\n\n- Standalone now includes Core 1.1.0 and Crafting Time 2.1.0. Estimates work as before. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))",
-    "core": "### CHANGED\n\n- Core now supports timing entire crafting jobs. Estimates on this Minecraft version work as before. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))",
-    "monitor": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
-    "guide": "### IMPROVED\n\n- The guide explains which provider warnings stay visible when you turn off delay detection. ([#617](https://github.com/cTux/ae2-crafting-time/issues/617))\n- The guide explains how the timer displays jobs longer than 1,000 hours. ([#616](https://github.com/cTux/ae2-crafting-time/issues/616))",
-    "debug": "### IMPROVED\n\n- A smaller mod icon reduces the download size. ([#953](https://github.com/cTux/ae2-crafting-time/issues/953))",
-    "time": "### FIXED\n\n- Crafting rows stay readable with Force Unicode Font at GUI scale 2. ([#704](https://github.com/cTux/ae2-crafting-time/issues/704))\n- Turning off delay detection clears delay warnings, even after a reload. ([#617](https://github.com/cTux/ae2-crafting-time/issues/617))"
+    "standalone": "### IMPROVED\n\n- The bundled guide explains which files to remove when you switch to Standalone. ([#375](https://github.com/cTux/ae2-crafting-time/issues/375))",
+    "core": "### CHANGED\n\n- Core clears the previous world’s timing data from memory when you leave. Your saved estimates stay with the world. ([#1062](https://github.com/cTux/ae2-crafting-time/issues/1062))",
+    "monitor": "### CHANGED\n\n- This update keeps the same stall warnings and provider highlights on your Minecraft version. ([#1071](https://github.com/cTux/ae2-crafting-time/issues/1071))",
+    "guide": "### IMPROVED\n\n- The guide explains which files to install separately and which ones to remove when you switch to Standalone. ([#375](https://github.com/cTux/ae2-crafting-time/issues/375))",
+    "debug": "### CHANGED\n\n- Debug records the amount you confirm with either supported version of AE2’s crafting prompt. ([#374](https://github.com/cTux/ae2-crafting-time/issues/374))",
+    "time": "### CHANGED\n\n- Both settings panes now use the same spacing as you resize the window or scroll through the options. ([#1051](https://github.com/cTux/ae2-crafting-time/issues/1051))"
   },
   "targetChangelogs": {
     "standalone": {
@@ -110,24 +110,12 @@
     },
     "core": {
       "1.18.2-forge": "### ADDED\n\n- Core learns from completed jobs on each ME network on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
-      "1.19.2-forge": "### ADDED\n\n- Core learns from completed AE2 jobs on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
+      "1.19.2-forge": "### CHANGED\n\n- Your ME networks keep their learned job times when you update Core on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     },
     "time": {
       "1.18.2-forge": "### ADDED\n\n- See learned times in Crafting Plan, Crafting Status and terminals on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
-      "1.19.2-forge": "### ADDED\n\n- See learned job times in Crafting Plan and Crafting Status on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))\n- Check crafting times in wireless terminals and ME Requester on Forge 1.19.2. ([#1008](https://github.com/cTux/ae2-crafting-time/issues/1008))"
+      "1.19.2-forge": "### CHANGED\n\n- Crafting Plan and Crafting Status still show one estimate for the whole job on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     }
   },
-  "targetNotes": {
-    "core": {
-      "1.21.1-neoforge": "",
-      "26.1.2-neoforge": ""
-    },
-    "time": {
-      "26.1.2-neoforge": "### ADDED\n\n- ME Requester shows row and total estimates on NeoForge 26.1.2. ([#454](https://github.com/cTux/ae2-crafting-time/issues/454))\n- WCWT crafting tooltips show estimates on NeoForge 26.1.2. ([#782](https://github.com/cTux/ae2-crafting-time/issues/782))"
-    },
-    "standalone": {
-      "1.21.1-neoforge": "",
-      "26.1.2-neoforge": ""
-    }
-  }
+  "targetNotes": {}
 }
