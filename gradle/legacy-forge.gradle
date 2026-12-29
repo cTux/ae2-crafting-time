@@ -41,6 +41,8 @@ if (older) {
 
 test { useJUnitPlatform() }
 
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 sourceSets.test.java {
     srcDir '../../ae2-crafting-issues-monitor/test/java'
     srcDir '../../ae2-crafting-debug/test/java'
