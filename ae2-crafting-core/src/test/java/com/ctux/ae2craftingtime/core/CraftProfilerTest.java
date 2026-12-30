@@ -981,11 +981,8 @@ class CraftProfilerTest {
         var cpu = new Object();
         var key = new ProfileKey("test:gear");
         var other = new ProfileKey("test:plate");
-        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 0);
-        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 0);
-        profiler.complete(other, cpu, 1, 5);
-        profiler.complete(key, cpu, 1, 5);
-        profiler.flushCompletedSamples();
+        profiler.recordJob(key, ProfileUnit.ITEM, 1, 50_000_000L);
+        profiler.recordJob(other, ProfileUnit.ITEM, 1, 50_000_000L);
 
         // At exactly 20 ticks a previous capacity reading would still count as fresh.
         profiler.updateCapacity(cpu, 1, 4, 10);
@@ -1007,8 +1004,10 @@ class CraftProfilerTest {
 
         profiler.updateCapacity(cpu, 1, 4, 70);
         profiler.clearSamples(other);
-        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 70);
-        assertEquals(0, profiler.stall(key, cpu, 90).orElseThrow().totalParallelSlots());
+        var fresh = new ProfileKey("test:fresh");
+        profiler.recordJob(fresh, ProfileUnit.ITEM, 1, 50_000_000L);
+        profiler.start(fresh, cpu, 1, ProfileUnit.ITEM, 70);
+        assertEquals(0, profiler.stall(fresh, cpu, 90).orElseThrow().totalParallelSlots());
     }
 
     @Test
