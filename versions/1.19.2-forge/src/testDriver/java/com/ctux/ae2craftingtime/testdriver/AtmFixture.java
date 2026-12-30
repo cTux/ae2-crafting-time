@@ -127,8 +127,8 @@ public final class AtmFixture {
                 AtmPlatform.message(player, "Stored planks " + count + ", CPU idle " + idle);
                 return idle && count >= 64 ? 1 : 0;
             }
-            if (mana == null) return 0;
             var key = action.endsWith("mana") ? mana : action.endsWith("oxygen") ? oxygen : gas;
+            if (key == null) return 0;
             if (!action.startsWith("return")) {
                 // Only attach the processing sink after the assembler jobs. Otherwise it accepts their logs.
                 var sink = origin.east().below();
@@ -176,12 +176,6 @@ public final class AtmFixture {
         var values = (Object[]) result.getClass().getMethod("getResult").invoke(result);
         AtmPlatform.message(player, "ME Bridge " + Arrays.toString(values));
         return 1;
-    }
-
-    private void resources() throws ReflectiveOperationException {
-        mana = (AEKey) Class.forName("appbot.ae2.ManaKey").getField("KEY").get(null);
-        gas = gas("HYDROGEN");
-        oxygen = gas("OXYGEN");
     }
 
     private static AEKey gas(String name) throws ReflectiveOperationException {
@@ -235,10 +229,17 @@ public final class AtmFixture {
         plot.build(level, player, pos);
         var patterns = ((PatternProviderLogicHost) level.getBlockEntity(pos.east())).getLogic().getPatternInv();
         patterns.addItems(pattern);
-        if (pack) {
+        mana = gas = oxygen = null;
+        if (addons) {
             try {
-                resources();
-                for (var key : List.of(mana, gas, oxygen)) {
+                if (ModList.get().isLoaded("appbot"))
+                    mana = (AEKey) Class.forName("appbot.ae2.ManaKey").getField("KEY").get(null);
+                if (ModList.get().isLoaded("appmek")) {
+                    gas = gas("HYDROGEN");
+                    oxygen = gas("OXYGEN");
+                }
+                for (var key : new AEKey[]{mana, gas, oxygen}) {
+                    if (key == null) continue;
                     patterns.addItems(PatternDetailsHelper.encodeProcessingPattern(
                             new GenericStack[]{new GenericStack(AEItemKey.of(Items.OAK_LOG), 1)},
                             new GenericStack[]{new GenericStack(key, 1000)}));
