@@ -6,6 +6,8 @@ import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.security.IActionSource;
+import appeng.core.definitions.AEBlocks;
+import appeng.core.definitions.AEItems;
 import com.edgemq.bmaddon.ae2.BloodAltarPatternDetails;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import com.edgemq.bmaddon.item.BloodAltarPatternItem;
@@ -39,7 +41,8 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
         }
         for (var direction : Direction.Plane.HORIZONTAL) {
             var assembler = terminal.relative(direction, 3);
-            if (level.getBlockState(assembler).isAir()) {
+            if (level.isEmptyBlock(assembler) && level.isEmptyBlock(assembler.above())) {
+                level.setBlockAndUpdate(assembler.above(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
                 level.setBlockAndUpdate(assembler, assemblerBlock.defaultBlockState());
                 return new Placement(assembler, terminal);
             }
@@ -75,10 +78,16 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
         if (!assembler.getMainNode().isActive()) {
             return false;
         }
+        if (!placement.cellsAdded) {
+            CpuCraftInputs.addCell(terminalNode.getGrid(), AEItems.ITEM_CELL_1K.stack());
+            CpuCraftInputs.addCell(terminalNode.getGrid(), AEItems.FLUID_CELL_1K.stack());
+            placement.cellsAdded = true;
+            return false;
+        }
         if (placement.outputId == null) {
             installPattern(terminalNode.getGrid(), level, assembler, placement);
         }
-        return true;
+        return cpu(player, placement, terminalNode.getGrid()) != null;
     }
 
     @Override
@@ -107,11 +116,13 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
         var storage = grid.getStorageService().getInventory();
         for (var requirement : details.getInputs()) {
             var stack = requirement.getPossibleInputs()[0];
-            var amount = stack.amount() * requirement.getMultiplier();
+            // Stock the craft and the follow-up plan that checks learned timing.
+            var amount = 2 * stack.amount() * requirement.getMultiplier();
             if (storage.insert(stack.what(), amount, Actionable.MODULATE, IActionSource.empty()) != amount) {
-                throw new IllegalStateException("BM Addon fixture input could not be inserted");
+                throw new IllegalStateException("BM Addon fixture input could not be inserted: " + stack.what() + " x " + amount);
             }
         }
+        grid.getStorageService().invalidateCache();
         placement.outputId = details.getPrimaryOutput().what().getId().toString();
     }
 
@@ -126,6 +137,7 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
     static final class Placement {
         private final BlockPos assembler;
         private final BlockPos terminal;
+        private boolean cellsAdded;
         private String outputId;
 
         private Placement(BlockPos assembler, BlockPos terminal) {
