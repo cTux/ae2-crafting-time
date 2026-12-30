@@ -231,6 +231,41 @@
     },
     "curseforge": [
       {
+        "name": "AE2 Network Analyser",
+        "project_id": 961856,
+        "mod_id": "ae2netanalyser",
+        "version": "1.20-1.0.1-fabric",
+        "dependencies": [
+          957920
+        ],
+        "compatible": {
+          "file_id": 5266839,
+          "filename": "AE2NetworkAnalyzer-1.20-1.0.1-fabric.jar",
+          "sha512": "19050f2df79efabb7744bc63cd82f6a7612d1b83a40cfd4457ef7aa39894910fda9745945b6662544cdaca12cd65699f4e553bcbe745203dbb94edb6eefd2cea"
+        },
+        "latest": {
+          "file_id": 5266839,
+          "filename": "AE2NetworkAnalyzer-1.20-1.0.1-fabric.jar",
+          "sha512": "19050f2df79efabb7744bc63cd82f6a7612d1b83a40cfd4457ef7aa39894910fda9745945b6662544cdaca12cd65699f4e553bcbe745203dbb94edb6eefd2cea"
+        }
+      },
+      {
+        "name": "Glodium",
+        "project_id": 957920,
+        "mod_id": "glodium",
+        "version": "1.20-1.1-fabric",
+        "compatible": {
+          "file_id": 5056248,
+          "filename": "Glodium-1.20-1.1-fabric.jar",
+          "sha512": "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e9353975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"
+        },
+        "latest": {
+          "file_id": 5056248,
+          "filename": "Glodium-1.20-1.1-fabric.jar",
+          "sha512": "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e9353975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"
+        }
+      },
+      {
         "name": "JEI++",
         "project_id": 1645653,
         "side": "client",
