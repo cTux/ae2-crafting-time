@@ -1188,3 +1188,5 @@ tasks.named('checkTestDriverArtifacts') {
     ext.timeProduction = productionJars.time.flatMap { it.archiveFile }
     ext.timeDriver = driverJars.time.flatMap { it.archiveFile }
 }
+
+apply from: rootProject.file('gradle/architecture.gradle')

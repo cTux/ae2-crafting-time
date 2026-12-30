@@ -191,3 +191,5 @@ tasks.register('checkSplitDrivers') {
         }
     }
 }
+
+apply from: rootProject.file('gradle/architecture.gradle')

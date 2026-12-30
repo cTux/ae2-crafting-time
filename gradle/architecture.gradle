@@ -1,0 +1,105 @@
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm-commons:9.9.1' }
+}
+
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
+
+// Read type references, including signatures and method handles, without loading game classes.
+class ReferencedTypes extends Remapper {
+    final Set<String> names = new TreeSet<>()
+
+    @Override String map(String name) {
+        names.add(name)
+        return name
+    }
+}
+
+def products = ['core', 'time', 'guide', 'monitor', 'debug']
+def jars = products.collectEntries { product ->
+    def task = sourceSets.findByName('splitCore') ?
+            "split${product.capitalize()}ProductionUnmappedJar" : "${product}UnmappedJar"
+    [(product): tasks.named(task, Jar).flatMap { it.archiveFile }]
+}
+
+// These screens and side-dispatched adapters predate the dedicated client packages.
+// Name individual exceptions so a new common class or packet is checked by default.
+def adapters = [
+    'split/core/Bootstrap', 'split/core/net/CoreSettingsForgeNetwork', 'split/core/net/CoreSettingsNeoNetwork',
+    'split/time/Bootstrap', 'split/debug/DebugEntrypoint', 'split/debug/DebugRuntime',
+    'split/debug/SessionEvents', 'split/debug/net/DebugContextNetwork', 'split/guide/GuideClient',
+    'monitor/MonitorClient', 'monitor/MonitorBeamRenderType', 'monitor/MonitorHighlightRender',
+    'monitor/MonitorHighlightShapes', 'monitor/MonitorScreen', 'monitor/MonitorView'
+].collect { 'com/ctux/' + it } as Set
+adapters.addAll([
+    'Ae2CraftingTimeClient', 'Ae2CraftingTimeClientInput', 'Ae2CraftingTimeModMenu', 'AelisTtc',
+    'ClientConnectionSession', 'ClientOptionsRuntime', 'ClientStats', 'ClientStatsRequests',
+    'CpuTtcClient', 'CpuTtcRequests', 'CraftingTreeTtc', 'OptionsBaseScreen', 'OptionsScreen',
+    'PlanPresentation', 'PlanRecurrenceClient', 'PlanStoredVariantsClient', 'ProviderBeamRenderType',
+    'ProviderHighlightRender', 'ProviderHighlightShapes', 'RequesterTtc', 'ServerOptionsScreen',
+    'StatsChatMessages', 'StatsNetwork', 'TtcBadge', 'TtcComponents', 'TtcDetailsClick',
+    'TtcDetailsKeyMapping', 'TtcSortButton', 'TtcText', 'legacy/time/TimeDisplay',
+    'net/CraftingSuspensionS2C', 'net/PlanRecurrenceS2C', 'net/StatsSnapshotS2C'
+].collect { 'com/ctux/ae2craftingtime/mc1201/' + it })
+
+def clientPackages = ['net/minecraft/client/', 'appeng/client/', 'com/mojang/blaze3d/',
+        'net/minecraftforge/client/', 'net/neoforged/neoforge/client/', 'net/fabricmc/fabric/api/client/']
+def clientType = { String name ->
+    clientPackages.any { name.startsWith(it) } || (name.startsWith('com/ctux/') && name.contains('/client/'))
+}
+def sourceName = { String name ->
+    name.replace('com/ctux/split/time/internal/', 'com/ctux/ae2craftingtime/')
+}
+
+def checkBoundaries = tasks.register('checkJavaBoundaries') {
+    group = 'verification'
+    description = 'Checks product ownership and client references before loader remapping.'
+    inputs.files(jars.values())
+    doLast {
+        def owners = [:]
+        def classes = [:]
+        def clientMixins = [] as Set
+        jars.each { product, archive ->
+            new java.util.jar.JarFile(archive.get().asFile).withCloseable { jar ->
+                jar.entries().each { entry ->
+                    if (entry.name.endsWith('.mixins.json')) {
+                        def config = new groovy.json.JsonSlurper().parse(jar.getInputStream(entry))
+                        config.client?.each { clientMixins.add((config.package + '.' + it).replace('.', '/')) }
+                    }
+                    if (entry.name.startsWith('com/ctux/') && entry.name.endsWith('.class')) {
+                        def reader = new ClassReader(jar.getInputStream(entry))
+                        // Other products would still refer to Time by its original name.
+                        owners[sourceName(reader.className)] = product
+                        classes[reader.className] = reader
+                    }
+                }
+            }
+        }
+        def failures = new TreeSet<String>()
+        classes.each { name, reader ->
+            def outer = name.split('\\$')[0]
+            def owner = owners[sourceName(name)]
+            def allowsClient = clientType(outer) || adapters.contains(sourceName(outer)) || clientMixins.contains(outer)
+            def references = new ReferencedTypes()
+            reader.accept(new ClassRemapper(new ClassWriter(0), references), ClassReader.SKIP_DEBUG)
+            references.names.each { dependency ->
+                def other = owners[sourceName(dependency)]
+                if (other && other != 'core' && other != owner) {
+                    failures.add("${owner} ${name} -> ${other} ${dependency}".toString())
+                }
+                if (!allowsClient && clientType(dependency)) {
+                    failures.add("common ${name} -> client ${dependency}".toString())
+                }
+            }
+        }
+        if (failures) {
+            throw new GradleException("Java boundaries in ${project.name} (see docs/architecture.md):\n" +
+                    failures.join('\n'))
+        }
+    }
+}
+
+tasks.named('checkSplitArtifacts') { dependsOn checkBoundaries }

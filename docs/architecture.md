@@ -37,6 +37,41 @@ and share the profiler bridge in Core's `mcCommon` directory.
 - `versions/<minecraft>-<loader>`: loader entrypoints, packet glue, config,
   saved-data glue, metadata, and loader tests.
 
+### Check Java dependencies
+
+Run `./gradlew :shared:classes :shared:timeClasses checkJavaBoundaries` from
+the repo root. To inspect one loader, use its module from the release matrix,
+for example `./gradlew :mc_1_20_1_forge:checkJavaBoundaries`. CI runs the
+portable compilation with the tests and the loader checks through
+`checkAllSplitArtifacts`.
+
+| Code | Allowed dependencies |
+| --- | --- |
+| Portable Core | Only `java.base` and its own classes. |
+| Portable Time | The same JDK limit plus portable Core. |
+| Shared Minecraft code | Its own mod, Core, Minecraft and AE2 APIs available on the target side. Keep decisions portable where possible. |
+| Loader adapters | The same product direction plus the target loader and applicable optional APIs. Time, Guide, Monitor and Debug can use Core. Core can't depend on them and they can't depend on each other. |
+| Client entrypoints and presentation | The same product direction plus client APIs. Keep rendering and input here. |
+
+[Portable compilation](../shared/build.gradle) restricts the module path and
+classpath. The [loader check](../gradle/architecture.gradle) reads direct
+type references in each target's five production JARs before remapping.
+It uses actual JAR ownership, including legacy Forge and relocated Time
+classes. Drivers and the combined Standalone bundle are outside this check.
+
+Read each failure from left to right. For `core … -> time …`, move the
+consumer call out of Core or pass the required data through a Core contract.
+For `common … -> client …`, move the client work behind a client entrypoint.
+Keep new client code in a dedicated `client` package or register a client
+mixin in the config's `client` list. Existing screens and side-dispatched
+callbacks outside those packages have named exceptions. Avoid exempting a
+whole networking package.
+
+This checks direct references to Minecraft, AE2 and loader client packages,
+Blaze3D and project `client` packages. It can't prove that a side guard runs
+before a callback or resolve reflective class names. For changes to class
+loading, also [start the affected dedicated servers on Ubuntu](dev-client.md#ubuntu-live-checks).
+
 ## How It Runs
 
 ```text
