@@ -13,6 +13,9 @@ All the Mods 7 1.0.4 includes Applied Botanics, Applied Mekanistics, MEGA
 Cells, AEInfinityBooster, Advanced Peripherals and AE2 Things. Check ME
 Requester 1.1.2 in a separate instance. It declares Lazier AE2 incompatible.
 Wireless Terminals 11.6.3 and Import Export Card 1.0.0 are optional too.
+AEInfinityBooster 1.1.0+9 and [2.1.2](https://modrinth.com/mod/VQhDBNs8/version/lqjqLrgv)
+support per-item times and remote crafting with the Infinity Card in the
+wireless access point.
 Applied Botanics 1.0.3 and [1.0.4](https://modrinth.com/mod/545hUrw9/version/K0A8XbCg)
 track mana separately from items. Both passed with Botania 435.
 Applied Mekanistics 1.2.2 reports a generic ID for gas keys. Core uses the
