@@ -64,11 +64,11 @@ version="latest"
 if [[ "$url" == */version/* ]]; then
   project="$id"
   case "$id" in
-    7KVs6HMQ) project="XxWD5pD3"; version="15.4.10";;
-    kywcQ25B) project="XxWD5pD3"; version="15.1.0";;
-    KDnFUmMm) project="XxWD5pD3"; version="19.2.18";;
-    pK0VDmDU) project="XxWD5pD3"; version="26.1.10-beta";;
-    xhLT3C5f) project="P7dR8mSH"; version="0.92.11+1.20.1";;
+    QRpVsqDI) project="XxWD5pD3"; version="15.4.12";;
+    hRMIJ07u) project="XxWD5pD3"; version="15.4.12";;
+    7Ac6mXbf) project="XxWD5pD3"; version="19.2.20";;
+    tKmqRaSn) project="XxWD5pD3"; version="26.1.15-beta";;
+    yrEIcolH) project="P7dR8mSH"; version="0.92.13+1.20.1";;
     *) version="$id";;
   esac
 fi
@@ -115,10 +115,10 @@ while IFS= read -r target; do
   output="$("$script" -Target "$target" -Root "$temp" -VersionMatrix "$test_matrix" -ResolveOnly 2>&1)"
   assert_line "$output" "profile compatible"
   case "$target" in
-    1.20.1-forge) ae2_version=15.4.10;;
-    1.20.1-fabric) ae2_version=15.1.0;;
-    1.21.1-neoforge) ae2_version=19.2.18;;
-    26.1.2-neoforge) ae2_version=26.1.10-beta;;
+    1.20.1-forge) ae2_version=15.4.12;;
+    1.20.1-fabric) ae2_version=15.4.12;;
+    1.21.1-neoforge) ae2_version=19.2.20;;
+    26.1.2-neoforge) ae2_version=26.1.15-beta;;
   esac
   assert_line "$output" "runtime ae2 $ae2_version"
   case "$target" in 1.20.1-*) major=17; bootstrap="$JAVA_HOME_17";; 1.21.1-neoforge) major=21; bootstrap="$JAVA_HOME_21";; *) major=25; bootstrap="$JAVA_HOME_21";; esac
@@ -129,16 +129,16 @@ while IFS= read -r target; do
   assert_line "$(cat "$temp/java-selection.txt")" '-Porg.gradle.java.installations.auto-download=false'
   if [ "$target" = "1.20.1-forge" ]; then
     assert_line "$output" 'mod applied-botanics-forge-1.5.2.jar'
-    assert_line "$output" 'mod BpFDhV66.jar'
+    assert_line "$output" 'mod LzFW92ei.jar'
     assert_line "$output" 'mod matrix-extra.jar'
     [ "$(printf '%s\n' "$output" | grep -xcF 'mod matrix-extra.jar')" -eq 1 ]
     if printf '%s\n' "$output" | grep -qxF 'mod ByiqRpj3.jar'; then echo 'Original and fork loaded together' >&2; exit 1; fi
   fi
   if [ "$target" = "1.21.1-neoforge" ]; then
-    if printf '%s\n' "$output" | grep -qxF 'mod data_energistics-1.21.1-3.3.5.jar'; then
+    if printf '%s\n' "$output" | grep -qxF 'mod data_energistics-1.21.1-3.4.7.jar'; then
       echo 'Data Energistics leaked into the incompatible full NeoForge graph' >&2; exit 1
     fi
-    if printf '%s\n' "$output" | grep -qxF 'mod omnisequence-transfinite-1.3.9-hotfix.jar'; then
+    if printf '%s\n' "$output" | grep -qxF 'mod omnisequence-transfinite-21.3.1.3.jar'; then
       echo 'OmniSequence leaked into the incompatible full NeoForge graph' >&2; exit 1
     fi
   fi

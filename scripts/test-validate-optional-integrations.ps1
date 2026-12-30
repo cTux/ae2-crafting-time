@@ -40,7 +40,7 @@ try {
     foreach ($case in @(
         @{ Before = '`15.3.3-forge`'; After = '`wrong`'; Expected = '1.20.1-forge coverage/version pin mismatch for ae2wtlib' },
         @{ Before = '`1.21.1-1.1.1`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for ae2ct' },
-        @{ Before = '`3.3.5`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for data_energistics' },
+        @{ Before = '`3.4.7`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for data_energistics' },
         @{ Before = '`>=1.4.3`'; After = '`>=0.0.0`'; Expected = 'docs/dependencies.md omits 1.20.1-forge minimum 1.4.3 for appmek' },
         @{ Before = $addonRow; After = "$addonRow`n$addonRow"; Expected = 'Duplicate docs/dependencies.md row for appmek' }
     )) {

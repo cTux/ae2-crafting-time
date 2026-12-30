@@ -2,6 +2,8 @@
   {
     "id": "1.20.1-forge",
     "suspension_fixtures": [
+      {"engine": "lightningtech-cpu", "version": "3.0.0-pre-alpha.1", "sha512": "15166cbcfbd842dba200536b785a0d1568c9f666919b1c1911be3c055e66a31b922fd4c4401b2f811f181547055aafc56b756748393b4fbf3c730779ffca533e"},
+      {"engine": "neoeco-cpu", "version": "20.5.13", "sha512": "e183324eaef593337d4ff727a1b9dda7fc78ca819315fef32820911ee6c4f5f8c6f2f02106824a99119da12fccc87ec41129e9e84bd161983cd1d6ebcf05e4fb"},
       {"engine": "advancedae-cpu", "version": "1.3.6-1.20.1", "sha512": "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920ff8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"},
       {"engine": "neoeco-cpu", "version": "20.3.0", "sha512": "07da3cad9b513470e72834e88fbe02a4d44f38e2a851bab25d047202f67245189dba04be69bc205dd08521984ac625b5e6aafbae4012e76c04dcdafc533c9f19"},
       {"engine": "neoeco-cpu", "version": "20.4.2", "sha512": "36ec97ef0d5b5226eaa58fa9e253a2fc24b8218207d12cd162ce913fb029be75bee8d2e4e352bbe64861c444e596bf50f5961b7c0bf028d86821544d2c2a1d8c"},
@@ -34,24 +36,25 @@
       { "name": "JEI", "project_id": "u6dRKJwZ" }
     ],
     "compatible": {
-      "loader_version": "1.20.1-47.4.23",
-      "ae2_version_id": "7KVs6HMQ",
-      "ae2_version": "15.4.10",
+      "loader_version": "1.20.1-47.4.32",
+      "ae2_version_id": "QRpVsqDI",
+      "ae2_version": "15.4.12",
       "versions": [
-        { "project_id": "4inoel9g", "version_id": "RFT2nmVb", "version": "1.20.1.10" },
+        { "project_id": "7tEfOcA7", "version_id": "Jwr2EwNV", "version": "0.7.6" },
+        { "project_id": "4inoel9g", "version_id": "NnGfVrSs", "version": "1.20.1.12" },
         { "project_id": "545hUrw9", "version_id": "ByiqRpj3", "version": "1.5.2" },
-        { "project_id": "pfjLUfGv", "version_id": "BpFDhV66", "version": "1.20.1-455-forge" },
+        { "project_id": "pfjLUfGv", "version_id": "LzFW92ei", "version": "1.20.1-457-forge" },
         { "project_id": "5G4fpXXj", "version_id": "5vXTRu3V", "version": "2.0.1" },
-        { "project_id": "8BmcQJ2H", "version_id": "aC5KMoNg", "version": "4.8.4" },
-        { "project_id": "9s6osm5g", "version_id": "t8TXrZvZ", "version": "11.1.136+forge" },
+        { "project_id": "8BmcQJ2H", "version_id": "l8N3pwg6", "version": "4.8.6" },
+        { "project_id": "9s6osm5g", "version_id": "XDxq18VI", "version": "11.1.165+forge" },
         { "project_id": "a1RwDz90", "version_id": "flhDmaU7", "version": "1.0.1" },
         { "project_id": "anaGQD2Q", "version_id": "DdUx8yRT", "version": "3.2.5" },
         { "project_id": "ayN3DZKb", "version_id": "KXyq9wjS", "version": "1.2.2" },
-        { "project_id": "B1CBVXHX", "version_id": "NzNZILgs", "version": "mc1.20.1-1.0.52-forge" },
+        { "project_id": "B1CBVXHX", "version_id": "YSOP0G6O", "version": "mc1.20.1-1.0.52.a-forge" },
         { "project_id": "Ce6I4WUE", "version_id": "uxe1WQp4", "version": "10.4.16.80" },
         { "project_id": "Ck4E7v7R", "version_id": "i7Tp1AHw", "version": "20.1.15" },
         { "project_id": "E6BFl96N", "version_id": "69N8Y7WD", "version": "1.20.1-1.2.1+forge" },
-        { "project_id": "gu7yAYhd", "version_id": "gRtcHJd8", "version": "1.120.2" },
+        { "project_id": "gu7yAYhd", "version_id": "9ayIB7J2", "version": "1.123.1" },
         { "project_id": "IiATswDj", "version_id": "9n9p68Qq", "version": "1.4.3" },
         { "project_id": "IZPmgTLT", "version_id": "wCGFfeun", "version": "1.0.1" },
         { "project_id": "JiOqfoFM", "version_id": "uq3lO4ER", "version": "1.20-1.4.18-forge" },
@@ -60,19 +63,19 @@
         { "project_id": "nU0bVIaL", "version_id": "94dtOLgZ", "version": "1.20.1-85-forge" },
         { "project_id": "oMgZ004U", "version_id": "cAcdjzEn", "version": "1.20-1.3.7-forge" },
         { "project_id": "PbNc6qBY", "version_id": "1YxwR16I", "version": "3.3.8-50" },
-        { "project_id": "p19vrgc2", "version_id": "WXAxqZ1M", "version": "1.3.12-forge-mc1.20.1" },
+        { "project_id": "p19vrgc2", "version_id": "J2NXAmqI", "version": "1.3.20-forge-mc1.20.1" },
         { "project_id": "pNabrMMw", "version_id": "z8QXeyI0", "version": "15.3.3-forge" },
         { "project_id": "qelfSMnn", "version_id": "v8c3El4q", "version": "1.20.1-1.3.0" },
         { "project_id": "qPydPwtX", "version_id": "oTrjvD49", "version": "1.0.4" },
         { "project_id": "rxYaglEe", "version_id": "d83Wdhdn", "version": "1.3.6-1.20.1" },
         { "project_id": "RYE1pYyr", "version_id": "c2s3iMw8", "version": "1.1.6-1.20.1-forge" },
         { "project_id": "SOw6jD6x", "version_id": "mIP0ApJY", "version": "1.20.1-0.7.48r" },
-        { "project_id": "u6dRKJwZ", "version_id": "IrfJO7PN", "version": "15.59.0.212" },
-        { "project_id": "udZtKfzP", "version_id": "Qm3GW128", "version": "20.4.2" },
+        { "project_id": "u6dRKJwZ", "version_id": "8v3RFqan", "version": "15.75.0.244" },
+        { "project_id": "udZtKfzP", "version_id": "LZNJlf3y", "version": "20.5.13" },
         { "project_id": "UhW5uCKw", "version_id": "eoUaDkZf", "version": "1.20-1.5-forge" },
-        { "project_id": "VQhDBNs8", "version_id": "cTJwfNfV", "version": "1.20.1-1.0.0+20" },
+        { "project_id": "VQhDBNs8", "version_id": "vBYlXz92", "version": "2.1.2+forge-1.20.1" },
         { "project_id": "vvuO3ImH", "version_id": "IPQlZkz1", "version": "5.14.1+1.20.1" },
-        { "project_id": "xr109llC", "version_id": "pN9pMjiW", "version": "1.5.5" }
+        { "project_id": "xr109llC", "version_id": "auasuDQR", "version": "1.6.4" }
       ]
     },
     "test_driver_projects": ["PbNc6qBY"],
@@ -101,18 +104,18 @@
         "project_id": 1527395,
         "replaces_project_id": "ArHeh5Fz",
         "mod_id": "ae2lt",
-        "version": "2.1.0-beta.4-forge.1.20.1",
+        "version": "3.0.0-pre-alpha.1",
         "dependencies": [1631756],
-        "compatible": { "file_id": 8829989, "filename": "ae2lt-forge-1.20.1-2.1.0-beta.4.jar", "sha512": "d08720dce5b47ffc1df793c8eb0e0784dd23e67035e006e1091b3076f81fd49944bf7e0c0c2295028885d08075382fd1a950b23daa91a8406120b7c1b13e3834" },
-        "latest": {"file_id": 10551137, "filename": "ae2lt-forge-1.20.1-2.2.0-alpha.4.jar", "sha512": "cc6b018472dec4f086f5c29bca6f14c32b7f852ba10f35dbdb75429875f6963852d7b422802a11608553fe99f9da1afc6c114288bec719266ea47f246c64d6e2"}
+        "compatible": {"file_id": 10652515, "filename": "ae2lt-forge-1.20.1-3.0.0-pre-alpha.1.jar", "sha512": "15166cbcfbd842dba200536b785a0d1568c9f666919b1c1911be3c055e66a31b922fd4c4401b2f811f181547055aafc56b756748393b4fbf3c730779ffca533e"},
+        "latest": {"file_id": 10652515, "filename": "ae2lt-forge-1.20.1-3.0.0-pre-alpha.1.jar", "sha512": "15166cbcfbd842dba200536b785a0d1568c9f666919b1c1911be3c055e66a31b922fd4c4401b2f811f181547055aafc56b756748393b4fbf3c730779ffca533e"}
       },
       {
         "name": "Thunderbolt Core",
         "project_id": 1631756,
         "mod_id": "thunderbolt",
-        "version": "2.0.0-beta.4-forge.1.20.1",
-        "compatible": { "file_id": 8850927, "filename": "thunderbolt-forge-1.20.1-2.0.0-beta.4.jar", "sha512": "011f9671ea034a5fba6e12c095d026c3e12e105106efb5ba53847404c9306def00b2627045de3a114d14224189457e92e63bf1a3624da5f2b621a6b1fe66eb3a" },
-        "latest": {"file_id": 10550970, "filename": "thunderbolt-forge-1.20.1-2.1.0-alpha.3.jar", "sha512": "c67d2ecf586f400c69e096c3d34d964ea07162a3744387972f4e1342dba40169897600f19fd2f6abea6df7aaa600dd9a9a1ba9f6b391c3928d383679cde9e283"}
+        "version": "2.1.0",
+        "compatible": {"file_id": 10652364, "filename": "thunderbolt-forge-1.20.1-2.1.0.jar", "sha512": "2915a6004460b90547bb0e4e0ceca2d7810cb0daca297b00ad10ba81aee44c32c725470a84b6f6ac4adc2e8fcc8bb415b8f30090c4ebbd3944209a949e3be2fd"},
+        "latest": {"file_id": 10652364, "filename": "thunderbolt-forge-1.20.1-2.1.0.jar", "sha512": "2915a6004460b90547bb0e4e0ceca2d7810cb0daca297b00ad10ba81aee44c32c725470a84b6f6ac4adc2e8fcc8bb415b8f30090c4ebbd3944209a949e3be2fd"}
       },
       {
         "name": "AE2 Things (Forge)",
@@ -179,9 +182,9 @@
         "name": "AppliedE TPS Fix",
         "project_id": 1571176,
         "mod_id": "appliede",
-        "version": "0.14.7-fix2",
+        "version": "0.14.3-fix3",
         "dependencies": [226410],
-        "compatible": { "file_id": 8432892, "filename": "appliede-0.14.7-fix2.jar", "sha512": "904ce5514b0e7d3a69162fb384c315d489f3f74630bebf8ecbcf6ece0fa73f22f4cbc169daee79f65b75110d2d69db97be72cb54d45afa162e1b093ede7c0389" },
+        "compatible": {"file_id": 10408823, "filename": "appliede-0.14.3-fix3.jar", "sha512": "022394f100795ea6624a0ade082b3312f4c2b1e10ba9b842332e363b0952286eaa25accc0f73ecbedd257f2aef8c1af4c61eae2d5456a8977dabbf3d466d801d"},
         "latest": {"file_id": 10408823, "filename": "appliede-0.14.3-fix3.jar", "sha512": "022394f100795ea6624a0ade082b3312f4c2b1e10ba9b842332e363b0952286eaa25accc0f73ecbedd257f2aef8c1af4c61eae2d5456a8977dabbf3d466d801d"}
       },
       {
@@ -204,22 +207,23 @@
       { "name": "JEI", "project_id": "u6dRKJwZ" }
     ],
     "compatible": {
-      "loader_version": "0.19.5",
-      "ae2_version_id": "kywcQ25B",
-      "ae2_version": "15.1.0",
-      "fabric_api_version_id": "xhLT3C5f",
-      "fabric_api_version": "0.92.11+1.20.1",
+      "loader_version": "0.20.1",
+      "ae2_version_id": "hRMIJ07u",
+      "ae2_version": "15.4.12",
+      "fabric_api_version_id": "yrEIcolH",
+      "fabric_api_version": "0.92.13+1.20.1",
       "versions": [
-        { "project_id": "9s6osm5g", "version_id": "2xQdCMyG", "version": "11.1.136+fabric" },
+        { "project_id": "7tEfOcA7", "version_id": "u7YbT4Xy", "version": "0.7.6" },
+        { "project_id": "9s6osm5g", "version_id": "skiAGc3N", "version": "11.1.165+fabric" },
         { "project_id": "545hUrw9", "version_id": "xyBemygB", "version": "1.5.2" },
-        { "project_id": "pfjLUfGv", "version_id": "C0okV3Gs", "version": "1.20.1-455-fabric" },
+        { "project_id": "pfjLUfGv", "version_id": "qckmI1DZ", "version": "1.20.1-457-fabric" },
         { "project_id": "nU0bVIaL", "version_id": "nm6fiGRx", "version": "1.20.1-85-fabric" },
         { "project_id": "5aaWibi9", "version_id": "AHxQGtuC", "version": "3.7.2" },
         { "project_id": "E6BFl96N", "version_id": "NmhR6jIY", "version": "1.20.1-1.1.4+fabric" },
         { "project_id": "JiOqfoFM", "version_id": "Wmmw6SrO", "version": "1.20-1.0.2-fabric" },
         { "project_id": "jjuIRIVr", "version_id": "NINqmdmJ", "version": "fabric-2.4.6" },
         { "project_id": "pNabrMMw", "version_id": "QewbGM3G", "version": "15.2.1-fabric" },
-        { "project_id": "u6dRKJwZ", "version_id": "l4UV8hII", "version": "15.59.0.212" },
+        { "project_id": "u6dRKJwZ", "version_id": "XgC44Ayp", "version": "15.75.0.244" },
         { "project_id": "UhW5uCKw", "version_id": "sIc0jtl4", "version": "1.20-1.1-fabric" },
         { "project_id": "veunMwU3", "version_id": "SKanB27c", "version": "1.3.2" }
       ]
@@ -242,12 +246,12 @@
       { "name": "Applied Mekanistics", "project_id": "IiATswDj", "mod_id": "appmek" },
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
       { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
-      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "NeoEco 21.1.1's renderer callback reads a mutable section origin during asynchronous rebuilds and can crash the 1.21.1 NeoForge client (cTux/ae2-crafting-time#627).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/627" },
+      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "21.3.2 passed in isolation. Use the reviewed Lightning Tech and Thunderbolt pair for coexistence (#893).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/627" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
       { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 9884657, "filename": "ExtendedAE-1.21-2.2.44-neoforge.jar", "sha512": "a9f4d95832dd6f02a74632970c27ed5c8f8d9d0aa80bb5ec64e526af0c7354db7158c7de2e3de05c24019a608cb3177609f6b190793f624654cda0ede0715146"} },
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon", "latest_curseforge": {"file_id": 9982081, "filename": "bmaddon1.21.1-beta2.jar", "sha512": "7a24f0a08459f98c155cc95b55da7e4ad5c07a84521afb30e843825f9e363e87fdade2350b06aabe77e6b68e8f7080efd4a3f878658337f400b1982b73b0964c"} },
-      { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt" },
+      { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt", "modrinth_dependencies": ["pNabrMMw"] },
       { "name": "AE2 Wireless Terminals", "project_id": "pNabrMMw", "mod_id": "ae2wtlib" },
       { "name": "MEGA Cells", "project_id": "jjuIRIVr", "mod_id": "megacells" },
       { "name": "OMNI Cells", "project_id": "RYE1pYyr", "mod_id": "ae2omnicells" },
@@ -262,39 +266,39 @@
       { "name": "JEI", "project_id": "u6dRKJwZ" }
     ],
     "compatible": {
-      "loader_version": "21.1.251",
-      "ae2_version_id": "KDnFUmMm",
-      "ae2_version": "19.2.18",
+      "loader_version": "21.1.269",
+      "ae2_version_id": "7Ac6mXbf",
+      "ae2_version": "19.2.20",
       "ae2_group": "org.appliedenergistics",
       "versions": [
-        { "project_id": "4inoel9g", "version_id": "Zg3OnxBb", "version": "1.3.8" },
-        { "project_id": "692GClaE", "version_id": "jH6bsw4F", "version": "1.21.1-1.120.4" },
-        { "project_id": "8BmcQJ2H", "version_id": "tPkJmim6", "version": "4.9.2" },
+        { "project_id": "4inoel9g", "version_id": "DNMC0umU", "version": "1.4.1" },
+        { "project_id": "692GClaE", "version_id": "joDGkXo9", "version": "1.21.1-1.124.1" },
+        { "project_id": "8BmcQJ2H", "version_id": "k7D9pAsm", "version": "4.9.6" },
         { "project_id": "ayN3DZKb", "version_id": "Iw2gl7Lb", "version": "2.1.1" },
-        { "project_id": "B1CBVXHX", "version_id": "A8dTTrXo", "version": "mc1.21.1-2.2.40-neoforge" },
-        { "project_id": "Ce6I4WUE", "version_id": "5KzzycBT", "version": "10.7.19.85" },
-        { "project_id": "Ck4E7v7R", "version_id": "hFpGwC6q", "version": "21.1.19" },
-        { "project_id": "E6BFl96N", "version_id": "hLs5MFnR", "version": "1.21.1-1.5.0+neoforge" },
-        { "project_id": "gu7yAYhd", "version_id": "1ewzHZYg", "version": "1.120.2" },
+        { "project_id": "B1CBVXHX", "version_id": "Wb3n7vF2", "version": "mc1.21.1-2.2.53-neoforge" },
+        { "project_id": "Ce6I4WUE", "version_id": "FySlQ9qE", "version": "10.7.20.86" },
+        { "project_id": "Ck4E7v7R", "version_id": "QeYKsstN", "version": "21.1.22" },
+        { "project_id": "E6BFl96N", "version_id": "aDF1ew8Y", "version": "1.21.1-1.5.1+neoforge" },
+        { "project_id": "gu7yAYhd", "version_id": "vNI1YrHg", "version": "1.123.1" },
         { "project_id": "IiATswDj", "version_id": "TpUCzFaW", "version": "1.6.3" },
         { "project_id": "IZPmgTLT", "version_id": "nd0U5eJF", "version": "1.0.3" },
         { "project_id": "JiOqfoFM", "version_id": "bC302UUP", "version": "1.21-2.2.35-neoforge" },
         { "project_id": "jjuIRIVr", "version_id": "RPG4EriK", "version": "4.11.0" },
         { "project_id": "oMgZ004U", "version_id": "4x40hq9D", "version": "1.21-2.1.5-neoforge" },
-        { "project_id": "pNabrMMw", "version_id": "CxSEpEnO", "version": "19.5.1" },
-        { "project_id": "qelfSMnn", "version_id": "SnCFnDzn", "version": "1.21.1-1.9.0" },
+        { "project_id": "pNabrMMw", "version_id": "2qu7ZbnL", "version": "19.6.1" },
+        { "project_id": "qelfSMnn", "version_id": "CuP91rXX", "version": "1.21.1-1.9.1" },
         { "project_id": "qPydPwtX", "version_id": "kKLZdIPS", "version": "BMAddon1.21.1-beta1" },
-        { "project_id": "rvaW4C93", "version_id": "7JwMBNfy", "version": "1.21.1-1.1.16" },
+        { "project_id": "rvaW4C93", "version_id": "kTLE1sTQ", "version": "1.21.1-1.1.62" },
         { "project_id": "rxYaglEe", "version_id": "ablTMAjP", "version": "1.6.12-1.21.1" },
-        { "project_id": "RYE1pYyr", "version_id": "k444ySGT", "version": "1.1.6-1.21.1-neoforge" },
-        { "project_id": "SOw6jD6x", "version_id": "1rbqTjbS", "version": "1.21.1-0.8.1a" },
+        { "project_id": "RYE1pYyr", "version_id": "i77RS3N3", "version": "1.1.8-1.21.1-neoforge" },
+        { "project_id": "SOw6jD6x", "version_id": "u93lRsR3", "version": "1.21.1-0.8.3a" },
         { "project_id": "SyKS54UY", "version_id": "R5MXisky", "version": "1.0.8-beta" },
-        { "project_id": "u6dRKJwZ", "version_id": "ZWGz5dZX", "version": "19.56.0.441" },
-        { "project_id": "7tEfOcA7", "version_id": "idpM3DKC", "version": "0.6.8" },
-        { "project_id": "udZtKfzP", "version_id": "gWMhHBje", "version": "21.1.1" },
+        { "project_id": "u6dRKJwZ", "version_id": "Eynzc0hl", "version": "19.76.1.484" },
+        { "project_id": "7tEfOcA7", "version_id": "SRjy4ICI", "version": "0.7.6" },
+        { "project_id": "udZtKfzP", "version_id": "aHBiozVI", "version": "21.3.2" },
         { "project_id": "UhW5uCKw", "version_id": "pfbmdJ3b", "version": "1.21-2.2-neoforge" },
-        { "project_id": "VQhDBNs8", "version_id": "qpbQk2Iq", "version": "1.21.1-1.0.0.58" },
-        { "project_id": "xr109llC", "version_id": "AtuOmKkV", "version": "1.6.3" }
+        { "project_id": "VQhDBNs8", "version_id": "o6wxxkpj", "version": "2.1.2+neoforge-1.21.1" },
+        { "project_id": "xr109llC", "version_id": "Bm8LwH2q", "version": "1.6.4.2" }
       ]
     },
     "curseforge": [
@@ -312,7 +316,7 @@
         "mod_id": "appliedenhancements",
         "compatible": false,
         "reason": "Required by the latest OmniSequence graph only. The compatible client has no OmniSequence.",
-        "latest": {"file_id": 10441491, "filename": "appliedenhancements-1.2.4.jar", "sha512": "eb56f5c60b1dd16e73961428588a44b72f8178bbdc5ae173576ba5bc0e4860014f9e21a34481ef03a51dd30d69949cfe607fe3f0ad6b2e27a6ac919b1db81b7b"}
+        "latest": {"file_id": 10678003, "filename": "appliedenhancements-1.2.5.jar", "sha512": "e747b34624d2ec42909e2021471d5f0aae1af9aab68d4b6f1b09c723b5a46d4daf50382a1f513b2c41bc3fe3d786ccbe1351927361e6ed7cd12fffb408da133c"}
       },
       {
         "name": "AE2 Crafting Tree",
@@ -327,12 +331,27 @@
         "name": "Data Energistics",
         "project_id": 1565514,
         "mod_id": "data_energistics",
-        "version": "3.3.5",
+        "version": "3.4.7",
         "compatible_full_profile": false,
         "reason": "The focused Lightning Tech and Thunderbolt checks passed with Data. Keep the primary lifecycle control free of Data (#742).",
         "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/742",
         "modrinth_dependencies": ["B1CBVXHX"],
-        "compatible": { "file_id": 9095664, "filename": "data_energistics-1.21.1-3.3.5.jar", "sha512": "08828754faf99dafb16d448d7fa1d37428bf6b6f5a6492e9a21850b43d7536386f834ccad685f60e365bd03edf27cd85e45bf0eb4951237dedff1a1981d6017f" },
+        "compatible": {
+          "filename": "data_energistics-1.21.1-3.4.7.jar",
+          "url": "https://github.com/ModularMCLib/DataEnergistics/releases/download/v3.4.7-1.21/data_energistics-1.21.1-3.4.7.jar",
+          "sha512": "f406a20aae7dec51a61896445795b4871c3af19009d6818235514795f40edba255d81dcebd2c60419e90eeb9a46c18b43ca86477505a0641c00a17ae9c0490ef",
+          "modrinth_dependencies": [
+            "pNabrMMw",
+            "Ck4E7v7R"
+          ],
+          "required_files": [
+            {
+              "filename": "mixinextras-neoforge-0.5.5.jar",
+              "url": "https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-neoforge/0.5.5/mixinextras-neoforge-0.5.5.jar",
+              "sha512": "371142b74879e4e02dff557a21ba9b1f7174a48f5377510feaf62a675ecc7a98ec6aa8c28f37d2ffa8338dfad0a7ac61721d87da9cfa98655c855d397928c150"
+            }
+          ]
+        },
         "latest": {
           "filename": "data_energistics-1.21.1-3.4.7.jar",
           "url": "https://github.com/ModularMCLib/DataEnergistics/releases/download/v3.4.7-1.21/data_energistics-1.21.1-3.4.7.jar",
@@ -355,9 +374,9 @@
         "project_id": 1527395,
         "replaces_project_id": "ArHeh5Fz",
         "mod_id": "ae2lt",
-        "version": "2.1.3",
+        "version": "3.0.0-pre-alpha.1",
         "dependencies": [1631756],
-        "compatible": { "file_id": 9374836, "filename": "ae2lt-2.1.3.jar", "sha512": "6604fb1b2c879d6ef274b7f89136a3e3ee1f34ab042f9025dfb923fe2e5b6cb5d3825cd915971ca3ac75a5e63f7be3310da44ca34e158335b872c9c01d57eaec" },
+        "compatible": {"file_id": 10649592, "filename": "ae2lt-3.0.0-pre-alpha.1.jar", "sha512": "5b10e9dd9a9a2ec979699f62e1ba10881757f55847ed6a7878a877bded235d3d7bf73a283d0e38efd16865c7c100b1eadc5fe6da6dbd2088e93b36a45fe61483"},
         "neoeco_pair": {"file_id": 10358663, "filename": "ae2lt-2.2.0-alpha.jar", "sha512": "0c81daf7743ad5443bc60c3111d2c228e59026958cb011bcf09a11a176fca567953682d22ff8a905a4ef2bafcb50349eba61ecbd1af350e0e4321d2109e21854"},
         "latest": {"file_id": 10649592, "filename": "ae2lt-3.0.0-pre-alpha.1.jar", "sha512": "5b10e9dd9a9a2ec979699f62e1ba10881757f55847ed6a7878a877bded235d3d7bf73a283d0e38efd16865c7c100b1eadc5fe6da6dbd2088e93b36a45fe61483"}
       },
@@ -365,8 +384,8 @@
         "name": "Thunderbolt Core",
         "project_id": 1631756,
         "mod_id": "thunderbolt",
-        "version": "2.0.4",
-        "compatible": { "file_id": 10133368, "filename": "thunderbolt-2.0.4.jar", "sha512": "b1497d43714e1efc2649328f1fb1bb3254a7e820745d7b86bbd78176cfe86aa36eebd6d380f395ad7c42824e7e7835c7783518cc6d49789d97d0d52981c4b903" },
+        "version": "2.1.0",
+        "compatible": {"file_id": 10649494, "filename": "thunderbolt-2.1.0.jar", "sha512": "a09190307c1dc5435cc45a79e773b8322eacc03627aff42e5d7b598676ead987d625291f45d3eef48ed32abab840b6f8e8d26eacb6957c71e84c5d6a36015045"},
         "neoeco_pair": {"file_id": 10358614, "filename": "thunderbolt-2.1.0-alpha.jar", "sha512": "6c1bf39a10f5f9f0efd1e866727458fc28a298e20786b09d9630e73cbc8f391da541c83b69219bf9690626e20042a590ec37760fba282e8bd00517a25c8d7dd5"},
         "latest": {"file_id": 10649494, "filename": "thunderbolt-2.1.0.jar", "sha512": "a09190307c1dc5435cc45a79e773b8322eacc03627aff42e5d7b598676ead987d625291f45d3eef48ed32abab840b6f8e8d26eacb6957c71e84c5d6a36015045"}
       },
@@ -374,11 +393,11 @@
         "name": "OmniSequence: Transfinite",
         "project_id": 1624558,
         "mod_id": "molecularmanipulator",
-        "version": "1.3.9-hotfix",
+        "version": "21.3.1.3",
         "dependencies": [226410, 1665696],
         "modrinth_dependencies": ["B1CBVXHX", "JiOqfoFM"],
         "compatible": false,
-        "reason": "OmniSequence 1.3.9-hotfix fails at the CPUSelectionList.formatStorage injection with AE2 19.2.18; a newer OmniSequence requires AppliedEnhancements and is held for separate integration (cTux/ae2-crafting-time#459).",
+        "reason": "21.3.1.3 passed with Applied Enhancements 1.2.5 in isolation. Keep the full profile separate from the Expanded AE conflict (#459).",
         "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/459",
         "latest": {"file_id": 10437731, "filename": "omnisequence-transfinite-21.3.1.3.jar", "sha512": "d263404aa4f682d03f9799a6b744699dbf7dc5900ae141591c9d525faeee918e4235ae7de9351ef76a3daf2e60c7ef7594ac7c856bacc2a56e92eb53f28d2ce9"}
       },
@@ -393,7 +412,7 @@
   {
     "id": "26.1.2-neoforge",
     "projects": [
-      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "Requires NeoForge 26.1.2.110+, AE2 26.1.13-beta+ and LDLib2 26.1.2.45+. Use a focused client for #960.", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/960" },
+      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "26.3.3 passed with LDLib2 26.1.2.53 in isolation. Keep it separate until coexistence with Lightning Tech is verified (#960).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/960" },
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
       { "name": "ExtendedAE", "project_id": "JiOqfoFM", "latest_curseforge": {"file_id": 10325403, "filename": "ExtendedAE-26.1-1.1.3-neoforge.jar", "sha512": "7ddce7ce56b06707474ead716737abbb18546e4c37b1ab0de0d6e89fd1511bfc9c8ede30149a1a8a012b7d89cd670459e4920212d2f6480bc31836766e59f44f"} },
@@ -411,27 +430,29 @@
       { "name": "JEI", "project_id": "u6dRKJwZ" }
     ],
     "compatible": {
-      "loader_version": "26.1.2.109",
-      "ae2_version_id": "pK0VDmDU",
-      "ae2_version": "26.1.10-beta",
+      "loader_version": "26.1.2.130",
+      "ae2_version_id": "tKmqRaSn",
+      "ae2_version": "26.1.15-beta",
       "versions": [
-        { "project_id": "E6BFl96N", "version_id": "asqYZIpt", "version": "26.1.2-1.5.1+neoforge" },
-        { "project_id": "8BmcQJ2H", "version_id": "xfVfPcoC", "version": "5.5.2" },
-        { "project_id": "692GClaE", "version_id": "EkohPYvX", "version": "26.1.2-2.0.0" },
-        { "project_id": "Ck4E7v7R", "version_id": "ZkJhP9xE", "version": "26.1.12-beta" },
+        { "project_id": "M5jhzZXH", "version_id": "palxScU5", "version": "2.1.0+26.1.2" },
+        { "project_id": "7tEfOcA7", "version_id": "lAPeodig", "version": "0.7.6" },
+        { "project_id": "E6BFl96N", "version_id": "JOuKE4W4", "version": "26.1.2-1.5.2+neoforge" },
+        { "project_id": "8BmcQJ2H", "version_id": "1MNDO4Vd", "version": "5.5.3" },
+        { "project_id": "692GClaE", "version_id": "GkttSRYw", "version": "26.1.2-2.27.1" },
+        { "project_id": "Ck4E7v7R", "version_id": "OTeLaTlN", "version": "26.1.17-beta" },
         { "project_id": "JiOqfoFM", "version_id": "KpNzac5y", "version": "26.1-1.0.3-neoforge" },
         { "project_id": "xr109llC", "version_id": "W9WXH7F7", "version": "1.6.3" },
         { "project_id": "oMgZ004U", "version_id": "yrw1WDVE", "version": "26.1-1.0.1-neoforge" },
         { "project_id": "4inoel9g", "version_id": "lH90p5Oz", "version": "26.1.2-0.0.2" },
-        { "project_id": "pNabrMMw", "version_id": "ncEqrp7o", "version": "26.1.1-beta" },
-        { "project_id": "qelfSMnn", "version_id": "DMPhIJZQ", "version": "26.1.2-2.3.0" },
+        { "project_id": "pNabrMMw", "version_id": "zMscYrVW", "version": "26.1.4-beta" },
+        { "project_id": "qelfSMnn", "version_id": "PzoCyPgs", "version": "26.1.2-2.3.1" },
         { "project_id": "qPydPwtX", "version_id": "lNUOSgAt", "version": "beta3" },
-        { "project_id": "rvaW4C93", "version_id": "oDNiS7Ki", "version": "26.1.2-1.1.26" },
+        { "project_id": "rvaW4C93", "version_id": "qysKXLbU", "version": "26.1.2-1.1.62" },
         { "project_id": "rxYaglEe", "version_id": "hPJMJOBd", "version": "26.1.7" },
-        { "project_id": "RYE1pYyr", "version_id": "wv0rLPsF", "version": "1.1.7-26.1.2-neoforge" },
-        { "project_id": "u6dRKJwZ", "version_id": "AM5ddBPW", "version": "29.37.0.100" },
+        { "project_id": "RYE1pYyr", "version_id": "sIFuUV8K", "version": "1.1.8-26.1.2-neoforge" },
+        { "project_id": "u6dRKJwZ", "version_id": "dptdI3yM", "version": "29.54.0.123" },
         { "project_id": "UhW5uCKw", "version_id": "t0p0CUPy", "version": "26.1-1.2-neoforge" },
-        { "project_id": "VQhDBNs8", "version_id": "qUOmPSfe", "version": "26.1.2-1.0.0.57" }
+        { "project_id": "VQhDBNs8", "version_id": "16RcW9TO", "version": "2.1.2+neoforge-26.1.2" }
       ]
     },
     "curseforge": [
@@ -439,9 +460,9 @@
         "name": "AE2 Lightning Tech",
         "project_id": 1527395,
         "replaces_project_id": "ArHeh5Fz",
-        "version": "1.0.1alpha-26.1.2neoforge",
-        "compatible": { "file_id": 8121639, "filename": "ae2lt-1.0.1alpha-26.1.2neoforge.jar", "sha512": "9a884c95d7abb9daba4e54783045f98c37d6cfc1b0cbb22b01ba497071626267379159e419d1e23930938e463de1d0c70b8770d2be3f19b43f80358199d98047" },
-        "latest": {"file_id": 10551090, "filename": "ae2lt-2.2.0-alpha.2-26.1.2.jar", "sha512": "04f332d556d9f5b3b7e628ef30b1a2d4ef4ebe0d7855f4ee9fe33f808ae7056ee9c2d9f27c67cb9d4660edcb84afbd8da8ab99ea8db9e56dc04f77fe8849333e", "modrinth_dependencies": ["M5jhzZXH"]}
+        "version": "3.0.0-pre-alpha.1+26.1.2",
+        "compatible": {"file_id": 10652485, "filename": "ae2lt-3.0.0-pre-alpha.1-26.1.2.jar", "sha512": "861b340a1203bbdd09cc1da68c60042f1a996c351fedf6a0f4be07a37ba8a010090499715a0c15c8e0e1cd6bfe3f93468264db2a221a8c85293e731d5cd6e030", "modrinth_dependencies": ["M5jhzZXH"]},
+        "latest": {"file_id": 10652485, "filename": "ae2lt-3.0.0-pre-alpha.1-26.1.2.jar", "sha512": "861b340a1203bbdd09cc1da68c60042f1a996c351fedf6a0f4be07a37ba8a010090499715a0c15c8e0e1cd6bfe3f93468264db2a221a8c85293e731d5cd6e030", "modrinth_dependencies": ["M5jhzZXH"]}
       }
     ]
   }
