@@ -26,7 +26,7 @@
       { "name": "MEGA Cells", "project_id": "jjuIRIVr", "mod_id": "megacells" },
       { "name": "OMNI Cells", "project_id": "RYE1pYyr", "mod_id": "ae2omnicells" },
       { "name": "ProjectCell", "project_id": "IZPmgTLT", "mod_id": "projectcell" },
-      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "latest_curseforge": {"file_id": 10078815, "filename": "AppliedFlux-1.20-1.4.1-forge.jar", "sha512": "2b9526818f106a8d428649dcd3360b0bf2fa17fec12305b6950c15b5f44481a58bd2b28e3a4b6f1bb77fffc0f34662e64f47f38d149d2655a94c6df54829cf40"} },
+      { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "compatible_curseforge": {"version": "1.20-1.4.1-forge", "file_id": 10078815, "filename": "AppliedFlux-1.20-1.4.1-forge.jar", "sha512": "2b9526818f106a8d428649dcd3360b0bf2fa17fec12305b6950c15b5f44481a58bd2b28e3a4b6f1bb77fffc0f34662e64f47f38d149d2655a94c6df54829cf40"}, "latest_curseforge": {"file_id": 10078815, "filename": "AppliedFlux-1.20-1.4.1-forge.jar", "sha512": "2b9526818f106a8d428649dcd3360b0bf2fa17fec12305b6950c15b5f44481a58bd2b28e3a4b6f1bb77fffc0f34662e64f47f38d149d2655a94c6df54829cf40"} },
       { "name": "Modern AE2 Additions", "project_id": "5G4fpXXj", "mod_id": "mae2" },
       { "name": "AE2 Import Export Card", "project_id": "qelfSMnn" },
       { "name": "AEInfinityBooster", "project_id": "VQhDBNs8" },
