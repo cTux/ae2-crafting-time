@@ -101,15 +101,17 @@ foreach ($file in $files) {
         if (@($optional.projectId | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
             throw "Incorrect Modrinth addon relations for $($file.fileName)"
         }
-        if ($file.target -eq '1.18.2-forge') {
-            if ($notes -notmatch 'issues/1028') { throw 'Missing 1.18.2 port notes' }
-        } elseif ($file.product -in 'guide','monitor','debug','standalone') {
-            if ($notes -notmatch 'issues/1026') { throw 'Missing port notes' }
-        } elseif ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
+        if ($file.product -notin 'core','standalone') {
+            $coreDependency = $file.archiveDependencies | Where-Object id -eq 'ae2craftingcore'
+            if ($coreDependency.range -ne '[1.2.0,2)') { throw "Unexpected Core minimum for $($file.fileName)" }
+        }
     }
     if (!$notes) { $notes = $notesConfig.changelogs.($file.product) }
     $extra = $notesConfig.targetNotes.($file.product).($file.target)
     if ($extra) { $notes += "`n`n$extra" }
+    if ($notes -notmatch 'https://github\.com/cTux/ae2-crafting-time/issues/\d+') {
+        throw "Missing source issue for $($file.fileName)"
+    }
     if (!$notes -or $notes -ne $file.changelog -or $notes -ne $file.uploadMetadata.changelog) {
         throw "Unexpected notes for $($file.fileName)"
     }
