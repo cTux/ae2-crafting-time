@@ -6,6 +6,7 @@ import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.security.IActionSource;
+import appeng.core.definitions.AEItems;
 import com.edgemq.bmaddon.ae2.BloodAltarPatternDetails;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import com.edgemq.bmaddon.item.BloodAltarPatternItem;
@@ -75,9 +76,10 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
         if (!assembler.getMainNode().isActive()) {
             return false;
         }
-        if (!placement.cellAdded) {
-            CpuCraftInputs.addItemCell(terminalNode.getGrid());
-            placement.cellAdded = true;
+        if (!placement.cellsAdded) {
+            CpuCraftInputs.addCell(terminalNode.getGrid(), AEItems.ITEM_CELL_1K.stack());
+            CpuCraftInputs.addCell(terminalNode.getGrid(), AEItems.FLUID_CELL_1K.stack());
+            placement.cellsAdded = true;
             return false;
         }
         if (placement.outputId == null) {
@@ -131,7 +133,7 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
     static final class Placement {
         private final BlockPos assembler;
         private final BlockPos terminal;
-        private boolean cellAdded;
+        private boolean cellsAdded;
         private String outputId;
 
         private Placement(BlockPos assembler, BlockPos terminal) {
