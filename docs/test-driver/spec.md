@@ -20,6 +20,14 @@ In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, th
 
 Run /ttcfixture addons instead of build for the addon check. In ATM8 run /ttcfixture seed after the network comes online. Use plan and status as above, then wireless for the upgraded terminal. In ATM8 use bridge before requester. Wait for the requester to finish. Run mana and gas last because their chest also accepts logs. Start each plan, close the terminal and use returnmana or returngas. Verify the CPU is idle and repeat the plan to check the estimate. Keep ExtendedAE and the export card on a separate clean Forge install.
 
+For AE2 compatibility checks, use a fresh world for each combination of the
+current minimum and latest AE2 with either Core and Time or Standalone.
+Keep Forge fixed. Use /ttcfixture planks after the first job to confirm 64
+stored planks and an idle CPU. Record the next estimate. Start the second job,
+open /ttcfixture status and cancel it while active. Check the CPU is idle and
+the output count is below 128. Save and quit to the title, rejoin the same
+world and open /ttcfixture plan again to verify the learned time survived.
+
 ## M8 isolated Monitor preservation and privacy
 
 The development-only `ae2issuesmonitordriver` has an exact Monitor dependency
