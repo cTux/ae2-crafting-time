@@ -129,6 +129,8 @@ while IFS= read -r target; do
   assert_line "$(cat "$temp/java-selection.txt")" '-Porg.gradle.java.installations.auto-download=false'
   if [ "$target" = "1.20.1-forge" ]; then
     assert_line "$output" 'mod applied-botanics-forge-1.5.2.jar'
+    assert_line "$output" 'mod ExtendedAE-1.20-1.4.22-forge.jar'
+    if grep -qxF 'mod JiOqfoFM.jar' <<<"$output"; then echo 'Duplicate ExtendedAE' >&2; exit 1; fi
     assert_line "$output" 'mod LzFW92ei.jar'
     assert_line "$output" 'mod matrix-extra.jar'
     [ "$(printf '%s\n' "$output" | grep -xcF 'mod matrix-extra.jar')" -eq 1 ]

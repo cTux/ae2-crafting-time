@@ -206,8 +206,9 @@ function Install-Project([string]$projectId) {
     foreach ($dependency in @($project.modrinth_dependencies | Where-Object { $_ })) {
         Install-Project $dependency
     }
-    if ($Latest -and $project.latest_curseforge) {
-        Install-CurseForgeFile $project.latest_curseforge
+    $override = if ($Latest) { $project.latest_curseforge } else { $project.compatible_curseforge }
+    if ($override) {
+        Install-CurseForgeFile $override
         return
     }
     $file = $version.files | Where-Object primary | Select-Object -First 1

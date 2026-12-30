@@ -232,11 +232,10 @@ install_project() {
   while IFS= read -r extra; do install_project "$extra"; done < <(
     jq -r --arg target "$Target" --arg project "$projectId" '.[] | select(.id==$target) | .projects[] | select(.project_id==$project) | .modrinth_dependencies[]?' "$matrix")
 
-  if [ "$Latest" -eq 1 ]; then
-    local override
-    override="$(jq -c --arg target "$Target" --arg project "$projectId" '.[] | select(.id==$target) | .projects[] | select(.project_id==$project) | .latest_curseforge // empty' "$matrix")"
-    if [ -n "$override" ]; then install_curseforge_file "$override"; return; fi
-  fi
+  local override key=compatible_curseforge
+  if [ "$Latest" -eq 1 ]; then key=latest_curseforge; fi
+  override="$(jq -c --arg target "$Target" --arg project "$projectId" --arg key "$key" '.[] | select(.id==$target) | .projects[] | select(.project_id==$project) | .[$key] // empty' "$matrix")"
+  if [ -n "$override" ]; then install_curseforge_file "$override"; return; fi
   local file_json; file_json="$(echo "$version_json" | jq -c '(.files[] | select(.primary==true)) // .files[0]')"
   if [ -z "$file_json" ] || [ "$file_json" = "null" ]; then
     echo "Modrinth version has no files" >&2
