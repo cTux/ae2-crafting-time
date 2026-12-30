@@ -338,16 +338,20 @@ shared AE2 hooks in isolation. It doesn't qualify the full addon set.
 | ExtendedAE | `736213242eaacecc481e3dc7d972317a6d1cd3c4e82a715dff3ec41537b22c1f` |
 | AE2 | `8412a2208e56989b90e783e0a594c91a955ab8785d7d020fa4d8f342346110f2` |
 
-## Applied Enhancements beta
+## Applied Enhancements
 
-The Forge 1.20.1 client pins Applied Enhancements 1.1.4-forge beta from
-[CurseForge file 9301183](https://www.curseforge.com/minecraft/mc-mods/applied-enhancements/files/9301183),
-published October 23, 2026 and retrieved October 24. The downloaded JAR declares
+The Forge 1.20.1 client pins Applied Enhancements 1.2.4-forge from
+[CurseForge file 10441564](https://www.curseforge.com/minecraft/mc-mods/applied-enhancements/files/10441564),
+checked December 30, 2026. The downloaded JAR declares
 Forge 47.4.10+ and AE2 15.4.10 through 15.x, which includes the current Forge 47.4.32 and
 AE2 15.4.12 pins. No production dependency is added.
 
+The focused AELIS plan passed on 1.2.4 and 1.1.4 on December 30. I checked the
+rows, totals, tooltip, badge backgrounds, filters and native fallback in
+[#1098](https://github.com/cTux/ae2-crafting-time/issues/1098).
+
 Focused `standard-plan-controls` and `running-status` passed on October 24 with
-the exact beta installed; all nine screenshots were manually reviewed. The
+the 1.1.4 beta installed; all nine screenshots were manually reviewed. The
 [verification record](applied-enhancements-ttc/verification.md) retains the source,
 artifacts, timing and limits for [#754](https://github.com/cTux/ae2-crafting-time/issues/754).
 Automatic AELIS planning was disabled for that initial baseline. The later
@@ -535,7 +539,7 @@ Expanded AE and AppliedE out of both clients.
 | NeoForge 1.21.1 | [2.0.4](https://www.curseforge.com/minecraft/mc-mods/omnisequence-transfinite/files/8897655) | [1.0.8](https://www.curseforge.com/minecraft/mc-mods/applied-enhancements/files/8897671) | [2.2.35](https://modrinth.com/mod/JiOqfoFM/version/bC302UUP) | [LDLib2 2.2.40](https://modrinth.com/mod/B1CBVXHX/version/A8dTTrXo) |
 
 Forge 2.0.4 requires Applied Enhancements below 1.1. Keep this pair
-separate from the compatible client, which uses 1.1.4.
+separate from the compatible client, which uses 1.2.4.
 
 The NeoForge 1.21.1 client pairs JEI 19.76.1.484
 with MezzConfig 0.7.6 and meets the Data Energistics minimum. Crafting Tree uses its CurseForge
@@ -572,7 +576,7 @@ optional-mod graph run.
 | NeoForge (required) | — | — | — | — | `21.1.269` | Yes (base suite) | `26.1.2.130` | Yes (base suite) | — | See required dependencies | Required runtime / base AE2 crafting. | — |
 | Applied Energistics 2 (required) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `19.2.20` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `26.1.15-beta` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | — | See required dependencies | Required runtime / base AE2 crafting. | — |
 | GuideME (`guideme`; optional) | `20.1.15` | Yes (guide book) | AE2 bundled guide | Yes (guide book) | `21.1.22` | Yes (guide book) | `26.1.17-beta` | Yes (guide book) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=20.1.15`; 1.21.1: `>=21.1.0`; 26.1.2: `>=26.1.10-alpha` | Every target has the same craftable bilingual guide. On Forge and NeoForge, split Guide requires GuideME. Legacy Time uses it optionally; Fabric uses AE2 15.x's bundled guide renderer and declares no GuideME dependency. Without GuideME, legacy Time loads without the guide recipe. | [MR](https://modrinth.com/mod/guideme) / [#144](https://github.com/cTux/ae2-crafting-time/issues/144) / [#265](https://github.com/cTux/ae2-crafting-time/issues/265) / [#266](https://github.com/cTux/ae2-crafting-time/issues/266) |
-| Applied Enhancements (`appliedenhancements`; optional UI adapter) | `1.1.4-forge` | Yes (`aelis-plan`) | — | — | `1.2.5` (latest) | Yes (`aelis-plan`) | — | — | — | — | Contract-selected client table TTC, partial totals, and native-view fallback. No loader requirement is added; old and unknown APIs keep upstream behavior. | [#756](https://github.com/cTux/ae2-crafting-time/issues/756) |
+| Applied Enhancements (`appliedenhancements`; optional UI adapter) | `1.2.4-forge` | Yes (`aelis-plan`) | — | — | `1.2.5` (latest) | Yes (`aelis-plan`) | — | — | — | — | Contract-selected client table TTC, partial totals, and native-view fallback. No loader requirement is added; old and unknown APIs keep upstream behavior. | [#756](https://github.com/cTux/ae2-crafting-time/issues/756) |
 | ae2ct (Crafting Tree) (`ae2ct`; optional) | `1.0.1` | Yes (scenario) | Not pinned | No | `1.21.1-1.1.1` | Yes (`crafting-tree-screen`) | — | — | `1.20.1 Forge`, `1.20.1 Fabric`, `1.21.1 NeoForge` | `>=1.0.1` | TTC lines and details in AE2: Crafting Tree UI. NeoForge's compatible client uses CurseForge 1.1.1 to satisfy Data Energistics when both are installed; Crafting Time still supports Tree 1.0.1 without Data. | [CF][ae2ct-cf] / [#69](https://github.com/cTux/ae2-crafting-time/issues/69) |
 | Data Energistics (`data_energistics`; optional) | — | — | — | — | `3.4.7` | Yes (`data-energistics-trinity` and separate reload) | — | — | `1.21.1 NeoForge` | `>=3.3.5` | Native AE2 CPU profiling and Plan TTC through an installed Adaptive Pattern Provider and vanilla furnace. Requires AE2 19.2.18+, LDLib2 2.2.40+ and embedded Configuration 3.1.1-neoforge below 4; if installed, JEI needs 19.56.0.438+ and Crafting Tree needs 1.21.1-1.1.1+. The [Trinity worker adapter](data-energistics-trinity/spec.md) checks separate 3.3.5 and 3.4.7 worker contracts. See [#971](https://github.com/cTux/ae2-crafting-time/issues/971) for the focused 3.4.7 client. Other provider modes remain outside this check. Focused and 21-project combined Data lifecycle checks passed, with separate Lightning Tech and Plus/JEI controls. The older Lightning Tech and Thunderbolt betas rejected Data. Data 3.3.5 passed with Lightning Tech 2.1.3 and Thunderbolt 2.0.4. Data 3.4.7 passed with Lightning Tech 3.0.0-pre-alpha.1 and Thunderbolt 2.1.0 ([#742](https://github.com/cTux/ae2-crafting-time/issues/742)). The updated JEI client uses MezzConfig 0.7.6. With GuideME 21.1.19, nine English guide pages from Data 3.3.5 fail parsing. This is an addon resource limitation, and their in-game appearance has not been checked ([details](ae2-addon-integration/data-energistics.md#known-guide-page-limitation)). | [CF](https://www.curseforge.com/minecraft/mc-mods/data-energistics/files/9095664) / [#518](https://github.com/cTux/ae2-crafting-time/issues/518) |
 | Applied Mekanistics (`appmek`; optional) | `1.4.3` | Yes (`appmek-cpu`) | — | — | `1.6.3` | Yes (`appmek-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.4.3`; NeoForge: `>=1.6.2` | TTC profiling and Crafting Plan display for chemicals stored in the ME network through Applied Mekanistics' native AE2 key. | [CF][appmek-cf] / [MR][appmek-mr] / [#68](https://github.com/cTux/ae2-crafting-time/issues/68) |

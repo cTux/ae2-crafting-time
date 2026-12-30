@@ -43,8 +43,8 @@ cat > "$bin_dir/curl" <<'CURL_EOF'
 set -euo pipefail
 if [ "${2:-}" = "-o" ]; then
   case "$4" in
-    https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.1.4-forge.jar) ;;
-    */appliedenhancements-1.1.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
+    https://mediafilez.forgecdn.net/files/10500/483/appliedenhancements-1.2.4-forge.jar) ;;
+    */appliedenhancements-1.2.4-forge.jar) echo "Incorrect CurseForge path: $4" >&2; exit 8 ;;
     https://github.com/ModularMCLib/DataEnergistics/releases/download/v3.4.7-1.21/data_energistics-1.21.1-3.4.7.jar|https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-neoforge/0.5.5/mixinextras-neoforge-0.5.5.jar) ;;
     https://example.invalid/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[1-9][0-9]/*.jar|https://mediafilez.forgecdn.net/files/*/[0-9]/*.jar) ;;
     *) echo "Unexpected download URL: $4" >&2; exit 8;;

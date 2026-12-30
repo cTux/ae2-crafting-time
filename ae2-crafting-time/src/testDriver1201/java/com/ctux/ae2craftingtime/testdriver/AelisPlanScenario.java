@@ -35,6 +35,7 @@ final class AelisPlanScenario implements AutoCloseable {
     private final StableFrames<Object> frames = new StableFrames<>(5);
     private final boolean originalRows = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_ROWS);
     private final boolean originalTotal = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_TOTAL);
+    private final boolean originalBadge = ClientOptionsRuntime.current().badgeBackground();
     private CompletableFuture<Boolean> operation;
     private SuiteFixture pristine;
     private Object plannerOption;
@@ -132,6 +133,7 @@ final class AelisPlanScenario implements AutoCloseable {
         if (stage == 4) {
             if (snapshot.tooltip().stream().noneMatch(text -> text.key().equals("text.ae2craftingtime.ttc"))) return false;
             checks.put("tooltip", true); capture.accept("aelis-tooltip.png"); mouse.accept(0, 0);
+            ClientOptionsRuntime.current().features().setEnabled(OptionFeature.BADGE_BACKGROUND, !originalBadge);
             var constructor = original.get(0).getClass().getConstructors()[0];
             var rows = new ArrayList<Object>(original);
             rows.add(constructor.newInstance(AEItemKey.of(Items.DIRT), "Unknown history", "minecraft:dirt",
@@ -222,6 +224,7 @@ final class AelisPlanScenario implements AutoCloseable {
     @Override public void close() {
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_ROWS, originalRows);
         ClientOptionsRuntime.current().features().setEnabled(OptionFeature.PLAN_TOTAL, originalTotal);
+        ClientOptionsRuntime.current().features().setEnabled(OptionFeature.BADGE_BACKGROUND, originalBadge);
         if (originalPlanner != null) IntegrationRead.invoke(plannerOption, "set", Object.class, originalPlanner);
         if (applyServerValue != null) {
             try {

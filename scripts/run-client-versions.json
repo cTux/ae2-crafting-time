@@ -95,8 +95,8 @@
         "name": "Applied Enhancements",
         "project_id": 1665696,
         "mod_id": "appliedenhancements",
-        "version": "1.1.4-forge",
-        "compatible": { "file_id": 9301183, "filename": "appliedenhancements-1.1.4-forge.jar", "sha512": "06e1979668e72e187ea6df6fab712beed689cc486a75cc9b939ec0fed0fe1c7190079604ac60aedb1d8b0afcc46bc754aa1ef2f6d2962077853162bc60a1208d" },
+        "version": "1.2.4-forge",
+        "compatible": {"file_id": 10441564, "filename": "appliedenhancements-1.2.4-forge.jar", "sha512": "c4ea301f5e5ecc1640b02b9c0a3bbbd24ae704291d89e50fd7fe9ddf5499f44fd2ef6104ae26e1ca0e515ffa097118460f18424fd7b92f327283a45d45e0fd5e"},
         "latest": {"file_id": 10441564, "filename": "appliedenhancements-1.2.4-forge.jar", "sha512": "c4ea301f5e5ecc1640b02b9c0a3bbbd24ae704291d89e50fd7fe9ddf5499f44fd2ef6104ae26e1ca0e515ffa097118460f18424fd7b92f327283a45d45e0fd5e"}
       },
       {

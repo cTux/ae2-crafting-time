@@ -140,7 +140,8 @@ public class IntegrationMixinPlugin implements IMixinConfigPlugin {
         if (rows == 3) return hooks == 3;
         if (rows != 4) return false;
         if (calls(render, "hoveredMaterialRow") == 1) {
-            return hooks == 1 && calls(render, "renderComponentTooltip") == 1;
+            // Forge 1.20.1 keeps the SRG name in the transformed production screen.
+            return hooks == 1 && calls(render, "renderComponentTooltip") + calls(render, "m_280666_") == 1;
         }
         return hooks == 2;
     }

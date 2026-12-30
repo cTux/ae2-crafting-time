@@ -21,12 +21,15 @@ class PresentationHookBoundaryTest {
         var render = add(screen, "render", "()V");
         call(render, "ae2craftingtime$tooltipMouse");
         call(render, "hoveredMaterialRow");
-        call(render, "renderComponentTooltip");
+        call(render, "m_280666_");
+        var forgeTooltip = render.instructions.getLast();
         assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
         call(render, "ae2craftingtime$ttcTooltip");
         assertTrue(IntegrationMixinPlugin.aelisScreenReady(screen));
         call(render, "renderComponentTooltip");
         assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
+        render.instructions.remove(forgeTooltip);
+        assertTrue(IntegrationMixinPlugin.aelisScreenReady(screen));
         call(render, "ae2craftingtime$ttcTooltip");
         assertFalse(IntegrationMixinPlugin.aelisScreenReady(screen));
     }
