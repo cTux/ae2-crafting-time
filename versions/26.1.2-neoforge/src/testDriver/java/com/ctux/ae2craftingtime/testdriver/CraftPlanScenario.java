@@ -482,7 +482,7 @@ public final class CraftPlanScenario {
         checks.put("layout", snapshot.gui().x() >= 0 && snapshot.gui().y() >= 0
                 && snapshot.gui().x() + snapshot.gui().width() <= snapshot.screenWidth()
                 && snapshot.gui().y() + snapshot.gui().height() <= snapshot.screenHeight());
-        if (checks.values().stream().allMatch(Boolean::booleanValue) && networkAnalyserFixture.populated()) {
+        if (checks.values().stream().allMatch(Boolean::booleanValue) && NetworkAnalyserCheck.populated()) {
             screenshotUnchecked("ae2networkanalyser-screen.png");
             networkAnalyserFixture.captured = true;
         }

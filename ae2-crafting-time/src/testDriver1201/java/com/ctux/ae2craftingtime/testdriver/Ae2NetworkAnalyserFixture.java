@@ -14,7 +14,9 @@ final class Ae2NetworkAnalyserFixture {
     static final String MENU = "com.glodblock.github.ae2netanalyser.container.ContainerAnalyser";
     static final String ITEM = "ae2netanalyser:network_analyser";
 
-    ItemStack setup(ServerPlayer player) {
+    boolean captured;
+
+    ItemStack setup(ServerPlayer player, FixtureMarker marker) {
         if (!DriverPlatform.isModLoaded("ae2netanalyser")) {
             throw new IllegalStateException("AE2 Network Analyser is unavailable");
         }
@@ -25,6 +27,6 @@ final class Ae2NetworkAnalyserFixture {
         var stack = new ItemStack(item);
         player.getInventory().selected = 0;
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        return stack;
+        return NetworkAnalyserCheck.link(player, marker, stack);
     }
 }

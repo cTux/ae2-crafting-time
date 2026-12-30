@@ -181,6 +181,14 @@
     }
   },
   "1.21.1-neoforge": {
+    "961856": {
+      "disposition": "DIRECT_UI",
+      "scenario": "ae2networkanalyser-screen"
+    },
+    "957920": {
+      "disposition": "TOOLING",
+      "scenario": "standard-ae2"
+    },
     "609977": {
       "disposition": "DIRECT_BEHAVIOR",
       "scenario": "ae2things-cpu"
