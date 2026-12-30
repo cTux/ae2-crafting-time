@@ -10,6 +10,12 @@ import com.ctux.ae2craftingtime.mc1201.ProviderHighlightShapes;
 import com.ctux.ae2craftingtime.mc1201.TtcSortButton;
 import com.ctux.ae2craftingtime.testdriver.mixin.CraftAmountScreenAccessor;
 import com.ctux.ae2craftingtime.testdriver.mixin.MEStorageScreenAccessor;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.Direction;
@@ -18,53 +24,200 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
-
 /** Bounded, real plan -> dispatch -> vanilla processing -> completed output flow. */
 final class StandardAe2Scenario {
     private static final org.apache.logging.log4j.Logger LOG =
             org.apache.logging.log4j.LogManager.getLogger("ae2ct-test-driver");
-    static final Map<String, List<String>> CHECKS = Map.ofEntries(
-            Map.entry("aelis-plan", AelisPlanScenario.CHECKS),
-            Map.entry("standard-plan-controls", List.of("plan", "plan-sort", "missing-first", "plan-tooltip",
-                    "plan-details", "plan-reset", "total-ttc", "layout", "item-resolution")),
-            Map.entry("compact-hover-numbers", CompactHoverNumbersScenario.CHECKS),
-            Map.entry("badge-background", List.of("plan-on", "plan-off", "plan-restored",
-                    "status-on", "status-off", "status-restored")),
-            Map.entry("recurrent-plan", List.of("recurrent-row", "red-warning-style", "recurrent-tooltip", "unchanged-quantity",
-                    "layout", "variant-clear")),
-            Map.entry("stored-variant-plan", List.of("initial-clear", "live-near", "removed-clear",
-                    "exact-clear", "restored-near", "neutral-normal", "variant-tooltip", "unchanged-plan",
-                    "variant-sorts", "variant-layout", "exact-only", "other-item", "ordinary-clear",
-                    "fluid-clear", "coexistence", "notification-lifecycle", "watcher-cleanup")),
-            Map.entry("standard-status-controls", List.of("submitted", "status", "status-wrapper-probe", "quantity-cases", "addon-key-status", "amount-scales", "amount-options", "server-profiling-off", "status-sort", "status-tooltip", "status-details", "status-reset", "header", "layout")),
-            Map.entry("waiting-status", List.of("submitted", "waiting", "first-dispatch", "recovered", "layout")),
-            Map.entry("running-status", List.of("submitted", "running", "progress", "header", "layout")),
-            Map.entry("cpu-list-total-ttc", CpuListTtcScenario.CHECKS),
-            Map.entry("crafting-suspension", List.of("standard-cpus", "real-dispatch", "button-geometry",
-                    "paused-no-dispatch", "in-flight-progress", "small-completes", "same-job-resumed",
-                    "exact-output", "suspended-title", "three-cycles", "option-visible", "disabled-resumes",
-                    "disabled-action-rejected", "profiling-off-recovery", "cancel-while-paused",
-                    "cancel-conserved", "final-inflight-completes", "final-output-conserved", "paused-diagnostics-clean", "resume-delay-rearms",
-                    "stale-job-rejected", "suspended-badge", "suspended-rows")),
-            Map.entry("delayed-status", List.of("submitted", "delayed", "row", "style", "tooltip", "layout", "recovered",
-                    "overlap", "stable-selection", "winner-recovery", "rainbow-preserved", "plate-recovered",
-                    "final-plate", "completed", "output", "profile-sample", "plate-cleared")),
-            Map.entry("craft-lifecycle", List.of("plan", "submitted", "status", "profile-sample", "total-cleared", "completed", "output",
-                    "plan-no-data", "plan-partial", "accuracy-full", "accuracy-partial", "details-chat")));
-    private enum Stage { PREPARE, TERMINAL, AMOUNT, PLAN_SORT, PLAN_TOOLTIP, PLAN_DETAILS, PLAN_RESET,
-        SUBMIT, OPEN_STATUS, ACTIVE, STATUS_AMOUNTS, STATUS_ADDON_AMOUNTS, STATUS_SCALES, STATUS_OPTIONS, STATUS_SORT, STATUS_TOOLTIP, STATUS_DETAILS, STATUS_RESET,
-        RESTORE, DELAYED, OVERLAP_POSITION, OVERLAP_HIGHLIGHT, OVERLAP_RELEASE, OVERLAP_RECOVERY, OVERLAP_FINISH,
+    static final Map<String, List<String>> CHECKS =
+            Map.ofEntries(
+                    Map.entry("aelis-plan", AelisPlanScenario.CHECKS),
+                    Map.entry(
+                            "standard-plan-controls",
+                            List.of(
+                                    "plan",
+                                    "plan-sort",
+                                    "missing-first",
+                                    "plan-tooltip",
+                                    "plan-details",
+                                    "plan-reset",
+                                    "total-ttc",
+                                    "layout",
+                                    "item-resolution")),
+                    Map.entry("compact-hover-numbers", CompactHoverNumbersScenario.CHECKS),
+                    Map.entry(
+                            "badge-background",
+                            List.of(
+                                    "plan-on",
+                                    "plan-off",
+                                    "plan-restored",
+                                    "status-on",
+                                    "status-off",
+                                    "status-restored")),
+                    Map.entry("recurrent-plan", RecurrentPlanScenario.CHECKS),
+                    Map.entry(
+                            "stored-variant-plan",
+                            List.of(
+                                    "initial-clear",
+                                    "live-near",
+                                    "removed-clear",
+                                    "exact-clear",
+                                    "restored-near",
+                                    "neutral-normal",
+                                    "variant-tooltip",
+                                    "unchanged-plan",
+                                    "variant-sorts",
+                                    "variant-layout",
+                                    "exact-only",
+                                    "other-item",
+                                    "ordinary-clear",
+                                    "fluid-clear",
+                                    "coexistence",
+                                    "notification-lifecycle",
+                                    "watcher-cleanup")),
+                    Map.entry(
+                            "standard-status-controls",
+                            List.of(
+                                    "submitted",
+                                    "status",
+                                    "status-wrapper-probe",
+                                    "quantity-cases",
+                                    "addon-key-status",
+                                    "amount-scales",
+                                    "amount-options",
+                                    "server-profiling-off",
+                                    "status-sort",
+                                    "status-tooltip",
+                                    "status-details",
+                                    "status-reset",
+                                    "header",
+                                    "layout")),
+                    Map.entry(
+                            "waiting-status",
+                            List.of(
+                                    "submitted",
+                                    "waiting",
+                                    "first-dispatch",
+                                    "recovered",
+                                    "layout")),
+                    Map.entry(
+                            "running-status",
+                            List.of("submitted", "running", "progress", "header", "layout")),
+                    Map.entry("cpu-list-total-ttc", CpuListTtcScenario.CHECKS),
+                    Map.entry(
+                            "crafting-suspension",
+                            List.of(
+                                    "standard-cpus",
+                                    "real-dispatch",
+                                    "button-geometry",
+                                    "paused-no-dispatch",
+                                    "in-flight-progress",
+                                    "small-completes",
+                                    "same-job-resumed",
+                                    "exact-output",
+                                    "suspended-title",
+                                    "three-cycles",
+                                    "option-visible",
+                                    "disabled-resumes",
+                                    "disabled-action-rejected",
+                                    "profiling-off-recovery",
+                                    "cancel-while-paused",
+                                    "cancel-conserved",
+                                    "final-inflight-completes",
+                                    "final-output-conserved",
+                                    "paused-diagnostics-clean",
+                                    "resume-delay-rearms",
+                                    "stale-job-rejected",
+                                    "suspended-badge",
+                                    "suspended-rows")),
+                    Map.entry(
+                            "delayed-status",
+                            List.of(
+                                    "submitted",
+                                    "delayed",
+                                    "row",
+                                    "style",
+                                    "tooltip",
+                                    "layout",
+                                    "recovered",
+                                    "overlap",
+                                    "stable-selection",
+                                    "winner-recovery",
+                                    "rainbow-preserved",
+                                    "plate-recovered",
+                                    "final-plate",
+                                    "completed",
+                                    "output",
+                                    "profile-sample",
+                                    "plate-cleared")),
+                    Map.entry(
+                            "craft-lifecycle",
+                            List.of(
+                                    "plan",
+                                    "submitted",
+                                    "status",
+                                    "profile-sample",
+                                    "total-cleared",
+                                    "completed",
+                                    "output",
+                                    "plan-no-data",
+                                    "plan-partial",
+                                    "accuracy-full",
+                                    "accuracy-partial",
+                                    "details-chat")));
+
+    private enum Stage {
+        PREPARE,
+        TERMINAL,
+        AMOUNT,
+        PLAN_SORT,
+        PLAN_TOOLTIP,
+        PLAN_DETAILS,
+        PLAN_RESET,
+        SUBMIT,
+        OPEN_STATUS,
+        ACTIVE,
+        STATUS_AMOUNTS,
+        STATUS_ADDON_AMOUNTS,
+        STATUS_SCALES,
+        STATUS_OPTIONS,
+        STATUS_SORT,
+        STATUS_TOOLTIP,
+        STATUS_DETAILS,
+        STATUS_RESET,
+        RESTORE,
+        DELAYED,
+        OVERLAP_POSITION,
+        OVERLAP_HIGHLIGHT,
+        OVERLAP_RELEASE,
+        OVERLAP_RECOVERY,
+        OVERLAP_FINISH,
         OVERLAP_REOPEN,
-        PUMP, FINISHED, REOPEN, EMPTY, WORLD_POSITION, WORLD_HIGHLIGHT, DISABLE_DELAY, DELAY_HIDDEN, ENABLE_DELAY, DELAY_RESTORED, WORLD_RELEASE, WORLD_FINISHED,
-        GALLERY_PARTIAL_PLAN, GALLERY_PROFILED_PLAN, GALLERY_DETAILS, GALLERY_CHAT, GALLERY_NEXT_JOB,
-        CPU_LIST_REOPEN, CPU_LIST_REOPENED, STATUS_SERVER_OFF, STATUS_PERSIST, STATUS_RELAUNCH,
-        BADGE_PERSIST, BADGE_RELAUNCH }
+        PUMP,
+        FINISHED,
+        REOPEN,
+        EMPTY,
+        WORLD_POSITION,
+        WORLD_HIGHLIGHT,
+        DISABLE_DELAY,
+        DELAY_HIDDEN,
+        ENABLE_DELAY,
+        DELAY_RESTORED,
+        WORLD_RELEASE,
+        WORLD_FINISHED,
+        GALLERY_PARTIAL_PLAN,
+        GALLERY_PROFILED_PLAN,
+        GALLERY_DETAILS,
+        GALLERY_CHAT,
+        GALLERY_NEXT_JOB,
+        CPU_LIST_REOPEN,
+        CPU_LIST_REOPENED,
+        STATUS_SERVER_OFF,
+        STATUS_PERSIST,
+        STATUS_RELAUNCH,
+        BADGE_PERSIST,
+        BADGE_RELAUNCH
+    }
+
     private final String leaf;
     private final StandardCraftFixture fixture = new StandardCraftFixture();
     private int suspensionStage;
@@ -94,46 +247,78 @@ final class StandardAe2Scenario {
     private final List<String> resultScreenshots;
     private final AmountContinuation amountContinuation;
     private List<StandardCraftFixture.AddonQuantityCase> addonQuantityCases = List.of();
-    StandardAe2Scenario(String leaf, String world, java.nio.file.Path output, boolean connectedDedicated) {
+
+    StandardAe2Scenario(
+            String leaf, String world, java.nio.file.Path output, boolean connectedDedicated) {
         this(leaf, world, output, connectedDedicated, new java.util.ArrayList<>());
     }
-    StandardAe2Scenario(String leaf, String world, java.nio.file.Path output, boolean connectedDedicated,
+
+    StandardAe2Scenario(
+            String leaf,
+            String world,
+            java.nio.file.Path output,
+            boolean connectedDedicated,
             List<String> resultScreenshots) {
-        if (!CHECKS.containsKey(leaf)) throw new IllegalArgumentException("Unknown standard leaf: " + leaf);
+        if (!CHECKS.containsKey(leaf))
+            throw new IllegalArgumentException("Unknown standard leaf: " + leaf);
         this.leaf = leaf;
         aelis = leaf.equals("aelis-plan") ? new AelisPlanScenario() : null;
-        compactHover = leaf.equals("compact-hover-numbers") ? new CompactHoverNumbersScenario() : null;
+        compactHover =
+                leaf.equals("compact-hover-numbers") ? new CompactHoverNumbersScenario() : null;
         if (leaf.equals("standard-status-controls")) StatusWrapperProbe.arm();
         this.world = world;
         this.output = output;
         this.resultScreenshots = resultScreenshots;
-        var continuationPath = leaf.equals("standard-status-controls")
-                && Boolean.getBoolean("ae2craftingtime.test.statusRelaunch")
-                ? System.getProperty("ae2craftingtime.test.continuation", "") : "";
-        amountContinuation = continuationPath.isBlank() ? null : readAmountContinuation(
-                java.nio.file.Path.of(continuationPath), world);
+        var continuationPath =
+                leaf.equals("standard-status-controls")
+                                && Boolean.getBoolean("ae2craftingtime.test.statusRelaunch")
+                        ? System.getProperty("ae2craftingtime.test.continuation", "")
+                        : "";
+        amountContinuation =
+                continuationPath.isBlank()
+                        ? null
+                        : readAmountContinuation(java.nio.file.Path.of(continuationPath), world);
         if (amountContinuation != null) {
             resultScreenshots.addAll(amountContinuation.screenshots());
             phase = Stage.STATUS_RELAUNCH;
         }
-        var badgePath = leaf.equals("badge-background")
-                && Boolean.getBoolean("ae2craftingtime.test.badgeRelaunch")
-                ? System.getProperty("ae2craftingtime.test.continuation", "") : "";
-        badgeContinuation = badgePath.isBlank() ? null : readBadgeContinuation(
-                java.nio.file.Path.of(badgePath), world);
+        var badgePath =
+                leaf.equals("badge-background")
+                                && Boolean.getBoolean("ae2craftingtime.test.badgeRelaunch")
+                        ? System.getProperty("ae2craftingtime.test.continuation", "")
+                        : "";
+        badgeContinuation =
+                badgePath.isBlank()
+                        ? null
+                        : readBadgeContinuation(java.nio.file.Path.of(badgePath), world);
         if (badgeContinuation != null) {
             resultScreenshots.addAll(badgeContinuation.screenshots());
             phase = Stage.BADGE_RELAUNCH;
         }
         StoredVariantObservation.enable(leaf.equals("stored-variant-plan"));
         this.connectedDedicated = connectedDedicated;
-        recurrenceAddonRoute = connectedDedicated && leaf.equals("recurrent-plan") && RecurrentCampaign.addonRoute(
-                DriverPlatform.isModLoaded("wcwt"), DriverPlatform.isModLoaded("advanced_ae"));
-        cpuList = leaf.equals("cpu-list-total-ttc")
-                ? new CpuListTtcScenario(fixture, world, output, connectedDedicated, resultScreenshots) : null;
+        recurrence =
+                leaf.equals("recurrent-plan")
+                        ? new RecurrentPlanScenario(
+                                recurrenceFixture,
+                                connectedDedicated,
+                                connectedDedicated
+                                        && RecurrentCampaign.addonRoute(
+                                                DriverPlatform.isModLoaded("wcwt"),
+                                                DriverPlatform.isModLoaded("advanced_ae")))
+                        : null;
+        cpuList =
+                leaf.equals("cpu-list-total-ttc")
+                        ? new CpuListTtcScenario(
+                                fixture, world, output, connectedDedicated, resultScreenshots)
+                        : null;
         if (cpuList != null && cpuList.resumed()) phase = Stage.ACTIVE;
     }
-    static boolean supports(String scenario) { return CHECKS.containsKey(scenario); }
+
+    static boolean supports(String scenario) {
+        return CHECKS.containsKey(scenario);
+    }
+
     private final StableFrames<Object> frames = new StableFrames<>(8);
     private CompletableFuture<Boolean> operation;
     private Stage phase = Stage.PREPARE;
@@ -247,18 +432,9 @@ final class StandardAe2Scenario {
     private String overlapWinner;
     private String overlapSurvivor;
     private final StatsInteraction stats = new StatsInteraction();
-    private boolean recurrenceSwapped;
-    private boolean recurrenceVisited;
-    private String recurrenceCapturedAction = "";
-    private boolean recurrenceRejoined;
-    private boolean recurrenceReconnectRequested;
-    private boolean recurrenceCaptured;
     private final RecurrentPlanFixture recurrenceFixture = new RecurrentPlanFixture(fixture);
-    private int recurrenceCase;
-    private boolean recurrenceServerVerified;
-    private boolean recurrenceHover;
-    private final boolean recurrenceAddonRoute;
-    private boolean recurrenceWirelessOpened;
+    private final RecurrentPlanScenario recurrence;
+
     private int variantStep;
     private int variantPendingStep = -1;
     private boolean variantSwitchPending;
@@ -283,24 +459,55 @@ final class StandardAe2Scenario {
     private long variantSecondRevision;
     private int variantSecondMenu;
 
-    String checkpoint() { if (aelis != null) return aelis.checkpoint(); if (compactHover != null) return compactHover.checkpoint(); return "phase=" + phase + " fixture=" + fixture.checkpoint
-            + (phase == Stage.STATUS_SCALES ? " font-mode=" + amountFontMode + " scale-case=" + quantityScaleCase
-                    + " scale-set=" + quantityScaleSet + " unicode-prepared=" + unicodeFontPrepared
-                    + " font-reload=" + (amountFontReload == null ? "none" : amountFontReload.isDone() ? "done" : "pending") : "")
-            + (phase == Stage.STATUS_SERVER_OFF ? " status-progress=" + statusProgressStep
-                    + " refresh=" + statusRefreshStep + " refresh-observation=" + statusRefreshDiagnostic : "")
-            + (leaf.equals("crafting-suspension") ? " suspension=" + suspensionStage : "")
-            + (leaf.equals("badge-background") ? " badge=" + badgeStep + " replan=" + badgeReplanAttempts : "")
-            + (leaf.equals("recurrent-plan") ? " recurrence=" + recurrenceCase + " sort=" + sort : "")
-            + (leaf.equals("stored-variant-plan") ? " variant=" + variantStep + " lifecycle=" + variantLifecycle : "")
-            + (cpuList == null ? "" : " " + cpuList.checkpoint()); }
+    String checkpoint() {
+        if (aelis != null) return aelis.checkpoint();
+        if (compactHover != null) return compactHover.checkpoint();
+        return "phase="
+                + phase
+                + " fixture="
+                + fixture.checkpoint
+                + (phase == Stage.STATUS_SCALES
+                        ? " font-mode="
+                                + amountFontMode
+                                + " scale-case="
+                                + quantityScaleCase
+                                + " scale-set="
+                                + quantityScaleSet
+                                + " unicode-prepared="
+                                + unicodeFontPrepared
+                                + " font-reload="
+                                + (amountFontReload == null
+                                        ? "none"
+                                        : amountFontReload.isDone() ? "done" : "pending")
+                        : "")
+                + (phase == Stage.STATUS_SERVER_OFF
+                        ? " status-progress="
+                                + statusProgressStep
+                                + " refresh="
+                                + statusRefreshStep
+                                + " refresh-observation="
+                                + statusRefreshDiagnostic
+                        : "")
+                + (leaf.equals("crafting-suspension") ? " suspension=" + suspensionStage : "")
+                + (leaf.equals("badge-background")
+                        ? " badge=" + badgeStep + " replan=" + badgeReplanAttempts
+                        : "")
+                + (recurrence != null ? recurrence.checkpoint() : "")
+                + (leaf.equals("stored-variant-plan")
+                        ? " variant=" + variantStep + " lifecycle=" + variantLifecycle
+                        : "")
+                + (cpuList == null ? "" : " " + cpuList.checkpoint());
+    }
 
-    boolean reconnectRequested() { return recurrenceReconnectRequested || variantReconnectRequested
-            || cpuList != null && cpuList.reconnectRequested(); }
+    boolean reconnectRequested() {
+        return recurrence != null && recurrence.reconnectRequested()
+                || variantReconnectRequested
+                || cpuList != null && cpuList.reconnectRequested();
+    }
+
     void reconnected() {
-        if (recurrenceReconnectRequested) {
-            recurrenceReconnectRequested = false;
-            recurrenceRejoined = true;
+        if (recurrence != null && recurrence.reconnectRequested()) {
+            recurrence.reconnected();
             phase = Stage.TERMINAL;
             frames.reset();
         } else if (variantReconnectRequested) {
@@ -312,38 +519,57 @@ final class StandardAe2Scenario {
         } else cpuList.reconnected();
     }
 
-    boolean tick(Minecraft minecraft, FixtureMarker marker, Map<String, Boolean> checks,
-            Consumer<String> screenshot, BiConsumer<Integer, Integer> moveMouse) throws Exception {
+    boolean tick(
+            Minecraft minecraft,
+            FixtureMarker marker,
+            Map<String, Boolean> checks,
+            Consumer<String> screenshot,
+            BiConsumer<Integer, Integer> moveMouse)
+            throws Exception {
         if (aelis != null) return aelis.tick(minecraft, marker, checks, screenshot, moveMouse);
-        if (compactHover != null) return compactHover.tick(minecraft, marker, checks, screenshot, moveMouse);
-        if (leaf.equals("crafting-suspension")) return connectedDedicated
-                ? tickConnectedSuspension(minecraft, checks, screenshot)
-                : tickSuspension(minecraft, marker, checks, screenshot);
-        if (connectedDedicated && leaf.equals("recurrent-plan") && !recurrenceCaptured) {
+        if (compactHover != null)
+            return compactHover.tick(minecraft, marker, checks, screenshot, moveMouse);
+        if (leaf.equals("crafting-suspension"))
+            return connectedDedicated
+                    ? tickConnectedSuspension(minecraft, checks, screenshot)
+                    : tickSuspension(minecraft, marker, checks, screenshot);
+        if (connectedDedicated && recurrence != null && !recurrence.captured()) {
             var state = RecurrentPlanControl.state();
-            if (!state.ready() || !state.epoch().equals(CpuListTtcControl.epoch())
-                    || minecraft.player == null || !state.player().equals(minecraft.player.getUUID().toString())
-                    || !state.turn().equals(RecurrentPlanControl.role())) return false;
-            if (!recurrenceVisited && state.phase().equals("grid")) {
-                recurrenceVisited = true;
+            var route =
+                    recurrence.route(
+                            state,
+                            CpuListTtcControl.epoch(),
+                            minecraft.player == null ? null : minecraft.player.getUUID(),
+                            RecurrentPlanControl.role());
+            if (route == RecurrentPlanScenario.Route.WAIT) return false;
+            if (route == RecurrentPlanScenario.Route.VISIT_GRID) {
                 minecraft.player.closeContainer();
-                fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
-                phase = Stage.TERMINAL; frames.reset(); return false;
+                fixture.bindTerminal(
+                        new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
+                phase = Stage.TERMINAL;
+                frames.reset();
+                return false;
             }
         }
         var currentCheckpoint = checkpoint();
         if (reportedPhase != phase || !currentCheckpoint.equals(reportedCheckpoint)) {
-            System.out.println("AE2CT standard checkpoint " + java.time.Instant.now() + " " + currentCheckpoint);
+            System.out.println(
+                    "AE2CT standard checkpoint "
+                            + java.time.Instant.now()
+                            + " "
+                            + currentCheckpoint);
             reportedPhase = phase;
             reportedCheckpoint = currentCheckpoint;
         }
-        if (phase == Stage.STATUS_RELAUNCH) return statusRelaunchTick(minecraft, checks, screenshot, moveMouse);
+        if (phase == Stage.STATUS_RELAUNCH)
+            return statusRelaunchTick(minecraft, checks, screenshot, moveMouse);
         if (phase == Stage.BADGE_RELAUNCH) return badgeRelaunchTick(minecraft, checks, screenshot);
         if (phase == Stage.BADGE_PERSIST) return badgePersistTick(minecraft, checks, screenshot);
         if (leaf.equals("stored-variant-plan") && connectedDedicated && variantLifecycle == 3) {
             if (minecraft.screen instanceof CraftConfirmScreen) return false;
-            if (!StoredVariantControl.request("cancel", minecraft.player.getUUID(), variantSecondMenu,
-                    variantSecondRevision)) return false;
+            if (!StoredVariantControl.request(
+                    "cancel", minecraft.player.getUUID(), variantSecondMenu, variantSecondRevision))
+                return false;
             mark(checks, "menu-cancel", true);
             mark(checks, "watcher-cleanup", true);
             if (!variantCancelCaptured) {
@@ -355,25 +581,34 @@ final class StandardAe2Scenario {
         }
         if (leaf.equals("stored-variant-plan") && !connectedDedicated && variantStep == 9) {
             var closedMenu = variantMenu.containerId;
-            if (!server(minecraft, player -> {
-                if (!StoredVariantObservation.closed(closedMenu)) return false;
-                recurrenceFixture.restoreAppliedDetection(player);
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        if (!StoredVariantObservation.closed(closedMenu)) return false;
+                        recurrenceFixture.restoreAppliedDetection(player);
+                        return true;
+                    })) return false;
             mark(checks, "watcher-cleanup", true);
             return true;
         }
         if (leaf.equals("stored-variant-plan") && variantPendingStep >= 0) {
             var next = variantPendingStep;
             if (connectedDedicated) {
-                if (!StoredVariantControl.request("step-" + next, minecraft.player.getUUID(),
-                        variantMenu.containerId, variantRevision)) return false;
-            } else if (!server(minecraft, player -> {
-                fixture.setStoredVariantStock(player, next == 1 || next == 3 || next == 4 || next == 7,
-                        next == 3 || next == 5);
-                if (next == 6) fixture.setStoredVariantOtherStock(player);
-                return true;
-            })) return false;
+                if (!StoredVariantControl.request(
+                        "step-" + next,
+                        minecraft.player.getUUID(),
+                        variantMenu.containerId,
+                        variantRevision)) return false;
+            } else if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.setStoredVariantStock(
+                                player,
+                                next == 1 || next == 3 || next == 4 || next == 7,
+                                next == 3 || next == 5);
+                        if (next == 6) fixture.setStoredVariantOtherStock(player);
+                        return true;
+                    })) return false;
             variantStep = next;
             variantPendingStep = -1;
             variantHover = false;
@@ -382,8 +617,9 @@ final class StandardAe2Scenario {
             return false;
         }
         if (leaf.equals("stored-variant-plan") && variantSwitchPending) {
-            if (!StoredVariantControl.request("switch", minecraft.player.getUUID(), variantMenu.containerId,
-                    variantRevision)) return false;
+            if (!StoredVariantControl.request(
+                    "switch", minecraft.player.getUUID(), variantMenu.containerId, variantRevision))
+                return false;
             mark(checks, "notification-lifecycle", true);
             variantSwitchPending = false;
             variantLifecycle = 1;
@@ -401,7 +637,8 @@ final class StandardAe2Scenario {
         if (phase == Stage.PREPARE) {
             fixture.cpuListScenario = leaf.equals("cpu-list-total-ttc");
             fixture.holdFinalOutput = leaf.equals("delayed-status");
-            fixture.missingPlanInput = leaf.equals("standard-plan-controls") || leaf.equals("badge-background");
+            fixture.missingPlanInput =
+                    leaf.equals("standard-plan-controls") || leaf.equals("badge-background");
             fixture.recurrentPlan = leaf.equals("recurrent-plan");
             fixture.storedVariantPlan = leaf.equals("stored-variant-plan");
             if (fixture.storedVariantPlan) fixture.missingPlanInput = true;
@@ -409,41 +646,59 @@ final class StandardAe2Scenario {
             if (connectedDedicated && fixture.recurrentPlan) {
                 var state = RecurrentPlanControl.state();
                 if (!state.ready()) return false;
-                fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
+                fixture.bindTerminal(
+                        new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
                 phase = Stage.TERMINAL;
                 return false;
             }
             if (connectedDedicated && fixture.storedVariantPlan) {
                 var state = StoredVariantControl.state();
-                if (!state.ready() || !state.epoch().equals(CpuListTtcControl.epoch())
-                        || !state.player().equals(minecraft.player.getUUID().toString())) return false;
-                fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
+                if (!state.ready()
+                        || !state.epoch().equals(CpuListTtcControl.epoch())
+                        || !state.player().equals(minecraft.player.getUUID().toString()))
+                    return false;
+                fixture.bindTerminal(
+                        new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
                 phase = Stage.TERMINAL;
                 return false;
             }
-            fixture.unprofiledPlan = leaf.equals("craft-lifecycle") || leaf.equals("recurrent-plan")
-                    || leaf.equals("stored-variant-plan");
+            fixture.unprofiledPlan =
+                    leaf.equals("craft-lifecycle")
+                            || leaf.equals("recurrent-plan")
+                            || leaf.equals("stored-variant-plan");
             if (connectedDedicated && fixture.cpuListScenario) {
                 var state = CpuListTtcControl.state();
                 if (!state.ready()) return false;
-                fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
+                fixture.bindTerminal(
+                        new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
                 phase = Stage.TERMINAL;
                 return false;
             }
-            if (server(minecraft, player -> {
-                if (fixture.storedVariantPlan && !connectedDedicated)
-                    recurrenceFixture.applyDetection(player);
-                return fixture.prepare(player, marker)
-                        && (!fixture.cpuListScenario || fixture.prepareCpuListJobs(player))
-                        && (!leaf.equals("recurrent-plan") || recurrenceFixture.prepare(player,
-                                RecurrentPlanFixture.CASES.get(recurrenceCase)));
-            })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        if (fixture.storedVariantPlan && !connectedDedicated)
+                            recurrenceFixture.applyDetection(player);
+                        return fixture.prepare(player, marker)
+                                && (!fixture.cpuListScenario || fixture.prepareCpuListJobs(player))
+                                && (!leaf.equals("recurrent-plan")
+                                        || recurrenceFixture.prepare(
+                                                player, recurrence.caseName()));
+                    })) {
                 if (leaf.equals("standard-plan-controls")) {
-                    mark(checks, "item-resolution", ProviderHighlightShapes.resolveItem(null).isEmpty()
-                            && ProviderHighlightShapes.resolveItem(appeng.api.stacks.AEFluidKey.of(
-                                    net.minecraft.world.level.material.Fluids.WATER)).isEmpty()
-                            && ProviderHighlightShapes.resolveItem(appeng.api.stacks.AEItemKey.of(
-                                    net.minecraft.world.item.Items.STONE)).is(net.minecraft.world.item.Items.STONE));
+                    mark(
+                            checks,
+                            "item-resolution",
+                            ProviderHighlightShapes.resolveItem(null).isEmpty()
+                                    && ProviderHighlightShapes.resolveItem(
+                                                    appeng.api.stacks.AEFluidKey.of(
+                                                            net.minecraft.world.level.material
+                                                                    .Fluids.WATER))
+                                            .isEmpty()
+                                    && ProviderHighlightShapes.resolveItem(
+                                                    appeng.api.stacks.AEItemKey.of(
+                                                            net.minecraft.world.item.Items.STONE))
+                                            .is(net.minecraft.world.item.Items.STONE));
                 }
                 phase = Stage.values()[phase.ordinal() + 1];
             }
@@ -451,28 +706,53 @@ final class StandardAe2Scenario {
         }
         if (phase == Stage.TERMINAL) {
             if (minecraft.screen == null) {
-                if (recurrenceAddonRoute && !recurrenceVisited) {
-                    var held = StandardCraftFixture.items().getKey(
-                            minecraft.player.getMainHandItem().getItem()).toString();
+                if (recurrence != null && recurrence.usesWireless()) {
+                    var held =
+                            StandardCraftFixture.items()
+                                    .getKey(minecraft.player.getMainHandItem().getItem())
+                                    .toString();
                     if (!held.equals("wcwt:wireless_comprehensive_work_terminal")) return false;
                     minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
                     return false;
                 }
-                minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH, fixture.terminal, false));
-            } else if (minecraft.screen instanceof MEStorageScreen<?> screen && fixture.cpuListScenario) {
-                var button = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$statusButton();
+                minecraft.gameMode.useItemOn(
+                        minecraft.player,
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(
+                                Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5),
+                                Direction.NORTH,
+                                fixture.terminal,
+                                false));
+            } else if (minecraft.screen instanceof MEStorageScreen<?> screen
+                    && fixture.cpuListScenario) {
+                var button =
+                        ((MEStorageScreenAccessor) screen)
+                                .ae2craftingtime_test_driver$statusButton();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                 phase = Stage.ACTIVE;
             } else if (minecraft.screen instanceof MEStorageScreen<?> screen) {
-                if (recurrenceAddonRoute && !recurrenceVisited) {
-                    if (!minecraft.screen.getClass().getName().equals(
-                            "com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen")) return false;
-                    recurrenceWirelessOpened = true;
+                if (recurrence != null && recurrence.usesWireless()) {
+                    if (!minecraft
+                            .screen
+                            .getClass()
+                            .getName()
+                            .equals("com.lhy.wcwt.client.WirelessComprehensiveWorkTerminalScreen"))
+                        return false;
+                    recurrence.wirelessOpened();
                 }
-                var entry = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$repo().getAllEntries().stream()
-                        .filter(row -> row.getWhat().getId().toString().equals("minecraft:smooth_stone") && row.isCraftable())
-                        .findFirst().orElse(null);
+                var entry =
+                        ((MEStorageScreenAccessor) screen)
+                                .ae2craftingtime_test_driver$repo().getAllEntries().stream()
+                                        .filter(
+                                                row ->
+                                                        row.getWhat()
+                                                                        .getId()
+                                                                        .toString()
+                                                                        .equals(
+                                                                                "minecraft:smooth_stone")
+                                                                && row.isCraftable())
+                                        .findFirst()
+                                        .orElse(null);
                 if (entry != null && frames.observe(screen.getMenu().containerId)) {
                     DriverPlatform.cloneEntry(screen, entry);
                     frames.reset();
@@ -484,21 +764,30 @@ final class StandardAe2Scenario {
         }
         if (phase == Stage.AMOUNT) {
             if (minecraft.screen instanceof CraftAmountScreen amount) {
-                if (leaf.equals("recurrent-plan")) ((CraftAmountScreenAccessor) amount)
-                        .ae2craftingtime_test_driver$amount().setLongValue(
-                                connectedDedicated ? RecurrentCampaign.REQUESTED_AMOUNT : recurrenceFixture.requestedAmount());
-                var button = ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next();
+                if (leaf.equals("recurrent-plan"))
+                    ((CraftAmountScreenAccessor) amount)
+                            .ae2craftingtime_test_driver$amount()
+                            .setLongValue(
+                                    connectedDedicated
+                                            ? RecurrentCampaign.REQUESTED_AMOUNT
+                                            : recurrenceFixture.requestedAmount());
+                var button =
+                        ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
-            } else if (minecraft.screen instanceof CraftConfirmScreen) phase = Stage.values()[phase.ordinal() + 1];
+            } else if (minecraft.screen instanceof CraftConfirmScreen)
+                phase = Stage.values()[phase.ordinal() + 1];
             return false;
         }
         if (phase == Stage.OPEN_STATUS || phase == Stage.REOPEN) {
             if (phase == Stage.OPEN_STATUS) {
-                if (!server(minecraft, player -> fixture.cpu(player).getCluster().isBusy())) return false;
+                if (!server(minecraft, player -> fixture.cpu(player).getCluster().isBusy()))
+                    return false;
                 mark(checks, "submitted", true);
             }
             if (minecraft.screen instanceof MEStorageScreen<?> screen) {
-                var button = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$statusButton();
+                var button =
+                        ((MEStorageScreenAccessor) screen)
+                                .ae2craftingtime_test_driver$statusButton();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                 phase = Stage.values()[phase.ordinal() + 1];
             }
@@ -506,13 +795,23 @@ final class StandardAe2Scenario {
             return false;
         }
         if (phase == Stage.WORLD_POSITION) {
-            if (server(minecraft, player -> { fixture.viewFinalProvider(player); return true; })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.viewFinalProvider(player);
+                        return true;
+                    })) {
                 phase = Stage.WORLD_HIGHLIGHT;
             }
             return false;
         }
         if (phase == Stage.OVERLAP_POSITION) {
-            if (server(minecraft, player -> { fixture.viewSharedProvider(player); return true; })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.viewSharedProvider(player);
+                        return true;
+                    })) {
                 overlapFrames.reset();
                 phase = Stage.OVERLAP_HIGHLIGHT;
             }
@@ -526,7 +825,8 @@ final class StandardAe2Scenario {
             var state = raw + "|" + rendered + "|" + hasEdge(overlapWinner, 4);
             if (minecraft.screen != null || !overlapFrames.observe(state)) return false;
             if (!raw.equals(java.util.Set.of("minecraft:stone", "minecraft:glass"))
-                    || !rendered.equals(java.util.Set.of(overlapWinner)) || !hasEdge(overlapWinner, 4)
+                    || !rendered.equals(java.util.Set.of(overlapWinner))
+                    || !hasEdge(overlapWinner, 4)
                     || hasBeam(4)) return false;
             screenshot.accept("delayed-world-overlap.png");
             mark(checks, "overlap", true);
@@ -535,24 +835,32 @@ final class StandardAe2Scenario {
             return false;
         }
         if (phase == Stage.OVERLAP_RELEASE) {
-            if (server(minecraft, player -> {
-                fixture.releaseDelayedOutput(overlapWinner);
-                fixture.pump(player, true);
-                return true;
-            })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.releaseDelayedOutput(overlapWinner);
+                        fixture.pump(player, true);
+                        return true;
+                    })) {
                 overlapFrames.reset();
                 phase = Stage.OVERLAP_RECOVERY;
             }
             return false;
         }
         if (phase == Stage.OVERLAP_RECOVERY) {
-            if (!server(minecraft, player -> { fixture.pump(player, true); return true; })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pump(player, true);
+                        return true;
+                    })) return false;
             var raw = plateOutputsAt(4);
             var rendered = renderOutputsAt(4);
             var state = raw + "|" + rendered + "|" + hasEdge(overlapWinner, 4);
             if (!overlapFrames.observe(state)) return false;
             if (!raw.equals(java.util.Set.of(overlapSurvivor))
-                    || !rendered.equals(java.util.Set.of(overlapSurvivor)) || !hasEdge(overlapWinner, 4)) return false;
+                    || !rendered.equals(java.util.Set.of(overlapSurvivor))
+                    || !hasEdge(overlapWinner, 4)) return false;
             screenshot.accept("delayed-world-winner-recovered.png");
             mark(checks, "winner-recovery", true);
             mark(checks, "rainbow-preserved", true);
@@ -561,21 +869,30 @@ final class StandardAe2Scenario {
             return false;
         }
         if (phase == Stage.OVERLAP_FINISH) {
-            if (server(minecraft, player -> {
-                fixture.releaseDelayedOutput(overlapSurvivor);
-                fixture.pump(player, true);
-                fixture.viewTerminal(player);
-                return true;
-            })) phase = Stage.OVERLAP_REOPEN;
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.releaseDelayedOutput(overlapSurvivor);
+                        fixture.pump(player, true);
+                        fixture.viewTerminal(player);
+                        return true;
+                    })) phase = Stage.OVERLAP_REOPEN;
             return false;
         }
         if (phase == Stage.OVERLAP_REOPEN) {
             if (minecraft.screen == null) {
-                minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5),
-                                Direction.NORTH, fixture.terminal, false));
+                minecraft.gameMode.useItemOn(
+                        minecraft.player,
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(
+                                Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5),
+                                Direction.NORTH,
+                                fixture.terminal,
+                                false));
             } else if (minecraft.screen instanceof MEStorageScreen<?> screen) {
-                var button = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$statusButton();
+                var button =
+                        ((MEStorageScreenAccessor) screen)
+                                .ae2craftingtime_test_driver$statusButton();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                 phase = Stage.PUMP;
             }
@@ -584,7 +901,8 @@ final class StandardAe2Scenario {
         if (phase == Stage.WORLD_HIGHLIGHT) {
             minecraft.player.setYRot(9.462f);
             minecraft.player.setXRot(2);
-            if (minecraft.screen != null || !worldFrames.observe(hasPlate("minecraft:smooth_stone", 8))) return false;
+            if (minecraft.screen != null
+                    || !worldFrames.observe(hasPlate("minecraft:smooth_stone", 8))) return false;
             if (!hasPlate("minecraft:smooth_stone", 8)) return false;
             screenshot.accept("delayed-world-highlight.png");
             worldFrames.reset();
@@ -593,12 +911,16 @@ final class StandardAe2Scenario {
         }
         if (phase == Stage.DISABLE_DELAY || phase == Stage.ENABLE_DELAY) {
             boolean enable = phase == Stage.ENABLE_DELAY;
-            if (server(minecraft, player -> {
-                fixture.updateCoreServerFeature(player,
-                        com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_DETECTION, enable);
-                ProfilerBridge.resyncPlatesForPlayer(player);
-                return true;
-            })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.updateCoreServerFeature(
+                                player,
+                                com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_DETECTION,
+                                enable);
+                        ProfilerBridge.resyncPlatesForPlayer(player);
+                        return true;
+                    })) {
                 phase = enable ? Stage.DELAY_RESTORED : Stage.DELAY_HIDDEN;
                 worldFrames.reset();
             }
@@ -613,29 +935,43 @@ final class StandardAe2Scenario {
             return false;
         }
         if (phase == Stage.WORLD_RELEASE) {
-            if (server(minecraft, player -> {
-                if (!fixture.finalOutputReady(player) || !fixture.cpu(player).getCluster().isBusy()) {
-                    throw new IllegalStateException("Final delayed output was not held in an active craft");
-                }
-                fixture.holdFinalOutput = false;
-                fixture.pump(player, false);
-                return true;
-            })) phase = Stage.WORLD_FINISHED;
+            if (server(
+                    minecraft,
+                    player -> {
+                        if (!fixture.finalOutputReady(player)
+                                || !fixture.cpu(player).getCluster().isBusy()) {
+                            throw new IllegalStateException(
+                                    "Final delayed output was not held in an active craft");
+                        }
+                        fixture.holdFinalOutput = false;
+                        fixture.pump(player, false);
+                        return true;
+                    })) phase = Stage.WORLD_FINISHED;
             return false;
         }
         if (phase == Stage.WORLD_FINISHED) {
-            if (!server(minecraft, player -> fixture.pump(player, false) == 1
-                    && !fixture.cpu(player).getCluster().isBusy() && fixture.observedNewSamples(player))) return false;
-            boolean cleared = !hasPlate("minecraft:stone", 4) && !hasPlate("minecraft:smooth_stone", 8);
+            if (!server(
+                    minecraft,
+                    player ->
+                            fixture.pump(player, false) == 1
+                                    && !fixture.cpu(player).getCluster().isBusy()
+                                    && fixture.observedNewSamples(player))) return false;
+            boolean cleared =
+                    !hasPlate("minecraft:stone", 4) && !hasPlate("minecraft:smooth_stone", 8);
             if (!worldFrames.observe(cleared) || !cleared) return false;
             mark(checks, "completed", true);
             mark(checks, "output", true);
             mark(checks, "profile-sample", true);
             mark(checks, "plate-cleared", true);
             screenshot.accept("delayed-world-finished.png");
-            minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(fixture.terminal.east(8).north()).add(0, 0, -0.5),
-                            Direction.NORTH, fixture.terminal.east(8).north(), false));
+            minecraft.gameMode.useItemOn(
+                    minecraft.player,
+                    InteractionHand.MAIN_HAND,
+                    new BlockHitResult(
+                            Vec3.atCenterOf(fixture.terminal.east(8).north()).add(0, 0, -0.5),
+                            Direction.NORTH,
+                            fixture.terminal.east(8).north(),
+                            false));
             phase = Stage.REOPEN;
             return false;
         }
@@ -655,7 +991,12 @@ final class StandardAe2Scenario {
             return false;
         }
         if (phase == Stage.GALLERY_NEXT_JOB) {
-            if (server(minecraft, player -> { fixture.preparePartialJob(player); return true; })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.preparePartialJob(player);
+                        return true;
+                    })) {
                 partialJob = true;
                 reviewJob = false;
                 phase = Stage.TERMINAL;
@@ -664,50 +1005,89 @@ final class StandardAe2Scenario {
         }
         if (phase == Stage.CPU_LIST_REOPEN) {
             if (minecraft.screen == null) {
-                minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH,
-                                fixture.terminal, false));
+                minecraft.gameMode.useItemOn(
+                        minecraft.player,
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(
+                                Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5),
+                                Direction.NORTH,
+                                fixture.terminal,
+                                false));
             } else if (minecraft.screen instanceof MEStorageScreen<?> screen) {
-                var button = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$statusButton();
+                var button =
+                        ((MEStorageScreenAccessor) screen)
+                                .ae2craftingtime_test_driver$statusButton();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                 phase = Stage.CPU_LIST_REOPENED;
             }
             return false;
         }
-        // Storage screens are outside the observation boundary; reopen Status before the frame gate.
+        // Storage screens are outside the observation boundary; reopen Status before the frame
+        // gate.
         if (phase == Stage.STATUS_SERVER_OFF && statusRefreshStep == 1) {
             if (!(minecraft.screen instanceof MEStorageScreen<?> storage)) return false;
-            var button = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
+            var button =
+                    ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
             statusRefreshStep = 2;
             statusRefreshDiagnostic = "waiting-for-status";
             return false;
         }
         var snapshot = UiObservationStore.latest();
-        boolean optionsVisible = (phase == Stage.STATUS_OPTIONS || phase == Stage.STATUS_PERSIST)
-                && TimeDriverConfigure.open(minecraft.screen);
-        if (leaf.equals("stored-variant-plan") && phase == Stage.PLAN_SORT && variantStep > 0
+        boolean optionsVisible =
+                (phase == Stage.STATUS_OPTIONS || phase == Stage.STATUS_PERSIST)
+                        && TimeDriverConfigure.open(minecraft.screen);
+        if (leaf.equals("stored-variant-plan")
+                && phase == Stage.PLAN_SORT
+                && variantStep > 0
                 && System.nanoTime() >= variantNextDiagnosticAt) {
             variantNextDiagnosticAt = System.nanoTime() + 10_000_000_000L;
-            var menu = minecraft.screen instanceof CraftConfirmScreen screen ? screen.getMenu() : null;
-            var row = snapshot == null ? null : snapshot.rows().stream()
-                    .filter(value -> value.outputId().equals("minecraft:iron_pickaxe")).findFirst().orElse(null);
-            LOG.info("Variant wait step={} sort={} frame={} lastFrame={} label={} {}", variantStep, sort,
-                    snapshot == null ? -1 : snapshot.frame(), lastFrame,
-                    row != null && row.description().stream().anyMatch(value -> value.key().equals(
-                            "text.ae2craftingtime.plan.stored_variant")),
+            var menu =
+                    minecraft.screen instanceof CraftConfirmScreen screen ? screen.getMenu() : null;
+            var row =
+                    snapshot == null
+                            ? null
+                            : snapshot.rows().stream()
+                                    .filter(
+                                            value ->
+                                                    value.outputId()
+                                                            .equals("minecraft:iron_pickaxe"))
+                                    .findFirst()
+                                    .orElse(null);
+            LOG.info(
+                    "Variant wait step={} sort={} frame={} lastFrame={} label={} {}",
+                    variantStep,
+                    sort,
+                    snapshot == null ? -1 : snapshot.frame(),
+                    lastFrame,
+                    row != null
+                            && row.description().stream()
+                                    .anyMatch(
+                                            value ->
+                                                    value.key()
+                                                            .equals(
+                                                                    "text.ae2craftingtime.plan.stored_variant")),
                     menu == null ? "menu=absent" : StoredVariantObservation.diagnostic(menu));
         }
         if (!optionsVisible) {
             if (snapshot == null || snapshot.frame() == lastFrame) return false;
             lastFrame = snapshot.frame();
-            if (phase == Stage.PLAN_SORT && leaf.equals("standard-plan-controls") && !planEstimatesReady(snapshot.rows())) {
+            if (phase == Stage.PLAN_SORT
+                    && leaf.equals("standard-plan-controls")
+                    && !planEstimatesReady(snapshot.rows())) {
                 frames.reset();
                 return false;
             }
-            var planDescriptions = leaf.equals("craft-lifecycle") && minecraft.screen instanceof CraftConfirmScreen
-                    ? snapshot.rows().stream().map(UiSnapshot.Row::description).toList() : List.of();
-            if (!frames.observe(List.of(phase, sort, CaptureEvidence.readiness(snapshot), planDescriptions))) return false;
+            var planDescriptions =
+                    leaf.equals("craft-lifecycle") && minecraft.screen instanceof CraftConfirmScreen
+                            ? snapshot.rows().stream().map(UiSnapshot.Row::description).toList()
+                            : List.of();
+            if (!frames.observe(
+                    List.of(
+                            phase,
+                            recurrence == null ? sort : recurrence.sort(),
+                            CaptureEvidence.readiness(snapshot),
+                            planDescriptions))) return false;
         }
         if (phase == Stage.PLAN_SORT && leaf.equals("stored-variant-plan")) {
             if (!(minecraft.screen instanceof CraftConfirmScreen screen)) return false;
@@ -715,24 +1095,35 @@ final class StandardAe2Scenario {
             var summary = menu.getPlan();
             if (summary == null) return false;
             if (variantDenseProof == 1) {
-                var dense = snapshot.rows().stream().filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
-                        .findFirst().orElse(null);
+                var dense =
+                        snapshot.rows().stream()
+                                .filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
+                                .findFirst()
+                                .orElse(null);
                 if (snapshot.guiScale() != 1 || dense == null || dense.description().size() != 5) {
-                    if (System.nanoTime() - variantDenseStarted > java.util.concurrent.TimeUnit.SECONDS.toNanos(5)) {
+                    if (System.nanoTime() - variantDenseStarted
+                            > java.util.concurrent.TimeUnit.SECONDS.toNanos(5)) {
                         screenshot.accept("stored-variant-five-line-diagnostic.png");
                         restoreDensePlanOptions(minecraft);
-                        throw new IllegalStateException("Seeded native Plan did not render five lines: "
-                                + (dense == null ? "no row" : dense.description()));
+                        throw new IllegalStateException(
+                                "Seeded native Plan did not render five lines: "
+                                        + (dense == null ? "no row" : dense.description()));
                     }
                     return false;
                 }
-                long drawnLines = snapshot.text().stream().filter(text -> text.bounds() != null
-                        && text.bounds().inside(dense.cell())).count();
+                long drawnLines =
+                        snapshot.text().stream()
+                                .filter(
+                                        text ->
+                                                text.bounds() != null
+                                                        && text.bounds().inside(dense.cell()))
+                                .count();
                 if (drawnLines < 5 || dense.cell().height() != 54) {
                     screenshot.accept("stored-variant-five-line-diagnostic.png");
                     restoreDensePlanOptions(minecraft);
-                    throw new IllegalStateException("Scale-1 seeded native Plan glyphs escaped 54px row: "
-                            + dense.description());
+                    throw new IllegalStateException(
+                            "Scale-1 seeded native Plan glyphs escaped 54px row: "
+                                    + dense.description());
                 }
                 screenshot.accept("stored-variant-five-line-plan-scale-1.png");
                 restoreDensePlanOptions(minecraft);
@@ -748,40 +1139,71 @@ final class StandardAe2Scenario {
                 frames.reset();
                 return false;
             }
-            if (!snapshot.gui().inside(new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight()))) {
-                if (snapshot.guiScale() <= 1) throw new IllegalStateException("Variant plan cannot fit native screen");
+            if (!snapshot.gui()
+                    .inside(new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight()))) {
+                if (snapshot.guiScale() <= 1)
+                    throw new IllegalStateException("Variant plan cannot fit native screen");
                 minecraft.options.guiScale().set((int) snapshot.guiScale() - 1);
                 DriverPlatform.resizeDisplay(minecraft);
                 frames.reset();
                 return false;
             }
             var key = fixture.storedVariantKey(1);
-            var entry = summary.getEntries().stream().filter(row -> key.equals(row.getWhat())).findFirst().orElse(null);
+            var entry =
+                    summary.getEntries().stream()
+                            .filter(row -> key.equals(row.getWhat()))
+                            .findFirst()
+                            .orElse(null);
             if (entry == null || entry.getMissingAmount() <= 0) return false;
             if (variantLifecycle != 0) {
                 var expectedFreshVariant = variantLifecycle == 2 || variantLifecycle == 4;
-                var row = snapshot.rows().stream().filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
-                        .findFirst().orElse(null);
-                if (row == null || row.description().stream().anyMatch(value -> value.key().equals(
-                        "text.ae2craftingtime.plan.stored_variant")) != expectedFreshVariant
-                        || ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry).ae2craftingtime$storedVariant() != expectedFreshVariant)
-                    return false;
+                var row =
+                        snapshot.rows().stream()
+                                .filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
+                                .findFirst()
+                                .orElse(null);
+                if (row == null
+                        || row.description().stream()
+                                        .anyMatch(
+                                                value ->
+                                                        value.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.plan.stored_variant"))
+                                != expectedFreshVariant
+                        || ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry)
+                                        .ae2craftingtime$storedVariant()
+                                != expectedFreshVariant) return false;
                 if (!variantHover) {
-                    moveMouse.accept(row.cell().x() + row.cell().width() / 2,
+                    moveMouse.accept(
+                            row.cell().x() + row.cell().width() / 2,
                             row.cell().y() + row.cell().height() / 2);
                     variantHover = true;
                     return false;
                 }
-                if (snapshot.tooltip().stream().anyMatch(value -> value.key().equals(
-                        "text.ae2craftingtime.plan.stored_variant.explanation")) != expectedFreshVariant
-                        || snapshot.tooltip().stream().anyMatch(value -> value.key().equals(
-                        "text.ae2craftingtime.plan.stored_variant.suggestion")) != expectedFreshVariant) return false;
+                if (snapshot.tooltip().stream()
+                                        .anyMatch(
+                                                value ->
+                                                        value.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.plan.stored_variant.explanation"))
+                                != expectedFreshVariant
+                        || snapshot.tooltip().stream()
+                                        .anyMatch(
+                                                value ->
+                                                        value.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.plan.stored_variant.suggestion"))
+                                != expectedFreshVariant) return false;
                 if (expectedFreshVariant && !StoredVariantObservation.received(menu)) return false;
-                var revision = ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) menu)
-                        .ae2craftingtime$summaryRevision();
+                var revision =
+                        ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) menu)
+                                .ae2craftingtime$summaryRevision();
                 if (variantLifecycle == 1) {
-                    if (menu != variantMenu || summary != variantSummary || revision != variantRevision)
-                        throw new IllegalStateException("Network switch replaced the retained native summary");
+                    if (menu != variantMenu
+                            || summary != variantSummary
+                            || revision != variantRevision)
+                        throw new IllegalStateException(
+                                "Network switch replaced the retained native summary");
                     variantSecondSummary = summary;
                     variantSecondRevision = revision;
                     variantSecondMenu = menu.containerId;
@@ -800,10 +1222,12 @@ final class StandardAe2Scenario {
                     return false;
                 }
                 if (variantLifecycle == 2) {
-                    if (menu.containerId != variantSecondMenu || summary == variantSecondSummary
+                    if (menu.containerId != variantSecondMenu
+                            || summary == variantSecondSummary
                             || revision <= variantSecondRevision) return false;
-                    if (!StoredVariantControl.request("replanned", minecraft.player.getUUID(), menu.containerId,
-                            revision)) return false;
+                    if (!StoredVariantControl.request(
+                            "replanned", minecraft.player.getUUID(), menu.containerId, revision))
+                        return false;
                     screenshot.accept("stored-variant-replanned.png");
                     mark(checks, "native-replan", true);
                     variantSecondRevision = revision;
@@ -816,84 +1240,167 @@ final class StandardAe2Scenario {
                     if (revision <= 0) return false;
                     screenshot.accept("stored-variant-reconnected.png");
                     mark(checks, "reconnected-fresh", true);
-                    return StoredVariantControl.request("complete", minecraft.player.getUUID(), menu.containerId,
-                            revision);
+                    return StoredVariantControl.request(
+                            "complete", minecraft.player.getUUID(), menu.containerId, revision);
                 }
                 return false;
             }
             if (variantMenu == null) {
                 variantMenu = menu;
                 variantSummary = summary;
-                variantRevision = ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) menu)
-                        .ae2craftingtime$summaryRevision();
+                variantRevision =
+                        ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) menu)
+                                .ae2craftingtime$summaryRevision();
                 variantMissing = entry.getMissingAmount();
-                variantAmounts = summary.getEntries().stream().map(value -> List.of(
-                        value.getStoredAmount(), value.getCraftAmount(), value.getMissingAmount())).toList();
-                variantButtons = minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance)
-                        .map(AbstractWidget.class::cast).map(value -> value.active).toList();
+                variantAmounts =
+                        summary.getEntries().stream()
+                                .map(
+                                        value ->
+                                                List.of(
+                                                        value.getStoredAmount(),
+                                                        value.getCraftAmount(),
+                                                        value.getMissingAmount()))
+                                .toList();
+                variantButtons =
+                        minecraft.screen.children().stream()
+                                .filter(AbstractWidget.class::isInstance)
+                                .map(AbstractWidget.class::cast)
+                                .map(value -> value.active)
+                                .toList();
             }
-            if (menu != variantMenu || summary != variantSummary || entry.getMissingAmount() != variantMissing
+            if (menu != variantMenu
+                    || summary != variantSummary
+                    || entry.getMissingAmount() != variantMissing
                     || ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) menu)
-                            .ae2craftingtime$summaryRevision() != variantRevision)
-                throw new IllegalStateException("Stored-variant transition replaced the native plan");
-            if (!variantAmounts.equals(summary.getEntries().stream().map(value -> List.of(
-                    value.getStoredAmount(), value.getCraftAmount(), value.getMissingAmount())).toList())
-                    || !variantButtons.equals(minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance)
-                            .map(AbstractWidget.class::cast).map(value -> value.active).toList()))
-                throw new IllegalStateException("Stored-variant transition changed quantities or native button state");
+                                    .ae2craftingtime$summaryRevision()
+                            != variantRevision)
+                throw new IllegalStateException(
+                        "Stored-variant transition replaced the native plan");
+            if (!variantAmounts.equals(
+                            summary.getEntries().stream()
+                                    .map(
+                                            value ->
+                                                    List.of(
+                                                            value.getStoredAmount(),
+                                                            value.getCraftAmount(),
+                                                            value.getMissingAmount()))
+                                    .toList())
+                    || !variantButtons.equals(
+                            minecraft.screen.children().stream()
+                                    .filter(AbstractWidget.class::isInstance)
+                                    .map(AbstractWidget.class::cast)
+                                    .map(value -> value.active)
+                                    .toList()))
+                throw new IllegalStateException(
+                        "Stored-variant transition changed quantities or native button state");
             for (var control : summary.getEntries()) {
                 if (control == entry) continue;
-                if (((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) control).ae2craftingtime$storedVariant())
-                    throw new IllegalStateException("Unrelated row received a stored-variant diagnosis");
-                if (control.getMissingAmount() > 0 && control.getWhat() instanceof appeng.api.stacks.AEFluidKey)
+                if (((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) control)
+                        .ae2craftingtime$storedVariant())
+                    throw new IllegalStateException(
+                            "Unrelated row received a stored-variant diagnosis");
+                if (control.getMissingAmount() > 0
+                        && control.getWhat() instanceof appeng.api.stacks.AEFluidKey)
                     mark(checks, "fluid-clear", true);
-                if (control.getMissingAmount() > 0 && control.getWhat().equals(appeng.api.stacks.AEItemKey.of(
-                        net.minecraft.world.item.Items.DIRT))) mark(checks, "ordinary-clear", true);
+                if (control.getMissingAmount() > 0
+                        && control.getWhat()
+                                .equals(
+                                        appeng.api.stacks.AEItemKey.of(
+                                                net.minecraft.world.item.Items.DIRT)))
+                    mark(checks, "ordinary-clear", true);
             }
-            var row = snapshot.rows().stream().filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
-                    .findFirst().orElse(null);
+            var row =
+                    snapshot.rows().stream()
+                            .filter(value -> value.outputId().equals("minecraft:iron_pickaxe"))
+                            .findFirst()
+                            .orElse(null);
             if (row == null) return false;
-            var label = row.description().stream().filter(value -> value.key().equals(
-                    "text.ae2craftingtime.plan.stored_variant")).findFirst().orElse(null);
+            var label =
+                    row.description().stream()
+                            .filter(
+                                    value ->
+                                            value.key()
+                                                    .equals(
+                                                            "text.ae2craftingtime.plan.stored_variant"))
+                            .findFirst()
+                            .orElse(null);
             var expected = variantStep == 1 || variantStep == 4 || variantStep == 7;
-            if (((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry).ae2craftingtime$storedVariant()
-                    != expected || (label != null) != expected) return false;
-            Integer neutralColor = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground()
-                    ? com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
-                            .color(com.ctux.ae2craftingtime.core.ClientConfig.Color.TOTAL) : null;
-            if (expected && (label.bold() || !java.util.Objects.equals(label.color(), neutralColor)))
+            if (((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry)
+                                    .ae2craftingtime$storedVariant()
+                            != expected
+                    || (label != null) != expected) return false;
+            Integer neutralColor =
+                    com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground()
+                            ? com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                    .color(com.ctux.ae2craftingtime.core.ClientConfig.Color.TOTAL)
+                            : null;
+            if (expected
+                    && (label.bold() || !java.util.Objects.equals(label.color(), neutralColor)))
                 throw new IllegalStateException("Stored-variant label is not normal neutral text");
             if (!variantHover) {
-                moveMouse.accept(row.cell().x() + row.cell().width() / 2,
+                moveMouse.accept(
+                        row.cell().x() + row.cell().width() / 2,
                         row.cell().y() + row.cell().height() / 2);
                 variantHover = true;
                 return false;
             }
-            var explanation = snapshot.tooltip().stream().anyMatch(value -> value.key().equals(
-                    "text.ae2craftingtime.plan.stored_variant.explanation"));
-            var suggestion = snapshot.tooltip().stream().anyMatch(value -> value.key().equals(
-                    "text.ae2craftingtime.plan.stored_variant.suggestion"));
+            var explanation =
+                    snapshot.tooltip().stream()
+                            .anyMatch(
+                                    value ->
+                                            value.key()
+                                                    .equals(
+                                                            "text.ae2craftingtime.plan.stored_variant.explanation"));
+            var suggestion =
+                    snapshot.tooltip().stream()
+                            .anyMatch(
+                                    value ->
+                                            value.key()
+                                                    .equals(
+                                                            "text.ae2craftingtime.plan.stored_variant.suggestion"));
             if (explanation != expected || suggestion != expected) return false;
             if (expected) {
                 if (!StoredVariantObservation.received(menu)) return false;
-                if (!((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry).ae2craftingtime$recurrent()
-                        || row.description().stream().noneMatch(value -> value.key().equals(
-                                "text.ae2craftingtime.plan.recurrent"))
-                        || snapshot.tooltip().stream().noneMatch(value -> value.key().equals(
-                                "text.ae2craftingtime.plan.recurrent_hint"))) return false;
+                if (!((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) entry)
+                                .ae2craftingtime$recurrent()
+                        || row.description().stream()
+                                .noneMatch(
+                                        value ->
+                                                value.key()
+                                                        .equals(
+                                                                "text.ae2craftingtime.plan.recurrent"))
+                        || snapshot.tooltip().stream()
+                                .noneMatch(
+                                        value ->
+                                                value.key()
+                                                        .equals(
+                                                                "text.ae2craftingtime.plan.recurrent_hint")))
+                    return false;
                 mark(checks, "coexistence", true);
-                var drawn = snapshot.text().stream().filter(value -> value.key().equals(
-                        "text.ae2craftingtime.plan.stored_variant")).toList();
+                var drawn =
+                        snapshot.text().stream()
+                                .filter(
+                                        value ->
+                                                value.key()
+                                                        .equals(
+                                                                "text.ae2craftingtime.plan.stored_variant"))
+                                .toList();
                 if (drawn.size() != 1 || drawn.get(0).bounds() == null) return false;
                 if (!drawn.get(0).bounds().inside(row.cell()))
-                    throw new IllegalStateException("Stored-variant text exceeds its row at narrow layout");
+                    throw new IllegalStateException(
+                            "Stored-variant text exceeds its row at narrow layout");
             }
-            if (!row.cell().inside(snapshot.gui())) throw new IllegalStateException("Variant row escapes native plan layout");
+            if (!row.cell().inside(snapshot.gui()))
+                throw new IllegalStateException("Variant row escapes native plan layout");
             mark(checks, "variant-layout", true);
             if (variantStep == 1 && sort < 3) {
                 screenshot.accept("stored-variant-sort-" + sort + ".png");
-                AbstractWidget button = minecraft.screen.children().stream().filter(TtcSortButton.class::isInstance)
-                        .map(TtcSortButton.class::cast).findFirst().orElseThrow();
+                AbstractWidget button =
+                        minecraft.screen.children().stream()
+                                .filter(TtcSortButton.class::isInstance)
+                                .map(TtcSortButton.class::cast)
+                                .findFirst()
+                                .orElseThrow();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                 sort++;
                 variantHover = false;
@@ -901,11 +1408,24 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (sort == 3) mark(checks, "variant-sorts", true);
-            var checksByStep = new String[] {"initial-clear", "live-near", "removed-clear", "exact-clear",
-                    "restored-near", "exact-only", "other-item", "restored-near"};
+            var checksByStep =
+                    new String[] {
+                        "initial-clear",
+                        "live-near",
+                        "removed-clear",
+                        "exact-clear",
+                        "restored-near",
+                        "exact-only",
+                        "other-item",
+                        "restored-near"
+                    };
             mark(checks, checksByStep[variantStep], true);
-            mark(checks, "neutral-normal", label == null || !label.bold()
-                    && java.util.Objects.equals(label.color(), neutralColor));
+            mark(
+                    checks,
+                    "neutral-normal",
+                    label == null
+                            || !label.bold()
+                                    && java.util.Objects.equals(label.color(), neutralColor));
             if (expected) mark(checks, "variant-tooltip", true);
             mark(checks, "unchanged-plan", true);
             if (variantCapturedStep != variantStep) {
@@ -917,8 +1437,14 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (variantStep == 7) {
-                if (!server(minecraft, player -> player.containerMenu instanceof appeng.menu.me.crafting.CraftConfirmMenu confirm
-                        && StoredVariantObservation.verifyServer(confirm.getPlan()))) return false;
+                if (!server(
+                        minecraft,
+                        player ->
+                                player.containerMenu
+                                                instanceof
+                                                appeng.menu.me.crafting.CraftConfirmMenu confirm
+                                        && StoredVariantObservation.verifyServer(
+                                                confirm.getPlan()))) return false;
                 mark(checks, "notification-lifecycle", true);
                 startDensePlan(minecraft, menu, summary, entry);
                 frames.reset();
@@ -927,133 +1453,15 @@ final class StandardAe2Scenario {
             variantPendingStep = variantStep + 1;
             return false;
         }
-        if (phase == Stage.PLAN_SORT && leaf.equals("recurrent-plan")) {
-            if (!(minecraft.screen instanceof CraftConfirmScreen screen)) return false;
-            if (recurrenceAddonRoute && !recurrenceVisited && !recurrenceWirelessOpened) return false;
-            if (!RecurrentPlanObservation.verify(screen.getMenu())) return false;
-            if (screen.getMenu().getPlan() == null) return false;
-            if (screen.getMenu().getPlan().getEntries().stream().anyMatch(value ->
-                    ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) value).ae2craftingtime$storedVariant())
-                    || snapshot.rows().stream().anyMatch(value -> value.description().stream().anyMatch(text ->
-                    text.key().equals("text.ae2craftingtime.plan.stored_variant")))) return false;
-            mark(checks, "variant-clear", true);
-            if (!connectedDedicated) {
-                if (!recurrenceServerVerified) {
-                    if (!server(minecraft, recurrenceFixture::validate)) return false;
-                    recurrenceServerVerified = true;
-                }
-                if (!recurrenceFixture.clientReady(screen.getMenu())) return false;
-            }
-            var row = snapshot.rows().stream().filter(value -> value.description().stream()
-                    .anyMatch(text -> text.key().equals("text.ae2craftingtime.plan.recurrent"))).findFirst()
-                    .orElseGet(() -> snapshot.rows().stream().findFirst().orElse(null));
-            if (row == null) return false;
-            var label = row.description().stream().filter(text -> text.key().equals("text.ae2craftingtime.plan.recurrent")).findFirst().orElse(null);
-            if (!connectedDedicated && recurrenceFixture.recurrent() && label == null
-                    && !RecurrentPlanFixture.CASES.get(recurrenceCase).equals("large")) return false;
-            if (snapshot.text().stream().filter(text -> text.key().equals("text.ae2craftingtime.plan.recurrent"))
-                    .anyMatch(text -> text.bounds() == null || snapshot.rows().stream().noneMatch(value -> text.bounds().inside(value.cell()))))
-                throw new IllegalStateException("Recurrent text escapes its native table cell");
-            if (connectedDedicated && RecurrentPlanControl.state().recurrent() != (label != null)) return false;
-            if (connectedDedicated && label != null
-                    && !label.arguments().equals(List.of(Long.toString(RecurrentCampaign.REQUESTED_AMOUNT)))) return false;
-            if (label != null && (label.bold() || !java.util.Objects.equals(label.color(), 0xFF5555)
-                    || label.arguments().size() != 1 || !label.rendered().endsWith(label.arguments().get(0))))
-                throw new IllegalStateException("Recurrence label lost its red warning style or amount");
-            if (label != null && snapshot.text().stream()
-                    .filter(text -> text.key().equals("text.ae2craftingtime.plan.recurrent"))
-                    .noneMatch(text -> !text.bold() && java.util.Objects.equals(text.color(), 0xFF5555)
-                            && text.bounds() != null && recurrentBadgeMatches(snapshot.badges(), text.bounds(),
-                                    com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground())))
-                throw new IllegalStateException("Recurrent label or badge differs from client options");
-            if (!connectedDedicated && recurrenceFixture.reported() && label != null
-                    && !label.arguments().equals(List.of(Long.toString(recurrenceFixture.requestedAmount()))))
-                throw new IllegalStateException("Recurrence label lost requested quantity " + recurrenceFixture.requestedAmount());
-            if (!row.cell().inside(snapshot.gui())) throw new IllegalStateException("Recurrence row escapes plan layout");
-            mark(checks, "recurrent-row", true);
-            mark(checks, "red-warning-style", true);
-            mark(checks, "unchanged-quantity", label == null || label.arguments().size() == 1
-                    && label.rendered().endsWith(label.arguments().get(0)));
-            mark(checks, "layout", row.cell().inside(snapshot.gui()));
-            if (!connectedDedicated && sort++ < 3) {
-                screenshot.accept("recurrent-" + RecurrentPlanFixture.CASES.get(recurrenceCase) + "-sort-" + sort + ".png");
-                AbstractWidget button = minecraft.screen.children().stream().filter(TtcSortButton.class::isInstance)
-                        .map(TtcSortButton.class::cast).findFirst().orElseThrow();
-                DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
-                frames.reset();
-                return false;
-            }
-            recurrenceHover = label != null;
-            moveMouse.accept(row.cell().x() + row.cell().width() / 2, row.cell().y() + row.cell().height() / 2);
-            phase = Stage.PLAN_TOOLTIP;
-            return false;
-        }
-        if (phase == Stage.PLAN_TOOLTIP && leaf.equals("recurrent-plan")) {
-            // Closing restores the original option, so the recurrent tooltip can disappear while the server task finishes.
-            if (!connectedDedicated && operation != null)
-                return server(minecraft, player -> { recurrenceFixture.close(); return true; });
-            if (snapshot.tooltip().stream().anyMatch(text -> text.key().startsWith(
-                    "text.ae2craftingtime.plan.stored_variant"))) return false;
-            var recurrent = snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.plan.recurrent_hint"));
-            if (recurrenceHover != recurrent) return false;
-            if (recurrenceHover && snapshot.tooltip().stream().noneMatch(text ->
-                    text.key().equals("text.ae2craftingtime.plan.recurrent") && !text.bold()
-                            && java.util.Objects.equals(text.color(), 0xFF5555))) return false;
-            if (connectedDedicated) {
-                var action = recurrenceCaptured ? "captured" : recurrenceRejoined ? "rejoined" : recurrenceSwapped ? "swapped" : recurrenceVisited ? "grid" : "initial";
-                var observedMenu = ((CraftConfirmScreen) minecraft.screen).getMenu();
-                if (!action.equals(recurrenceCapturedAction)) {
-                    screenshot.accept("recurrent-connected-" + action + ".png");
-                    System.out.println("AE2CT recurrence-frame action=" + action + " player=" + minecraft.player.getUUID()
-                            + " menu=" + observedMenu.containerId + " revision="
-                            + ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) observedMenu).ae2craftingtime$summaryRevision()
-                            + " screenshot=recurrent-connected-" + action + ".png");
-                    recurrenceCapturedAction = action;
-                }
-                if (!RecurrentPlanControl.request(action, minecraft.player.getUUID(), observedMenu.containerId,
-                        ((com.ctux.ae2craftingtime.mc1201.RecurrentPlanMenu) observedMenu).ae2craftingtime$summaryRevision())) return false;
-                var state = RecurrentPlanControl.state();
-                if (!recurrenceVisited) return false;
-                if (!recurrenceSwapped) {
-                    if (!state.phase().equals("swap")) return false;
-                    recurrenceSwapped = true;
-                    ((CraftConfirmScreen) minecraft.screen).getMenu().replan();
-                    phase = Stage.PLAN_SORT; frames.reset(); return false;
-                }
-                if (!recurrenceRejoined) {
-                    if (!state.phase().equals("reconnect")) return false;
-                    recurrenceReconnectRequested = true; return false;
-                }
-                if (!state.phase().equals("complete")) return false;
-                if (!recurrenceCaptured) {
-                    screenshot.accept("recurrent-plan-tooltip.png");
-                    recurrenceCaptured = true;
-                    return false;
-                }
-            }
-            mark(checks, "recurrent-tooltip", true);
-            if (!connectedDedicated) {
-                screenshot.accept("recurrent-" + RecurrentPlanFixture.CASES.get(recurrenceCase) + "-tooltip.png");
-                if (recurrenceCase + 1 < RecurrentPlanFixture.CASES.size()
-                        && (!RecurrentPlanFixture.CASES.get(recurrenceCase + 1).equals("large") || DriverPlatform.TARGET.equals("1.21.1-neoforge"))) {
-                    recurrenceCase++;
-                    recurrenceServerVerified = false;
-                    sort = 0;
-                    minecraft.player.closeContainer();
-                    phase = Stage.PREPARE;
-                    frames.reset();
-                    return false;
-                }
-            }
-            if (!recurrenceCaptured) screenshot.accept("recurrent-plan-tooltip.png");
-            if (!connectedDedicated && !server(minecraft, player -> { recurrenceFixture.close(); return true; })) return false;
-            return true;
+        if (recurrence != null && (phase == Stage.PLAN_SORT || phase == Stage.PLAN_TOOLTIP)) {
+            return tickRecurrence(minecraft, snapshot, checks, screenshot, moveMouse);
         }
         boolean plan = phase.ordinal() < Stage.OPEN_STATUS.ordinal();
         String prefix = plan ? "plan" : "status";
         if (phase == Stage.PLAN_SORT && !leaf.equals("standard-plan-controls")) {
-            if (!(minecraft.screen instanceof CraftConfirmScreen) || snapshot.rows().stream()
-                    .filter(row -> row.craftAmount() > 0).count() < 2) return false;
+            if (!(minecraft.screen instanceof CraftConfirmScreen)
+                    || snapshot.rows().stream().filter(row -> row.craftAmount() > 0).count() < 2)
+                return false;
             if (leaf.equals("craft-lifecycle")) {
                 if (reviewJob) {
                     phase = Stage.GALLERY_DETAILS;
@@ -1075,16 +1483,27 @@ final class StandardAe2Scenario {
                 phase = Stage.SUBMIT;
             }
         } else if (phase == Stage.GALLERY_PARTIAL_PLAN) {
-            if (!server(minecraft, player -> { fixture.seed(player, net.minecraft.world.item.Items.STONE); return true; })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.seed(player, net.minecraft.world.item.Items.STONE);
+                        return true;
+                    })) return false;
             phase = Stage.GALLERY_PROFILED_PLAN;
         } else if (phase == Stage.GALLERY_PROFILED_PLAN) {
             if (!Boolean.TRUE.equals(checks.get("plan-partial"))) {
-                if (!galleryPlanReady(snapshot.rows(), 1) || !snapshot.tooltip().isEmpty()) return false;
+                if (!galleryPlanReady(snapshot.rows(), 1) || !snapshot.tooltip().isEmpty())
+                    return false;
                 screenshot.accept("plan-partial.png");
                 mark(checks, "plan-partial", true);
             }
             if (!Boolean.TRUE.equals(checks.get("plan"))) {
-                if (!server(minecraft, player -> { fixture.seed(player, net.minecraft.world.item.Items.SMOOTH_STONE); return true; })) return false;
+                if (!server(
+                        minecraft,
+                        player -> {
+                            fixture.seed(player, net.minecraft.world.item.Items.SMOOTH_STONE);
+                            return true;
+                        })) return false;
                 mark(checks, "plan", true);
                 return false;
             }
@@ -1092,44 +1511,87 @@ final class StandardAe2Scenario {
             screenshot.accept("plan-default.png");
             phase = Stage.SUBMIT;
         } else if (phase == Stage.GALLERY_DETAILS) {
-            if (!server(minecraft, player -> {
-                var key = ProfilerBridge.key(ProfilerBridge.networkId(fixture.cpu(player).getMainNode().getGrid()),
-                        appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.SMOOTH_STONE));
-                var accuracy = ProfilerBridge.accuracy(key).orElseThrow(() -> new IllegalStateException("Completed job has no accuracy sample"));
-                if (!galleryAccuracyReady(accuracy, partialJob)) throw new IllegalStateException("Unexpected real job coverage: " + accuracy);
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        var key =
+                                ProfilerBridge.key(
+                                        ProfilerBridge.networkId(
+                                                fixture.cpu(player).getMainNode().getGrid()),
+                                        appeng.api.stacks.AEItemKey.of(
+                                                net.minecraft.world.item.Items.SMOOTH_STONE));
+                        var accuracy =
+                                ProfilerBridge.accuracy(key)
+                                        .orElseThrow(
+                                                () ->
+                                                        new IllegalStateException(
+                                                                "Completed job has no accuracy sample"));
+                        if (!galleryAccuracyReady(accuracy, partialJob))
+                            throw new IllegalStateException(
+                                    "Unexpected real job coverage: " + accuracy);
+                        return true;
+                    })) return false;
             if (!chatCleared) {
                 minecraft.gui.getChat().clearMessages(false);
                 chatCleared = true;
                 stats.next();
             }
             if (!stats.click(minecraft, snapshot, "minecraft:smooth_stone", false)) return false;
-            var messages = ((com.ctux.ae2craftingtime.testdriver.mixin.ChatComponentAccessor) minecraft.gui.getChat())
-                    .ae2craftingtime_test_driver$messages();
-            if (messages.stream().noneMatch(message -> message.content().getString()
-                    .endsWith("coverage " + (partialJob ? "1/2" : "2/2")))) {
-                throw new IllegalStateException("Stats chat did not report the completed job coverage");
+            var messages =
+                    ((com.ctux.ae2craftingtime.testdriver.mixin.ChatComponentAccessor)
+                                    minecraft.gui.getChat())
+                            .ae2craftingtime_test_driver$messages();
+            if (messages.stream()
+                    .noneMatch(
+                            message ->
+                                    message.content()
+                                            .getString()
+                                            .endsWith(
+                                                    "coverage " + (partialJob ? "1/2" : "2/2")))) {
+                throw new IllegalStateException(
+                        "Stats chat did not report the completed job coverage");
             }
             minecraft.player.closeContainer();
             DriverPlatform.openChat(minecraft);
             chatCleared = false;
             phase = Stage.GALLERY_CHAT;
         } else if (phase == Stage.PLAN_SORT || phase == Stage.STATUS_SORT) {
-            var rows = snapshot.rows().stream().filter(row -> row.craftAmount() > 0).map(UiSnapshot.Row::outputId).toList();
-            if (!rows.containsAll(List.of("minecraft:stone", "minecraft:smooth_stone"))) return false;
+            var rows =
+                    snapshot.rows().stream()
+                            .filter(row -> row.craftAmount() > 0)
+                            .map(UiSnapshot.Row::outputId)
+                            .toList();
+            if (!rows.containsAll(List.of("minecraft:stone", "minecraft:smooth_stone")))
+                return false;
             if (plan && !missingFirst(snapshot.rows())) {
-                throw new IllegalStateException("Crafting Plan missing rows are not first: " + snapshot.rows());
+                throw new IllegalStateException(
+                        "Crafting Plan missing rows are not first: " + snapshot.rows());
             }
             if (sort == 0) {
                 mark(checks, prefix, true);
-                var total = plan ? snapshot.text().stream()
-                        .filter(t -> t.key().equals("text.ae2craftingtime.total_ttc")).findFirst().orElse(null) : null;
+                var total =
+                        plan
+                                ? snapshot.text().stream()
+                                        .filter(
+                                                t ->
+                                                        t.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.total_ttc"))
+                                        .findFirst()
+                                        .orElse(null)
+                                : null;
                 if (plan && total == null) return false;
-                if (plan && (total.bounds() == null || !recurrentBadgeMatches(snapshot.badges(), total.bounds(),
-                        com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground())
-                        || !LayoutValidator.validateBadges(snapshot).isEmpty())) {
-                    throw new IllegalStateException("plan badge layout: " + LayoutValidator.validateBadges(snapshot));
+                if (plan
+                        && (total.bounds() == null
+                                || !recurrentBadgeMatches(
+                                        snapshot.badges(),
+                                        total.bounds(),
+                                        com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime
+                                                .current()
+                                                .badgeBackground())
+                                || !LayoutValidator.validateBadges(snapshot).isEmpty())) {
+                    throw new IllegalStateException(
+                            "plan badge layout: " + LayoutValidator.validateBadges(snapshot));
                 }
                 if (plan) {
                     mark(checks, "total-ttc", true);
@@ -1139,16 +1601,29 @@ final class StandardAe2Scenario {
                 screenshot.accept(prefix + "-default.png");
             }
             if (sort != 1) {
-                var expected = plan && sort == 2 ? List.of("minecraft:smooth_stone", "minecraft:stone")
-                        : List.of("minecraft:stone", "minecraft:smooth_stone");
+                var expected =
+                        plan && sort == 2
+                                ? List.of("minecraft:smooth_stone", "minecraft:stone")
+                                : List.of("minecraft:stone", "minecraft:smooth_stone");
                 if (!rows.subList(0, 2).equals(expected)) {
-                    throw new IllegalStateException(prefix + " sort " + sort + " row order is " + rows + ", expected " + expected);
+                    throw new IllegalStateException(
+                            prefix
+                                    + " sort "
+                                    + sort
+                                    + " row order is "
+                                    + rows
+                                    + ", expected "
+                                    + expected);
                 }
             }
             if (sort > 0) screenshot.accept(prefix + "-sort-" + sort + ".png");
             if (sort++ < 3) {
-                AbstractWidget button = minecraft.screen.children().stream().filter(TtcSortButton.class::isInstance)
-                        .map(TtcSortButton.class::cast).findFirst().orElseThrow();
+                AbstractWidget button =
+                        minecraft.screen.children().stream()
+                                .filter(TtcSortButton.class::isInstance)
+                                .map(TtcSortButton.class::cast)
+                                .findFirst()
+                                .orElseThrow();
                 DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
             } else {
                 mark(checks, prefix + "-sort", true);
@@ -1157,18 +1632,43 @@ final class StandardAe2Scenario {
                 phase = Stage.values()[phase.ordinal() + 1];
             }
         } else if (phase == Stage.PLAN_TOOLTIP || phase == Stage.STATUS_TOOLTIP) {
-            var row = snapshot.rows().stream().filter(r -> r.outputId().equals(statsOutput())).findFirst().orElseThrow();
+            var row =
+                    snapshot.rows().stream()
+                            .filter(r -> r.outputId().equals(statsOutput()))
+                            .findFirst()
+                            .orElseThrow();
             moveMouse.accept(row.cell().centerX(), row.cell().centerY());
-            if (snapshot.tooltip().stream().noneMatch(t -> t.key().equals("text.ae2craftingtime.details_hint"))) return false;
+            if (snapshot.tooltip().stream()
+                    .noneMatch(t -> t.key().equals("text.ae2craftingtime.details_hint")))
+                return false;
             mark(checks, prefix + "-tooltip", true);
             screenshot.accept(prefix + "-tooltip.png");
             phase = Stage.values()[phase.ordinal() + 1];
-        } else if (phase == Stage.PLAN_DETAILS || phase == Stage.PLAN_RESET || phase == Stage.STATUS_DETAILS || phase == Stage.STATUS_RESET) {
+        } else if (phase == Stage.PLAN_DETAILS
+                || phase == Stage.PLAN_RESET
+                || phase == Stage.STATUS_DETAILS
+                || phase == Stage.STATUS_RESET) {
             boolean reset = phase == Stage.PLAN_RESET || phase == Stage.STATUS_RESET;
             if (!stats.click(minecraft, snapshot, statsOutput(), reset)) return false;
-            if (reset && !server(minecraft, player -> ProfilerBridge.stats(ProfilerBridge.key(
-                    ProfilerBridge.networkId(fixture.cpu(player).getMainNode().getGrid()),
-                    appeng.api.stacks.AEItemKey.of(plan ? net.minecraft.world.item.Items.STONE : net.minecraft.world.item.Items.SMOOTH_STONE))).isEmpty())) return false;
+            if (reset
+                    && !server(
+                            minecraft,
+                            player ->
+                                    ProfilerBridge.stats(
+                                                    ProfilerBridge.key(
+                                                            ProfilerBridge.networkId(
+                                                                    fixture.cpu(player)
+                                                                            .getMainNode()
+                                                                            .getGrid()),
+                                                            appeng.api.stacks.AEItemKey.of(
+                                                                    plan
+                                                                            ? net.minecraft.world
+                                                                                    .item.Items
+                                                                                    .STONE
+                                                                            : net.minecraft.world
+                                                                                    .item.Items
+                                                                                    .SMOOTH_STONE)))
+                                            .isEmpty())) return false;
             mark(checks, prefix + (reset ? "-reset" : "-details"), true);
             screenshot.accept(prefix + (reset ? "-reset.png" : "-details.png"));
             phase = Stage.values()[phase.ordinal() + 1];
@@ -1178,8 +1678,13 @@ final class StandardAe2Scenario {
             moveMouse.accept(0, 0);
             if (leaf.equals("badge-background")) {
                 if (!badgePlanStocked) {
-                    if (!server(minecraft, player -> { fixture.seed(player); fixture.supplyPlanInput(player); return true; }))
-                        return false;
+                    if (!server(
+                            minecraft,
+                            player -> {
+                                fixture.seed(player);
+                                fixture.supplyPlanInput(player);
+                                return true;
+                            })) return false;
                     badgePlanStocked = true;
                     ((CraftConfirmScreen) minecraft.screen).getMenu().replan();
                     badgeNextReplanAt = System.nanoTime() + 5_000_000_000L;
@@ -1187,18 +1692,33 @@ final class StandardAe2Scenario {
                     return false;
                 }
                 if (snapshot.rows().stream().anyMatch(row -> row.missingAmount() > 0)) return false;
-            } else if (!leaf.equals("craft-lifecycle") && !server(minecraft, player -> { fixture.seed(player); return true; }))
-                return false;
-            var start = minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance)
-                    .map(AbstractWidget.class::cast).filter(w -> w.getMessage().getString().equals("Start"))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("Crafting Plan Start button is missing"));
+            } else if (!leaf.equals("craft-lifecycle")
+                    && !server(
+                            minecraft,
+                            player -> {
+                                fixture.seed(player);
+                                return true;
+                            })) return false;
+            var start =
+                    minecraft.screen.children().stream()
+                            .filter(AbstractWidget.class::isInstance)
+                            .map(AbstractWidget.class::cast)
+                            .filter(w -> w.getMessage().getString().equals("Start"))
+                            .findFirst()
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Crafting Plan Start button is missing"));
             if (!start.active) {
                 if (leaf.equals("badge-background") && System.nanoTime() >= badgeNextReplanAt) {
                     var menu = ((CraftConfirmScreen) minecraft.screen).getMenu();
                     if (badgeReplanAttempts++ >= 3) {
-                        throw new IllegalStateException("Crafting Plan stayed partial after supplying input; no CPU="
-                                + menu.hasNoCPU() + ", simulation="
-                                + (menu.getPlan() != null && menu.getPlan().isSimulation()));
+                        throw new IllegalStateException(
+                                "Crafting Plan stayed partial after supplying input; no CPU="
+                                        + menu.hasNoCPU()
+                                        + ", simulation="
+                                        + (menu.getPlan() != null
+                                                && menu.getPlan().isSimulation()));
                     }
                     menu.replan();
                     badgeNextReplanAt = System.nanoTime() + 10_000_000_000L;
@@ -1210,29 +1730,49 @@ final class StandardAe2Scenario {
             phase = Stage.values()[phase.ordinal() + 1];
         } else if (phase == Stage.ACTIVE) {
             if (!(minecraft.screen instanceof CraftingStatusScreen)) return false;
-            var waiting = rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.waiting");
+            var waiting =
+                    rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.waiting");
             var running = rowText(snapshot, "minecraft:stone", "text.ae2craftingtime.ttc");
             if (leaf.equals("standard-status-controls")) {
                 StatusWrapperProbe.requirePassed();
                 mark(checks, "status-wrapper-probe", true);
                 var client = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
                 originalStatusBadgeBackground = client.badgeBackground();
-                originalStatusTextShadow = client.features().enabled(
-                        com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW);
-                originalStatusRows = client.features().enabled(
-                        com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS);
-                client.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS, true);
-                client.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND, false);
-                client.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW, false);
+                originalStatusTextShadow =
+                        client.features()
+                                .enabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW);
+                originalStatusRows =
+                        client.features()
+                                .enabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS);
+                client.features()
+                        .setEnabled(
+                                com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS,
+                                true);
+                client.features()
+                        .setEnabled(
+                                com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND,
+                                false);
+                client.features()
+                        .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW, false);
                 com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(client);
-                // A real job can stall while this synthetic row cycles through fonts and GUI scales.
-                originalDelayedStatus = client.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS);
-                com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
-                        .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS, false);
+                // A real job can stall while this synthetic row cycles through fonts and GUI
+                // scales.
+                originalDelayedStatus =
+                        client.features()
+                                .enabled(
+                                        com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS);
+                com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                        .features()
+                        .setEnabled(
+                                com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS, false);
                 addonQuantityCases = StandardCraftFixture.addonQuantityCases();
-                var accessor = (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen;
+                var accessor =
+                        (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen;
                 realStatus = accessor.ae2craftingtime_test_driver$status();
-                accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(quantityCase)));
+                accessor.ae2craftingtime_test_driver$setStatus(
+                        UiObservationStore.synthetic(
+                                StandardCraftFixture.quantityStatus(quantityCase)));
                 moveMouse.accept(0, 0);
                 phase = Stage.STATUS_AMOUNTS;
                 frames.reset();
@@ -1242,8 +1782,9 @@ final class StandardAe2Scenario {
                 mark(checks, "status", true);
                 screenshot.accept(partialJob ? "status-partial-job.png" : "status-default.png");
                 phase = Stage.PUMP;
-            } else if (leaf.equals("delayed-status")) { phase = Stage.DELAYED; }
-            else if (waiting != null && running != null) {
+            } else if (leaf.equals("delayed-status")) {
+                phase = Stage.DELAYED;
+            } else if (waiting != null && running != null) {
                 validateLayout(snapshot);
                 mark(checks, "waiting", true);
                 mark(checks, "running", true);
@@ -1254,39 +1795,97 @@ final class StandardAe2Scenario {
         } else if (phase == Stage.STATUS_AMOUNTS) {
             if (!(minecraft.screen instanceof CraftingStatusScreen)) return false;
             var expected = StandardCraftFixture.quantityStatus(quantityCase).getEntries().get(0);
-            var row = snapshot.rows().stream().filter(value -> value.outputId().equals(expected.getWhat().getId().toString())
-                    && value.storedAmount() == expected.getStoredAmount()
-                    && value.activeAmount() == expected.getActiveAmount()
-                    && value.pendingAmount() == expected.getPendingAmount()).findFirst().orElse(null);
+            var row =
+                    snapshot.rows().stream()
+                            .filter(
+                                    value ->
+                                            value.outputId()
+                                                            .equals(
+                                                                    expected.getWhat()
+                                                                            .getId()
+                                                                            .toString())
+                                                    && value.storedAmount()
+                                                            == expected.getStoredAmount()
+                                                    && value.activeAmount()
+                                                            == expected.getActiveAmount()
+                                                    && value.pendingAmount()
+                                                            == expected.getPendingAmount())
+                            .findFirst()
+                            .orElse(null);
             if (row == null) {
-                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(quantityCase)));
+                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen)
+                        .ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.quantityStatus(quantityCase)));
                 frames.reset();
                 return false;
             }
-            var amountLines = row.description().stream()
-                    .filter(text -> text.key().equals("text.ae2craftingtime.status.amounts")).toList();
+            var amountLines =
+                    row.description().stream()
+                            .filter(
+                                    text ->
+                                            text.key()
+                                                    .equals("text.ae2craftingtime.status.amounts"))
+                            .toList();
             boolean empty = quantityCase == 7;
             if (amountLines.size() != (empty ? 0 : 1))
-                throw new IllegalStateException("Synthetic native amount case " + quantityCase + " has " + amountLines);
+                throw new IllegalStateException(
+                        "Synthetic native amount case " + quantityCase + " has " + amountLines);
             if (!empty) {
                 var summary = amountLines.get(0);
-                String amount = quantityCase < 8 ? List.of("4/10/200", "-/10/200", "10/-/200", "4/10/-",
-                        "A10", "C10", "S10").get(quantityCase) :
-                        String.join("/", expected.getWhat().formatAmount(expected.getStoredAmount(), appeng.api.stacks.AmountFormat.SLOT),
-                                expected.getWhat().formatAmount(expected.getActiveAmount(), appeng.api.stacks.AmountFormat.SLOT),
-                                expected.getWhat().formatAmount(expected.getPendingAmount(), appeng.api.stacks.AmountFormat.SLOT));
+                String amount =
+                        quantityCase < 8
+                                ? List.of(
+                                                "4/10/200",
+                                                "-/10/200",
+                                                "10/-/200",
+                                                "4/10/-",
+                                                "A10",
+                                                "C10",
+                                                "S10")
+                                        .get(quantityCase)
+                                : String.join(
+                                        "/",
+                                        expected.getWhat()
+                                                .formatAmount(
+                                                        expected.getStoredAmount(),
+                                                        appeng.api.stacks.AmountFormat.SLOT),
+                                        expected.getWhat()
+                                                .formatAmount(
+                                                        expected.getActiveAmount(),
+                                                        appeng.api.stacks.AmountFormat.SLOT),
+                                        expected.getWhat()
+                                                .formatAmount(
+                                                        expected.getPendingAmount(),
+                                                        appeng.api.stacks.AmountFormat.SLOT));
                 if (!summary.arguments().equals(List.of(amount)) || summary.bold())
-                    throw new IllegalStateException("Synthetic native amount case " + quantityCase + " text " + summary);
-                var ttc = row.description().stream().filter(text ->
-                        com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(text.key())
-                        && !text.key().equals("text.ae2craftingtime.status.amounts")).findFirst();
+                    throw new IllegalStateException(
+                            "Synthetic native amount case " + quantityCase + " text " + summary);
+                var ttc =
+                        row.description().stream()
+                                .filter(
+                                        text ->
+                                                com.ctux.ae2craftingtime.core.CraftingRowState
+                                                                .isBadge(text.key())
+                                                        && !text.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.status.amounts"))
+                                .findFirst();
                 Integer color = ttc.isPresent() ? ttc.get().color() : null;
-                if (color == null && com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground())
-                    color = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
-                            .color(com.ctux.ae2craftingtime.core.ClientConfig.Color.TOTAL);
-                if (!java.util.Objects.equals(summary.color(), color) || !LayoutValidator.validateBadges(snapshot).isEmpty())
-                    throw new IllegalStateException("Synthetic native amount case " + quantityCase + " color/layout " + summary);
+                if (color == null
+                        && com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                .badgeBackground())
+                    color =
+                            com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                    .color(com.ctux.ae2craftingtime.core.ClientConfig.Color.TOTAL);
+                if (!java.util.Objects.equals(summary.color(), color)
+                        || !LayoutValidator.validateBadges(snapshot).isEmpty())
+                    throw new IllegalStateException(
+                            "Synthetic native amount case "
+                                    + quantityCase
+                                    + " color/layout "
+                                    + summary);
             }
             if (!quantityHovered) {
                 moveMouse.accept(row.cell().centerX(), row.cell().centerY());
@@ -1295,22 +1894,35 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (snapshot.tooltip().isEmpty()) return false;
-            if (snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.status.amounts_legend")) == empty)
-                throw new IllegalStateException("Synthetic native amount case " + quantityCase + " lost tooltip legend");
+            if (snapshot.tooltip().stream()
+                            .anyMatch(
+                                    text ->
+                                            text.key()
+                                                    .equals(
+                                                            "text.ae2craftingtime.status.amounts_legend"))
+                    == empty)
+                throw new IllegalStateException(
+                        "Synthetic native amount case " + quantityCase + " lost tooltip legend");
             verifyAmountTooltip(snapshot, quantityCase, expected);
             screenshot.accept("status-amounts-" + quantityCase + ".png");
             if (++quantityCase < StandardCraftFixture.QUANTITY_CASES) {
-                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(quantityCase)));
+                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen)
+                        .ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.quantityStatus(quantityCase)));
                 quantityHovered = false;
                 moveMouse.accept(0, 0);
                 frames.reset();
                 return false;
             }
             ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                    .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(addonQuantityCases.isEmpty()
-                            ? StandardCraftFixture.quantityStatus(8)
-                            : StandardCraftFixture.addonQuantityStatus(addonQuantityCases.get(0))));
+                    .ae2craftingtime_test_driver$setStatus(
+                            UiObservationStore.synthetic(
+                                    addonQuantityCases.isEmpty()
+                                            ? StandardCraftFixture.quantityStatus(8)
+                                            : StandardCraftFixture.addonQuantityStatus(
+                                                    addonQuantityCases.get(0))));
             originalGuiScale = minecraft.options.guiScale().get();
             originalForceUnicodeFont = minecraft.options.forceUnicodeFont().get();
             fontStateSaved = true;
@@ -1328,24 +1940,51 @@ final class StandardAe2Scenario {
             if (!(minecraft.screen instanceof CraftingStatusScreen)) return false;
             var addon = addonQuantityCases.get(addonQuantityCase);
             var expected = StandardCraftFixture.addonQuantityStatus(addon).getEntries().get(0);
-            var row = snapshot.rows().stream().filter(value -> value.outputId().equals(expected.getWhat().getId().toString())
-                    && value.storedAmount() == addon.stored() && value.activeAmount() == addon.active()
-                    && value.pendingAmount() == addon.pending())
-                    .findFirst().orElse(null);
+            var row =
+                    snapshot.rows().stream()
+                            .filter(
+                                    value ->
+                                            value.outputId()
+                                                            .equals(
+                                                                    expected.getWhat()
+                                                                            .getId()
+                                                                            .toString())
+                                                    && value.storedAmount() == addon.stored()
+                                                    && value.activeAmount() == addon.active()
+                                                    && value.pendingAmount() == addon.pending())
+                            .findFirst()
+                            .orElse(null);
             if (row == null) {
-                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.addonQuantityStatus(addon)));
+                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen)
+                        .ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.addonQuantityStatus(addon)));
                 frames.reset();
                 return false;
             }
-            var summary = row.description().stream().filter(value -> value.key().equals(
-                    "text.ae2craftingtime.status.amounts")).findFirst().orElse(null);
+            var summary =
+                    row.description().stream()
+                            .filter(
+                                    value ->
+                                            value.key()
+                                                    .equals("text.ae2craftingtime.status.amounts"))
+                            .findFirst()
+                            .orElse(null);
             var key = expected.getWhat();
-            var slot = java.util.List.of(addon.stored(), addon.active(), addon.pending()).stream()
-                    .map(value -> key.formatAmount(value, appeng.api.stacks.AmountFormat.SLOT)).toList();
-            if (summary == null || !summary.arguments().equals(List.of(String.join("/", slot)))
-                    || summary.bold() || !LayoutValidator.validateBadges(snapshot).isEmpty())
-                throw new IllegalStateException("Addon " + addon.name() + " lost native SLOT amounts or badge bounds");
+            var slot =
+                    java.util.List.of(addon.stored(), addon.active(), addon.pending()).stream()
+                            .map(
+                                    value ->
+                                            key.formatAmount(
+                                                    value, appeng.api.stacks.AmountFormat.SLOT))
+                            .toList();
+            if (summary == null
+                    || !summary.arguments().equals(List.of(String.join("/", slot)))
+                    || summary.bold()
+                    || !LayoutValidator.validateBadges(snapshot).isEmpty())
+                throw new IllegalStateException(
+                        "Addon " + addon.name() + " lost native SLOT amounts or badge bounds");
             if (!addonQuantityBadgeCaptured) {
                 moveMouse.accept(0, 0);
                 screenshot.accept("status-addon-" + addon.name() + ".png");
@@ -1362,35 +2001,51 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (snapshot.tooltip().isEmpty()) return false;
-            if (snapshot.tooltip().stream().noneMatch(value -> value.key().equals(
-                    "text.ae2craftingtime.status.amounts_legend")))
+            if (snapshot.tooltip().stream()
+                    .noneMatch(
+                            value ->
+                                    value.key()
+                                            .equals("text.ae2craftingtime.status.amounts_legend")))
                 throw new IllegalStateException("Addon " + addon.name() + " lost amount legend");
-            var labels = List.of(appeng.core.localization.GuiText.FromStorage,
-                    appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled);
+            var labels =
+                    List.of(
+                            appeng.core.localization.GuiText.FromStorage,
+                            appeng.core.localization.GuiText.Crafting,
+                            appeng.core.localization.GuiText.Scheduled);
             long[] raw = {addon.stored(), addon.active(), addon.pending()};
             for (int category = 0; category < raw.length; category++) {
-                String label = ((net.minecraft.network.chat.contents.TranslatableContents)
-                        labels.get(category).text("").getContents()).getKey();
+                String label =
+                        ((net.minecraft.network.chat.contents.TranslatableContents)
+                                        labels.get(category).text("").getContents())
+                                .getKey();
                 String full = key.formatAmount(raw[category], appeng.api.stacks.AmountFormat.FULL);
-                if (snapshot.tooltip().stream().noneMatch(value -> value.key().equals(label)
-                        && value.arguments().contains(full)))
-                    throw new IllegalStateException("Addon " + addon.name() + " lost native FULL tooltip " + label);
+                if (snapshot.tooltip().stream()
+                        .noneMatch(
+                                value ->
+                                        value.key().equals(label)
+                                                && value.arguments().contains(full)))
+                    throw new IllegalStateException(
+                            "Addon " + addon.name() + " lost native FULL tooltip " + label);
             }
             screenshot.accept("status-addon-" + addon.name() + "-tooltip.png");
             moveMouse.accept(0, 0);
             if (++addonQuantityCase < addonQuantityCases.size()) {
                 addonQuantityBadgeCaptured = false;
                 addonQuantityHovered = false;
-                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.addonQuantityStatus(
-                                addonQuantityCases.get(addonQuantityCase))));
+                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen)
+                        .ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.addonQuantityStatus(
+                                                addonQuantityCases.get(addonQuantityCase))));
                 frames.reset();
                 return false;
             }
             writeAddonKeyEvidence();
             mark(checks, "addon-key-status", true);
             ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                    .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(8)));
+                    .ae2craftingtime_test_driver$setStatus(
+                            UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(8)));
             phase = Stage.STATUS_SCALES;
             frames.reset();
         } else if (phase == Stage.STATUS_SCALES) {
@@ -1400,9 +2055,13 @@ final class StandardAe2Scenario {
                 amountFontReload.join();
                 amountFontReload = null;
                 frames.reset();
-                if (amountFontMode == 1 && minecraft.font.width(com.ctux.ae2craftingtime.mc1201.TtcText
-                        .statusAmounts("4/10/200")) <= defaultAmountFontWidth)
-                    throw new IllegalStateException("Amount-width probe did not widen the default font");
+                if (amountFontMode == 1
+                        && minecraft.font.width(
+                                        com.ctux.ae2craftingtime.mc1201.TtcText.statusAmounts(
+                                                "4/10/200"))
+                                <= defaultAmountFontWidth)
+                    throw new IllegalStateException(
+                            "Amount-width probe did not widen the default font");
                 if (amountFontMode == 2 && !unicodeFontPrepared) {
                     minecraft.options.forceUnicodeFont().set(true);
                     DriverPlatform.resizeDisplay(minecraft);
@@ -1413,7 +2072,8 @@ final class StandardAe2Scenario {
                 if (amountFontMode == 3) {
                     minecraft.options.guiScale().set(originalGuiScale);
                     DriverPlatform.resizeDisplay(minecraft);
-                    ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
+                    ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                    minecraft.screen)
                             .ae2craftingtime_test_driver$setStatus(realStatus);
                     realStatus = null;
                     restoreDelayedStatus();
@@ -1423,9 +2083,10 @@ final class StandardAe2Scenario {
                 }
                 return false;
             }
-            int requested = amountFontMode == 2
-                    ? (quantityScaleCase == 0 ? 1 : 0)
-                    : quantityScaleCase == 2 ? 0 : quantityScaleCase + 1;
+            int requested =
+                    amountFontMode == 2
+                            ? (quantityScaleCase == 0 ? 1 : 0)
+                            : quantityScaleCase == 2 ? 0 : quantityScaleCase + 1;
             if (!quantityScaleSet) {
                 minecraft.options.guiScale().set(requested);
                 DriverPlatform.resizeDisplay(minecraft);
@@ -1440,27 +2101,48 @@ final class StandardAe2Scenario {
                 frames.reset();
                 return false;
             }
-            var row = snapshot.rows().stream().filter(value -> value.storedAmount() == 1_000_000_000L
-                    && value.activeAmount() == 2_000_000_000L && value.pendingAmount() == 3_000_000_000L)
-                    .findFirst().orElse(null);
+            var row =
+                    snapshot.rows().stream()
+                            .filter(
+                                    value ->
+                                            value.storedAmount() == 1_000_000_000L
+                                                    && value.activeAmount() == 2_000_000_000L
+                                                    && value.pendingAmount() == 3_000_000_000L)
+                            .findFirst()
+                            .orElse(null);
             if (row == null) {
-                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(8)));
+                ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                minecraft.screen)
+                        .ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.quantityStatus(8)));
                 frames.reset();
                 return false;
             }
-            int expectedScale = minecraft.getWindow().calculateScale(requested,
-                    minecraft.options.forceUnicodeFont().get());
+            int expectedScale =
+                    minecraft
+                            .getWindow()
+                            .calculateScale(requested, minecraft.options.forceUnicodeFont().get());
             if (snapshot.guiScale() <= 0 || snapshot.guiScale() != expectedScale) return false;
-            if (amountFontMode == 2 && (!minecraft.options.forceUnicodeFont().get()
-                    || !List.copyOf(minecraft.getResourcePackRepository().getSelectedIds()).equals(originalResourcePacks)))
-                throw new IllegalStateException("Native Unicode font probe retained the wider-amount resource pack");
+            if (amountFontMode == 2
+                    && (!minecraft.options.forceUnicodeFont().get()
+                            || !List.copyOf(minecraft.getResourcePackRepository().getSelectedIds())
+                                    .equals(originalResourcePacks)))
+                throw new IllegalStateException(
+                        "Native Unicode font probe retained the wider-amount resource pack");
             if (unicodeHovered) {
                 if (snapshot.tooltip().isEmpty()
-                        || !row.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
-                verifyAmountTooltip(snapshot, 8, StandardCraftFixture.quantityStatus(8).getEntries().get(0));
-                if (!stats.click(minecraft, snapshot, row.outputId(), false, row.activeAmount() + row.pendingAmount()))
+                        || !row.outputId()
+                                .equals(UiObservationStore.nativeHover(snapshot).get("outputId")))
                     return false;
+                verifyAmountTooltip(
+                        snapshot, 8, StandardCraftFixture.quantityStatus(8).getEntries().get(0));
+                if (!stats.click(
+                        minecraft,
+                        snapshot,
+                        row.outputId(),
+                        false,
+                        row.activeAmount() + row.pendingAmount())) return false;
                 screenshot.accept("status-scale-unicode-hover.png");
                 stats.next();
                 moveMouse.accept(0, 0);
@@ -1475,22 +2157,39 @@ final class StandardAe2Scenario {
                 frames.reset();
                 return false;
             }
-            var amount = row.description().stream().filter(text -> text.key().equals("text.ae2craftingtime.status.amounts"))
-                    .findFirst().orElse(null);
+            var amount =
+                    row.description().stream()
+                            .filter(
+                                    text ->
+                                            text.key()
+                                                    .equals("text.ae2craftingtime.status.amounts"))
+                            .findFirst()
+                            .orElse(null);
             var drawn = rowText(snapshot, row.outputId(), "text.ae2craftingtime.status.amounts");
-            if (amount == null || drawn == null || !amount.rendered().equals(drawn.rendered())
+            if (amount == null
+                    || drawn == null
+                    || !amount.rendered().equals(drawn.rendered())
                     || !LayoutValidator.validateBadges(snapshot).isEmpty())
-                throw new IllegalStateException("Scaled amount badge escapes its native cell: " + amount + " rendered " + drawn);
-            var expectedTtc = com.ctux.ae2craftingtime.mc1201.TtcText.ttc("~6944444:26:40?").getString();
+                throw new IllegalStateException(
+                        "Scaled amount badge escapes its native cell: "
+                                + amount
+                                + " rendered "
+                                + drawn);
+            var expectedTtc =
+                    com.ctux.ae2craftingtime.mc1201.TtcText.ttc("~6944444:26:40?").getString();
             var ttc = rowText(snapshot, row.outputId(), "text.ae2craftingtime.ttc");
             boolean ttcOff = amountFontMode == 0 && quantityScaleCase == 0 && statusVisualCase == 2;
             if (ttcOff ? ttc != null : ttc == null || !expectedTtc.equals(ttc.rendered()))
-                throw new IllegalStateException("Scaled TTC escapes its native cell or changed text: expected "
-                        + expectedTtc + " rendered " + ttc);
+                throw new IllegalStateException(
+                        "Scaled TTC escapes its native cell or changed text: expected "
+                                + expectedTtc
+                                + " rendered "
+                                + ttc);
             if (amountFontMode == 0 && quantityScaleCase == 0) {
                 if (statusVisualCase == 0) {
                     if (!snapshot.badges().isEmpty())
-                        throw new IllegalStateException("Pinned scale-1 Status background-off has a badge");
+                        throw new IllegalStateException(
+                                "Pinned scale-1 Status background-off has a badge");
                     screenshot.accept("status-scale-default-1.png");
                     setStatusVisualOptions(true, true, true);
                     statusVisualCase = 1;
@@ -1499,7 +2198,8 @@ final class StandardAe2Scenario {
                 }
                 if (statusVisualCase == 1) {
                     if (snapshot.badges().isEmpty())
-                        throw new IllegalStateException("Scale-1 Status background-on lost its badge");
+                        throw new IllegalStateException(
+                                "Scale-1 Status background-on lost its badge");
                     screenshot.accept("status-scale-default-1-background-shadow-on.png");
                     setStatusVisualOptions(false, false, false);
                     statusVisualCase = 2;
@@ -1507,11 +2207,17 @@ final class StandardAe2Scenario {
                     return false;
                 }
                 if (statusVisualCase == 2) {
-                    if (row.description().stream().anyMatch(text ->
-                            com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(text.key())
-                                    && !text.key().equals("text.ae2craftingtime.status.amounts"))
+                    if (row.description().stream()
+                                    .anyMatch(
+                                            text ->
+                                                    com.ctux.ae2craftingtime.core.CraftingRowState
+                                                                    .isBadge(text.key())
+                                                            && !text.key()
+                                                                    .equals(
+                                                                            "text.ae2craftingtime.status.amounts"))
                             || !snapshot.badges().isEmpty())
-                        throw new IllegalStateException("Scale-1 Status TTC-off still drew a badge");
+                        throw new IllegalStateException(
+                                "Scale-1 Status TTC-off still drew a badge");
                     screenshot.accept("status-scale-default-1-ttc-off.png");
                     setStatusVisualOptions(false, false, true);
                     statusVisualCase = 3;
@@ -1520,12 +2226,19 @@ final class StandardAe2Scenario {
                 }
             } else if (amountFontMode == 2) {
                 if (requested == 1 && expectedScale != 2)
-                    throw new IllegalStateException("Native Unicode font did not promote GUI scale 1 to 2");
-                if (requested == 1 && !LayoutValidator.statusControlsFit(
-                        new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight()), snapshot.gui(), snapshot.widgets()))
-                    throw new IllegalStateException("Missing or clipped Status controls at scale 2: " + snapshot.widgets());
-                var image = requested == 1 ? "status-scale-unicode-requested-1-effective-2.png"
-                        : "status-scale-unicode-auto.png";
+                    throw new IllegalStateException(
+                            "Native Unicode font did not promote GUI scale 1 to 2");
+                if (requested == 1
+                        && !LayoutValidator.statusControlsFit(
+                                new Rect(0, 0, snapshot.screenWidth(), snapshot.screenHeight()),
+                                snapshot.gui(),
+                                snapshot.widgets()))
+                    throw new IllegalStateException(
+                            "Missing or clipped Status controls at scale 2: " + snapshot.widgets());
+                var image =
+                        requested == 1
+                                ? "status-scale-unicode-requested-1-effective-2.png"
+                                : "status-scale-unicode-auto.png";
                 screenshot.accept(image);
                 writeUnicodeFontEvidence(minecraft, image, requested, snapshot.guiScale());
                 if (requested == 1) {
@@ -1536,8 +2249,12 @@ final class StandardAe2Scenario {
                     return false;
                 }
             } else {
-                screenshot.accept("status-scale-" + (amountFontMode == 0 ? "default" : "wide") + "-"
-                        + (requested == 0 ? "auto" : requested) + ".png");
+                screenshot.accept(
+                        "status-scale-"
+                                + (amountFontMode == 0 ? "default" : "wide")
+                                + "-"
+                                + (requested == 0 ? "auto" : requested)
+                                + ".png");
             }
             if (++quantityScaleCase < (amountFontMode == 2 ? 2 : 3)) {
                 quantityScaleSet = false;
@@ -1546,8 +2263,9 @@ final class StandardAe2Scenario {
             }
             var packs = minecraft.getResourcePackRepository();
             if (amountFontMode == 0) {
-                defaultAmountFontWidth = minecraft.font.width(com.ctux.ae2craftingtime.mc1201.TtcText
-                        .statusAmounts("4/10/200"));
+                defaultAmountFontWidth =
+                        minecraft.font.width(
+                                com.ctux.ae2craftingtime.mc1201.TtcText.statusAmounts("4/10/200"));
                 originalResourcePacks = List.copyOf(packs.getSelectedIds());
                 packs.reload();
                 if (!packs.getAvailableIds().contains("file/ae2ct-status-wide")
@@ -1568,58 +2286,121 @@ final class StandardAe2Scenario {
             amountFontReload = minecraft.reloadResourcePacks();
             frames.reset();
         } else if (phase == Stage.STATUS_OPTIONS) {
-            boolean compact = amountOptionCase == 1 || amountOptionCase == 3 || amountOptionCase == 4;
+            boolean compact =
+                    amountOptionCase == 1 || amountOptionCase == 3 || amountOptionCase == 4;
             boolean time = amountOptionCase == 0 || amountOptionCase >= 3;
             if (minecraft.screen instanceof CraftingStatusScreen statusScreen) {
                 if (amountOptionSaving) {
-                    var features = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features();
-                    if (features.enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS) != compact
-                            || features.enabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS) != time)
-                        throw new IllegalStateException("Saved amount option combination " + amountOptionCase + " differs");
+                    var features =
+                            com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                    .features();
+                    if (features.enabled(
+                                            com.ctux.ae2craftingtime.core.OptionFeature
+                                                    .COMPACT_STATUS_AMOUNTS)
+                                    != compact
+                            || features.enabled(
+                                            com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS)
+                                    != time)
+                        throw new IllegalStateException(
+                                "Saved amount option combination " + amountOptionCase + " differs");
                     if (amountOptionCase == 0 && statusDenseProof == 0) {
-                        var accessor = (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) statusScreen;
+                        var accessor =
+                                (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                        statusScreen;
                         statusDenseOriginal = accessor.ae2craftingtime_test_driver$status();
-                        accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(StandardCraftFixture.quantityStatus(8)));
+                        accessor.ae2craftingtime_test_driver$setStatus(
+                                UiObservationStore.synthetic(
+                                        StandardCraftFixture.quantityStatus(8)));
                         minecraft.options.guiScale().set(1);
                         DriverPlatform.resizeDisplay(minecraft);
                         statusDenseProof = 1;
                         frames.reset();
                         return false;
                     }
-                    var row = snapshot.rows().stream().filter(value -> value.storedAmount() > 0
-                            || value.activeAmount() > 0 || value.pendingAmount() > 0).findFirst().orElse(null);
+                    var row =
+                            snapshot.rows().stream()
+                                    .filter(
+                                            value ->
+                                                    value.storedAmount() > 0
+                                                            || value.activeAmount() > 0
+                                                            || value.pendingAmount() > 0)
+                                    .findFirst()
+                                    .orElse(null);
                     if (row == null) return false;
-                    boolean hasSummary = row.description().stream().anyMatch(value -> value.key().equals(
-                            "text.ae2craftingtime.status.amounts"));
+                    boolean hasSummary =
+                            row.description().stream()
+                                    .anyMatch(
+                                            value ->
+                                                    value.key()
+                                                            .equals(
+                                                                    "text.ae2craftingtime.status.amounts"));
                     if (hasSummary != compact)
-                        throw new IllegalStateException("Amount option combination " + amountOptionCase + " rendered " + row.description());
-                    var nativeKeys = List.of(appeng.core.localization.GuiText.FromStorage,
-                            appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled)
-                            .stream().map(label -> ((net.minecraft.network.chat.contents.TranslatableContents)
-                                    label.text("").getContents()).getKey()).toList();
+                        throw new IllegalStateException(
+                                "Amount option combination "
+                                        + amountOptionCase
+                                        + " rendered "
+                                        + row.description());
+                    var nativeKeys =
+                            List.of(
+                                            appeng.core.localization.GuiText.FromStorage,
+                                            appeng.core.localization.GuiText.Crafting,
+                                            appeng.core.localization.GuiText.Scheduled)
+                                    .stream()
+                                    .map(
+                                            label ->
+                                                    ((net.minecraft.network.chat.contents
+                                                                            .TranslatableContents)
+                                                                    label.text("").getContents())
+                                                            .getKey())
+                                    .toList();
                     long[] raw = {row.storedAmount(), row.activeAmount(), row.pendingAmount()};
                     for (int category = 0; category < raw.length; category++) {
                         String key = nativeKeys.get(category);
-                        int visible = (int) row.description().stream().filter(value -> value.key().equals(key)).count();
+                        int visible =
+                                (int)
+                                        row.description().stream()
+                                                .filter(value -> value.key().equals(key))
+                                                .count();
                         if (visible != (!compact && raw[category] > 0 ? 1 : 0))
-                            throw new IllegalStateException("Amount option combination " + amountOptionCase
-                                    + " native category " + key + " count " + visible);
+                            throw new IllegalStateException(
+                                    "Amount option combination "
+                                            + amountOptionCase
+                                            + " native category "
+                                            + key
+                                            + " count "
+                                            + visible);
                     }
-                    if (!time && row.description().stream().anyMatch(value ->
-                            com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(value.key())
-                                    && !value.key().equals("text.ae2craftingtime.status.amounts")))
-                        throw new IllegalStateException("TTC-off amount option rendered a status badge");
+                    if (!time
+                            && row.description().stream()
+                                    .anyMatch(
+                                            value ->
+                                                    com.ctux.ae2craftingtime.core.CraftingRowState
+                                                                    .isBadge(value.key())
+                                                            && !value.key()
+                                                                    .equals(
+                                                                            "text.ae2craftingtime.status.amounts")))
+                        throw new IllegalStateException(
+                                "TTC-off amount option rendered a status badge");
                     if (amountOptionCase == 0 && statusDenseProof == 1) {
-                        if (snapshot.guiScale() != 1 || row.description().size() != 4 || row.cell().height() != 54) {
+                        if (snapshot.guiScale() != 1
+                                || row.description().size() != 4
+                                || row.cell().height() != 54) {
                             restoreDenseStatus(minecraft, statusScreen);
-                            throw new IllegalStateException("Scale-1 compact-off Status lost four native lines: "
-                                    + row.description());
+                            throw new IllegalStateException(
+                                    "Scale-1 compact-off Status lost four native lines: "
+                                            + row.description());
                         }
-                        long drawnLines = snapshot.text().stream().filter(text -> text.bounds() != null
-                                && text.bounds().inside(row.cell())).count();
+                        long drawnLines =
+                                snapshot.text().stream()
+                                        .filter(
+                                                text ->
+                                                        text.bounds() != null
+                                                                && text.bounds().inside(row.cell()))
+                                        .count();
                         if (drawnLines < 4) {
                             restoreDenseStatus(minecraft, statusScreen);
-                            throw new IllegalStateException("Scale-1 compact-off Status text did not fit its cell");
+                            throw new IllegalStateException(
+                                    "Scale-1 compact-off Status text did not fit its cell");
                         }
                         screenshot.accept("status-four-line-compact-off-scale-1.png");
                         restoreDenseStatus(minecraft, statusScreen);
@@ -1648,8 +2429,10 @@ final class StandardAe2Scenario {
                     amountOptionOpen = true;
                     amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                     frames.reset();
-                } else if (!amountOptionSaving && TestDriverRuntime.renderedFrames >= amountOptionRenderedAfter) {
-                    throw new IllegalStateException("Amount options screen closed before save: case=" + amountOptionCase);
+                } else if (!amountOptionSaving
+                        && TestDriverRuntime.renderedFrames >= amountOptionRenderedAfter) {
+                    throw new IllegalStateException(
+                            "Amount options screen closed before save: case=" + amountOptionCase);
                 }
                 return false;
             }
@@ -1657,42 +2440,58 @@ final class StandardAe2Scenario {
                     || TestDriverRuntime.renderedFrames < amountOptionRenderedAfter) return false;
             if (amountOptionSaving) {
                 if (++amountOptionSavingTicks > 100)
-                    throw new IllegalStateException("Amount option save did not close screen: case=" + amountOptionCase
-                            + " controls=" + minecraft.screen.children().stream()
-                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                            .map(net.minecraft.client.gui.components.Button.class::cast)
-                            .map(button -> button.getMessage().getString() + " active=" + button.active)
-                            .toList());
+                    throw new IllegalStateException(
+                            "Amount option save did not close screen: case="
+                                    + amountOptionCase
+                                    + " controls="
+                                    + minecraft.screen.children().stream()
+                                            .filter(
+                                                    net.minecraft.client.gui.components.Button.class
+                                                            ::isInstance)
+                                            .map(
+                                                    net.minecraft.client.gui.components.Button.class
+                                                            ::cast)
+                                            .map(
+                                                    button ->
+                                                            button.getMessage().getString()
+                                                                    + " active="
+                                                                    + button.active)
+                                            .toList());
                 return false;
             }
-            String compactLabel = TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts");
+            String compactLabel =
+                    TimeDriverConfigure.action("config.ae2craftingtime.compactStatusAmounts");
             String timeLabel = TimeDriverConfigure.action("config.ae2craftingtime.statusRows");
             String enabledLabel = net.minecraft.client.resources.language.I18n.get("options.on");
             if (amountOptionCase >= 4) {
                 String colorLabel = TimeDriverConfigure.action("config.ae2craftingtime.ttcColors");
-                String label = switch (amountOptionOperationStep) {
-                    case 2, 3, 8 -> colorLabel;
-                    case 4, 5, 9 -> timeLabel;
-                    default -> compactLabel;
-                };
+                String label =
+                        switch (amountOptionOperationStep) {
+                            case 2, 3, 8 -> colorLabel;
+                            case 4, 5, 9 -> timeLabel;
+                            default -> compactLabel;
+                        };
                 var button = seekOptionButton(minecraft, label + ": ");
                 if (button == null) return false;
                 boolean enabled = button.getMessage().getString().endsWith(enabledLabel);
                 switch (amountOptionOperationStep) {
                     case 0 -> {
                         if (enabled != (amountOptionCase != 6))
-                            throw new IllegalStateException("Wrong pre-reset compact value: case=" + amountOptionCase);
+                            throw new IllegalStateException(
+                                    "Wrong pre-reset compact value: case=" + amountOptionCase);
                         DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                         amountOptionOperationStep = 1;
                     }
                     case 1 -> {
                         if (enabled != (amountOptionCase == 6))
-                            throw new IllegalStateException("Compact edit did not apply: case=" + amountOptionCase);
+                            throw new IllegalStateException(
+                                    "Compact edit did not apply: case=" + amountOptionCase);
                         amountOptionOperationStep = amountOptionCase == 5 ? 2 : 6;
                     }
                     case 2, 4 -> {
                         if (enabled != (amountOptionOperationStep == 4))
-                            throw new IllegalStateException("Wrong pre-reset option value: " + label);
+                            throw new IllegalStateException(
+                                    "Wrong pre-reset option value: " + label);
                         DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
                         amountOptionOperationStep++;
                     }
@@ -1707,26 +2506,41 @@ final class StandardAe2Scenario {
                             amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                             return false;
                         }
-                        String actionKey = amountOptionCase == 4 ? "gui.cancel" : amountOptionCase == 5
-                                ? "config.ae2craftingtime.reset_group" : "config.ae2craftingtime.reset_all";
+                        String actionKey =
+                                amountOptionCase == 4
+                                        ? "gui.cancel"
+                                        : amountOptionCase == 5
+                                                ? "config.ae2craftingtime.reset_group"
+                                                : "config.ae2craftingtime.reset_all";
                         clickOptionButton(minecraft, TimeDriverConfigure.action(actionKey));
                         amountOptionOperationStep = 7;
                         if (amountOptionCase == 4) amountOptionSaving = true;
                     }
                     case 7, 8, 9 -> {
                         if (enabled != (amountOptionOperationStep == 9))
-                            throw new IllegalStateException("Reset did not restore model default: " + label);
-                        amountOptionOperationStep = amountOptionCase == 5 ? amountOptionOperationStep + 1 : 10;
+                            throw new IllegalStateException(
+                                    "Reset did not restore model default: " + label);
+                        amountOptionOperationStep =
+                                amountOptionCase == 5 ? amountOptionOperationStep + 1 : 10;
                     }
                     case 10 -> {
-                        if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
-                                .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS)
+                        if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                        .features()
+                                        .enabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .COMPACT_STATUS_AMOUNTS)
                                 != (amountOptionCase == 5))
-                            throw new IllegalStateException("Reset changed live compact option before Done: case=" + amountOptionCase);
+                            throw new IllegalStateException(
+                                    "Reset changed live compact option before Done: case="
+                                            + amountOptionCase);
                         amountOptionSaving = true;
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.done"));
+                        clickOptionButton(
+                                minecraft,
+                                net.minecraft.client.resources.language.I18n.get("gui.done"));
                     }
-                    default -> throw new IllegalStateException("Unexpected reset step " + amountOptionOperationStep);
+                    default ->
+                            throw new IllegalStateException(
+                                    "Unexpected reset step " + amountOptionOperationStep);
                 }
                 amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                 frames.reset();
@@ -1734,7 +2548,8 @@ final class StandardAe2Scenario {
             }
             if (TimeDriverConfigure.split()) {
                 if (!amountOptionSeenCompact) {
-                    var compactButton = TimeDriverConfigure.seekBoolean(minecraft, "compactStatusAmounts");
+                    var compactButton =
+                            TimeDriverConfigure.seekBoolean(minecraft, "compactStatusAmounts");
                     if (compactButton == null) return false;
                     if (compactButton.getMessage().getString().endsWith(enabledLabel) != compact) {
                         TimeDriverConfigure.click(minecraft, compactButton);
@@ -1778,11 +2593,26 @@ final class StandardAe2Scenario {
                     }
                 }
             }
-            var action = minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals(amountOptionSeenCompact && amountOptionSeenTime
-                            ? net.minecraft.client.resources.language.I18n.get("gui.done") : ">"))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("Amount options control is missing"));
+            var action =
+                    minecraft.screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(
+                                    button ->
+                                            button.getMessage()
+                                                    .getString()
+                                                    .equals(
+                                                            amountOptionSeenCompact
+                                                                            && amountOptionSeenTime
+                                                                    ? net.minecraft.client.resources
+                                                                            .language.I18n.get(
+                                                                            "gui.done")
+                                                                    : ">"))
+                            .findFirst()
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Amount options control is missing"));
             if (amountOptionSeenCompact && amountOptionSeenTime) amountOptionSaving = true;
             DriverPlatform.click(minecraft, action.getX() + 4, action.getY() + 4);
             amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
@@ -1790,48 +2620,78 @@ final class StandardAe2Scenario {
         } else if (phase == Stage.STATUS_SERVER_OFF) {
             if (statusProgressStep < 3) {
                 if (!(minecraft.screen instanceof CraftingStatusScreen screen)) return false;
-                var accessor = (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) screen;
+                var accessor =
+                        (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) screen;
                 if (statusProgressStep == 0) {
                     statusProgressOriginal = accessor.ae2craftingtime_test_driver$status();
                     if (statusProgressOriginal == null) return false;
-                    var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-                    originalStatusTotal = options.features().enabled(
-                            com.ctux.ae2craftingtime.core.OptionFeature.STATUS_TOTAL);
-                    options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_TOTAL, false);
+                    var options =
+                            com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
+                    originalStatusTotal =
+                            options.features()
+                                    .enabled(
+                                            com.ctux.ae2craftingtime.core.OptionFeature
+                                                    .STATUS_TOTAL);
+                    options.features()
+                            .setEnabled(
+                                    com.ctux.ae2craftingtime.core.OptionFeature.STATUS_TOTAL,
+                                    false);
                     com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
-                    statusProgressFixture = StandardCraftFixture.progressStatus(10_000_000_000L, 100);
-                    accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(statusProgressFixture));
+                    statusProgressFixture =
+                            StandardCraftFixture.progressStatus(10_000_000_000L, 100);
+                    accessor.ae2craftingtime_test_driver$setStatus(
+                            UiObservationStore.synthetic(statusProgressFixture));
                     statusProgressStep = 1;
                     return false;
                 }
                 var observed = snapshot.status();
                 if (accessor.ae2craftingtime_test_driver$status() != statusProgressFixture
-                        || observed == null || observed.identity() != System.identityHashCode(statusProgressFixture)
+                        || observed == null
+                        || observed.identity() != System.identityHashCode(statusProgressFixture)
                         || !"synthetic".equals(observed.provenance())) return false;
-                var title = snapshot.text().stream().filter(text -> text.key().equals("native-title"))
-                        .map(UiSnapshot.ObservedText::rendered).findFirst().orElse(null);
+                var title =
+                        snapshot.text().stream()
+                                .filter(text -> text.key().equals("native-title"))
+                                .map(UiSnapshot.ObservedText::rendered)
+                                .findFirst()
+                                .orElse(null);
                 if (title == null) return false;
                 if (statusProgressStep == 1) {
-                    if (observed.elapsedNanos() != 10_000_000_000L || observed.startCount() != 100
-                            || observed.remainingCount() != 100 || observed.completedCount() != 0
-                            || observed.progress() != 0 || !nativeEtaMatches(observed, title,
-                                    appeng.core.localization.GuiText.CraftingStatus.text().getString(),
+                    if (observed.elapsedNanos() != 10_000_000_000L
+                            || observed.startCount() != 100
+                            || observed.remainingCount() != 100
+                            || observed.completedCount() != 0
+                            || observed.progress() != 0
+                            || !nativeEtaMatches(
+                                    observed,
+                                    title,
+                                    appeng.core.localization.GuiText.CraftingStatus.text()
+                                            .getString(),
                                     appeng.core.localization.GuiText.ETAFormat.getLocal()))
-                        throw new IllegalStateException("Zero-progress native Status title or inputs changed");
+                        throw new IllegalStateException(
+                                "Zero-progress native Status title or inputs changed");
                     statusZeroTitle = title;
                     screenshot.accept("status-native-zero-progress.png");
-                    statusProgressFixture = StandardCraftFixture.progressStatus(10_000_000_000L, 50);
-                    accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(statusProgressFixture));
+                    statusProgressFixture =
+                            StandardCraftFixture.progressStatus(10_000_000_000L, 50);
+                    accessor.ae2craftingtime_test_driver$setStatus(
+                            UiObservationStore.synthetic(statusProgressFixture));
                     statusProgressStep = 2;
                     return false;
                 }
-                if (observed.elapsedNanos() != 10_000_000_000L || observed.startCount() != 100
-                        || observed.remainingCount() != 50 || observed.completedCount() != 50
-                        || observed.progress() != 0.5 || title.equals(statusZeroTitle)
-                        || !nativeEtaMatches(observed, title,
+                if (observed.elapsedNanos() != 10_000_000_000L
+                        || observed.startCount() != 100
+                        || observed.remainingCount() != 50
+                        || observed.completedCount() != 50
+                        || observed.progress() != 0.5
+                        || title.equals(statusZeroTitle)
+                        || !nativeEtaMatches(
+                                observed,
+                                title,
                                 appeng.core.localization.GuiText.CraftingStatus.text().getString(),
                                 appeng.core.localization.GuiText.ETAFormat.getLocal()))
-                    throw new IllegalStateException("Measured-progress native Status title or inputs changed");
+                    throw new IllegalStateException(
+                            "Measured-progress native Status title or inputs changed");
                 screenshot.accept("status-native-measured-progress.png");
                 accessor.ae2craftingtime_test_driver$setStatus(statusProgressOriginal);
                 statusProgressFixture = null;
@@ -1841,105 +2701,187 @@ final class StandardAe2Scenario {
             }
             if (statusRefreshStep < 3) {
                 if (!(minecraft.screen instanceof CraftingStatusScreen statusScreen)) return false;
-                var current = ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) statusScreen)
-                        .ae2craftingtime_test_driver$status();
+                var current =
+                        ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                        statusScreen)
+                                .ae2craftingtime_test_driver$status();
                 var observed = snapshot.status();
-                statusRefreshDiagnostic = "new-object=" + (current != statusBeforeRefresh)
-                        + " observation-matches=" + (observed != null && current != null
-                        && observed.identity() == System.identityHashCode(current))
-                        + " native=" + (observed != null && "native".equals(observed.provenance()))
-                        + " serial-matches=" + (observed != null
-                        && java.util.Objects.equals(observed.selectedCpuSerial(), statusRefreshSerial))
-                        + " job-matches=" + (observed != null
-                        && java.util.Objects.equals(observed.selectedJobUuid(), statusRefreshJob))
-                        + " output-matches=" + (observed != null
-                        && java.util.Objects.equals(observed.selectedOutputId(), statusRefreshOutput))
-                        + " frame-advanced=" + (snapshot.frame() > statusRefreshFrame);
+                statusRefreshDiagnostic =
+                        "new-object="
+                                + (current != statusBeforeRefresh)
+                                + " observation-matches="
+                                + (observed != null
+                                        && current != null
+                                        && observed.identity() == System.identityHashCode(current))
+                                + " native="
+                                + (observed != null && "native".equals(observed.provenance()))
+                                + " serial-matches="
+                                + (observed != null
+                                        && java.util.Objects.equals(
+                                                observed.selectedCpuSerial(), statusRefreshSerial))
+                                + " job-matches="
+                                + (observed != null
+                                        && java.util.Objects.equals(
+                                                observed.selectedJobUuid(), statusRefreshJob))
+                                + " output-matches="
+                                + (observed != null
+                                        && java.util.Objects.equals(
+                                                observed.selectedOutputId(), statusRefreshOutput))
+                                + " frame-advanced="
+                                + (snapshot.frame() > statusRefreshFrame);
                 if (statusRefreshStep == 0) {
-                    if (current == null || observed == null
+                    if (current == null
+                            || observed == null
                             || observed.identity() != System.identityHashCode(current)
-                            || observed.selectedCpuSerial() == null || observed.cpuElapsedNanos() == null
-                            || observed.selectedJobUuid() == null || observed.selectedOutputId() == null
+                            || observed.selectedCpuSerial() == null
+                            || observed.cpuElapsedNanos() == null
+                            || observed.selectedJobUuid() == null
+                            || observed.selectedOutputId() == null
                             || !"native".equals(observed.provenance())) return false;
                     statusBeforeRefresh = current;
                     statusRefreshSerial = observed.selectedCpuSerial();
                     statusRefreshJob = observed.selectedJobUuid();
                     statusRefreshOutput = observed.selectedOutputId();
                     statusRefreshFrame = snapshot.frame();
-                    var back = statusScreen.children().stream()
-                            .filter(appeng.client.gui.widgets.TabButton.class::isInstance)
-                            .map(appeng.client.gui.widgets.TabButton.class::cast)
-                            .filter(button -> button.visible).findFirst().orElseThrow();
+                    var back =
+                            statusScreen.children().stream()
+                                    .filter(appeng.client.gui.widgets.TabButton.class::isInstance)
+                                    .map(appeng.client.gui.widgets.TabButton.class::cast)
+                                    .filter(button -> button.visible)
+                                    .findFirst()
+                                    .orElseThrow();
                     DriverPlatform.click(minecraft, back.getX() + 4, back.getY() + 4);
                     statusRefreshStep = 1;
                     statusRefreshDiagnostic = "waiting-for-storage";
                     return false;
                 }
-                if (current == null || snapshot.status() == null
+                if (current == null
+                        || snapshot.status() == null
                         || snapshot.status().identity() != System.identityHashCode(current)
-                        || !freshNativeStatus(snapshot.status(), statusRefreshSerial, statusRefreshJob, statusRefreshOutput,
-                        snapshot.frame(), statusRefreshFrame, current != statusBeforeRefresh)) return false;
+                        || !freshNativeStatus(
+                                snapshot.status(),
+                                statusRefreshSerial,
+                                statusRefreshJob,
+                                statusRefreshOutput,
+                                snapshot.frame(),
+                                statusRefreshFrame,
+                                current != statusBeforeRefresh)) return false;
                 statusRefreshStep = 3;
             }
             if (!amountServerOffApplied) {
-                if (!server(minecraft, player -> {
-                    var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
-                    amountOriginalProfiling = config.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING);
-                    if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership())
-                        fixture.updateCoreServerFeature(player,
-                                com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, false);
-                    else {
-                        config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, false);
-                        ProfilerBridge.configure(config);
-                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
-                    }
-                    return true;
-                })) return false;
+                if (!server(
+                        minecraft,
+                        player -> {
+                            var config =
+                                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
+                            amountOriginalProfiling =
+                                    config.features()
+                                            .enabled(
+                                                    com.ctux.ae2craftingtime.core.OptionFeature
+                                                            .PROFILING);
+                            if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime
+                                    .coreOwnership())
+                                fixture.updateCoreServerFeature(
+                                        player,
+                                        com.ctux.ae2craftingtime.core.OptionFeature.PROFILING,
+                                        false);
+                            else {
+                                config.features()
+                                        .setEnabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .PROFILING,
+                                                false);
+                                ProfilerBridge.configure(config);
+                                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                            }
+                            return true;
+                        })) return false;
                 amountServerOffApplied = true;
                 frames.reset();
                 return false;
             }
             if (!amountServerOffCaptured) {
-                if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.profilingEnabled()) return false;
-                var current = ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) minecraft.screen)
-                        .ae2craftingtime_test_driver$status();
-                if (current == null || snapshot.status() == null
+                if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.profilingEnabled())
+                    return false;
+                var current =
+                        ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor)
+                                        minecraft.screen)
+                                .ae2craftingtime_test_driver$status();
+                if (current == null
+                        || snapshot.status() == null
                         || snapshot.status().identity() != System.identityHashCode(current)
-                        || !freshNativeStatus(snapshot.status(), statusRefreshSerial, statusRefreshJob, statusRefreshOutput,
-                        snapshot.frame(), statusRefreshFrame, current != statusBeforeRefresh)) return false;
-                var row = snapshot.rows().stream().filter(value -> value.storedAmount() > 0
-                        || value.activeAmount() > 0 || value.pendingAmount() > 0).findFirst().orElse(null);
+                        || !freshNativeStatus(
+                                snapshot.status(),
+                                statusRefreshSerial,
+                                statusRefreshJob,
+                                statusRefreshOutput,
+                                snapshot.frame(),
+                                statusRefreshFrame,
+                                current != statusBeforeRefresh)) return false;
+                var row =
+                        snapshot.rows().stream()
+                                .filter(
+                                        value ->
+                                                value.storedAmount() > 0
+                                                        || value.activeAmount() > 0
+                                                        || value.pendingAmount() > 0)
+                                .findFirst()
+                                .orElse(null);
                 if (row == null) return false;
-                var descriptions = snapshot.rows().stream().flatMap(value -> value.description().stream()).toList();
-                var nativeKeys = List.of(appeng.core.localization.GuiText.FromStorage,
-                        appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled)
-                        .stream().map(label -> ((net.minecraft.network.chat.contents.TranslatableContents)
-                                label.text("").getContents()).getKey()).toList();
+                var descriptions =
+                        snapshot.rows().stream()
+                                .flatMap(value -> value.description().stream())
+                                .toList();
+                var nativeKeys =
+                        List.of(
+                                        appeng.core.localization.GuiText.FromStorage,
+                                        appeng.core.localization.GuiText.Crafting,
+                                        appeng.core.localization.GuiText.Scheduled)
+                                .stream()
+                                .map(
+                                        label ->
+                                                ((net.minecraft.network.chat.contents
+                                                                        .TranslatableContents)
+                                                                label.text("").getContents())
+                                                        .getKey())
+                                .toList();
                 long[] raw = {row.storedAmount(), row.activeAmount(), row.pendingAmount()};
                 for (int category = 0; category < raw.length; category++) {
                     String key = nativeKeys.get(category);
-                    if (raw[category] > 0 && row.description().stream().noneMatch(text -> text.key().equals(key)))
+                    if (raw[category] > 0
+                            && row.description().stream().noneMatch(text -> text.key().equals(key)))
                         return false;
                 }
-                if (descriptions.stream().anyMatch(text ->
-                        com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(text.key()))) return false;
-                if (snapshot.text().stream().noneMatch(text -> text.key().equals("native-title"))) return false;
+                if (descriptions.stream()
+                        .anyMatch(
+                                text ->
+                                        com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(
+                                                text.key()))) return false;
+                if (snapshot.text().stream().noneMatch(text -> text.key().equals("native-title")))
+                    return false;
                 screenshot.accept("status-server-profiling-off.png");
                 restoreNativeTitleOption();
                 amountServerOffCaptured = true;
             }
-            if (!server(minecraft, player -> {
-                var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
-                if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership())
-                    fixture.updateCoreServerFeature(player,
-                            com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, amountOriginalProfiling);
-                else {
-                    config.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING, amountOriginalProfiling);
-                    ProfilerBridge.configure(config);
-                    com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
-                }
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        var config = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
+                        if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership())
+                            fixture.updateCoreServerFeature(
+                                    player,
+                                    com.ctux.ae2craftingtime.core.OptionFeature.PROFILING,
+                                    amountOriginalProfiling);
+                        else {
+                            config.features()
+                                    .setEnabled(
+                                            com.ctux.ae2craftingtime.core.OptionFeature.PROFILING,
+                                            amountOriginalProfiling);
+                            ProfilerBridge.configure(config);
+                            com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.sendTo(player);
+                        }
+                        return true;
+                    })) return false;
             mark(checks, "server-profiling-off", true);
             if (!Boolean.getBoolean("ae2craftingtime.test.statusRelaunch")) return true;
             phase = Stage.STATUS_PERSIST;
@@ -1947,21 +2889,47 @@ final class StandardAe2Scenario {
         } else if (phase == Stage.STATUS_PERSIST) {
             if (minecraft.screen instanceof CraftingStatusScreen statusScreen) {
                 if (amountPersistSaving) {
-                    if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
-                            .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS))
-                        throw new IllegalStateException("Compact amounts were not saved off before relaunch");
-                    var row = snapshot.rows().stream().filter(value -> value.activeAmount() > 0
-                            || value.pendingAmount() > 0 || value.storedAmount() > 0).findFirst().orElse(null);
-                    if (row == null || row.description().stream().anyMatch(value -> value.key().equals(
-                            "text.ae2craftingtime.status.amounts"))) return false;
+                    if (com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                            .features()
+                            .enabled(
+                                    com.ctux.ae2craftingtime.core.OptionFeature
+                                            .COMPACT_STATUS_AMOUNTS))
+                        throw new IllegalStateException(
+                                "Compact amounts were not saved off before relaunch");
+                    var row =
+                            snapshot.rows().stream()
+                                    .filter(
+                                            value ->
+                                                    value.activeAmount() > 0
+                                                            || value.pendingAmount() > 0
+                                                            || value.storedAmount() > 0)
+                                    .findFirst()
+                                    .orElse(null);
+                    if (row == null
+                            || row.description().stream()
+                                    .anyMatch(
+                                            value ->
+                                                    value.key()
+                                                            .equals(
+                                                                    "text.ae2craftingtime.status.amounts")))
+                        return false;
                     screenshot.accept("status-saved-off.png");
                     if (checks.values().stream().anyMatch(value -> !value))
-                        throw new IllegalStateException("Cannot relaunch with incomplete status checks: " + checks);
+                        throw new IllegalStateException(
+                                "Cannot relaunch with incomplete status checks: " + checks);
                     if (!amountContinuationWritten) {
-                        writeAmountContinuation(new AmountContinuation(1, world,
-                                System.getProperty("ae2craftingtime.test.campaign", "local"), configHash(minecraft),
-                                checks.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList(),
-                                List.copyOf(resultScreenshots)));
+                        writeAmountContinuation(
+                                new AmountContinuation(
+                                        1,
+                                        world,
+                                        System.getProperty(
+                                                "ae2craftingtime.test.campaign", "local"),
+                                        configHash(minecraft),
+                                        checks.entrySet().stream()
+                                                .filter(Map.Entry::getValue)
+                                                .map(Map.Entry::getKey)
+                                                .toList(),
+                                        List.copyOf(resultScreenshots)));
                         amountContinuationWritten = true;
                         minecraft.stop();
                     }
@@ -1983,23 +2951,32 @@ final class StandardAe2Scenario {
                 frames.reset();
                 return false;
             }
-            if (toggle.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on"))) {
+            if (toggle.getMessage()
+                    .getString()
+                    .endsWith(net.minecraft.client.resources.language.I18n.get("options.on"))) {
                 DriverPlatform.click(minecraft, toggle.getX() + 4, toggle.getY() + 4);
                 frames.reset();
                 return false;
             }
-            clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.done"));
+            clickOptionButton(
+                    minecraft, net.minecraft.client.resources.language.I18n.get("gui.done"));
             amountPersistSaving = true;
             frames.reset();
         } else if (phase == Stage.RESTORE) {
             moveMouse.accept(0, 0);
-            if (server(minecraft, player -> { fixture.seed(player); return true; })) phase = Stage.PUMP;
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.seed(player);
+                        return true;
+                    })) phase = Stage.PUMP;
         } else if (phase == Stage.DELAYED) {
             stonePlateObserved |= hasPlate("minecraft:stone", 4);
             var warning = rowText(snapshot, "minecraft:stone", "text.ae2craftingtime.ttc_delayed");
             if (warning == null) return false;
             if (warning.bold() || !Integer.valueOf(0xFF5555).equals(warning.color())) {
-                throw new IllegalStateException("DELAYED must be normal red on the active stone row");
+                throw new IllegalStateException(
+                        "DELAYED must be normal red on the active stone row");
             }
             validateLayout(snapshot);
             if (!checks.get("delayed")) {
@@ -2010,7 +2987,11 @@ final class StandardAe2Scenario {
             mark(checks, "style", true);
             mark(checks, "layout", true);
             if (!checks.get("tooltip")) {
-                var row = snapshot.rows().stream().filter(r -> r.outputId().equals("minecraft:stone")).findFirst().orElseThrow();
+                var row =
+                        snapshot.rows().stream()
+                                .filter(r -> r.outputId().equals("minecraft:stone"))
+                                .findFirst()
+                                .orElseThrow();
                 moveMouse.accept(row.cell().centerX(), row.cell().centerY());
                 if (!delayedTooltip(snapshot)) return false;
                 screenshot.accept("delayed-tooltip.png");
@@ -2019,29 +3000,56 @@ final class StandardAe2Scenario {
             if (!stonePlateObserved) return false;
             var raw = plateOutputsAt(4);
             var rendered = renderOutputsAt(4);
-            if (!raw.equals(java.util.Set.of("minecraft:stone", "minecraft:glass")) || rendered.size() != 1) return false;
+            if (!raw.equals(java.util.Set.of("minecraft:stone", "minecraft:glass"))
+                    || rendered.size() != 1) return false;
             if (overlapWinner == null) {
                 overlapWinner = rendered.iterator().next();
-                overlapSurvivor = overlapWinner.equals("minecraft:stone") ? "minecraft:glass" : "minecraft:stone";
+                overlapSurvivor =
+                        overlapWinner.equals("minecraft:stone")
+                                ? "minecraft:glass"
+                                : "minecraft:stone";
                 overlapFrames.reset();
             }
-            if (!rendered.equals(java.util.Set.of(overlapWinner)) || !overlapFrames.observe(overlapWinner)) return false;
-            var row = snapshot.rows().stream().filter(value -> value.outputId().equals(overlapWinner)).findFirst().orElseThrow();
+            if (!rendered.equals(java.util.Set.of(overlapWinner))
+                    || !overlapFrames.observe(overlapWinner)) return false;
+            var row =
+                    snapshot.rows().stream()
+                            .filter(value -> value.outputId().equals(overlapWinner))
+                            .findFirst()
+                            .orElseThrow();
             DriverPlatform.doubleClick(minecraft, row.cell().centerX(), row.cell().centerY());
             phase = Stage.OVERLAP_POSITION;
             return false;
         } else if (phase == Stage.PUMP) {
-            boolean complete = server(minecraft, player -> {
-                long output = fixture.pump(player, true);
-                dispatched = fixture.cpu(player).getCluster().craftingLogic.getWaitingFor(
-                        appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.SMOOTH_STONE)) > 0;
-                progressed = fixture.returnedStone;
-                finalOutputReady = fixture.finalOutputReady(player);
-                return output == 1 && !fixture.cpu(player).getCluster().isBusy() && fixture.observedNewSamples(player);
-            });
+            boolean complete =
+                    server(
+                            minecraft,
+                            player -> {
+                                long output = fixture.pump(player, true);
+                                dispatched =
+                                        fixture.cpu(player)
+                                                        .getCluster()
+                                                        .craftingLogic
+                                                        .getWaitingFor(
+                                                                appeng.api.stacks.AEItemKey.of(
+                                                                        net.minecraft.world.item
+                                                                                .Items
+                                                                                .SMOOTH_STONE))
+                                                > 0;
+                                progressed = fixture.returnedStone;
+                                finalOutputReady = fixture.finalOutputReady(player);
+                                return output == 1
+                                        && !fixture.cpu(player).getCluster().isBusy()
+                                        && fixture.observedNewSamples(player);
+                            });
             if (leaf.equals("delayed-status") && progressed && dispatched) {
-                if (operation == null && finalOutputReady
-                        && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.ttc_delayed") != null
+                if (operation == null
+                        && finalOutputReady
+                        && rowText(
+                                        snapshot,
+                                        "minecraft:smooth_stone",
+                                        "text.ae2craftingtime.ttc_delayed")
+                                != null
                         && hasPlate("minecraft:smooth_stone", 8)) {
                     mark(checks, "final-plate", true);
                     screenshot.accept("delayed-final-held.png");
@@ -2050,30 +3058,56 @@ final class StandardAe2Scenario {
                     return false;
                 }
             }
-            if (leaf.equals("waiting-status") && dispatched && progressed
-                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.ttc") != null
-                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.waiting") == null) {
+            if (leaf.equals("waiting-status")
+                    && dispatched
+                    && progressed
+                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.ttc")
+                            != null
+                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.waiting")
+                            == null) {
                 mark(checks, "first-dispatch", true);
                 mark(checks, "recovered", true);
                 screenshot.accept("waiting-recovered.png");
                 return true;
             }
-            if (leaf.equals("running-status") && progressed && dispatched
-                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.ttc") != null
-                    && snapshot.text().stream().anyMatch(t -> t.key().equals("native-title")
-                            && t.bounds() != null && t.bounds().y() < snapshot.gui().y() + 19 && t.bounds().inside(snapshot.gui()))) {
+            if (leaf.equals("running-status")
+                    && progressed
+                    && dispatched
+                    && rowText(snapshot, "minecraft:smooth_stone", "text.ae2craftingtime.ttc")
+                            != null
+                    && snapshot.text().stream()
+                            .anyMatch(
+                                    t ->
+                                            t.key().equals("native-title")
+                                                    && t.bounds() != null
+                                                    && t.bounds().y() < snapshot.gui().y() + 19
+                                                    && t.bounds().inside(snapshot.gui()))) {
                 validateLayout(snapshot);
                 mark(checks, "progress", true);
                 mark(checks, "header", true);
                 screenshot.accept("running-progress.png");
                 return true;
             }
-            var header = snapshot.text().stream().filter(t -> t.bounds() != null && t.bounds().y() < snapshot.gui().y() + 19
-                    && t.key().equals("native-title")).findFirst();
-            if (leaf.equals("standard-status-controls") && header.isPresent() && !Boolean.TRUE.equals(checks.get("header"))) {
-                if (!header.get().bounds().inside(snapshot.gui()) || !LayoutValidator.validateBadges(snapshot).isEmpty()) {
-                    throw new IllegalStateException("status header " + header.get().bounds() + " GUI " + snapshot.gui()
-                            + " badge layout: " + LayoutValidator.validateBadges(snapshot));
+            var header =
+                    snapshot.text().stream()
+                            .filter(
+                                    t ->
+                                            t.bounds() != null
+                                                    && t.bounds().y() < snapshot.gui().y() + 19
+                                                    && t.key().equals("native-title"))
+                            .findFirst();
+            if (leaf.equals("standard-status-controls")
+                    && header.isPresent()
+                    && !Boolean.TRUE.equals(checks.get("header"))) {
+                if (!header.get().bounds().inside(snapshot.gui())
+                        || !LayoutValidator.validateBadges(snapshot).isEmpty()) {
+                    throw new IllegalStateException(
+                            "status header "
+                                    + header.get().bounds()
+                                    + " GUI "
+                                    + snapshot.gui()
+                                    + " badge layout: "
+                                    + LayoutValidator.validateBadges(snapshot));
                 }
                 mark(checks, "header", true);
                 mark(checks, "layout", true);
@@ -2090,25 +3124,42 @@ final class StandardAe2Scenario {
         } else if (phase == Stage.FINISHED) {
             // Older AE2 can retain its last incremental row after the CPU becomes idle.
             // Preserve that view, then reopen through the actual return/status buttons.
-            if (leaf.equals("craft-lifecycle") && snapshot.text().stream()
-                    .anyMatch(t -> t.key().equals("text.ae2craftingtime.ttc") && t.bounds() != null
-                            && t.bounds().y() < snapshot.gui().y() + 19)) {
+            if (leaf.equals("craft-lifecycle")
+                    && snapshot.text().stream()
+                            .anyMatch(
+                                    t ->
+                                            t.key().equals("text.ae2craftingtime.ttc")
+                                                    && t.bounds() != null
+                                                    && t.bounds().y() < snapshot.gui().y() + 19)) {
                 throw new IllegalStateException("completed crafting status still shows total TTC");
             }
             if (leaf.equals("craft-lifecycle")) mark(checks, "total-cleared", true);
-            if (leaf.equals("craft-lifecycle")) screenshot.accept(partialJob ? "status-partial-finished.png" : "status-finished-job.png");
-            var button = minecraft.screen.children().stream().filter(appeng.client.gui.widgets.TabButton.class::isInstance)
-                    .map(appeng.client.gui.widgets.TabButton.class::cast).filter(w -> w.visible).findFirst().orElseThrow();
+            if (leaf.equals("craft-lifecycle"))
+                screenshot.accept(
+                        partialJob ? "status-partial-finished.png" : "status-finished-job.png");
+            var button =
+                    minecraft.screen.children().stream()
+                            .filter(appeng.client.gui.widgets.TabButton.class::isInstance)
+                            .map(appeng.client.gui.widgets.TabButton.class::cast)
+                            .filter(w -> w.visible)
+                            .findFirst()
+                            .orElseThrow();
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
             phase = Stage.values()[phase.ordinal() + 1];
-        } else if (phase == Stage.EMPTY && minecraft.screen instanceof CraftingStatusScreen
+        } else if (phase == Stage.EMPTY
+                && minecraft.screen instanceof CraftingStatusScreen
                 && snapshot.rows().stream().noneMatch(row -> row.craftAmount() > 0)) {
             mark(checks, "completed", true);
             if (leaf.equals("delayed-status")) {
-                if (snapshot.text().stream().anyMatch(t -> t.key().equals("text.ae2craftingtime.ttc_delayed"))) return false;
+                if (snapshot.text().stream()
+                        .anyMatch(t -> t.key().equals("text.ae2craftingtime.ttc_delayed")))
+                    return false;
                 mark(checks, "recovered", true);
                 screenshot.accept("delayed-recovered.png");
-            } else { screenshot.accept(partialJob ? "status-partial-completed.png" : "status-completed.png"); }
+            } else {
+                screenshot.accept(
+                        partialJob ? "status-partial-completed.png" : "status-completed.png");
+            }
             if (leaf.equals("craft-lifecycle")) {
                 minecraft.player.closeContainer();
                 reviewJob = true;
@@ -2120,8 +3171,8 @@ final class StandardAe2Scenario {
         return false;
     }
 
-    private boolean tickConnectedSuspension(Minecraft minecraft, Map<String, Boolean> checks,
-            Consumer<String> screenshot) {
+    private boolean tickConnectedSuspension(
+            Minecraft minecraft, Map<String, Boolean> checks, Consumer<String> screenshot) {
         if (!DriverPlatform.TARGET.equals("1.20.1-forge"))
             throw new IllegalStateException("Connected suspension requires Forge 1.20.1");
         var role = System.getProperty("ae2craftingtime.test.role", "");
@@ -2129,27 +3180,35 @@ final class StandardAe2Scenario {
             throw new IllegalStateException("Connected suspension needs Alpha/Beta role");
         boolean reload = Boolean.getBoolean("ae2craftingtime.test.suspensionReload");
         var state = CpuListTtcControl.state();
-        if (!state.ready() || !state.epoch().equals(CpuListTtcControl.epoch()) || state.serverState().isBlank())
-            return false;
-        var serverJob = new com.google.gson.Gson().fromJson(state.serverState(),
-                StandardCraftFixture.SuspensionState.class);
+        if (!state.ready()
+                || !state.epoch().equals(CpuListTtcControl.epoch())
+                || state.serverState().isBlank()) return false;
+        var serverJob =
+                new com.google.gson.Gson()
+                        .fromJson(state.serverState(), StandardCraftFixture.SuspensionState.class);
         fixture.checkpoint = "suspension=" + state.phase() + " " + state.serverState();
         if (reload && suspensionStage == 8)
-            return state.phase().equals("completed") && serverJob != null && serverJob.networkOutput() == 64
+            return state.phase().equals("completed")
+                    && serverJob != null
+                    && serverJob.networkOutput() == 64
                     && CpuListTtcControl.request("complete-observed");
         if (serverJob == null || serverJob.jobId().isBlank()) return false;
         if (suspensionLargeId == null) suspensionLargeId = serverJob.jobId();
         if (!suspensionLargeId.equals(serverJob.jobId()))
             throw new IllegalStateException("Connected suspension changed job identity");
-        if (fixture.terminal == null) fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
+        if (fixture.terminal == null)
+            fixture.bindTerminal(new net.minecraft.core.BlockPos(state.x(), state.y(), state.z()));
         if (suspensionStage == 0) {
-            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft))
+                return false;
             if (minecraft.screen == null) {
                 openSuspensionCpu(minecraft, 0);
                 return false;
             }
             var selected = selectedSuspensionSnapshot(minecraft);
-            if (selected == null || !selected.hasJob() || !selected.jobId().toString().equals(suspensionLargeId)) return false;
+            if (selected == null
+                    || !selected.hasJob()
+                    || !selected.jobId().toString().equals(suspensionLargeId)) return false;
             mark(checks, reload ? "same-loaded-job" : "same-live-job", true);
             if (!reload) {
                 mark(checks, "native-menu", suspensionButton(minecraft, "Suspend") != null);
@@ -2177,8 +3236,12 @@ final class StandardAe2Scenario {
             }
             if (suspensionStage <= 2) {
                 var selected = selectedSuspensionSnapshot(minecraft);
-                if (selected == null || !selected.suspended() || !serverJob.suspended()) return false;
-                mark(checks, "paused-visible", selected.jobId().toString().equals(suspensionLargeId));
+                if (selected == null || !selected.suspended() || !serverJob.suspended())
+                    return false;
+                mark(
+                        checks,
+                        "paused-visible",
+                        selected.jobId().toString().equals(suspensionLargeId));
                 screenshot.accept("crafting-suspension-connected-paused.png");
                 suspensionStage = 3;
             }
@@ -2197,25 +3260,34 @@ final class StandardAe2Scenario {
             var menu = minecraft.player.containerMenu;
             if (!(menu instanceof appeng.menu.me.crafting.CraftingCPUMenu)) return false;
             suspensionStaleMenu = menu.containerId;
-            suspensionStaleContext = com.ctux.ae2craftingtime.mc1201.StatsRequestContext.cpuContext(
-                    (appeng.menu.me.crafting.CraftingCPUMenu) menu);
+            suspensionStaleContext =
+                    com.ctux.ae2craftingtime.mc1201.StatsRequestContext.cpuContext(
+                            (appeng.menu.me.crafting.CraftingCPUMenu) menu);
             minecraft.player.closeContainer();
             suspensionStage = 3;
             return false;
         }
         if (role.equals("beta") && suspensionStage == 3) {
-            if (minecraft.screen == null) { openSuspensionCpu(minecraft, 1); return false; }
-            if (!(minecraft.player.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu)) return false;
+            if (minecraft.screen == null) {
+                openSuspensionCpu(minecraft, 1);
+                return false;
+            }
+            if (!(minecraft.player.containerMenu
+                    instanceof appeng.menu.me.crafting.CraftingCPUMenu)) return false;
             if (!suspensionActionSent) {
-                sendStaleSuspension(suspensionStaleMenu, suspensionStaleContext,
-                        java.util.UUID.fromString(suspensionLargeId), false);
+                sendStaleSuspension(
+                        suspensionStaleMenu,
+                        suspensionStaleContext,
+                        java.util.UUID.fromString(suspensionLargeId),
+                        false);
                 suspensionActionSent = true;
             }
             suspensionStage = 4;
             return false;
         }
         if (role.equals("beta") && suspensionStage == 4) {
-            // The server only accepts this command while paused. Alpha can resume before Beta reads the ack.
+            // The server only accepts this command while paused. Alpha can resume before Beta reads
+            // the ack.
             if (!CpuListTtcControl.request("stale-sent")) return false;
             mark(checks, "stale-rejected", true);
             minecraft.player.closeContainer();
@@ -2223,10 +3295,15 @@ final class StandardAe2Scenario {
             return false;
         }
         if (role.equals("beta") && suspensionStage == 5) {
-            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
-            if (minecraft.screen == null) { openSuspensionCpu(minecraft, 0); return false; }
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft))
+                return false;
+            if (minecraft.screen == null) {
+                openSuspensionCpu(minecraft, 0);
+                return false;
+            }
             var selected = selectedSuspensionSnapshot(minecraft);
-            if (selected == null || !selected.hasJob()
+            if (selected == null
+                    || !selected.hasJob()
                     || !selected.jobId().toString().equals(suspensionLargeId)) return false;
             suspensionStage = 6;
             return false;
@@ -2244,7 +3321,10 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 6) {
             var selected = selectedSuspensionSnapshot(minecraft);
-            if (selected == null || selected.suspended() || serverJob.suspended() || !serverJob.busy()) return false;
+            if (selected == null
+                    || selected.suspended()
+                    || serverJob.suspended()
+                    || !serverJob.busy()) return false;
             mark(checks, "same-job-resumed", selected.jobId().toString().equals(suspensionLargeId));
             mark(checks, "resumed-visible", suspensionButton(minecraft, "Suspend") != null);
             screenshot.accept("crafting-suspension-connected-resumed.png");
@@ -2256,22 +3336,33 @@ final class StandardAe2Scenario {
 
     private boolean openReplacement(Minecraft minecraft) {
         if (minecraft.screen == null) {
-            minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5), Direction.NORTH,
-                            fixture.terminal, false));
+            minecraft.gameMode.useItemOn(
+                    minecraft.player,
+                    InteractionHand.MAIN_HAND,
+                    new BlockHitResult(
+                            Vec3.atCenterOf(fixture.terminal).add(0, 0, -0.5),
+                            Direction.NORTH,
+                            fixture.terminal,
+                            false));
         } else if (minecraft.screen instanceof MEStorageScreen<?> storage) {
-            var button = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
+            var button =
+                    ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
         } else if (minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>) {
             var current = selectedSuspensionSnapshot(minecraft);
-            if (current != null && current.hasJob() && current.jobId().toString().equals(suspensionLargeId))
-                return true;
+            if (current != null
+                    && current.hasJob()
+                    && current.jobId().toString().equals(suspensionLargeId)) return true;
             var snapshot = UiObservationStore.latest();
             if (snapshot == null) return false;
-            var card = snapshot.cpuCards().stream().filter(c -> "minecraft:iron_ingot".equals(c.jobId()))
-                    .findFirst().orElse(null);
+            var card =
+                    snapshot.cpuCards().stream()
+                            .filter(c -> "minecraft:iron_ingot".equals(c.jobId()))
+                            .findFirst()
+                            .orElse(null);
             if (card == null) return false;
-            if (!card.selected()) DriverPlatform.click(minecraft, card.bounds().centerX(), card.bounds().centerY());
+            if (!card.selected())
+                DriverPlatform.click(minecraft, card.bounds().centerX(), card.bounds().centerY());
             else {
                 var selected = selectedSuspensionSnapshot(minecraft);
                 return selected != null && selected.jobId().toString().equals(suspensionLargeId);
@@ -2286,59 +3377,81 @@ final class StandardAe2Scenario {
             return;
         }
         var cpu = fixture.terminal.west(2 + index * 2);
-        minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(cpu).add(0, 0, -0.5), Direction.NORTH, cpu, false));
+        minecraft.gameMode.useItemOn(
+                minecraft.player,
+                InteractionHand.MAIN_HAND,
+                new BlockHitResult(
+                        Vec3.atCenterOf(cpu).add(0, 0, -0.5), Direction.NORTH, cpu, false));
     }
 
-    private static net.minecraft.client.gui.components.Button suspensionButton(Minecraft minecraft, String text) {
+    private static net.minecraft.client.gui.components.Button suspensionButton(
+            Minecraft minecraft, String text) {
         if (minecraft.screen == null) return null;
-        return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+        return minecraft.screen.children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
-                .filter(button -> button.getMessage().getString().equals(text)).findFirst().orElse(null);
+                .filter(button -> button.getMessage().getString().equals(text))
+                .findFirst()
+                .orElse(null);
     }
 
-    private static net.minecraft.client.gui.components.Button suspensionButtonStarting(Minecraft minecraft, String text) {
+    private static net.minecraft.client.gui.components.Button suspensionButtonStarting(
+            Minecraft minecraft, String text) {
         if (minecraft.screen == null) return null;
         if (TimeDriverConfigure.split() && TimeDriverConfigure.serverOpen(minecraft.screen))
             return TimeDriverConfigure.serverBoolean(minecraft, text);
-        return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+        return minecraft.screen.children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
-                .filter(button -> button.getMessage().getString().startsWith(text)).findFirst().orElse(null);
+                .filter(button -> button.getMessage().getString().startsWith(text))
+                .findFirst()
+                .orElse(null);
     }
 
-    private static com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot selectedSuspensionSnapshot(
-            Minecraft minecraft) {
-        if (!(minecraft.player.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu menu)) return null;
+    private static com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot
+            selectedSuspensionSnapshot(Minecraft minecraft) {
+        if (!(minecraft.player.containerMenu
+                instanceof appeng.menu.me.crafting.CraftingCPUMenu menu)) return null;
         try {
-            return (com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot) menu.getClass()
-                    .getMethod("ae2craftingtime$suspensionSnapshot").invoke(menu);
+            return (com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot)
+                    menu.getClass().getMethod("ae2craftingtime$suspensionSnapshot").invoke(menu);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Forge suspension menu state unavailable", error);
         }
     }
 
-    private static void sendStaleSuspension(int container, long context, java.util.UUID job, boolean desired) {
+    private static void sendStaleSuspension(
+            int container, long context, java.util.UUID job, boolean desired) {
         try {
             var packet = Class.forName("com.ctux.ae2craftingtime.mc1201.net.CraftingSuspensionC2S");
-            var request = new com.ctux.ae2craftingtime.core.CraftingSuspension.Request(container, context, job, desired);
-            var message = packet.getConstructor(com.ctux.ae2craftingtime.core.CraftingSuspension.Request.class)
-                    .newInstance(request);
-            com.ctux.ae2craftingtime.mc1201.StatsNetwork.class.getMethod("sendToServer", packet)
+            var request =
+                    new com.ctux.ae2craftingtime.core.CraftingSuspension.Request(
+                            container, context, job, desired);
+            var message =
+                    packet.getConstructor(
+                                    com.ctux.ae2craftingtime.core.CraftingSuspension.Request.class)
+                            .newInstance(request);
+            com.ctux.ae2craftingtime.mc1201.StatsNetwork.class
+                    .getMethod("sendToServer", packet)
                     .invoke(null, message);
         } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot send retained stale Forge suspension request", error);
+            throw new IllegalStateException(
+                    "Cannot send retained stale Forge suspension request", error);
         }
     }
 
     private boolean suspensionPausedStable(ServerPlayer player) {
         var large = fixture.suspensionState(player, 0);
-        if (!large.busy() || !large.suspended() || !large.profilerSuspended()
+        if (!large.busy()
+                || !large.suspended()
+                || !large.profilerSuspended()
                 || !large.jobId().equals(suspensionLargeId)) return false;
         var tick = player.level().getGameTime();
         if (suspensionPauseTick == 0) {
             if (suspensionStage == 3) {
                 if (large.waiting() == 0 || large.furnaceInput() + large.furnaceOutput() == 0)
-                    throw new IllegalStateException("No in-flight furnace return at pause acknowledgement");
+                    throw new IllegalStateException(
+                            "No in-flight furnace return at pause acknowledgement");
                 suspensionReturned = large.remaining();
             }
             suspensionPauseTick = tick;
@@ -2353,16 +3466,22 @@ final class StandardAe2Scenario {
         return tick - suspensionPauseTick >= 10;
     }
 
-    private boolean tickSuspension(Minecraft minecraft, FixtureMarker marker, Map<String, Boolean> checks,
+    private boolean tickSuspension(
+            Minecraft minecraft,
+            FixtureMarker marker,
+            Map<String, Boolean> checks,
             Consumer<String> screenshot) {
         if (!DriverPlatform.TARGET.equals("1.20.1-forge"))
             throw new IllegalStateException("Crafting suspension requires Forge 1.20.1");
         if (suspensionStage == 0) {
             fixture.configureSuspension();
-            if (server(minecraft, player -> {
-                fixture.enableSuspension(player);
-                return fixture.prepare(player, marker) && fixture.submitSuspensionLarge(player);
-            })) {
+            if (server(
+                    minecraft,
+                    player -> {
+                        fixture.enableSuspension(player);
+                        return fixture.prepare(player, marker)
+                                && fixture.submitSuspensionLarge(player);
+                    })) {
                 mark(checks, "standard-cpus", true);
                 phase = Stage.ACTIVE;
                 suspensionStage++;
@@ -2370,36 +3489,58 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 1) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var large = fixture.suspensionState(player, 0);
-                if (large.undispatched() >= 64 || large.furnaceInput() == 0 || large.networkOutput() == 0)
-                    return false;
-                suspensionLargeId = large.jobId();
-                return !suspensionLargeId.isEmpty();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var large = fixture.suspensionState(player, 0);
+                        if (large.undispatched() >= 64
+                                || large.furnaceInput() == 0
+                                || large.networkOutput() == 0) return false;
+                        suspensionLargeId = large.jobId();
+                        return !suspensionLargeId.isEmpty();
+                    })) return false;
             mark(checks, "real-dispatch", true);
             suspensionStage++;
             return false;
         }
         if (suspensionStage == 2) {
-            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft))
+                return false;
             if (minecraft.screen == null) {
                 var cpu = fixture.terminal.west(2);
-                minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(cpu).add(0, 0, -0.5), Direction.NORTH, cpu, false));
+                minecraft.gameMode.useItemOn(
+                        minecraft.player,
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(
+                                Vec3.atCenterOf(cpu).add(0, 0, -0.5), Direction.NORTH, cpu, false));
                 return false;
             }
-            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?> screen)) return false;
-            var cancel = screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals("Cancel")).findFirst().orElse(null);
-            var suspend = screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals("Suspend")).findFirst().orElse(null);
+            if (!(minecraft.screen
+                    instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?> screen))
+                return false;
+            var cancel =
+                    screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(button -> button.getMessage().getString().equals("Cancel"))
+                            .findFirst()
+                            .orElse(null);
+            var suspend =
+                    screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(button -> button.getMessage().getString().equals("Suspend"))
+                            .findFirst()
+                            .orElse(null);
             if (cancel == null || suspend == null) return false;
-            mark(checks, "button-geometry", suspend.getX() == cancel.getX() - 60
-                    && suspend.getY() == cancel.getY() && suspend.getWidth() == 50 && suspend.getHeight() == 20);
+            mark(
+                    checks,
+                    "button-geometry",
+                    suspend.getX() == cancel.getX() - 60
+                            && suspend.getY() == cancel.getY()
+                            && suspend.getWidth() == 50
+                            && suspend.getHeight() == 20);
             if (suspensionCycle == 1) screenshot.accept("crafting-suspension-running.png");
             suspensionPauseTick = 0;
             DriverPlatform.click(minecraft, suspend.getX() + 4, suspend.getY() + 4);
@@ -2411,79 +3552,140 @@ final class StandardAe2Scenario {
             mark(checks, "paused-no-dispatch", true);
             var screen = minecraft.screen;
             var observed = UiObservationStore.latest();
-            boolean title = observed != null && observed.text().stream()
-                    .anyMatch(line -> line.key().equals("gui.ae2craftingtime.suspended")
-                            && line.bounds() != null && line.bounds().inside(observed.gui()));
+            boolean title =
+                    observed != null
+                            && observed.text().stream()
+                                    .anyMatch(
+                                            line ->
+                                                    line.key()
+                                                                    .equals(
+                                                                            "gui.ae2craftingtime.suspended")
+                                                            && line.bounds() != null
+                                                            && line.bounds()
+                                                                    .inside(observed.gui()));
             if (!title) return false;
-            var titleText = observed.text().stream()
-                    .filter(line -> line.key().equals("gui.ae2craftingtime.suspended")).findFirst().orElseThrow();
-            mark(checks, "suspended-badge", recurrentBadgeMatches(observed.badges(), titleText.bounds(),
-                    com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground()));
-            mark(checks, "suspended-rows", observed.text().stream().noneMatch(line ->
-                    line.key().startsWith("text.ae2craftingtime.")
-                            && !line.key().contains("amount")));
-            mark(checks, "suspended-title", screen != null && screen.children().stream()
-                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .anyMatch(button -> button.getMessage().getString().equals("Resume")) && title);
+            var titleText =
+                    observed.text().stream()
+                            .filter(line -> line.key().equals("gui.ae2craftingtime.suspended"))
+                            .findFirst()
+                            .orElseThrow();
+            mark(
+                    checks,
+                    "suspended-badge",
+                    recurrentBadgeMatches(
+                            observed.badges(),
+                            titleText.bounds(),
+                            com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                                    .badgeBackground()));
+            mark(
+                    checks,
+                    "suspended-rows",
+                    observed.text().stream()
+                            .noneMatch(
+                                    line ->
+                                            line.key().startsWith("text.ae2craftingtime.")
+                                                    && !line.key().contains("amount")));
+            mark(
+                    checks,
+                    "suspended-title",
+                    screen != null
+                            && screen.children().stream()
+                                    .filter(
+                                            net.minecraft.client.gui.components.Button.class
+                                                    ::isInstance)
+                                    .map(net.minecraft.client.gui.components.Button.class::cast)
+                                    .anyMatch(
+                                            button ->
+                                                    button.getMessage()
+                                                            .getString()
+                                                            .equals("Resume"))
+                            && title);
             if (suspensionCycle == 1) screenshot.accept("crafting-suspension-paused.png");
             suspensionStage++;
             return false;
         }
         if (suspensionStage == 4) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var large = fixture.suspensionState(player, 0);
-                if (!large.busy() || !large.suspended() || !large.profilerSuspended()
-                        || !large.jobId().equals(suspensionLargeId)
-                        || large.undispatched() != suspensionUndispatched)
-                    throw new IllegalStateException("Paused CPU changed before in-flight return: " + large
-                            + " expected job=" + suspensionLargeId + " queued=" + suspensionUndispatched);
-                if (large.remaining() >= suspensionReturned) return false;
-                mark(checks, "in-flight-progress", true);
-                fixture.verifyBusyRejection(player);
-                fixture.checkNativeAction(true);
-                if (!fixture.submitSuspensionSmall(player)) return false;
-                var small = fixture.suspensionState(player, 1);
-                return !small.jobId().isEmpty() && !small.jobId().equals(suspensionLargeId);
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var large = fixture.suspensionState(player, 0);
+                        if (!large.busy()
+                                || !large.suspended()
+                                || !large.profilerSuspended()
+                                || !large.jobId().equals(suspensionLargeId)
+                                || large.undispatched() != suspensionUndispatched)
+                            throw new IllegalStateException(
+                                    "Paused CPU changed before in-flight return: "
+                                            + large
+                                            + " expected job="
+                                            + suspensionLargeId
+                                            + " queued="
+                                            + suspensionUndispatched);
+                        if (large.remaining() >= suspensionReturned) return false;
+                        mark(checks, "in-flight-progress", true);
+                        fixture.verifyBusyRejection(player);
+                        fixture.checkNativeAction(true);
+                        if (!fixture.submitSuspensionSmall(player)) return false;
+                        var small = fixture.suspensionState(player, 1);
+                        return !small.jobId().isEmpty() && !small.jobId().equals(suspensionLargeId);
+                    })) return false;
             suspensionStage++;
             return false;
         }
         if (suspensionStage == 5) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var large = fixture.suspensionState(player, 0);
-                var small = fixture.suspensionState(player, 1);
-                if (large.undispatched() != suspensionUndispatched)
-                    throw new IllegalStateException("Paused CPU dispatched another pattern");
-                var delayTicks = Math.max(400,
-                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current()
-                                .minimumNoProgressSeconds() * 20L) + 20;
-                if (player.level().getGameTime() - suspensionPauseTick < delayTicks) return false;
-                var key = com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
-                        com.ctux.ae2craftingtime.mc1201.ProfilerBridge.networkId(
-                                fixture.suspensionCpu(player, 0).getGrid()),
-                        appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.IRON_INGOT));
-                if (com.ctux.ae2craftingtime.mc1201.ProfilerBridge.isStillDelayed(key)
-                        || com.ctux.ae2craftingtime.mc1201.ProfilerBridge.remainingJobEstimate(
-                                fixture.suspensionScope(player)).isPresent())
-                    throw new IllegalStateException("Paused job retained a delayed warning or total estimate");
-                return !small.busy() && large.busy() && large.jobId().equals(suspensionLargeId);
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var large = fixture.suspensionState(player, 0);
+                        var small = fixture.suspensionState(player, 1);
+                        if (large.undispatched() != suspensionUndispatched)
+                            throw new IllegalStateException(
+                                    "Paused CPU dispatched another pattern");
+                        var delayTicks =
+                                Math.max(
+                                                400,
+                                                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime
+                                                                .current()
+                                                                .minimumNoProgressSeconds()
+                                                        * 20L)
+                                        + 20;
+                        if (player.level().getGameTime() - suspensionPauseTick < delayTicks)
+                            return false;
+                        var key =
+                                com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
+                                        com.ctux.ae2craftingtime.mc1201.ProfilerBridge.networkId(
+                                                fixture.suspensionCpu(player, 0).getGrid()),
+                                        appeng.api.stacks.AEItemKey.of(
+                                                net.minecraft.world.item.Items.IRON_INGOT));
+                        if (com.ctux.ae2craftingtime.mc1201.ProfilerBridge.isStillDelayed(key)
+                                || com.ctux.ae2craftingtime.mc1201.ProfilerBridge
+                                        .remainingJobEstimate(fixture.suspensionScope(player))
+                                        .isPresent())
+                            throw new IllegalStateException(
+                                    "Paused job retained a delayed warning or total estimate");
+                        return !small.busy()
+                                && large.busy()
+                                && large.jobId().equals(suspensionLargeId);
+                    })) return false;
             mark(checks, "small-completes", true);
-            mark(checks, "paused-diagnostics-clean", !hasPlate("minecraft:iron_ingot", 4)
-                    && !hasPlate("minecraft:iron_ingot", 8));
+            mark(
+                    checks,
+                    "paused-diagnostics-clean",
+                    !hasPlate("minecraft:iron_ingot", 4) && !hasPlate("minecraft:iron_ingot", 8));
             if (suspensionCycle == 1) screenshot.accept("crafting-suspension-small-complete.png");
             suspensionStage++;
             return false;
         }
         if (suspensionStage == 6) {
-            var resume = minecraft.screen.children().stream()
-                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals("Resume"))
-                    .findFirst().orElse(null);
+            var resume =
+                    minecraft.screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(button -> button.getMessage().getString().equals("Resume"))
+                            .findFirst()
+                            .orElse(null);
             if (resume == null) return false;
             DriverPlatform.click(minecraft, resume.getX() + 4, resume.getY() + 4);
             suspensionStage++;
@@ -2496,34 +3698,49 @@ final class StandardAe2Scenario {
                 screenshot.accept("crafting-suspension-resumed.png");
                 suspensionResumedCaptured = true;
             }
-            if (!server(minecraft, player -> {
-                if (suspensionCycle != 1 || suspensionDelayedObserved) fixture.pumpSuspension(player);
-                var large = fixture.suspensionState(player, 0);
-                if (large.busy() && !large.jobId().equals(suspensionLargeId))
-                    throw new IllegalStateException("Resume replaced the large job");
-                if (large.busy() && !large.suspended()) mark(checks, "same-job-resumed", true);
-                if (suspensionCycle == 1 && !suspensionDelayedObserved) {
-                    if (large.suspended()) return false;
-                    var tick = player.level().getGameTime();
-                    if (suspensionResumeTick == 0) suspensionResumeTick = tick;
-                    var key = com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
-                            com.ctux.ae2craftingtime.mc1201.ProfilerBridge.networkId(
-                                    fixture.suspensionCpu(player, 0).getGrid()),
-                            appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.IRON_INGOT));
-                    var delayed = com.ctux.ae2craftingtime.mc1201.ProfilerBridge.isStillDelayed(key);
-                    if (delayed && tick - suspensionResumeTick <
-                            com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current()
-                                    .minimumNoProgressSeconds() * 20L - 5)
-                        throw new IllegalStateException("Resume inherited the paused delay timer");
-                    if (!delayed) return false;
-                    mark(checks, "resume-delay-rearms", true);
-                    suspensionDelayedObserved = true;
-                }
-                if (suspensionCycle < 3) return large.busy() && !large.suspended();
-                if (large.busy()) return false;
-                mark(checks, "exact-output", large.networkOutput() == 66);
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        if (suspensionCycle != 1 || suspensionDelayedObserved)
+                            fixture.pumpSuspension(player);
+                        var large = fixture.suspensionState(player, 0);
+                        if (large.busy() && !large.jobId().equals(suspensionLargeId))
+                            throw new IllegalStateException("Resume replaced the large job");
+                        if (large.busy() && !large.suspended())
+                            mark(checks, "same-job-resumed", true);
+                        if (suspensionCycle == 1 && !suspensionDelayedObserved) {
+                            if (large.suspended()) return false;
+                            var tick = player.level().getGameTime();
+                            if (suspensionResumeTick == 0) suspensionResumeTick = tick;
+                            var key =
+                                    com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
+                                            com.ctux.ae2craftingtime.mc1201.ProfilerBridge
+                                                    .networkId(
+                                                            fixture.suspensionCpu(player, 0)
+                                                                    .getGrid()),
+                                            appeng.api.stacks.AEItemKey.of(
+                                                    net.minecraft.world.item.Items.IRON_INGOT));
+                            var delayed =
+                                    com.ctux.ae2craftingtime.mc1201.ProfilerBridge.isStillDelayed(
+                                            key);
+                            if (delayed
+                                    && tick - suspensionResumeTick
+                                            < com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime
+                                                                    .current()
+                                                                    .minimumNoProgressSeconds()
+                                                            * 20L
+                                                    - 5)
+                                throw new IllegalStateException(
+                                        "Resume inherited the paused delay timer");
+                            if (!delayed) return false;
+                            mark(checks, "resume-delay-rearms", true);
+                            suspensionDelayedObserved = true;
+                        }
+                        if (suspensionCycle < 3) return large.busy() && !large.suspended();
+                        if (large.busy()) return false;
+                        mark(checks, "exact-output", large.networkOutput() == 66);
+                        return true;
+                    })) return false;
             if (suspensionCycle < 3) {
                 suspensionStage = 8;
                 return false;
@@ -2533,15 +3750,19 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 8) {
-            if (!server(minecraft, player -> {
-                var large = fixture.suspensionState(player, 0);
-                return large.busy() && !large.suspended();
-            })) return false;
-            var suspend = minecraft.screen.children().stream()
-                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals("Suspend"))
-                    .findFirst().orElse(null);
+            if (!server(
+                    minecraft,
+                    player -> {
+                        var large = fixture.suspensionState(player, 0);
+                        return large.busy() && !large.suspended();
+                    })) return false;
+            var suspend =
+                    minecraft.screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(button -> button.getMessage().getString().equals("Suspend"))
+                            .findFirst()
+                            .orElse(null);
             if (suspend == null) return false;
             suspensionPauseTick = 0;
             DriverPlatform.click(minecraft, suspend.getX() + 4, suspend.getY() + 4);
@@ -2550,11 +3771,13 @@ final class StandardAe2Scenario {
         }
         if (suspensionStage == 9) {
             if (!server(minecraft, this::suspensionPausedStable)) return false;
-            var resume = minecraft.screen.children().stream()
-                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                    .map(net.minecraft.client.gui.components.Button.class::cast)
-                    .filter(button -> button.getMessage().getString().equals("Resume"))
-                    .findFirst().orElse(null);
+            var resume =
+                    minecraft.screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .filter(button -> button.getMessage().getString().equals("Resume"))
+                            .findFirst()
+                            .orElse(null);
             if (resume == null) return false;
             DriverPlatform.click(minecraft, resume.getX() + 4, resume.getY() + 4);
             suspensionCycle++;
@@ -2562,11 +3785,13 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 10) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var large = fixture.suspensionState(player, 0);
-                return large.busy() && !large.suspended();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var large = fixture.suspensionState(player, 0);
+                        return large.busy() && !large.suspended();
+                    })) return false;
             var suspend = suspensionButton(minecraft, "Suspend");
             if (suspend == null) return false;
             suspensionPauseTick = 0;
@@ -2597,30 +3822,38 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 14) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                return !com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(
-                            com.ctux.ae2craftingtime.core.OptionFeature.CRAFTING_SUSPENSION)
-                        && !fixture.suspensionState(player, 0).suspended();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        return !com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(
+                                        com.ctux.ae2craftingtime.core.OptionFeature
+                                                .CRAFTING_SUSPENSION)
+                                && !fixture.suspensionState(player, 0).suspended();
+                    })) return false;
             mark(checks, "disabled-resumes", true);
             mark(checks, "three-cycles", suspensionCycle == 3);
-            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>)) return false;
+            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>))
+                return false;
             screenshot.accept("crafting-suspension-disabled.png");
             var menu = (appeng.menu.me.crafting.CraftingCPUMenu) minecraft.player.containerMenu;
-            sendStaleSuspension(menu.containerId,
+            sendStaleSuspension(
+                    menu.containerId,
                     com.ctux.ae2craftingtime.mc1201.StatsRequestContext.cpuContext(menu),
-                    java.util.UUID.fromString(suspensionLargeId), true);
+                    java.util.UUID.fromString(suspensionLargeId),
+                    true);
             suspensionGuardTicks = 0;
             suspensionStage = 15;
             return false;
         }
         if (suspensionStage == 15) {
-            if (!server(minecraft, player -> {
-                fixture.checkNativeAction(false);
-                fixture.pumpSuspension(player);
-                return !fixture.suspensionState(player, 0).suspended();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.checkNativeAction(false);
+                        fixture.pumpSuspension(player);
+                        return !fixture.suspensionState(player, 0).suspended();
+                    })) return false;
             if (++suspensionGuardTicks < 5) return false;
             mark(checks, "disabled-action-rejected", true);
             minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
@@ -2649,14 +3882,23 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 19) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var cfg = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
-                return cfg.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.CRAFTING_SUSPENSION)
-                        && !cfg.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING)
-                        && !fixture.suspensionState(player, 0).suspended();
-            })) return false;
-            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>)) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var cfg = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
+                        return cfg.features()
+                                        .enabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .CRAFTING_SUSPENSION)
+                                && !cfg.features()
+                                        .enabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .PROFILING)
+                                && !fixture.suspensionState(player, 0).suspended();
+                    })) return false;
+            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>))
+                return false;
             var suspend = suspensionButton(minecraft, "Suspend");
             if (suspend == null || !suspend.visible || !suspend.active) return false;
             DriverPlatform.click(minecraft, suspend.getX() + 4, suspend.getY() + 4);
@@ -2664,7 +3906,8 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 40) {
-            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended())) return false;
+            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended()))
+                return false;
             minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 41;
             return false;
@@ -2684,13 +3927,21 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 43) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var cfg = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
-                return !cfg.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.CRAFTING_SUSPENSION)
-                        && !cfg.features().enabled(com.ctux.ae2craftingtime.core.OptionFeature.PROFILING)
-                        && !fixture.suspensionState(player, 0).suspended();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var cfg = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.current();
+                        return !cfg.features()
+                                        .enabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .CRAFTING_SUSPENSION)
+                                && !cfg.features()
+                                        .enabled(
+                                                com.ctux.ae2craftingtime.core.OptionFeature
+                                                        .PROFILING)
+                                && !fixture.suspensionState(player, 0).suspended();
+                    })) return false;
             mark(checks, "profiling-off-recovery", true);
             minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 44;
@@ -2711,49 +3962,61 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 20) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                if (suspensionCase == 0) {
-                    suspensionPreviousId = suspensionLargeId;
-                    fixture.beginSuspensionCase(player, 4);
-                    suspensionCase = 1;
-                }
-                return fixture.submitSuspensionLarge(player);
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        if (suspensionCase == 0) {
+                            suspensionPreviousId = suspensionLargeId;
+                            fixture.beginSuspensionCase(player, 4);
+                            suspensionCase = 1;
+                        }
+                        return fixture.submitSuspensionLarge(player);
+                    })) return false;
             suspensionStage = 21;
             return false;
         }
         if (suspensionStage == 21) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var job = fixture.suspensionState(player, 0);
-                if (job.busy() && job.undispatched() < 4 && job.furnaceInput() > 0) {
-                    suspensionLargeId = job.jobId();
-                    return true;
-                }
-                return false;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var job = fixture.suspensionState(player, 0);
+                        if (job.busy() && job.undispatched() < 4 && job.furnaceInput() > 0) {
+                            suspensionLargeId = job.jobId();
+                            return true;
+                        }
+                        return false;
+                    })) return false;
             if (suspensionLargeId.equals(suspensionPreviousId))
                 throw new IllegalStateException("Replacement job reused the prior UUID");
-            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
-            if (!(minecraft.player.containerMenu instanceof appeng.menu.me.crafting.CraftingCPUMenu)) {
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft))
+                return false;
+            if (!(minecraft.player.containerMenu
+                    instanceof appeng.menu.me.crafting.CraftingCPUMenu)) {
                 openSuspensionCpu(minecraft, 0);
                 return false;
             }
             var menu = (appeng.menu.me.crafting.CraftingCPUMenu) minecraft.player.containerMenu;
-            sendStaleSuspension(menu.containerId,
+            sendStaleSuspension(
+                    menu.containerId,
                     com.ctux.ae2craftingtime.mc1201.StatsRequestContext.cpuContext(menu),
-                    java.util.UUID.fromString(suspensionPreviousId), true);
+                    java.util.UUID.fromString(suspensionPreviousId),
+                    true);
             suspensionGuardTicks = 0;
             suspensionStage = 22;
             return false;
         }
         if (suspensionStage == 22) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var job = fixture.suspensionState(player, 0);
-                return job.busy() && !job.suspended() && job.jobId().equals(suspensionLargeId);
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var job = fixture.suspensionState(player, 0);
+                        return job.busy()
+                                && !job.suspended()
+                                && job.jobId().equals(suspensionLargeId);
+                    })) return false;
             if (++suspensionGuardTicks < 5) return false;
             mark(checks, "stale-job-rejected", true);
             var button = suspensionButton(minecraft, "Suspend");
@@ -2763,7 +4026,8 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 23) {
-            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended())) return false;
+            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended()))
+                return false;
             var cancel = suspensionButton(minecraft, "Cancel");
             if (cancel == null || !cancel.active) return false;
             DriverPlatform.click(minecraft, cancel.getX() + 4, cancel.getY() + 4);
@@ -2771,11 +4035,13 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 24) {
-            if (!server(minecraft, player -> {
-                fixture.observeCancel();
-                fixture.pumpSuspension(player);
-                return !fixture.suspensionState(player, 0).busy();
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.observeCancel();
+                        fixture.pumpSuspension(player);
+                        return !fixture.suspensionState(player, 0).busy();
+                    })) return false;
             var cleared = selectedSuspensionSnapshot(minecraft);
             if (cleared == null || cleared.hasJob() || cleared.suspended()) return false;
             mark(checks, "cancel-while-paused", true);
@@ -2784,44 +4050,53 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 25) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var job = fixture.suspensionState(player, 0);
-                return job.furnaceInput() == 0 && job.furnaceOutput() == 0
-                        && job.networkRaw() + job.networkOutput() == 4;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var job = fixture.suspensionState(player, 0);
+                        return job.furnaceInput() == 0
+                                && job.furnaceOutput() == 0
+                                && job.networkRaw() + job.networkOutput() == 4;
+                    })) return false;
             mark(checks, "cancel-conserved", true);
             if (ReplacementSuspensionFixture.requested() != null) minecraft.player.closeContainer();
             suspensionStage = 26;
             return false;
         }
         if (suspensionStage == 26) {
-            if (!server(minecraft, player -> {
-                if (suspensionCase == 1) {
-                    fixture.beginSuspensionCase(player, 1);
-                    suspensionFinalRawBefore = fixture.suspensionState(player, 0).networkRaw();
-                    suspensionCase = 2;
-                }
-                return fixture.submitSuspensionLarge(player);
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        if (suspensionCase == 1) {
+                            fixture.beginSuspensionCase(player, 1);
+                            suspensionFinalRawBefore =
+                                    fixture.suspensionState(player, 0).networkRaw();
+                            suspensionCase = 2;
+                        }
+                        return fixture.submitSuspensionLarge(player);
+                    })) return false;
             suspensionStage = 27;
             return false;
         }
         if (suspensionStage == 27) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var job = fixture.suspensionState(player, 0);
-                if (job.busy() && job.undispatched() == 0 && job.furnaceInput() > 0) {
-                    suspensionLargeId = job.jobId();
-                    return true;
-                }
-                return false;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var job = fixture.suspensionState(player, 0);
+                        if (job.busy() && job.undispatched() == 0 && job.furnaceInput() > 0) {
+                            suspensionLargeId = job.jobId();
+                            return true;
+                        }
+                        return false;
+                    })) return false;
             suspensionStage = 28;
             return false;
         }
         if (suspensionStage == 28) {
-            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft)) return false;
+            if (ReplacementSuspensionFixture.requested() != null && !openReplacement(minecraft))
+                return false;
             var button = suspensionButton(minecraft, "Suspend");
             if (button == null) return false;
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
@@ -2829,26 +4104,37 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 29) {
-            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended())) return false;
+            if (!server(minecraft, player -> fixture.suspensionState(player, 0).suspended()))
+                return false;
             suspensionStage = 30;
             return false;
         }
         if (suspensionStage == 30) {
-            if (!server(minecraft, player -> {
-                fixture.pumpSuspension(player);
-                var finalJob = fixture.suspensionState(player, 0);
-                if (finalJob.busy() || finalJob.suspended() || finalJob.profilerSuspended()) return false;
-                mark(checks, "final-output-conserved", finalJob.networkOutput() == 1
-                        && finalJob.networkRaw() == suspensionFinalRawBefore - 1
-                        && finalJob.furnaceInput() == 0 && finalJob.furnaceOutput() == 0);
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        fixture.pumpSuspension(player);
+                        var finalJob = fixture.suspensionState(player, 0);
+                        if (finalJob.busy() || finalJob.suspended() || finalJob.profilerSuspended())
+                            return false;
+                        mark(
+                                checks,
+                                "final-output-conserved",
+                                finalJob.networkOutput() == 1
+                                        && finalJob.networkRaw() == suspensionFinalRawBefore - 1
+                                        && finalJob.furnaceInput() == 0
+                                        && finalJob.furnaceOutput() == 0);
+                        return true;
+                    })) return false;
             mark(checks, "final-inflight-completes", true);
-            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>)) return false;
+            if (!(minecraft.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen<?>))
+                return false;
             var cleared = selectedSuspensionSnapshot(minecraft);
             var observed = UiObservationStore.latest();
-            if (cleared == null || observed == null ||
-                    !observed.screen().equals(minecraft.screen.getClass().getName())) return false;
+            if (cleared == null
+                    || observed == null
+                    || !observed.screen().equals(minecraft.screen.getClass().getName()))
+                return false;
             if (suspensionCompleteFrame < 0) {
                 suspensionCompleteFrame = observed.frame();
                 frames.reset();
@@ -2856,17 +4142,28 @@ final class StandardAe2Scenario {
             }
             var resume = suspensionButton(minecraft, "Resume");
             var status = observed.status();
-            boolean clientCleared = observed.frame() > suspensionCompleteFrame
-                    && !cleared.hasJob() && !cleared.suspended()
-                    && observed.rows().isEmpty()
-                    && observed.text().stream().noneMatch(text -> text.key().equals("gui.ae2craftingtime.suspended"))
-                    && (resume == null || !resume.visible)
-                    && (status == null || status.selectedJobUuid() == null || status.selectedJobUuid().isEmpty());
+            boolean clientCleared =
+                    observed.frame() > suspensionCompleteFrame
+                            && !cleared.hasJob()
+                            && !cleared.suspended()
+                            && observed.rows().isEmpty()
+                            && observed.text().stream()
+                                    .noneMatch(
+                                            text ->
+                                                    text.key()
+                                                            .equals(
+                                                                    "gui.ae2craftingtime.suspended"))
+                            && (resume == null || !resume.visible)
+                            && (status == null
+                                    || status.selectedJobUuid() == null
+                                    || status.selectedJobUuid().isEmpty());
             if (!clientCleared) {
                 frames.reset();
                 return false;
             }
-            if (!frames.observe(List.of("suspension-complete", CaptureEvidence.readiness(observed)))) return false;
+            if (!frames.observe(
+                    List.of("suspension-complete", CaptureEvidence.readiness(observed))))
+                return false;
             screenshot.accept("crafting-suspension-complete.png");
             minecraft.setScreen(TimeDriverConfigure.serverScreen(minecraft.screen));
             suspensionStage = 31;
@@ -2887,10 +4184,63 @@ final class StandardAe2Scenario {
             return false;
         }
         if (suspensionStage == 33) {
-            return server(minecraft, player -> com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(
-                    com.ctux.ae2craftingtime.core.OptionFeature.PROFILING));
+            return server(
+                    minecraft,
+                    player ->
+                            com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(
+                                    com.ctux.ae2craftingtime.core.OptionFeature.PROFILING));
         }
         return false;
+    }
+
+    private boolean tickRecurrence(
+            Minecraft minecraft,
+            UiSnapshot snapshot,
+            Map<String, Boolean> checks,
+            Consumer<String> screenshot,
+            BiConsumer<Integer, Integer> moveMouse) {
+        // Closing restores the option and may remove the tooltip before the future completes.
+        if (phase == Stage.PLAN_TOOLTIP && !connectedDedicated && operation != null)
+            return closeRecurrence(minecraft);
+        var step =
+                phase == Stage.PLAN_SORT
+                        ? recurrence.plan(
+                                minecraft,
+                                snapshot,
+                                checks,
+                                screenshot,
+                                moveMouse,
+                                () -> server(minecraft, recurrenceFixture::validate))
+                        : recurrence.tooltip(minecraft, snapshot, checks, screenshot);
+        switch (step) {
+            case WAIT -> {
+                return false;
+            }
+            case SORTED -> {}
+            case REPLAN -> phase = Stage.PLAN_SORT;
+            case HOVER -> {
+                phase = Stage.PLAN_TOOLTIP;
+                return false;
+            }
+            case NEXT_CASE -> phase = Stage.PREPARE;
+            case CLOSE -> {
+                return closeRecurrence(minecraft);
+            }
+            case DONE -> {
+                return true;
+            }
+        }
+        frames.reset();
+        return false;
+    }
+
+    private boolean closeRecurrence(Minecraft minecraft) {
+        return server(
+                minecraft,
+                player -> {
+                    recurrenceFixture.close();
+                    return true;
+                });
     }
 
     static boolean recurrentBadgeMatches(List<Rect> badges, Rect text, boolean enabled) {
@@ -2901,20 +4251,34 @@ final class StandardAe2Scenario {
         var ids = List.of("minecraft:stone", "minecraft:smooth_stone");
         for (int index = 0; index < ids.size(); index++) {
             String id = ids.get(index);
-            var row = rows.stream().filter(value -> value.outputId().equals(id) && value.craftAmount() > 0).findFirst();
+            var row =
+                    rows.stream()
+                            .filter(value -> value.outputId().equals(id) && value.craftAmount() > 0)
+                            .findFirst();
             if (row.isEmpty()) return false;
             boolean known = index < knownRows;
-            if (row.get().description().stream().noneMatch(text -> known ? CraftPlanScenario.isResolvedTtc(text)
-                    : text.key().equals("text.ae2craftingtime.ttc")
-                            && text.arguments().contains("text.ae2craftingtime.collecting_data"))) return false;
+            if (row.get().description().stream()
+                    .noneMatch(
+                            text ->
+                                    known
+                                            ? CraftPlanScenario.isResolvedTtc(text)
+                                            : text.key().equals("text.ae2craftingtime.ttc")
+                                                    && text.arguments()
+                                                            .contains(
+                                                                    "text.ae2craftingtime.collecting_data")))
+                return false;
         }
         return true;
     }
 
-    static boolean galleryAccuracyReady(com.ctux.ae2craftingtime.core.TtcAccuracyStats accuracy, boolean partial) {
-        return accuracy.sampleCount() == 1 && accuracy.fullyCoveredSampleCount() == (partial ? 0 : 1)
-                && accuracy.lastKnownRows() == (partial ? 1 : 2) && accuracy.lastTotalRows() == 2
-                && accuracy.lastPredictedSeconds() > 0 && accuracy.lastActualWallSeconds() > 0;
+    static boolean galleryAccuracyReady(
+            com.ctux.ae2craftingtime.core.TtcAccuracyStats accuracy, boolean partial) {
+        return accuracy.sampleCount() == 1
+                && accuracy.fullyCoveredSampleCount() == (partial ? 0 : 1)
+                && accuracy.lastKnownRows() == (partial ? 1 : 2)
+                && accuracy.lastTotalRows() == 2
+                && accuracy.lastPredictedSeconds() > 0
+                && accuracy.lastActualWallSeconds() > 0;
     }
 
     private static boolean missingFirst(List<UiSnapshot.Row> rows) {
@@ -2931,20 +4295,30 @@ final class StandardAe2Scenario {
         return foundMissing;
     }
 
-    private boolean statusRelaunchTick(Minecraft minecraft, Map<String, Boolean> checks,
-            Consumer<String> screenshot, BiConsumer<Integer, Integer> moveMouse) {
+    private boolean statusRelaunchTick(
+            Minecraft minecraft,
+            Map<String, Boolean> checks,
+            Consumer<String> screenshot,
+            BiConsumer<Integer, Integer> moveMouse) {
         if (!amountResumeChecksRestored) {
-            if (!java.util.Set.copyOf(amountContinuation.checks()).equals(java.util.Set.copyOf(CHECKS.get(leaf))))
-                throw new IllegalStateException("Status relaunch predecessor omitted required checks");
+            if (!java.util.Set.copyOf(amountContinuation.checks())
+                    .equals(java.util.Set.copyOf(CHECKS.get(leaf))))
+                throw new IllegalStateException(
+                        "Status relaunch predecessor omitted required checks");
             for (var check : amountContinuation.checks()) checks.put(check, true);
             if (!configHash(minecraft).equals(amountContinuation.configSha256())
-                    || com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
-                            .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS))
-                throw new IllegalStateException("Saved compact-off config changed before relaunch check");
+                    || com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                            .features()
+                            .enabled(
+                                    com.ctux.ae2craftingtime.core.OptionFeature
+                                            .COMPACT_STATUS_AMOUNTS))
+                throw new IllegalStateException(
+                        "Saved compact-off config changed before relaunch check");
             amountResumeChecksRestored = true;
         }
         if (amountResumeSaving && !(TimeDriverConfigure.open(minecraft.screen))) {
-            if (!com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
+            if (!com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                    .features()
                     .enabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS))
                 throw new IllegalStateException("Compact amounts did not restore after relaunch");
             screenshot.accept("status-relaunch-restored.png");
@@ -2965,10 +4339,14 @@ final class StandardAe2Scenario {
             amountOptionRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
-        boolean enabled = toggle.getMessage().getString().endsWith(
-                net.minecraft.client.resources.language.I18n.get("options.on"));
+        boolean enabled =
+                toggle.getMessage()
+                        .getString()
+                        .endsWith(net.minecraft.client.resources.language.I18n.get("options.on"));
         if (!amountResumeOffCaptured) {
-            if (enabled) throw new IllegalStateException("Relaunched Options screen did not show compact amounts off");
+            if (enabled)
+                throw new IllegalStateException(
+                        "Relaunched Options screen did not show compact amounts off");
             if (!statusCaptureReady(1, TestDriverRuntime.renderedFrames, moveMouse)) return false;
             screenshot.accept("status-relaunch-off.png");
             amountResumeOffCaptured = true;
@@ -2987,7 +4365,8 @@ final class StandardAe2Scenario {
         return false;
     }
 
-    boolean statusCaptureReady(int capture, long renderedFrames, BiConsumer<Integer, Integer> moveMouse) {
+    boolean statusCaptureReady(
+            int capture, long renderedFrames, BiConsumer<Integer, Integer> moveMouse) {
         if (amountResumeParkedCaptures != capture) {
             moveMouse.accept(0, 0);
             amountResumeParkedCaptures = capture;
@@ -2997,14 +4376,16 @@ final class StandardAe2Scenario {
         return renderedFrames >= amountOptionRenderedAfter;
     }
 
-    private boolean badgeTick(Minecraft minecraft, Map<String, Boolean> checks, Consumer<String> screenshot) {
+    private boolean badgeTick(
+            Minecraft minecraft, Map<String, Boolean> checks, Consumer<String> screenshot) {
         boolean status = phase == Stage.ACTIVE;
         if (status && badgeStep == 4 && badgeScaleStep > 0 && badgeScaleStep < 4)
             return badgeScaleTick(minecraft, screenshot);
         if (!status && badgeStep == 0 && !badgeEditOpen) {
             if (!(minecraft.screen instanceof CraftConfirmScreen)) return false;
             var plan = UiObservationStore.latest();
-            if (plan == null || !plan.screen().equals(minecraft.screen.getClass().getName())
+            if (plan == null
+                    || !plan.screen().equals(minecraft.screen.getClass().getName())
                     || !planEstimatesReady(plan.rows())) return false;
         }
         if ((!status && badgeStep == 0) || badgeStep == 2 || badgeStep == 4) {
@@ -3016,42 +4397,81 @@ final class StandardAe2Scenario {
             return false;
         }
         if (TestDriverRuntime.renderedFrames < badgeRenderedAfter) return false;
-        if (status ? !(minecraft.screen instanceof CraftingStatusScreen)
+        if (status
+                ? !(minecraft.screen instanceof CraftingStatusScreen)
                 : !(minecraft.screen instanceof CraftConfirmScreen)) return false;
         var snapshot = UiObservationStore.latest();
-        if (snapshot == null || !snapshot.screen().equals(minecraft.screen.getClass().getName())
+        if (snapshot == null
+                || !snapshot.screen().equals(minecraft.screen.getClass().getName())
                 || snapshot.rows().stream().filter(row -> row.craftAmount() > 0).count() < 2
-                || snapshot.badges().isEmpty() == (badgeStep != 3) || !LayoutValidator.validateBadges(snapshot).isEmpty()) return false;
-        if (!status && (!planEstimatesReady(snapshot.rows()) || !missingFirst(snapshot.rows()))) return false;
+                || snapshot.badges().isEmpty() == (badgeStep != 3)
+                || !LayoutValidator.validateBadges(snapshot).isEmpty()) return false;
+        if (!status && (!planEstimatesReady(snapshot.rows()) || !missingFirst(snapshot.rows())))
+            return false;
         if (status && badgeStep == 0 && !badgeStatusReady(snapshot.rows())) return false;
-        if (!frames.observe(List.of(phase, badgeStep, CaptureEvidence.readiness(snapshot)))) return false;
-        var rows = snapshot.rows().stream().map(row -> row.outputId() + ":" + row.craftAmount()).toList();
-        var text = snapshot.text().stream().filter(value ->
-                (com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(value.key())
-                        || value.key().equals("native-status-text")
-                        && (badgeStep == 3 ? badgeTextBefore != null
-                                && badgeTextBefore.contains(value.key() + ":" + value.bounds())
-                                : snapshot.badges().stream().anyMatch(badge -> value.bounds().inside(badge))))
-                        && snapshot.rows().stream().anyMatch(row -> value.bounds().inside(row.cell())))
-                .map(value -> value.key() + ":" + value.bounds()).toList();
+        if (!frames.observe(List.of(phase, badgeStep, CaptureEvidence.readiness(snapshot))))
+            return false;
+        var rows =
+                snapshot.rows().stream()
+                        .map(row -> row.outputId() + ":" + row.craftAmount())
+                        .toList();
+        var text =
+                snapshot.text().stream()
+                        .filter(
+                                value ->
+                                        (com.ctux.ae2craftingtime.core.CraftingRowState.isBadge(
+                                                                value.key())
+                                                        || value.key().equals("native-status-text")
+                                                                && (badgeStep == 3
+                                                                        ? badgeTextBefore != null
+                                                                                && badgeTextBefore
+                                                                                        .contains(
+                                                                                                value
+                                                                                                                .key()
+                                                                                                        + ":"
+                                                                                                        + value
+                                                                                                                .bounds())
+                                                                        : snapshot.badges().stream()
+                                                                                .anyMatch(
+                                                                                        badge ->
+                                                                                                value.bounds()
+                                                                                                        .inside(
+                                                                                                                badge))))
+                                                && snapshot.rows().stream()
+                                                        .anyMatch(
+                                                                row ->
+                                                                        value.bounds()
+                                                                                .inside(
+                                                                                        row
+                                                                                                .cell())))
+                        .map(value -> value.key() + ":" + value.bounds())
+                        .toList();
         if (text.isEmpty()) return false;
         if (badgeStep == 1 || status && badgeStep == 0) {
             badgeRowsBefore = rows;
             badgeTextBefore = text;
         } else if (!rows.equals(badgeRowsBefore) || !text.equals(badgeTextBefore))
             throw new IllegalStateException("Badge switch changed native rows or mod text");
-        boolean enabled = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground();
+        boolean enabled =
+                com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground();
         if (enabled != (badgeStep != 3))
-            throw new IllegalStateException("Badge background state differs at " + phase + " step " + badgeStep);
+            throw new IllegalStateException(
+                    "Badge background state differs at " + phase + " step " + badgeStep);
         var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
         if (config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
                 || config.badgeOpacity() != 96)
             throw new IllegalStateException("Custom badge appearance was lost");
-        String name = (status ? "status" : "plan") + "-badge-"
-                + (badgeStep == 3 ? "off" : badgeStep == 5 ? "restored" : "on");
+        String name =
+                (status ? "status" : "plan")
+                        + "-badge-"
+                        + (badgeStep == 3 ? "off" : badgeStep == 5 ? "restored" : "on");
         screenshot.accept(name + ".png");
-        mark(checks, (status ? "status" : "plan") + "-"
-                + (badgeStep == 3 ? "off" : badgeStep == 5 ? "restored" : "on"), true);
+        mark(
+                checks,
+                (status ? "status" : "plan")
+                        + "-"
+                        + (badgeStep == 3 ? "off" : badgeStep == 5 ? "restored" : "on"),
+                true);
         if (badgeStep == 5) {
             badgeStep = 0;
             badgeRowsBefore = null;
@@ -3063,7 +4483,9 @@ final class StandardAe2Scenario {
             }
             phase = Stage.SUBMIT;
         } else {
-            if (status && badgeStep == 3 && Boolean.getBoolean("ae2craftingtime.test.badgeRelaunch")) {
+            if (status
+                    && badgeStep == 3
+                    && Boolean.getBoolean("ae2craftingtime.test.badgeRelaunch")) {
                 badgeOriginalScale = minecraft.options.guiScale().get();
                 badgeScaleStep = 1;
             }
@@ -3082,11 +4504,14 @@ final class StandardAe2Scenario {
             return false;
         }
         var snapshot = UiObservationStore.latest();
-        if (!(minecraft.screen instanceof CraftingStatusScreen) || snapshot == null
+        if (!(minecraft.screen instanceof CraftingStatusScreen)
+                || snapshot == null
                 || !snapshot.screen().equals(minecraft.screen.getClass().getName())
                 || snapshot.rows().stream().filter(row -> row.craftAmount() > 0).count() < 2
-                || !snapshot.badges().isEmpty() || !LayoutValidator.validateBadges(snapshot).isEmpty()
-                || !frames.observe(List.of(badgeScaleStep, CaptureEvidence.readiness(snapshot)))) return false;
+                || !snapshot.badges().isEmpty()
+                || !LayoutValidator.validateBadges(snapshot).isEmpty()
+                || !frames.observe(List.of(badgeScaleStep, CaptureEvidence.readiness(snapshot))))
+            return false;
         if (badgeScaleStep == 2) {
             if (snapshot.guiScale() != 1) return false;
             screenshot.accept("status-badge-off-small.png");
@@ -3108,7 +4533,8 @@ final class StandardAe2Scenario {
             if (badgeEditOpen) {
                 var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
                 if (config.badgeBackground() != (action != 1)
-                        || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
+                        || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE)
+                                != 0x245A7D
                         || config.badgeOpacity() != 96)
                     throw new IllegalStateException("Badge option save did not apply");
                 badgeEditOpen = false;
@@ -3127,22 +4553,34 @@ final class StandardAe2Scenario {
         if (TestDriverRuntime.renderedFrames < badgeRenderedAfter) return false;
         if (badgeSaving) return false;
         if (!badgeAppearanceOpen) {
-            clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
+            clickOptionButton(
+                    minecraft,
+                    TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
             badgeAppearanceOpen = true;
             badgeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
         if (action == 0 && (!badgeColorEdited || !badgeOpacityEdited)) {
-            var inputs = minecraft.screen.children().stream()
-                    .filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
-                    .map(net.minecraft.client.gui.components.EditBox.class::cast).toList();
+            var inputs =
+                    minecraft.screen.children().stream()
+                            .filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                            .map(net.minecraft.client.gui.components.EditBox.class::cast)
+                            .toList();
             for (var input : inputs) {
-                if (!badgeColorEdited && input.getMessage().getString().equals(
-                        TimeDriverConfigure.action("config.ae2craftingtime.color.badge"))) {
+                if (!badgeColorEdited
+                        && input.getMessage()
+                                .getString()
+                                .equals(
+                                        TimeDriverConfigure.action(
+                                                "config.ae2craftingtime.color.badge"))) {
                     input.setValue("#245A7D");
                     badgeColorEdited = true;
-                } else if (!badgeOpacityEdited && input.getMessage().getString().equals(
-                        TimeDriverConfigure.action("config.ae2craftingtime.badgeOpacity"))) {
+                } else if (!badgeOpacityEdited
+                        && input.getMessage()
+                                .getString()
+                                .equals(
+                                        TimeDriverConfigure.action(
+                                                "config.ae2craftingtime.badgeOpacity"))) {
                     input.setValue("96");
                     badgeOpacityEdited = true;
                 }
@@ -3160,8 +4598,10 @@ final class StandardAe2Scenario {
             badgeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
-        boolean enabled = toggle.getMessage().getString().endsWith(
-                net.minecraft.client.resources.language.I18n.get("options.on"));
+        boolean enabled =
+                toggle.getMessage()
+                        .getString()
+                        .endsWith(net.minecraft.client.resources.language.I18n.get("options.on"));
         if (enabled != (action != 1)) {
             DriverPlatform.click(minecraft, toggle.getX() + 4, toggle.getY() + 4);
             badgeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
@@ -3173,37 +4613,49 @@ final class StandardAe2Scenario {
         return false;
     }
 
-    private boolean badgePersistTick(Minecraft minecraft, Map<String, Boolean> checks,
-            Consumer<String> screenshot) {
+    private boolean badgePersistTick(
+            Minecraft minecraft, Map<String, Boolean> checks, Consumer<String> screenshot) {
         if (!badgePersistSaving) {
             if (badgeEditTick(minecraft, 1)) badgePersistSaving = true;
             return false;
         }
         if (!(minecraft.screen instanceof CraftingStatusScreen)) return false;
         var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
-        if (config.badgeBackground() || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
+        if (config.badgeBackground()
+                || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
                 || config.badgeOpacity() != 96)
-            throw new IllegalStateException("Badge Off/custom appearance was not saved for relaunch");
+            throw new IllegalStateException(
+                    "Badge Off/custom appearance was not saved for relaunch");
         screenshot.accept("badge-saved-off.png");
         if (checks.values().stream().anyMatch(value -> !value))
-            throw new IllegalStateException("Cannot relaunch with incomplete badge checks: " + checks);
+            throw new IllegalStateException(
+                    "Cannot relaunch with incomplete badge checks: " + checks);
         if (!badgeContinuationWritten) {
-            writeBadgeContinuation(new BadgeContinuation(1, world,
-                    System.getProperty("ae2craftingtime.test.campaign", "local"), configHash(minecraft),
-                    checks.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList(),
-                    List.copyOf(resultScreenshots)));
+            writeBadgeContinuation(
+                    new BadgeContinuation(
+                            1,
+                            world,
+                            System.getProperty("ae2craftingtime.test.campaign", "local"),
+                            configHash(minecraft),
+                            checks.entrySet().stream()
+                                    .filter(Map.Entry::getValue)
+                                    .map(Map.Entry::getKey)
+                                    .toList(),
+                            List.copyOf(resultScreenshots)));
             badgeContinuationWritten = true;
             minecraft.stop();
         }
         return false;
     }
 
-    private boolean badgeRelaunchTick(Minecraft minecraft, Map<String, Boolean> checks,
-            Consumer<String> screenshot) {
+    private boolean badgeRelaunchTick(
+            Minecraft minecraft, Map<String, Boolean> checks, Consumer<String> screenshot) {
         if (badgeResumeStep == 0) {
-            if (!java.util.Set.copyOf(badgeContinuation.checks()).equals(java.util.Set.copyOf(CHECKS.get(leaf)))
+            if (!java.util.Set.copyOf(badgeContinuation.checks())
+                            .equals(java.util.Set.copyOf(CHECKS.get(leaf)))
                     || !configHash(minecraft).equals(badgeContinuation.configSha256()))
-                throw new IllegalStateException("Badge relaunch predecessor or saved config differs");
+                throw new IllegalStateException(
+                        "Badge relaunch predecessor or saved config differs");
             for (var check : badgeContinuation.checks()) checks.put(check, true);
             badgeAssertSavedOff(minecraft);
             minecraft.setScreen(TimeDriverConfigure.screen(null));
@@ -3217,24 +4669,32 @@ final class StandardAe2Scenario {
                 if (TimeDriverConfigure.open(minecraft.screen)) return false;
                 var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
                 if (config.planSort() != 2 || config.statusSort() != 2)
-                    throw new IllegalStateException("Controls reset did not save both default sort modes");
+                    throw new IllegalStateException(
+                            "Controls reset did not save both default sort modes");
                 return true;
             }
             if (TimeDriverConfigure.split()) {
                 if (badgeResumeStep == 20) {
                     TimeDriverConfigure.selectCategory(minecraft, "planSort");
                 } else if (badgeResumeStep == 25) {
-                    TimeDriverConfigure.clickAction(minecraft, "config.ae2craftingtime.reset_group");
+                    TimeDriverConfigure.clickAction(
+                            minecraft, "config.ae2craftingtime.reset_group");
                 } else if (badgeResumeStep == 28) {
                     TimeDriverConfigure.clickAction(minecraft, "gui.done");
                 } else {
-                    var sort = TimeDriverConfigure.seekInput(minecraft,
-                            badgeResumeStep == 21 || badgeResumeStep == 22 || badgeResumeStep == 26
-                                    ? "planSort" : "statusSort");
+                    var sort =
+                            TimeDriverConfigure.seekInput(
+                                    minecraft,
+                                    badgeResumeStep == 21
+                                                    || badgeResumeStep == 22
+                                                    || badgeResumeStep == 26
+                                            ? "planSort"
+                                            : "statusSort");
                     if (sort == null) return false;
                     var expected = badgeResumeStep == 22 || badgeResumeStep == 24 ? "0" : "2";
                     if (!sort.getValue().equals(expected))
-                        throw new IllegalStateException("Core Configure sort differs at step " + badgeResumeStep);
+                        throw new IllegalStateException(
+                                "Core Configure sort differs at step " + badgeResumeStep);
                     if (badgeResumeStep == 21 || badgeResumeStep == 23) sort.setValue("0");
                     if (badgeResumeStep == 27) screenshot.accept("controls-reset-group.png");
                 }
@@ -3243,20 +4703,36 @@ final class StandardAe2Scenario {
                 return false;
             }
             if (badgeResumeStep == 20) {
-                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.controls"));
+                clickOptionButton(
+                        minecraft,
+                        TimeDriverConfigure.action("config.ae2craftingtime.group.controls"));
             } else if (badgeResumeStep == 25 || badgeResumeStep == 28) {
-                clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get(
-                        badgeResumeStep == 25 ? "config.ae2craftingtime.reset_group" : "gui.done"));
+                clickOptionButton(
+                        minecraft,
+                        net.minecraft.client.resources.language.I18n.get(
+                                badgeResumeStep == 25
+                                        ? "config.ae2craftingtime.reset_group"
+                                        : "gui.done"));
             } else {
-                boolean plan = badgeResumeStep == 21 || badgeResumeStep == 22 || badgeResumeStep == 26;
-                String label = net.minecraft.client.resources.language.I18n.get(
-                        plan ? "config.ae2craftingtime.planSort" : "config.ae2craftingtime.statusSort") + ": ";
+                boolean plan =
+                        badgeResumeStep == 21 || badgeResumeStep == 22 || badgeResumeStep == 26;
+                String label =
+                        net.minecraft.client.resources.language.I18n.get(
+                                        plan
+                                                ? "config.ae2craftingtime.planSort"
+                                                : "config.ae2craftingtime.statusSort")
+                                + ": ";
                 var sort = seekOptionButton(minecraft, label);
                 if (sort == null) return false;
                 int expected = badgeResumeStep == 22 || badgeResumeStep == 24 ? 0 : 2;
-                if (!sort.getMessage().getString().equals(label
-                        + com.ctux.ae2craftingtime.mc1201.TtcText.sortMode(expected).getString()))
-                    throw new IllegalStateException("Controls sort differs at step " + badgeResumeStep);
+                if (!sort.getMessage()
+                        .getString()
+                        .equals(
+                                label
+                                        + com.ctux.ae2craftingtime.mc1201.TtcText.sortMode(expected)
+                                                .getString()))
+                    throw new IllegalStateException(
+                            "Controls sort differs at step " + badgeResumeStep);
                 if (badgeResumeStep == 21 || badgeResumeStep == 23)
                     DriverPlatform.click(minecraft, sort.getX() + 4, sort.getY() + 4);
                 if (badgeResumeStep == 27) screenshot.accept("controls-reset-group.png");
@@ -3267,34 +4743,56 @@ final class StandardAe2Scenario {
         }
         if (badgeResumeStep == 7 || badgeResumeStep == 11) {
             if (badgeResetCheckPhase == 0) {
-                var badge = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground") + ": ");
+                var badge =
+                        seekOptionButton(
+                                minecraft,
+                                TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground")
+                                        + ": ");
                 if (badge == null) return false;
-                if (badge.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
+                if (badge.getMessage()
+                        .getString()
+                        .endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
                     throw new IllegalStateException("Reset did not restore badge Off");
                 badgeAssertSavedOff(minecraft);
                 badgeResetCheckPhase = 1;
             }
             if (badgeResetCheckPhase == 1) {
-                var shadow = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.textShadow") + ": ");
+                var shadow =
+                        seekOptionButton(
+                                minecraft,
+                                TimeDriverConfigure.action("config.ae2craftingtime.textShadow")
+                                        + ": ");
                 if (shadow == null) return false;
-                if (shadow.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
+                if (shadow.getMessage()
+                        .getString()
+                        .endsWith(net.minecraft.client.resources.language.I18n.get("options.on")))
                     throw new IllegalStateException("Reset did not restore text shadow Off");
-                screenshot.accept(badgeResumeStep == 7 ? "badge-reset-group.png" : "badge-reset-all.png");
+                screenshot.accept(
+                        badgeResumeStep == 7 ? "badge-reset-group.png" : "badge-reset-all.png");
                 badgeResetCheckPhase = 2;
             }
             if (badgeResetCheckPhase == 2) {
                 if (!badgeAssertAppearanceDefaults(minecraft)) return false;
-                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.displays"));
+                clickOptionButton(
+                        minecraft,
+                        TimeDriverConfigure.action("config.ae2craftingtime.group.displays"));
                 badgeResetCheckPhase = 3;
                 badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                 return false;
             }
-            var colors = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.ttcColors") + ": ");
+            var colors =
+                    seekOptionButton(
+                            minecraft,
+                            TimeDriverConfigure.action("config.ae2craftingtime.ttcColors") + ": ");
             if (colors == null) return false;
-            if (colors.getMessage().getString().endsWith(net.minecraft.client.resources.language.I18n.get("options.on"))
+            if (colors.getMessage()
+                            .getString()
+                            .endsWith(
+                                    net.minecraft.client.resources.language.I18n.get("options.on"))
                     != (badgeResumeStep == 7))
                 throw new IllegalStateException("Reset changed another group or Reset All failed");
-            clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.cancel"));
+            clickOptionButton(
+                    minecraft, net.minecraft.client.resources.language.I18n.get("gui.cancel"));
             badgeResetCheckPhase = 0;
             badgeResumeStep++;
             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
@@ -3310,9 +4808,13 @@ final class StandardAe2Scenario {
         } else if (badgeResumeStep == 16) {
             if (TimeDriverConfigure.open(minecraft.screen)) return false;
             var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
-            if (!config.badgeBackground() || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
-                    || config.badgeOpacity() != 96 || configHash(minecraft).equals(badgeContinuation.configSha256()))
-                throw new IllegalStateException("Badge On/custom appearance did not restore after relaunch");
+            if (!config.badgeBackground()
+                    || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE)
+                            != 0x245A7D
+                    || config.badgeOpacity() != 96
+                    || configHash(minecraft).equals(badgeContinuation.configSha256()))
+                throw new IllegalStateException(
+                        "Badge On/custom appearance did not restore after relaunch");
             minecraft.setScreen(TimeDriverConfigure.screen(null));
             badgeResumeStep = 17;
         } else if (badgeResumeStep == 19) {
@@ -3321,81 +4823,137 @@ final class StandardAe2Scenario {
             badgeResumeStep = 20;
         } else {
             if (!(TimeDriverConfigure.open(minecraft.screen))) return false;
-            if (badgeResumeStep == 1 || badgeResumeStep == 5 || badgeResumeStep == 9
-                    || badgeResumeStep == 13 || badgeResumeStep == 17) {
+            if (badgeResumeStep == 1
+                    || badgeResumeStep == 5
+                    || badgeResumeStep == 9
+                    || badgeResumeStep == 13
+                    || badgeResumeStep == 17) {
                 if (badgeResumeStep == 5) {
-                    var colors = seekOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.ttcColors") + ": ");
+                    var colors =
+                            seekOptionButton(
+                                    minecraft,
+                                    TimeDriverConfigure.action("config.ae2craftingtime.ttcColors")
+                                            + ": ");
                     if (colors == null) return false;
-                    boolean colorsOn = colors.getMessage().getString().endsWith(
-                            net.minecraft.client.resources.language.I18n.get("options.on"));
+                    boolean colorsOn =
+                            colors.getMessage()
+                                    .getString()
+                                    .endsWith(
+                                            net.minecraft.client.resources.language.I18n.get(
+                                                    "options.on"));
                     if (!badgeOutsideEdited) {
-                        if (colorsOn) throw new IllegalStateException("TTC colors did not start Off");
+                        if (colorsOn)
+                            throw new IllegalStateException("TTC colors did not start Off");
                         DriverPlatform.click(minecraft, colors.getX() + 4, colors.getY() + 4);
                         badgeOutsideEdited = true;
                         badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                         return false;
                     }
-                    if (!colorsOn) throw new IllegalStateException("Other-group edit did not apply");
+                    if (!colorsOn)
+                        throw new IllegalStateException("Other-group edit did not apply");
                 }
-                clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
+                clickOptionButton(
+                        minecraft,
+                        TimeDriverConfigure.action("config.ae2craftingtime.group.appearance"));
             } else {
-                var toggle = optionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground") + ": ");
+                var toggle =
+                        optionButton(
+                                minecraft,
+                                TimeDriverConfigure.action("config.ae2craftingtime.badgeBackground")
+                                        + ": ");
                 if (toggle == null) return false;
-                boolean enabled = toggle.getMessage().getString().endsWith(
-                        net.minecraft.client.resources.language.I18n.get("options.on"));
+                boolean enabled =
+                        toggle.getMessage()
+                                .getString()
+                                .endsWith(
+                                        net.minecraft.client.resources.language.I18n.get(
+                                                "options.on"));
                 switch (badgeResumeStep) {
                     case 2 -> {
-                        if (enabled) throw new IllegalStateException("Native badge toggle was not Off after relaunch");
+                        if (enabled)
+                            throw new IllegalStateException(
+                                    "Native badge toggle was not Off after relaunch");
                         screenshot.accept("badge-relaunch-off.png");
                         DriverPlatform.click(minecraft, toggle.getX() + 4, toggle.getY() + 4);
                     }
                     case 3 -> {
                         if (!enabled) return false;
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.cancel"));
+                        clickOptionButton(
+                                minecraft,
+                                net.minecraft.client.resources.language.I18n.get("gui.cancel"));
                     }
                     case 6 -> {
                         if (enabled != badgeResetBadgeEdited)
-                            throw new IllegalStateException("Unexpected badge value before section reset");
-                        var shadow = optionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.textShadow") + ": ");
-                        if (shadow == null) throw new IllegalStateException("Text shadow option is missing");
+                            throw new IllegalStateException(
+                                    "Unexpected badge value before section reset");
+                        var shadow =
+                                optionButton(
+                                        minecraft,
+                                        TimeDriverConfigure.action(
+                                                        "config.ae2craftingtime.textShadow")
+                                                + ": ");
+                        if (shadow == null)
+                            throw new IllegalStateException("Text shadow option is missing");
                         if (!badgeShadowEdited) {
-                            if (shadow.getMessage().getString().endsWith(
-                                    net.minecraft.client.resources.language.I18n.get("options.on")))
+                            if (shadow.getMessage()
+                                    .getString()
+                                    .endsWith(
+                                            net.minecraft.client.resources.language.I18n.get(
+                                                    "options.on")))
                                 throw new IllegalStateException("Text shadow did not start Off");
                             DriverPlatform.click(minecraft, shadow.getX() + 4, shadow.getY() + 4);
                             badgeShadowEdited = true;
                             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                             return false;
                         }
-                        if (!shadow.getMessage().getString().endsWith(
-                                net.minecraft.client.resources.language.I18n.get("options.on")))
-                            throw new IllegalStateException("Text shadow edit did not apply before reset");
+                        if (!shadow.getMessage()
+                                .getString()
+                                .endsWith(
+                                        net.minecraft.client.resources.language.I18n.get(
+                                                "options.on")))
+                            throw new IllegalStateException(
+                                    "Text shadow edit did not apply before reset");
                         if (!badgeResetBadgeEdited) {
                             DriverPlatform.click(minecraft, toggle.getX() + 4, toggle.getY() + 4);
                             badgeResetBadgeEdited = true;
                             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
                             return false;
                         }
-                        clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.reset_group"));
+                        clickOptionButton(
+                                minecraft,
+                                TimeDriverConfigure.action("config.ae2craftingtime.reset_group"));
                     }
                     case 10 -> {
-                        if (enabled) throw new IllegalStateException("Cancel did not discard Appearance reset");
-                        clickOptionButton(minecraft, TimeDriverConfigure.action("config.ae2craftingtime.reset_all"));
+                        if (enabled)
+                            throw new IllegalStateException(
+                                    "Cancel did not discard Appearance reset");
+                        clickOptionButton(
+                                minecraft,
+                                TimeDriverConfigure.action("config.ae2craftingtime.reset_all"));
                     }
                     case 14 -> {
-                        if (enabled) throw new IllegalStateException("Cancel did not discard Reset all");
+                        if (enabled)
+                            throw new IllegalStateException("Cancel did not discard Reset all");
                         DriverPlatform.click(minecraft, toggle.getX() + 4, toggle.getY() + 4);
                     }
                     case 15 -> {
                         if (!enabled) return false;
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.done"));
+                        clickOptionButton(
+                                minecraft,
+                                net.minecraft.client.resources.language.I18n.get("gui.done"));
                     }
                     case 18 -> {
-                        if (!enabled) throw new IllegalStateException("Saved badge option was not On after Done");
+                        if (!enabled)
+                            throw new IllegalStateException(
+                                    "Saved badge option was not On after Done");
                         screenshot.accept("badge-relaunch-restored.png");
-                        clickOptionButton(minecraft, net.minecraft.client.resources.language.I18n.get("gui.cancel"));
+                        clickOptionButton(
+                                minecraft,
+                                net.minecraft.client.resources.language.I18n.get("gui.cancel"));
                     }
-                    default -> throw new IllegalStateException("Unexpected badge relaunch step " + badgeResumeStep);
+                    default ->
+                            throw new IllegalStateException(
+                                    "Unexpected badge relaunch step " + badgeResumeStep);
                 }
             }
             badgeResumeStep++;
@@ -3406,9 +4964,11 @@ final class StandardAe2Scenario {
 
     private void badgeAssertSavedOff(Minecraft minecraft) {
         var config = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current();
-        if (config.badgeBackground() || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
+        if (config.badgeBackground()
+                || config.color(com.ctux.ae2craftingtime.core.ClientConfig.Color.BADGE) != 0x245A7D
                 || config.badgeOpacity() != 96)
-            throw new IllegalStateException("Saved Off/custom badge settings changed after relaunch");
+            throw new IllegalStateException(
+                    "Saved Off/custom badge settings changed after relaunch");
     }
 
     private boolean badgeAssertAppearanceDefaults(Minecraft minecraft) {
@@ -3416,11 +4976,16 @@ final class StandardAe2Scenario {
             if (!(child instanceof net.minecraft.client.gui.components.EditBox input)) continue;
             String label = input.getMessage().getString();
             String expected = null;
-            var appearanceColors = TimeDriverConfigure.split()
-                    ? java.util.List.of(com.ctux.ae2craftingtime.core.ClientConfig.Color.values())
-                    : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors();
+            var appearanceColors =
+                    TimeDriverConfigure.split()
+                            ? java.util.List.of(
+                                    com.ctux.ae2craftingtime.core.ClientConfig.Color.values())
+                            : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors();
             for (var color : appearanceColors) {
-                if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.color." + color.name().toLowerCase(java.util.Locale.ROOT))))
+                if (label.equals(
+                        TimeDriverConfigure.action(
+                                "config.ae2craftingtime.color."
+                                        + color.name().toLowerCase(java.util.Locale.ROOT))))
                     expected = String.format(java.util.Locale.ROOT, "#%06X", color.defaultRgb());
             }
             if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.badgeOpacity")))
@@ -3429,33 +4994,47 @@ final class StandardAe2Scenario {
                 throw new IllegalStateException("Appearance reset value differs: " + label);
             badgeResetInputs.add(label);
         }
-        if (TimeDriverConfigure.split() ? TimeDriverConfigure.scrollRows(minecraft.screen, true)
+        if (TimeDriverConfigure.split()
+                ? TimeDriverConfigure.scrollRows(minecraft.screen, true)
                 : optionButton(minecraft, ">") != null) {
             if (!TimeDriverConfigure.split()) clickOptionButton(minecraft, ">");
             badgeResumeRenderedAfter = TestDriverRuntime.renderedFrames + 3;
             return false;
         }
-        int colorCount = TimeDriverConfigure.split()
-                ? com.ctux.ae2craftingtime.core.ClientConfig.Color.values().length
-                : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors().size();
+        int colorCount =
+                TimeDriverConfigure.split()
+                        ? com.ctux.ae2craftingtime.core.ClientConfig.Color.values().length
+                        : com.ctux.ae2craftingtime.core.ClientConfig.appearanceColors().size();
         if (badgeResetInputs.size() != colorCount + 1)
             throw new IllegalStateException("Appearance reset did not expose every input");
         badgeResetInputs.clear();
         return true;
     }
 
-    private net.minecraft.client.gui.components.Button seekOptionButton(Minecraft minecraft, String label) {
+    private net.minecraft.client.gui.components.Button seekOptionButton(
+            Minecraft minecraft, String label) {
         if (TimeDriverConfigure.split()) {
             for (var entry : com.ctux.ae2craftingtime.core.SplitSettingsRegistry.builtInEntries()) {
-                if (entry.scope() == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Scope.CLIENT
-                        && entry.kind() == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Kind.BOOLEAN
-                        && label.equals(TimeDriverConfigure.action("config.ae2craftingtime." + entry.key()) + ": ")) {
+                if (entry.scope()
+                                == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Scope.CLIENT
+                        && entry.kind()
+                                == com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Kind.BOOLEAN
+                        && label.equals(
+                                TimeDriverConfigure.action("config.ae2craftingtime." + entry.key())
+                                        + ": ")) {
                     if (!TimeDriverConfigure.selectCategory(minecraft, entry.key())) return null;
                     var found = optionButton(minecraft, label);
-                    if (found != null) { optionSeekLabel = null; return found; }
-                    if (!label.equals(optionSeekLabel)) { optionSeekLabel = label; optionSeekForward = false; }
+                    if (found != null) {
+                        optionSeekLabel = null;
+                        return found;
+                    }
+                    if (!label.equals(optionSeekLabel)) {
+                        optionSeekLabel = label;
+                        optionSeekForward = false;
+                    }
                     if (!TimeDriverConfigure.scrollRows(minecraft.screen, optionSeekForward)) {
-                        if (optionSeekForward || !TimeDriverConfigure.scrollRows(minecraft.screen, true))
+                        if (optionSeekForward
+                                || !TimeDriverConfigure.scrollRows(minecraft.screen, true))
                             throw new IllegalStateException("Configure option missing: " + label);
                         optionSeekForward = true;
                     }
@@ -3484,22 +5063,28 @@ final class StandardAe2Scenario {
         return null;
     }
 
-    private static net.minecraft.client.gui.components.Button optionButton(Minecraft minecraft, String label) {
-        return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+    private static net.minecraft.client.gui.components.Button optionButton(
+            Minecraft minecraft, String label) {
+        return minecraft.screen.children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
-                .filter(button -> button.getMessage().getString().startsWith(label)).findFirst().orElse(null);
+                .filter(button -> button.getMessage().getString().startsWith(label))
+                .findFirst()
+                .orElse(null);
     }
 
     private static void clickOptionButton(Minecraft minecraft, String label) {
         if (TimeDriverConfigure.split()) {
             for (var group : java.util.List.of("displays", "warnings", "appearance", "controls")) {
-                if (label.equals(TimeDriverConfigure.action("config.ae2craftingtime.group." + group))) {
-                    var key = switch (group) {
-                        case "displays" -> "compactStatusAmounts";
-                        case "warnings" -> "waitingStatus";
-                        case "appearance" -> "badgeBackground";
-                        default -> "planSort";
-                    };
+                if (label.equals(
+                        TimeDriverConfigure.action("config.ae2craftingtime.group." + group))) {
+                    var key =
+                            switch (group) {
+                                case "displays" -> "compactStatusAmounts";
+                                case "warnings" -> "waitingStatus";
+                                case "appearance" -> "badgeBackground";
+                                default -> "planSort";
+                            };
                     TimeDriverConfigure.selectCategory(minecraft, key);
                     return;
                 }
@@ -3510,19 +5095,27 @@ final class StandardAe2Scenario {
                 return;
             }
         }
-        var button = minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                .map(net.minecraft.client.gui.components.Button.class::cast)
-                .filter(value -> value.getMessage().getString().equals(label))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Option button missing: " + label));
+        var button =
+                minecraft.screen.children().stream()
+                        .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                        .map(net.minecraft.client.gui.components.Button.class::cast)
+                        .filter(value -> value.getMessage().getString().equals(label))
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new IllegalStateException("Option button missing: " + label));
         DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
     }
 
     private static String configHash(Minecraft minecraft) {
         try {
             var directory = minecraft.gameDirectory.toPath().resolve("config");
-            var time = java.nio.file.Files.readAllBytes(directory.resolve("ae2craftingtime-client.toml"));
+            var time =
+                    java.nio.file.Files.readAllBytes(
+                            directory.resolve("ae2craftingtime-client.toml"));
             if (!TimeDriverConfigure.split()) return CaptureEvidence.sha256(time);
-            var core = java.nio.file.Files.readAllBytes(directory.resolve("ae2craftingcore-client.toml"));
+            var core =
+                    java.nio.file.Files.readAllBytes(
+                            directory.resolve("ae2craftingcore-client.toml"));
             var combined = new byte[core.length + time.length + 1];
             System.arraycopy(core, 0, combined, 0, core.length);
             combined[core.length] = 0;
@@ -3542,13 +5135,15 @@ final class StandardAe2Scenario {
         for (var addon : addonQuantityCases) captured.add(addon.name());
         result.add("captured", captured);
         try {
-            java.nio.file.Files.writeString(output.resolve("status-addon-keys.json"), result.toString());
+            java.nio.file.Files.writeString(
+                    output.resolve("status-addon-keys.json"), result.toString());
         } catch (java.io.IOException error) {
             throw new IllegalStateException("Cannot retain addon status key evidence", error);
         }
     }
 
-    private void writeUnicodeFontEvidence(Minecraft minecraft, String image, int requested, double effective) {
+    private void writeUnicodeFontEvidence(
+            Minecraft minecraft, String image, int requested, double effective) {
         var result = new com.google.gson.JsonObject();
         result.addProperty("schema", 1);
         result.addProperty("image", image);
@@ -3559,7 +5154,8 @@ final class StandardAe2Scenario {
         for (var id : minecraft.getResourcePackRepository().getSelectedIds()) packs.add(id);
         result.add("selectedResourcePacks", packs);
         try {
-            java.nio.file.Files.writeString(output.resolve(image.replace(".png", "-font-state.json")), result.toString());
+            java.nio.file.Files.writeString(
+                    output.resolve(image.replace(".png", "-font-state.json")), result.toString());
         } catch (java.io.IOException error) {
             throw new IllegalStateException("Cannot retain native Unicode font state", error);
         }
@@ -3570,47 +5166,79 @@ final class StandardAe2Scenario {
         try {
             var temp = path.resolveSibling(path.getFileName() + ".tmp");
             java.nio.file.Files.writeString(temp, new com.google.gson.Gson().toJson(value));
-            java.nio.file.Files.move(temp, path, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+            java.nio.file.Files.move(
+                    temp,
+                    path,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (java.io.IOException error) {
-            throw new IllegalStateException("Cannot save status amount relaunch continuation", error);
+            throw new IllegalStateException(
+                    "Cannot save status amount relaunch continuation", error);
         }
     }
 
-    private static AmountContinuation readAmountContinuation(java.nio.file.Path path, String world) {
+    private static AmountContinuation readAmountContinuation(
+            java.nio.file.Path path, String world) {
         try {
-            var value = new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(path), AmountContinuation.class);
-            if (value == null || value.schema() != 1 || !world.equals(value.world())
-                    || !System.getProperty("ae2craftingtime.test.campaign", "local").equals(value.campaign())
-                    || value.checks() == null || value.screenshots() == null || value.configSha256() == null)
-                throw new IllegalStateException("Status amount relaunch continuation identity differs");
+            var value =
+                    new com.google.gson.Gson()
+                            .fromJson(
+                                    java.nio.file.Files.readString(path), AmountContinuation.class);
+            if (value == null
+                    || value.schema() != 1
+                    || !world.equals(value.world())
+                    || !System.getProperty("ae2craftingtime.test.campaign", "local")
+                            .equals(value.campaign())
+                    || value.checks() == null
+                    || value.screenshots() == null
+                    || value.configSha256() == null)
+                throw new IllegalStateException(
+                        "Status amount relaunch continuation identity differs");
             return value;
         } catch (java.io.IOException error) {
-            throw new IllegalStateException("Cannot read status amount relaunch continuation", error);
+            throw new IllegalStateException(
+                    "Cannot read status amount relaunch continuation", error);
         }
     }
 
-    private record AmountContinuation(int schema, String world, String campaign, String configSha256,
-            List<String> checks, List<String> screenshots) {}
+    private record AmountContinuation(
+            int schema,
+            String world,
+            String campaign,
+            String configSha256,
+            List<String> checks,
+            List<String> screenshots) {}
 
     private void writeBadgeContinuation(BadgeContinuation value) {
         var path = output.resolve("badge-background-continuation.json");
         try {
             var temp = path.resolveSibling(path.getFileName() + ".tmp");
             java.nio.file.Files.writeString(temp, new com.google.gson.Gson().toJson(value));
-            java.nio.file.Files.move(temp, path, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+            java.nio.file.Files.move(
+                    temp,
+                    path,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (java.io.IOException error) {
-            throw new IllegalStateException("Cannot save badge-background relaunch continuation", error);
+            throw new IllegalStateException(
+                    "Cannot save badge-background relaunch continuation", error);
         }
     }
 
     private static BadgeContinuation readBadgeContinuation(java.nio.file.Path path, String world) {
         try {
-            var value = new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(path), BadgeContinuation.class);
-            if (value == null || value.schema() != 1 || !world.equals(value.world())
-                    || !System.getProperty("ae2craftingtime.test.campaign", "local").equals(value.campaign())
-                    || value.checks() == null || value.screenshots() == null || value.configSha256() == null)
+            var value =
+                    new com.google.gson.Gson()
+                            .fromJson(
+                                    java.nio.file.Files.readString(path), BadgeContinuation.class);
+            if (value == null
+                    || value.schema() != 1
+                    || !world.equals(value.world())
+                    || !System.getProperty("ae2craftingtime.test.campaign", "local")
+                            .equals(value.campaign())
+                    || value.checks() == null
+                    || value.screenshots() == null
+                    || value.configSha256() == null)
                 throw new IllegalStateException("Badge relaunch continuation identity differs");
             return value;
         } catch (java.io.IOException error) {
@@ -3618,32 +5246,69 @@ final class StandardAe2Scenario {
         }
     }
 
-    private record BadgeContinuation(int schema, String world, String campaign, String configSha256,
-            List<String> checks, List<String> screenshots) {}
+    private record BadgeContinuation(
+            int schema,
+            String world,
+            String campaign,
+            String configSha256,
+            List<String> checks,
+            List<String> screenshots) {}
 
     private static UiSnapshot.ObservedText rowText(UiSnapshot snapshot, String output, String key) {
         var row = snapshot.rows().stream().filter(r -> r.outputId().equals(output)).findFirst();
         if (row.isEmpty()) return null;
-        var translated = snapshot.text().stream().filter(t -> t.key().equals(key) && t.bounds() != null
-                && t.bounds().inside(row.get().cell())).findFirst();
+        var translated =
+                snapshot.text().stream()
+                        .filter(
+                                t ->
+                                        t.key().equals(key)
+                                                && t.bounds() != null
+                                                && t.bounds().inside(row.get().cell()))
+                        .findFirst();
         if (translated.isPresent()) return translated.get();
-        if (!key.equals("text.ae2craftingtime.waiting") && !key.equals("text.ae2craftingtime.ttc")
+        if (!key.equals("text.ae2craftingtime.waiting")
+                && !key.equals("text.ae2craftingtime.ttc")
                 && !key.equals("text.ae2craftingtime.ttc_delayed")) return null;
-        return snapshot.text().stream().filter(t -> t.key().equals("native-status-text") && t.bounds() != null
-                && t.bounds().inside(row.get().cell()) && snapshot.badges().stream()
-                        .anyMatch(badge -> t.bounds().inside(badge))
-                && (key.equals("text.ae2craftingtime.waiting")
-                        ? t.rendered().equals(com.ctux.ae2craftingtime.mc1201.TtcText.waiting().getString())
-                        : key.equals("text.ae2craftingtime.ttc_delayed")
-                                ? t.rendered().equals(com.ctux.ae2craftingtime.mc1201.TtcText.ttcDelayed().getString())
-                                : t.rendered().startsWith(com.ctux.ae2craftingtime.core.TtcSymbols.Symbol.TIME.glyph()
-                                        + " ~")))
-                .findFirst().orElse(null);
+        return snapshot.text().stream()
+                .filter(
+                        t ->
+                                t.key().equals("native-status-text")
+                                        && t.bounds() != null
+                                        && t.bounds().inside(row.get().cell())
+                                        && snapshot.badges().stream()
+                                                .anyMatch(badge -> t.bounds().inside(badge))
+                                        && (key.equals("text.ae2craftingtime.waiting")
+                                                ? t.rendered()
+                                                        .equals(
+                                                                com.ctux.ae2craftingtime.mc1201
+                                                                        .TtcText.waiting()
+                                                                        .getString())
+                                                : key.equals("text.ae2craftingtime.ttc_delayed")
+                                                        ? t.rendered()
+                                                                .equals(
+                                                                        com.ctux.ae2craftingtime
+                                                                                .mc1201.TtcText
+                                                                                .ttcDelayed()
+                                                                                .getString())
+                                                        : t.rendered()
+                                                                .startsWith(
+                                                                        com.ctux.ae2craftingtime
+                                                                                        .core
+                                                                                        .TtcSymbols
+                                                                                        .Symbol.TIME
+                                                                                        .glyph()
+                                                                                + " ~")))
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean hasPlate(String output, int providerOffset) {
-        return ProviderHighlightClient.plates().stream().anyMatch(plate -> plate.outputId().equals(output)
-                && plate.positions().contains(fixture.terminal.east(providerOffset)));
+        return ProviderHighlightClient.plates().stream()
+                .anyMatch(
+                        plate ->
+                                plate.outputId().equals(output)
+                                        && plate.positions()
+                                                .contains(fixture.terminal.east(providerOffset)));
     }
 
     private java.util.Set<String> plateOutputsAt(int providerOffset) {
@@ -3661,8 +5326,12 @@ final class StandardAe2Scenario {
     }
 
     private boolean hasEdge(String output, int providerOffset) {
-        return ProviderHighlightClient.liveEdges().stream().anyMatch(edge -> edge.outputId().equals(output)
-                && edge.positions().contains(fixture.terminal.east(providerOffset)));
+        return ProviderHighlightClient.liveEdges().stream()
+                .anyMatch(
+                        edge ->
+                                edge.outputId().equals(output)
+                                        && edge.positions()
+                                                .contains(fixture.terminal.east(providerOffset)));
     }
 
     private boolean hasBeam(int providerOffset) {
@@ -3671,19 +5340,27 @@ final class StandardAe2Scenario {
     }
 
     private static void validateLayout(UiSnapshot snapshot) {
-        if (!statusBadgesValid(snapshot,
+        if (!statusBadgesValid(
+                snapshot,
                 com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().badgeBackground())) {
             throw new IllegalStateException("Invalid standard status badge layout");
         }
-        var header = snapshot.text().stream().filter(t -> t.key().equals("native-title")
-                && t.bounds() != null && t.bounds().y() < snapshot.gui().y() + 19).findFirst();
+        var header =
+                snapshot.text().stream()
+                        .filter(
+                                t ->
+                                        t.key().equals("native-title")
+                                                && t.bounds() != null
+                                                && t.bounds().y() < snapshot.gui().y() + 19)
+                        .findFirst();
         if (header.isPresent() && !header.get().bounds().inside(snapshot.gui())) {
             throw new IllegalStateException("Standard status header escapes GUI");
         }
     }
 
     static boolean statusBadgesValid(UiSnapshot snapshot, boolean enabled) {
-        return LayoutValidator.validateBadges(snapshot).isEmpty() && snapshot.badges().isEmpty() != enabled;
+        return LayoutValidator.validateBadges(snapshot).isEmpty()
+                && snapshot.badges().isEmpty() != enabled;
     }
 
     private static boolean delayedTooltip(UiSnapshot snapshot) {
@@ -3693,42 +5370,95 @@ final class StandardAe2Scenario {
         var diagnostic = stall.get();
         // Compare rendered numbers to the synchronized diagnostic, not a seeded warning.
         var seconds = (long) Math.ceil(diagnostic.idleTicks() / 20.0);
-        var expected = ", " + com.ctux.ae2craftingtime.mc1201.TtcComponents.text("text.ae2craftingtime.stall.delayed").getString() + ": "
-                + com.ctux.ae2craftingtime.mc1201.TtcComponents.text("text.ae2craftingtime.value.whole_seconds", seconds).getString() + ", "
-                + net.minecraft.client.resources.language.I18n.get("text.ae2craftingtime.stall.typical") + ": "
-                + com.ctux.ae2craftingtime.mc1201.TtcComponents.time(
-                        com.ctux.ae2craftingtime.core.TimeEstimate.formatTicks(diagnostic.typicalDurationTicks())).getString();
-        return snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.stats.ttc")
-                && text.rendered().startsWith(com.ctux.ae2craftingtime.mc1201.TtcComponents.text(
-                        "text.ae2craftingtime.stats.ttc").getString() + ": ")
-                && text.rendered().endsWith(expected))
-                && snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.stall.improvements"))
+        var expected =
+                ", "
+                        + com.ctux.ae2craftingtime.mc1201.TtcComponents.text(
+                                        "text.ae2craftingtime.stall.delayed")
+                                .getString()
+                        + ": "
+                        + com.ctux.ae2craftingtime.mc1201.TtcComponents.text(
+                                        "text.ae2craftingtime.value.whole_seconds", seconds)
+                                .getString()
+                        + ", "
+                        + net.minecraft.client.resources.language.I18n.get(
+                                "text.ae2craftingtime.stall.typical")
+                        + ": "
+                        + com.ctux.ae2craftingtime.mc1201.TtcComponents.time(
+                                        com.ctux.ae2craftingtime.core.TimeEstimate.formatTicks(
+                                                diagnostic.typicalDurationTicks()))
+                                .getString();
+        return snapshot.tooltip().stream()
+                        .anyMatch(
+                                text ->
+                                        text.key().equals("text.ae2craftingtime.stats.ttc")
+                                                && text.rendered()
+                                                        .startsWith(
+                                                                com.ctux.ae2craftingtime.mc1201
+                                                                                .TtcComponents.text(
+                                                                                        "text.ae2craftingtime.stats.ttc")
+                                                                                .getString()
+                                                                        + ": ")
+                                                && text.rendered().endsWith(expected))
+                && snapshot.tooltip().stream()
+                        .anyMatch(
+                                text ->
+                                        text.key()
+                                                .equals("text.ae2craftingtime.stall.improvements"))
                 && WarningTooltipChecks.hasControls(snapshot.tooltip());
     }
 
     static boolean badgeStatusReady(List<UiSnapshot.Row> rows) {
-        return rows.stream().anyMatch(row -> row.outputId().equals("minecraft:stone")
-                && row.description().stream().anyMatch(CraftPlanScenario::isResolvedTtc))
-                && rows.stream().anyMatch(row -> row.outputId().equals("minecraft:smooth_stone")
-                && row.description().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.waiting")));
+        return rows.stream()
+                        .anyMatch(
+                                row ->
+                                        row.outputId().equals("minecraft:stone")
+                                                && row.description().stream()
+                                                        .anyMatch(CraftPlanScenario::isResolvedTtc))
+                && rows.stream()
+                        .anyMatch(
+                                row ->
+                                        row.outputId().equals("minecraft:smooth_stone")
+                                                && row.description().stream()
+                                                        .anyMatch(
+                                                                text ->
+                                                                        text.key()
+                                                                                .equals(
+                                                                                        "text.ae2craftingtime.waiting")));
     }
 
     static boolean planEstimatesReady(List<UiSnapshot.Row> rows) {
-        return List.of("minecraft:stone", "minecraft:smooth_stone").stream().allMatch(id -> rows.stream()
-                .anyMatch(row -> row.outputId().equals(id)
-                        && row.description().stream().anyMatch(CraftPlanScenario::isResolvedTtc)));
+        return List.of("minecraft:stone", "minecraft:smooth_stone").stream()
+                .allMatch(
+                        id ->
+                                rows.stream()
+                                        .anyMatch(
+                                                row ->
+                                                        row.outputId().equals(id)
+                                                                && row.description().stream()
+                                                                        .anyMatch(
+                                                                                CraftPlanScenario
+                                                                                        ::isResolvedTtc)));
     }
 
     static List<UiSnapshot.ObservedText> cpuCardTotals(UiSnapshot snapshot) {
-        return snapshot.text().stream().filter(t -> t.key().equals("text.ae2craftingtime.ttc")
-                && t.bounds() != null && t.bounds().y() >= snapshot.gui().y() + 19).toList();
+        return snapshot.text().stream()
+                .filter(
+                        t ->
+                                t.key().equals("text.ae2craftingtime.ttc")
+                                        && t.bounds() != null
+                                        && t.bounds().y() >= snapshot.gui().y() + 19)
+                .toList();
     }
 
-    private static void mark(Map<String, Boolean> checks, String key, boolean value) {
+    static void mark(Map<String, Boolean> checks, String key, boolean value) {
         if (checks.containsKey(key)) checks.put(key, value);
     }
 
-    void releaseKeys() { stats.releaseKeys(); cleanup(); }
+    void releaseKeys() {
+        stats.releaseKeys();
+        cleanup();
+    }
+
     void cleanup() {
         if (aelis != null) aelis.close();
         if (compactHover != null) compactHover.close();
@@ -3748,7 +5478,8 @@ final class StandardAe2Scenario {
                 DriverPlatform.resizeDisplay(minecraft);
             }
             restoreStatusInteraction(minecraft);
-            if (statusProgressOriginal != null && minecraft.screen instanceof CraftingStatusScreen screen)
+            if (statusProgressOriginal != null
+                    && minecraft.screen instanceof CraftingStatusScreen screen)
                 ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) screen)
                         .ae2craftingtime_test_driver$setStatus(statusProgressOriginal);
             restoreNativeTitleOption();
@@ -3761,90 +5492,151 @@ final class StandardAe2Scenario {
     private void setStatusVisualOptions(boolean background, boolean shadow, boolean statusRows)
             throws java.io.IOException {
         var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND, background);
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW, shadow);
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS, statusRows);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND, background);
+        options.features()
+                .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW, shadow);
+        options.features()
+                .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS, statusRows);
         com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
     }
 
     private void restoreStatusVisualOptions() throws java.io.IOException {
-        if (originalStatusBadgeBackground == null || originalStatusTextShadow == null
+        if (originalStatusBadgeBackground == null
+                || originalStatusTextShadow == null
                 || originalStatusRows == null) return;
         var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND,
-                originalStatusBadgeBackground);
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW,
-                originalStatusTextShadow);
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS,
-                originalStatusRows);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.BADGE_BACKGROUND,
+                        originalStatusBadgeBackground);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.TEXT_SHADOW,
+                        originalStatusTextShadow);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.STATUS_ROWS,
+                        originalStatusRows);
         com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
         originalStatusBadgeBackground = null;
         originalStatusTextShadow = null;
         originalStatusRows = null;
     }
 
-    private static void verifyAmountTooltip(UiSnapshot snapshot, int quantityCase,
+    private static void verifyAmountTooltip(
+            UiSnapshot snapshot,
+            int quantityCase,
             appeng.menu.me.crafting.CraftingStatusEntry expected) {
-        var labels = List.of(appeng.core.localization.GuiText.FromStorage,
-                appeng.core.localization.GuiText.Crafting, appeng.core.localization.GuiText.Scheduled);
-        long[] raw = {expected.getStoredAmount(), expected.getActiveAmount(), expected.getPendingAmount()};
+        var labels =
+                List.of(
+                        appeng.core.localization.GuiText.FromStorage,
+                        appeng.core.localization.GuiText.Crafting,
+                        appeng.core.localization.GuiText.Scheduled);
+        long[] raw = {
+            expected.getStoredAmount(), expected.getActiveAmount(), expected.getPendingAmount()
+        };
         for (int category = 0; category < raw.length; category++) {
-            var label = (net.minecraft.network.chat.contents.TranslatableContents)
-                    labels.get(category).text("").getContents();
-            String full = raw[category] > 0 ? expected.getWhat().formatAmount(raw[category],
-                    appeng.api.stacks.AmountFormat.FULL) : null;
+            var label =
+                    (net.minecraft.network.chat.contents.TranslatableContents)
+                            labels.get(category).text("").getContents();
+            String full =
+                    raw[category] > 0
+                            ? expected.getWhat()
+                                    .formatAmount(
+                                            raw[category], appeng.api.stacks.AmountFormat.FULL)
+                            : null;
             final int nativeCategory = category;
-            if (snapshot.tooltip().stream().anyMatch(text -> text.key().equals(label.getKey())
-                    && full != null && text.arguments().contains(full)) != (full != null))
-                throw new IllegalStateException("Synthetic native amount case " + quantityCase
-                        + " lost full tooltip category " + nativeCategory + "=" + full);
+            if (snapshot.tooltip().stream()
+                            .anyMatch(
+                                    text ->
+                                            text.key().equals(label.getKey())
+                                                    && full != null
+                                                    && text.arguments().contains(full))
+                    != (full != null))
+                throw new IllegalStateException(
+                        "Synthetic native amount case "
+                                + quantityCase
+                                + " lost full tooltip category "
+                                + nativeCategory
+                                + "="
+                                + full);
         }
     }
 
-    private boolean tickScaleOneStatusInteraction(Minecraft minecraft, UiSnapshot snapshot,
-            Consumer<String> screenshot, BiConsumer<Integer, Integer> moveMouse) throws Exception {
+    private boolean tickScaleOneStatusInteraction(
+            Minecraft minecraft,
+            UiSnapshot snapshot,
+            Consumer<String> screenshot,
+            BiConsumer<Integer, Integer> moveMouse)
+            throws Exception {
         if (!(minecraft.screen instanceof CraftingStatusScreen screen)) return false;
         var accessor = (com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) screen;
         if (statusInteractionStep == 0) {
-            if (!server(minecraft, player -> {
-                // Stone and smooth stone already have samples; reseeding changes the fixed TTC scale fixture.
-                fixture.seed(player, net.minecraft.world.item.Items.DIRT);
-                return true;
-            })) return false;
+            if (!server(
+                    minecraft,
+                    player -> {
+                        // Stone and smooth stone already have samples; reseeding changes the fixed
+                        // TTC scale fixture.
+                        fixture.seed(player, net.minecraft.world.item.Items.DIRT);
+                        return true;
+                    })) return false;
             statusInteractionOriginal = accessor.ae2craftingtime_test_driver$status();
-            var items = List.of(net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.GLASS,
-                    net.minecraft.world.item.Items.SMOOTH_STONE, net.minecraft.world.item.Items.DIRT);
+            var items =
+                    List.of(
+                            net.minecraft.world.item.Items.STONE,
+                            net.minecraft.world.item.Items.GLASS,
+                            net.minecraft.world.item.Items.SMOOTH_STONE,
+                            net.minecraft.world.item.Items.DIRT);
             var entries = new java.util.ArrayList<appeng.menu.me.crafting.CraftingStatusEntry>();
             for (int index = 0; index < items.size(); index++) {
-                entries.add(new appeng.menu.me.crafting.CraftingStatusEntry(910000L + index,
-                        appeng.api.stacks.AEItemKey.of(items.get(index)), 0, 1, 0));
+                entries.add(
+                        new appeng.menu.me.crafting.CraftingStatusEntry(
+                                910000L + index,
+                                appeng.api.stacks.AEItemKey.of(items.get(index)),
+                                0,
+                                1,
+                                0));
             }
             statusInteractionFixture = StandardCraftFixture.fullStatus(entries);
             var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-            originalStatusSortControl = options.features().enabled(
-                    com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL);
-            options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL, false);
+            originalStatusSortControl =
+                    options.features()
+                            .enabled(
+                                    com.ctux.ae2craftingtime.core.OptionFeature
+                                            .STATUS_SORT_CONTROL);
+            options.features()
+                    .setEnabled(
+                            com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL, false);
             com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
-            accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(statusInteractionFixture));
+            accessor.ae2craftingtime_test_driver$setStatus(
+                    UiObservationStore.synthetic(statusInteractionFixture));
             stats.next();
             moveMouse.accept(0, 0);
             statusInteractionStep = 1;
             return false;
         }
         if (accessor.ae2craftingtime_test_driver$status() != statusInteractionFixture) {
-            accessor.ae2craftingtime_test_driver$setStatus(UiObservationStore.synthetic(statusInteractionFixture));
+            accessor.ae2craftingtime_test_driver$setStatus(
+                    UiObservationStore.synthetic(statusInteractionFixture));
             return false;
         }
         if (statusInteractionStep == 1) {
-            if (snapshot.guiScale() != 1 || snapshot.scroll() != 0 || snapshot.rows().size() != 2) return false;
-            statusInteractionTopOutputs = snapshot.rows().stream().map(UiSnapshot.Row::outputId).toList();
-            moveMouse.accept(snapshot.rows().get(0).cell().centerX(), snapshot.rows().get(0).cell().centerY());
+            if (snapshot.guiScale() != 1 || snapshot.scroll() != 0 || snapshot.rows().size() != 2)
+                return false;
+            statusInteractionTopOutputs =
+                    snapshot.rows().stream().map(UiSnapshot.Row::outputId).toList();
+            moveMouse.accept(
+                    snapshot.rows().get(0).cell().centerX(),
+                    snapshot.rows().get(0).cell().centerY());
             statusInteractionStep = 2;
             return false;
         }
         if (statusInteractionStep == 2) {
             var first = snapshot.rows().get(0);
-            if (!first.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
+            if (!first.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId")))
+                return false;
             if (!stats.click(minecraft, snapshot, first.outputId(), false, 1)) return false;
             screenshot.accept("status-scale-1-first-native-hover-click.png");
             stats.next();
@@ -3855,25 +5647,33 @@ final class StandardAe2Scenario {
         }
         if (statusInteractionStep == 3) {
             if (snapshot.scroll() != 2 || snapshot.rows().size() != 2) return false;
-            if (snapshot.rows().stream().anyMatch(row -> statusInteractionTopOutputs.contains(row.outputId())))
-                throw new IllegalStateException("Native scale-1 last page reused a first-page entry");
-            moveMouse.accept(snapshot.rows().get(0).cell().centerX(), snapshot.rows().get(0).cell().centerY());
+            if (snapshot.rows().stream()
+                    .anyMatch(row -> statusInteractionTopOutputs.contains(row.outputId())))
+                throw new IllegalStateException(
+                        "Native scale-1 last page reused a first-page entry");
+            moveMouse.accept(
+                    snapshot.rows().get(0).cell().centerX(),
+                    snapshot.rows().get(0).cell().centerY());
             statusInteractionStep = 4;
             return false;
         }
         if (statusInteractionStep == 4) {
             var first = snapshot.rows().get(0);
-            if (!first.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
+            if (!first.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId")))
+                return false;
             if (!stats.click(minecraft, snapshot, first.outputId(), false, 1)) return false;
             screenshot.accept("status-scale-1-scroll-first-native-hover-click.png");
             stats.next();
-            moveMouse.accept(snapshot.rows().get(1).cell().centerX(), snapshot.rows().get(1).cell().centerY());
+            moveMouse.accept(
+                    snapshot.rows().get(1).cell().centerX(),
+                    snapshot.rows().get(1).cell().centerY());
             statusInteractionStep = 5;
             return false;
         }
         if (statusInteractionStep == 5) {
             var last = snapshot.rows().get(1);
-            if (!last.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
+            if (!last.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId")))
+                return false;
             if (!stats.click(minecraft, snapshot, last.outputId(), false, 1)) return false;
             statusInteractionLastOutput = last.outputId();
             screenshot.accept("status-scale-1-scroll-last-native-hover-click.png");
@@ -3906,36 +5706,59 @@ final class StandardAe2Scenario {
         if (statusInteractionStep == 9) {
             var last = snapshot.rows().get(1);
             if (!last.outputId().equals(statusInteractionLastOutput)
-                    || !last.outputId().equals(UiObservationStore.nativeHover(snapshot).get("outputId"))) return false;
+                    || !last.outputId()
+                            .equals(UiObservationStore.nativeHover(snapshot).get("outputId")))
+                return false;
             if (!stats.click(minecraft, snapshot, last.outputId(), false, 1)) return false;
             screenshot.accept("status-scale-1-after-resize-native-hover-click.png");
             stats.next();
             statusInstantKey = new com.ctux.ae2craftingtime.core.ProfileKey(last.outputId());
-            statusInstantOriginal = com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.get(statusInstantKey)
-                    .orElse(null);
+            statusInstantOriginal =
+                    com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE
+                            .get(statusInstantKey)
+                            .orElse(null);
             var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-            originalStatusInstant = options.features().enabled(
-                    com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS);
-            options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS, true);
+            originalStatusInstant =
+                    options.features()
+                            .enabled(com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS);
+            options.features()
+                    .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS, true);
             com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
             moveMouse.accept(0, 0);
             statusInstantStarted = System.nanoTime();
             statusInteractionStep = 10;
             return false;
         }
-        var instant = new com.ctux.ae2craftingtime.core.ProfileStats(3, 1, 1000, 20000, 1,
-                com.ctux.ae2craftingtime.core.ProfileUnit.ITEM, true);
+        var instant =
+                new com.ctux.ae2craftingtime.core.ProfileStats(
+                        3, 1, 1000, 20000, 1, com.ctux.ae2craftingtime.core.ProfileUnit.ITEM, true);
         com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.replace(
                 List.of(new com.ctux.ae2craftingtime.core.StatsEntry(statusInstantKey, instant)));
-        var row = snapshot.rows().stream().filter(value -> value.outputId().equals(statusInstantKey.outputId()))
-                .findFirst().orElse(null);
-        var line = row == null ? null : row.description().stream().filter(value ->
-                value.key().equals("text.ae2craftingtime.ttc") && value.rendered().contains(
-                        net.minecraft.client.resources.language.I18n.get("text.ae2craftingtime.instant")))
-                .findFirst().orElse(null);
+        var row =
+                snapshot.rows().stream()
+                        .filter(value -> value.outputId().equals(statusInstantKey.outputId()))
+                        .findFirst()
+                        .orElse(null);
+        var line =
+                row == null
+                        ? null
+                        : row.description().stream()
+                                .filter(
+                                        value ->
+                                                value.key().equals("text.ae2craftingtime.ttc")
+                                                        && value.rendered()
+                                                                .contains(
+                                                                        net.minecraft.client
+                                                                                .resources.language
+                                                                                .I18n.get(
+                                                                                "text.ae2craftingtime.instant")))
+                                .findFirst()
+                                .orElse(null);
         if (line == null) {
-            if (System.nanoTime() - statusInstantStarted > java.util.concurrent.TimeUnit.SECONDS.toNanos(5))
-                throw new IllegalStateException("Controlled native scale-1 Status row did not render Instant");
+            if (System.nanoTime() - statusInstantStarted
+                    > java.util.concurrent.TimeUnit.SECONDS.toNanos(5))
+                throw new IllegalStateException(
+                        "Controlled native scale-1 Status row did not render Instant");
             return false;
         }
         if (!snapshot.tooltip().isEmpty()) {
@@ -3944,9 +5767,14 @@ final class StandardAe2Scenario {
             return false;
         }
         if (++statusInstantClearFrames < 2) return false;
-        if (snapshot.guiScale() != 1 || row.cell().height() != 54 || snapshot.text().stream().noneMatch(value ->
-                value.bounds() != null && value.rendered().equals(line.rendered())
-                        && value.bounds().inside(row.cell())))
+        if (snapshot.guiScale() != 1
+                || row.cell().height() != 54
+                || snapshot.text().stream()
+                        .noneMatch(
+                                value ->
+                                        value.bounds() != null
+                                                && value.rendered().equals(line.rendered())
+                                                && value.bounds().inside(row.cell())))
             throw new IllegalStateException("Instant glyph did not fit its native 54px Status row");
         screenshot.accept("status-scale-1-instant-row.png");
         restoreStatusInteraction(minecraft);
@@ -3954,28 +5782,37 @@ final class StandardAe2Scenario {
     }
 
     private void restoreStatusInteraction(Minecraft minecraft) throws java.io.IOException {
-        if (statusInteractionOriginal != null && minecraft.screen instanceof CraftingStatusScreen screen) {
+        if (statusInteractionOriginal != null
+                && minecraft.screen instanceof CraftingStatusScreen screen) {
             ((com.ctux.ae2craftingtime.testdriver.mixin.CraftingStatusAccessor) screen)
                     .ae2craftingtime_test_driver$setStatus(statusInteractionOriginal);
             statusInteractionOriginal = null;
         }
         if (statusInstantKey != null) {
-            if (statusInstantOriginal == null) com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.remove(statusInstantKey);
-            else com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.replace(List.of(
-                    new com.ctux.ae2craftingtime.core.StatsEntry(statusInstantKey, statusInstantOriginal)));
+            if (statusInstantOriginal == null)
+                com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.remove(statusInstantKey);
+            else
+                com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.replace(
+                        List.of(
+                                new com.ctux.ae2craftingtime.core.StatsEntry(
+                                        statusInstantKey, statusInstantOriginal)));
             statusInstantKey = null;
         }
         if (originalStatusInstant != null) {
             var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-            options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS,
-                    originalStatusInstant);
+            options.features()
+                    .setEnabled(
+                            com.ctux.ae2craftingtime.core.OptionFeature.INSTANT_STATUS,
+                            originalStatusInstant);
             com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
             originalStatusInstant = null;
         }
         if (originalStatusSortControl != null) {
             var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-            options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL,
-                    originalStatusSortControl);
+            options.features()
+                    .setEnabled(
+                            com.ctux.ae2craftingtime.core.OptionFeature.STATUS_SORT_CONTROL,
+                            originalStatusSortControl);
             com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
             originalStatusSortControl = null;
         }
@@ -3983,8 +5820,11 @@ final class StandardAe2Scenario {
 
     private void restoreDelayedStatus() {
         if (originalDelayedStatus == null) return;
-        com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().features()
-                .setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS, originalDelayedStatus);
+        com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current()
+                .features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.DELAYED_STATUS,
+                        originalDelayedStatus);
         originalDelayedStatus = null;
     }
 
@@ -3997,27 +5837,38 @@ final class StandardAe2Scenario {
 
     private String statsOutput() {
         // Reset the waiting status row so the running furnace keeps its real in-flight sample.
-        return phase.ordinal() < Stage.OPEN_STATUS.ordinal() ? "minecraft:stone" : "minecraft:smooth_stone";
+        return phase.ordinal() < Stage.OPEN_STATUS.ordinal()
+                ? "minecraft:stone"
+                : "minecraft:smooth_stone";
     }
 
-    private void startDensePlan(Minecraft minecraft, appeng.menu.me.crafting.CraftConfirmMenu menu,
+    private void startDensePlan(
+            Minecraft minecraft,
+            appeng.menu.me.crafting.CraftConfirmMenu menu,
             appeng.menu.me.crafting.CraftingPlanSummary summary,
-            appeng.menu.me.crafting.CraftingPlanSummaryEntry entry) throws java.io.IOException {
+            appeng.menu.me.crafting.CraftingPlanSummaryEntry entry)
+            throws java.io.IOException {
         // Client-only presentation fixture, installed after the real plan's lifecycle checks.
         var denseEntries = new java.util.ArrayList<>(summary.getEntries());
-        var denseEntry = new appeng.menu.me.crafting.CraftingPlanSummaryEntry(entry.getWhat(),
-                entry.getMissingAmount(), 1, entry.getCraftAmount());
+        var denseEntry =
+                new appeng.menu.me.crafting.CraftingPlanSummaryEntry(
+                        entry.getWhat(), entry.getMissingAmount(), 1, entry.getCraftAmount());
         denseEntries.set(denseEntries.indexOf(entry), denseEntry);
-        menu.setPlan(new appeng.menu.me.crafting.CraftingPlanSummary(summary.getUsedBytes(),
-                summary.isSimulation(), denseEntries));
+        menu.setPlan(
+                new appeng.menu.me.crafting.CraftingPlanSummary(
+                        summary.getUsedBytes(), summary.isSimulation(), denseEntries));
         var labels = (com.ctux.ae2craftingtime.mc1201.RecurrentPlanEntry) denseEntry;
         labels.ae2craftingtime$recurrent(true);
         labels.ae2craftingtime$storedVariant(true);
         variantDenseOriginalScale = minecraft.options.guiScale().get();
         var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-        variantDenseOriginalCompact = options.features().enabled(
-                com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS);
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS, false);
+        variantDenseOriginalCompact =
+                options.features()
+                        .enabled(
+                                com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS, false);
         com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
         minecraft.options.guiScale().set(1);
         DriverPlatform.resizeDisplay(minecraft);
@@ -4027,8 +5878,10 @@ final class StandardAe2Scenario {
 
     private void restoreDensePlanOptions(Minecraft minecraft) throws java.io.IOException {
         var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS,
-                variantDenseOriginalCompact);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.COMPACT_STATUS_AMOUNTS,
+                        variantDenseOriginalCompact);
         com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
         minecraft.options.guiScale().set(variantDenseOriginalScale);
         DriverPlatform.resizeDisplay(minecraft);
@@ -4045,30 +5898,52 @@ final class StandardAe2Scenario {
     private void restoreNativeTitleOption() throws java.io.IOException {
         if (originalStatusTotal == null) return;
         var options = com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.current().copy();
-        options.features().setEnabled(com.ctux.ae2craftingtime.core.OptionFeature.STATUS_TOTAL,
-                originalStatusTotal);
+        options.features()
+                .setEnabled(
+                        com.ctux.ae2craftingtime.core.OptionFeature.STATUS_TOTAL,
+                        originalStatusTotal);
         com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime.apply(options);
         originalStatusTotal = null;
     }
 
-    static boolean freshNativeStatus(UiSnapshot.StatusObservation status, int serial, String job, String output,
-            long frame, long beforeFrame, boolean newStatusObject) {
-        return status != null && "native".equals(status.provenance()) && newStatusObject
-                && frame > beforeFrame && java.util.Objects.equals(status.selectedCpuSerial(), serial)
-                && job != null && !job.isBlank() && job.equals(status.selectedJobUuid())
-                && output != null && output.equals(status.selectedOutputId())
+    static boolean freshNativeStatus(
+            UiSnapshot.StatusObservation status,
+            int serial,
+            String job,
+            String output,
+            long frame,
+            long beforeFrame,
+            boolean newStatusObject) {
+        return status != null
+                && "native".equals(status.provenance())
+                && newStatusObject
+                && frame > beforeFrame
+                && java.util.Objects.equals(status.selectedCpuSerial(), serial)
+                && job != null
+                && !job.isBlank()
+                && job.equals(status.selectedJobUuid())
+                && output != null
+                && output.equals(status.selectedOutputId())
                 && status.cpuElapsedNanos() != null;
     }
 
-    static boolean nativeEtaMatches(UiSnapshot.StatusObservation status, String title,
-            String statusText, String etaFormat) {
+    static boolean nativeEtaMatches(
+            UiSnapshot.StatusObservation status,
+            String title,
+            String statusText,
+            String etaFormat) {
         if (status == null || title == null) return false;
-        long eta = (long) (status.elapsedNanos()
-                / Math.max(1d, (double) status.completedCount()) * status.remainingCount());
+        long eta =
+                (long)
+                        (status.elapsedNanos()
+                                / Math.max(1d, (double) status.completedCount())
+                                * status.remainingCount());
         if (eta <= 0) return false;
-        var formatted = org.apache.commons.lang3.time.DurationFormatUtils.formatDuration(
-                java.util.concurrent.TimeUnit.MILLISECONDS.convert(eta, java.util.concurrent.TimeUnit.NANOSECONDS),
-                etaFormat);
+        var formatted =
+                org.apache.commons.lang3.time.DurationFormatUtils.formatDuration(
+                        java.util.concurrent.TimeUnit.MILLISECONDS.convert(
+                                eta, java.util.concurrent.TimeUnit.NANOSECONDS),
+                        etaFormat);
         return title.equals(statusText + " - " + formatted);
     }
 
