@@ -11,7 +11,7 @@ const matrix = [
   ["Applied Energistics 2",true,["15.4.12","Yes (craft-plan, no-space-status, no-provider-status)"],["15.4.12","Yes (craft-plan, no-space-status, no-provider-status)"],["19.2.20","Yes (craft-plan, no-space-status, no-provider-status)"],["26.1.15-beta","Yes (craft-plan, no-space-status, no-provider-status)"]],
   ["GuideME",false,["20.1.15","Yes (guide book)"],["AE2 bundled guide","Yes (guide book)"],["21.1.22","Yes (guide book)"],["26.1.17-beta","Yes (guide book)"]],
   ["Applied Enhancements",false,["1.2.4-forge","Yes (aelis-plan)"],null,["1.2.5 (latest)","Yes (aelis-plan)"],null],
-  ["Crafting Tree",false,["1.0.1","Yes (scenario)"],["Not pinned","No"],["1.21.1-1.1.1","Yes (crafting-tree-screen)"],null],
+  ["Crafting Tree",false,["1.20.1-1.1.1","Yes (crafting-tree-screen)"],["Not pinned","No"],["1.21.1-1.1.1","Yes (crafting-tree-screen)"],null],
   ["Data Energistics",false,null,null,["3.4.7","Yes (data-energistics-trinity and separate reload)"],null],
   ["Applied Mekanistics",false,["1.4.3","Yes (appmek-cpu)"],null,["1.6.3","Yes (appmek-cpu)"],null],
   ["AdvancedAE",false,["1.3.6-1.20.1","Yes (scenario)"],null,["1.6.12-1.21.1","Yes (advancedae-cpu)"],["26.1.7","Yes (advancedae-cpu)"]],

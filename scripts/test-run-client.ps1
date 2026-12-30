@@ -450,14 +450,15 @@ try {
         if ($_.Exception.Message -ne "Test-driver build failed") { throw }
     } finally { Remove-Item Env:\AE2CT_DRIVER_BUILD_FAIL -ErrorAction SilentlyContinue }
 
-    $badFile = Join-Path $temp "versions\1.20.1-forge\run-dev\resolved-mods\a1RwDz90.jar"
+    $treeFile = ($forge.projects | Where-Object project_id -eq 'a1RwDz90').compatible_curseforge.filename
+    $badFile = Join-Path $temp "versions\1.20.1-forge\run-dev\resolved-mods\$treeFile"
     Remove-Item -LiteralPath $badFile -Force
     $global:Ae2CtBadDownload = $true
     try {
         & $script -Target "1.20.1-forge" -Root $temp -VersionMatrix $testMatrix -ResolveOnly 6>&1 | Out-Null
         throw "Expected a hash mismatch"
     } catch {
-        if ($_.Exception.Message -notlike "Hash mismatch for *") { throw }
+        if ($_.Exception.Message -ne "Hash mismatch for $treeFile") { throw }
     } finally { $global:Ae2CtBadDownload = $false }
     foreach ($target in @('1.20.1-forge','1.20.1-fabric')) {
         $packaged = Join-Path $temp "packaged-$target"
