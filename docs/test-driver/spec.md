@@ -2,6 +2,9 @@
 
 ## Forge 1.18.2 ATM7 check
 
+For a Forge update, follow the [loader comparison](#legacy-forge-comparison)
+with AE2 11.7.6 in separate ttc-atm7 worlds. Keep the managed pack intact.
+
 Use a disposable creative world named ttc-atm7. Follow the plan and status
 steps below. ATM7 has Lazier AE2, so test ME Requester separately. Run the
 bridge, mana and gas checks on the pack network. After returning hydrogen,
