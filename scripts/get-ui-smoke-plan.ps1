@@ -194,6 +194,10 @@ foreach ($id in $ids) {
     if ($Latest -and $full -and $id -eq '1.21.1-neoforge') {
         $cases = @($cases | Where-Object { $_ -cnotlike 'data-energistics-trinity-*' })
     }
+    # WCWT crashes on the first player tick with the pinned AE2 Curios API (#1165).
+    if ($full -and !$Latest -and $id -eq '26.1.2-neoforge') {
+        $cases = @($cases | Where-Object { $_ -cne 'ae2wcwt-terminal' })
+    }
     $primary = @($cases)
     $catalogue = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'ui-smoke-groups.json') -Raw | ConvertFrom-Json
     $clients = Get-Content -LiteralPath (Join-Path $MatrixDirectory 'run-client-versions.json') -Raw | ConvertFrom-Json

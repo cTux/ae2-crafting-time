@@ -297,7 +297,12 @@ try {
             'data-energistics-trinity-reload-cpu' -cnotin $trinityCases) `
         'Focused Trinity qualification must be exactly seven cases in one compatible Data graph'
     Assert ($full.targets[3].cases.Count -eq 31 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases -and
-            'merequester-screen' -cin $full.targets[3].cases -and 'ae2wcwt-terminal' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 31 leaves including the Plus mirror and WCWT terminal'
+            'merequester-screen' -cin $full.targets[3].cases -and 'ae2wcwt-terminal' -cnotin $full.targets[3].graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[3].notSelectedCases) 'Only the incompatible WCWT terminal leaves the 26.1.2 compatible suite'
+    $latest26 = (& $planner -Repository $temp -Target '26.1.2-neoforge' -Latest).targets[0]
+    Assert ('ae2wcwt-terminal' -cin $latest26.graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[0].graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[2].graphs.cases) 'Keep WCWT diagnostics and both unaffected loaders'
     Reject { & $planner -Repository $temp -Target 1.20.1-forge -SplitConflicts } 'Never split the compatible suite'
     foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]
