@@ -39,6 +39,9 @@ before including the target in a release. Check the
 
 ## Code Boundaries
 
+Use the [Java review checklist](java-and-modding-conventions.md#pull-request-review)
+when planning a change and again before merging it.
+
 - Reuse existing shared code, resources, docs, tests, and Gradle wiring as much
   as possible before adding version-specific copies.
 - Put Minecraft-free logic in `<mod>/src/main/java`.
