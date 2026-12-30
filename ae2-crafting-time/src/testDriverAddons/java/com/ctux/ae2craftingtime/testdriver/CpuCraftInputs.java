@@ -9,9 +9,9 @@ import appeng.core.definitions.AEItems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
-/** Stock the eight cobblestone used by the positive furnace craft only. */
+/** Stock one furnace craft and its follow-up estimate on the positive CPU grid. */
 final class CpuCraftInputs {
-    private static final int REQUIRED = 8;
+    private static final int REQUIRED = 2 * 8;
 
     static void prepare(IGrid grid, ServerPlayer player) {
         var available = available(grid, player);
