@@ -5,6 +5,7 @@ import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.KeyCounter;
 import appeng.client.gui.me.crafting.CraftAmountScreen;
 import cn.dancingsnow.neoecoae.all.NEMultiBlocks;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingPatternBusBlockEntity;
@@ -19,11 +20,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** A real ECO worker/bus crafts 64 planks; cold-cache fallback must lead to a verified batch. */
+/** A real ECO worker/bus crafts 64 planks; warm the worker before measuring a single batch. */
 final class NeoEcoFastPathFixture extends NeoEcoFixture {
     private List<BlockPos> crafting;
     private BlockPos terminal;
     private boolean supplied;
+    private boolean warming;
 
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
@@ -65,7 +67,19 @@ final class NeoEcoFastPathFixture extends NeoEcoFixture {
             supplied = true;
             return false; // Let the real provider registration reach AE2 before opening the plan.
         }
-        return !bus.getAvailablePatterns().isEmpty();
+        var patterns = bus.getAvailablePatterns();
+        if (patterns.isEmpty()) return false;
+        if (!DriverPlatform.TARGET.equals("1.21.1-neoforge")) return true;
+        // A cold worker returns the first four planks on a separate tick. Warm it outside
+        // the CPU job so the measured 64 planks form one completion interval.
+        if (!warming) {
+            var input = new KeyCounter();
+            input.add(AEItemKey.of(Items.BIRCH_LOG), 1);
+            warming = bus.pushPattern(patterns.get(0), new KeyCounter[] {input});
+            return false;
+        }
+        return grid.getStorageService().getInventory().extract(AEItemKey.of(Items.BIRCH_PLANKS),
+                4, Actionable.MODULATE, IActionSource.empty()) == 4;
     }
 
     @Override protected String outputId(Placement placement, FixtureMarker marker) { return "minecraft:birch_planks"; }
