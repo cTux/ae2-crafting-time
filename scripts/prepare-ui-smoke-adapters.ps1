@@ -89,6 +89,10 @@ if (!$BaseOnly) {
             $expected.Remove('data_energistics_trinity_ui')
         }
     }
+    if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('neoecoae') -and
+            (Test-Path -LiteralPath (Join-Path $mods 'neoecoae-21.3.2.jar'))) {
+        $expected['neoecoae'] = 'grid-long'
+    }
     if ($expected.Contains('data_energistics') -and
             (Test-Path -LiteralPath (Join-Path $mods 'data_energistics-1.21.1-3.3.5.jar'))) {
         $expected['data_energistics'] = 'trinity-3-3-5'

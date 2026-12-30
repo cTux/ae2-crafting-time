@@ -40,6 +40,14 @@ public abstract class NeoEcoGridFastPathMixin {
         if (result != null) ae2craftingtime$observeBatch(request, result.acceptedCrafts());
     }
 
+    // Computatio is bundled only on newer clients. Keep its type out of the callback signature.
+    @Inject(method = EXACT + ")Lcom/y271727uy/computatio/api/amount/PlannerAmount;", at = @At("RETURN"), require = 0)
+    private void observePlanner(CallbackInfoReturnable<?> callback,
+            @Local(argsOnly = true) ECOCraftingDispatchRequest request) throws ReflectiveOperationException {
+        var accepted = callback.getReturnValue();
+        ae2craftingtime$observeBatch(request, (long) accepted.getClass().getMethod("longValueSaturated").invoke(accepted));
+    }
+
     // Only the inner overload owns the old exact count.
     @Inject(method = EXACT + "Ljava/lang/Long;)Ljava/math/BigInteger;", at = @At("RETURN"), require = 0)
     private void observeExact(CallbackInfoReturnable<BigInteger> callback,

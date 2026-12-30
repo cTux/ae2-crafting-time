@@ -98,6 +98,15 @@ try {
             throw "Missing focused Trinity checks for $profile"
         }
     }
+    $oldEco = Join-Path $mods 'neoecoae-21.3.2.jar'
+    foreach ($variant in 'grid-planner','grid-long') {
+        if ($variant -eq 'grid-long') { New-Item -ItemType File -Path $oldEco | Out-Null }
+        & $prepare @neo -ProjectId udZtKfzP
+        if ((Get-Content (Join-Path $temp 'expected-adapters.json') -Raw | ConvertFrom-Json).neoecoae -cne $variant) {
+            throw "Expected NeoEco adapter $variant"
+        }
+    }
+    Remove-Item -LiteralPath $oldEco
     $oldData = Join-Path $temp 'mods/data_energistics-1.21.1-3.3.5.jar'
     New-Item -ItemType File -Path $oldData | Out-Null
     & $prepare @neo -ProjectId 1565514

@@ -35,6 +35,10 @@ import java.util.function.BiFunction;
 class NeoEcoFixture extends AddonCpuFixture<NeoEcoFixture.Placement> {
     private static final BlockPos INTERFACE_OFFSET = new BlockPos(2, 1, 1);
 
+    @Override int expectedSampleCount(boolean freshJob) {
+        return DriverPlatform.TARGET.equals("1.21.1-neoforge") ? 1 : super.expectedSampleCount(freshJob);
+    }
+
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
         if (player == null) {

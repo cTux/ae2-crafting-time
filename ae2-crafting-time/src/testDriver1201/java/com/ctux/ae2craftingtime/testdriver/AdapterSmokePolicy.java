@@ -101,6 +101,7 @@ final class AdapterSmokePolicy {
         if (actual != null && dependency.equals("data_energistics") && "3.3.5".equals(actual.installedVersion()))
             expected = "trinity-3-3-5";
         if (actual != null && target.equals("1.21.1-neoforge") && dependency.equals("neoecoae")) {
+            if ("21.3.2".equals(actual.installedVersion())) expected = "grid-long";
             if ("21.2.0-beta4".equals(actual.installedVersion())) expected = "execution-lifecycle";
             if ("21.1.1".equals(actual.installedVersion())) expected = "batched-int";
         }

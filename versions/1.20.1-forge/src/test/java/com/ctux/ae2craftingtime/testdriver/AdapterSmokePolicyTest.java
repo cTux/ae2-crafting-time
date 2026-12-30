@@ -60,6 +60,9 @@ class AdapterSmokePolicyTest {
                 snapshot("cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic"));
         var beta = new IntegrationSelection.Decision("neoecoae", "21.2.0-beta4", "execution-lifecycle", "selected",
                 Set.of("NeoEcoGridMixin"), List.of());
+        var retained = new IntegrationSelection.Decision("neoecoae", "21.3.2", "grid-long", "selected",
+                Set.of("NeoEcoGridMixin"), List.of());
+        AdapterSmokePolicy.verify("1.21.1-neoforge", "neoeco-fastpath-cpu", "en_us", Map.of("neoecoae", retained));
         var wrong = new IntegrationSelection.Decision("neoecoae", "21.3.2", "execution-lifecycle", "selected",
                 Set.of("NeoEcoGridMixin"), List.of());
         AdapterSmokePolicy.verify("1.21.1-neoforge", "neoeco-cpu", "en_us", Map.of("neoecoae", beta));

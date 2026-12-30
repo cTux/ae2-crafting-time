@@ -282,7 +282,7 @@
       { "name": "Applied Mekanistics", "project_id": "IiATswDj", "mod_id": "appmek" },
       { "name": "AdvancedAE", "project_id": "rxYaglEe", "mod_id": "advanced_ae" },
       { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
-      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "21.3.2 passed in isolation. Use the reviewed Lightning Tech and Thunderbolt pair for coexistence (#893).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/627" },
+      { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae", "compatible": false, "reason": "21.3.3 passed in isolation (#1125). Coexistence with Lightning Tech and Thunderbolt was verified separately on 21.3.2 (#893).", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/627" },
       { "name": "AE2 Lightning Tech (legacy Modrinth identity)", "project_id": "ArHeh5Fz", "compatible": false, "reason": "Replaced by CurseForge project 1527395 after the Modrinth project was removed." },
       { "name": "ExtendedAE", "project_id": "JiOqfoFM", "compatible_curseforge": {"version": "1.21-2.2.44-neoforge", "file_id": 9884657, "filename": "ExtendedAE-1.21-2.2.44-neoforge.jar", "sha512": "a9f4d95832dd6f02a74632970c27ed5c8f8d9d0aa80bb5ec64e526af0c7354db7158c7de2e3de05c24019a608cb3177609f6b190793f624654cda0ede0715146"}, "latest_curseforge": {"file_id": 9884657, "filename": "ExtendedAE-1.21-2.2.44-neoforge.jar", "sha512": "a9f4d95832dd6f02a74632970c27ed5c8f8d9d0aa80bb5ec64e526af0c7354db7158c7de2e3de05c24019a608cb3177609f6b190793f624654cda0ede0715146"} },
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
@@ -331,7 +331,7 @@
         { "project_id": "SyKS54UY", "version_id": "R5MXisky", "version": "1.0.8-beta" },
         { "project_id": "u6dRKJwZ", "version_id": "Eynzc0hl", "version": "19.76.1.484" },
         { "project_id": "7tEfOcA7", "version_id": "SRjy4ICI", "version": "0.7.6" },
-        { "project_id": "udZtKfzP", "version_id": "aHBiozVI", "version": "21.3.2" },
+        { "project_id": "udZtKfzP", "version_id": "CJH2mG5B", "version": "21.3.3" },
         { "project_id": "UhW5uCKw", "version_id": "pfbmdJ3b", "version": "1.21-2.2-neoforge" },
         { "project_id": "VQhDBNs8", "version_id": "o6wxxkpj", "version": "2.1.2+neoforge-1.21.1" },
         { "project_id": "xr109llC", "version_id": "Bm8LwH2q", "version": "1.6.4.2" }
