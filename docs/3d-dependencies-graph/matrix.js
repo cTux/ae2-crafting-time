@@ -32,7 +32,7 @@ const matrix = [
   ["Applied Flux",false,["1.20-1.3.7-forge","Yes (appflux-cpu)"],null,["1.21-2.1.5-neoforge","Yes (appflux-cpu)"],["26.1-1.0.1-neoforge","Yes (appflux-cpu)"]],
   ["Modern AE2 Additions",false,["2.1.0","Yes (modern-ae2-additions-cpu)"],null,null,null],
   ["AE2 Import Export Card",false,["1.20.1-1.3.0","Yes (ae2importexportcard-terminal)"],null,["1.21.1-1.9.1","Yes (ae2importexportcard-terminal)"],["26.1.2-2.3.1","Yes (ae2importexportcard-terminal)"]],
-  ["AE2 Network Analyser",false,["1.20-1.0.6-forge","Yes (ae2networkanalyser-screen)"],["Not pinned","No"],["1.21-2.1.6-neoforge","Yes (ae2networkanalyser-screen)"],["26.1-1.0.1-neoforge","Yes (ae2networkanalyser-screen)"]],
+  ["AE2 Network Analyser",false,["1.20-1.0.6-forge","Yes (ae2networkanalyser-screen)"],["1.20-1.0.1-fabric","Yes (ae2networkanalyser-screen)"],["1.21-2.1.6-neoforge","Yes (ae2networkanalyser-screen)"],["26.1-1.0.1-neoforge","Yes (ae2networkanalyser-screen)"]],
   ["AEInfinityBooster",false,["2.1.2+forge-1.20.1","Yes (aeinfinitybooster-terminal)"],null,["2.1.2+neoforge-1.21.1","Yes (aeinfinitybooster-terminal)"],["2.1.2+neoforge-26.1.2","Yes (aeinfinitybooster-terminal)"]],
   ["Applied Botanics",false,["1.5.2","Yes (appbot-cpu: native mana storage + item craft)"],["1.5.2","Yes (appbot-cpu)"],["Not pinned","No"],null],
   ["Applied Botanics Fork",false,["1.5.2","Yes (appbot-fork-cpu: native mana storage + item craft)"],null,null,null],
