@@ -15,18 +15,18 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.ObjectArguments;
 import dan200.computercraft.shared.computer.blocks.AbstractComputerBlockEntity;
 import de.srendi.advancedperipherals.common.blocks.blockentities.MEBridgeEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Items;
-import net.minecraft.core.registries.BuiltInRegistries;
-
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
 
-final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeripheralsFixture.Placement> {
+final class AdvancedPeripheralsFixture
+        extends AddonCpuFixture<AdvancedPeripheralsFixture.Placement> {
     private final NativeCpuFixture nativeCpu = new NativeCpuFixture();
     private dan200.computercraft.api.peripheral.IComputerAccess attachedComputer;
 
@@ -35,10 +35,19 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
         var cpu = nativeCpu.place(player, marker);
         var level = player.serverLevel();
         var host = (IInWorldGridNodeHost) level.getBlockEntity(cpu.terminal());
-        var grid = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
-                .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst().orElseThrow();
-        var drive = grid.getMachines(DriveBlockEntity.class).stream()
-                .filter(candidate -> candidate.getMainNode().isActive()).findFirst().orElseThrow();
+        var grid =
+                Arrays.stream(Direction.values())
+                        .map(host::getGridNode)
+                        .filter(Objects::nonNull)
+                        .map(node -> node.getGrid())
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow();
+        var drive =
+                grid.getMachines(DriveBlockEntity.class).stream()
+                        .filter(candidate -> candidate.getMainNode().isActive())
+                        .findFirst()
+                        .orElseThrow();
         var inventory = drive.getInternalInventory();
         var slot = -1;
         for (var index = 0; index < inventory.size(); index++) {
@@ -51,18 +60,31 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
             throw new IllegalStateException("ME Bridge fixture needs an empty drive slot");
         }
         inventory.setItemDirect(slot, AEItems.ITEM_CELL_1K.stack());
-        var bridgeBlock = Objects.requireNonNull(BuiltInRegistries.BLOCK.get(
-                Objects.requireNonNull(ResourceLocation.tryBuild("advancedperipherals", "me_bridge"))));
-        var computerBlock = Objects.requireNonNull(BuiltInRegistries.BLOCK.get(
-                Objects.requireNonNull(ResourceLocation.tryBuild("computercraft", "computer_advanced"))));
-        for (var anchor : BlockPos.betweenClosed(cpu.terminal().offset(-12, -4, -12), cpu.terminal().offset(12, 4, 12))) {
+        var bridgeBlock =
+                Objects.requireNonNull(
+                        BuiltInRegistries.BLOCK.get(
+                                Objects.requireNonNull(
+                                        ResourceLocation.tryBuild(
+                                                "advancedperipherals", "me_bridge"))));
+        var computerBlock =
+                Objects.requireNonNull(
+                        BuiltInRegistries.BLOCK.get(
+                                Objects.requireNonNull(
+                                        ResourceLocation.tryBuild(
+                                                "computercraft", "computer_advanced"))));
+        for (var anchor :
+                BlockPos.betweenClosed(
+                        cpu.terminal().offset(-12, -4, -12), cpu.terminal().offset(12, 4, 12))) {
             if (!(level.getBlockEntity(anchor) instanceof IInWorldGridNodeHost candidate)) {
                 continue;
             }
             var node = candidate.getGridNode(Direction.UP);
             var bridgePos = anchor.above().immutable();
             var computerPos = bridgePos.above();
-            if (node != null && node.getGrid() == grid && level.isEmptyBlock(bridgePos) && level.isEmptyBlock(computerPos)) {
+            if (node != null
+                    && node.getGrid() == grid
+                    && level.isEmptyBlock(bridgePos)
+                    && level.isEmptyBlock(computerPos)) {
                 level.setBlockAndUpdate(bridgePos, bridgeBlock.defaultBlockState());
                 level.setBlockAndUpdate(computerPos, computerBlock.defaultBlockState());
                 var bridge = (MEBridgeEntity) level.getBlockEntity(bridgePos);
@@ -83,9 +105,15 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
         if (node == null) {
             return false;
         }
-        var host = (IInWorldGridNodeHost) player.serverLevel().getBlockEntity(placement.cpu().terminal());
-        var terminalNode = Arrays.stream(Direction.values()).map(host::getGridNode).filter(Objects::nonNull)
-                .findFirst().orElseThrow();
+        var host =
+                (IInWorldGridNodeHost)
+                        player.serverLevel().getBlockEntity(placement.cpu().terminal());
+        var terminalNode =
+                Arrays.stream(Direction.values())
+                        .map(host::getGridNode)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow();
         if (node.getGrid() != terminalNode.getGrid()) {
             GridHelper.createConnection(terminalNode, node);
         }
@@ -99,7 +127,8 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
         var source = IActionSource.ofPlayer(player);
         var cobblestone = AEItemKey.of(Items.COBBLESTONE);
         var needed = 64 - storage.extract(cobblestone, 64, Actionable.SIMULATE, source);
-        if (needed > 0 && storage.insert(cobblestone, needed, Actionable.MODULATE, source) != needed) {
+        if (needed > 0
+                && storage.insert(cobblestone, needed, Actionable.MODULATE, source) != needed) {
             throw new IllegalStateException("ME Bridge fixture rejected crafting ingredients");
         }
         return true;
@@ -107,18 +136,36 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
 
     @Override
     protected void startCraft(ServerPlayer player, Placement placement, CraftConfirmMenu menu) {
-        var output = ((CraftConfirmMenuAccessor) menu).ae2craftingtime_test_driver$result().finalOutput();
-        var storage = (appeng.blockentity.crafting.CraftingBlockEntity) player.serverLevel()
-                .getBlockEntity(placement.cpu().storage());
+        var output =
+                ((CraftConfirmMenuAccessor) menu)
+                        .ae2craftingtime_test_driver$result()
+                        .finalOutput();
+        var storage =
+                (appeng.blockentity.crafting.CraftingBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.cpu().storage());
         storage.setName("AE2CT ME Bridge smoke CPU");
         var computer = attachedComputer;
         try {
-            var result = placement.bridge().getPeripheral().craftItem(computer,
-                    new ObjectArguments(Map.of("name", output.what().getId().toString(), "count", output.amount()),
-                            storage.getCluster().getName().getString()));
-            if (!(result.getResult()[0] instanceof de.srendi.advancedperipherals.common.addons.ae2.AECraftJob job)
-                    || !job.getToCraft().equals(output.what()) || job.hasErrorOccurred()) {
-                throw new IllegalStateException("ME Bridge rejected craft: " + Arrays.toString(result.getResult()));
+            var result =
+                    placement
+                            .bridge()
+                            .getPeripheral()
+                            .craftItem(
+                                    computer,
+                                    new ObjectArguments(
+                                            Map.of(
+                                                    "name",
+                                                    output.what().getId().toString(),
+                                                    "count",
+                                                    output.amount()),
+                                            storage.getCluster().getName().getString()));
+            if (!(result.getResult()[0]
+                            instanceof
+                            de.srendi.advancedperipherals.common.addons.ae2.AECraftJob job)
+                    || !job.getToCraft().equals(output.what())
+                    || job.hasErrorOccurred()) {
+                throw new IllegalStateException(
+                        "ME Bridge rejected craft: " + Arrays.toString(result.getResult()));
             }
             menu.getHost().returnToMainMenu(player, menu);
         } catch (LuaException exception) {
@@ -127,17 +174,13 @@ final class AdvancedPeripheralsFixture extends AddonCpuFixture<AdvancedPeriphera
     }
 
     @Override
-    protected void cleanup(ServerPlayer player, Placement placement) {
-        // The suite is tearing down this grid. AP 0.8.1a cannot enumerate a nonempty job list during node removal.
-        placement.bridge().getJobs().clear();
-    }
-
-    @Override
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
         return nativeCpu.cpu(player, placement.cpu(), grid);
     }
 
-    record Placement(NativeCpuFixture.Placement cpu, IGrid grid, MEBridgeEntity bridge,
-            AbstractComputerBlockEntity computer) {
-    }
+    record Placement(
+            NativeCpuFixture.Placement cpu,
+            IGrid grid,
+            MEBridgeEntity bridge,
+            AbstractComputerBlockEntity computer) {}
 }
