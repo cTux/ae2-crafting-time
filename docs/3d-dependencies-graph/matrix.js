@@ -37,6 +37,6 @@ const matrix = [
   ["Applied Botanics",false,["1.5.2","Yes (appbot-cpu: native mana storage + item craft)"],["1.5.2","Yes (appbot-cpu)"],["Not pinned","No"],null],
   ["Applied Botanics Fork",false,["1.5.2","Yes (appbot-fork-cpu: native mana storage + item craft)"],null,null,null],
   ["Advanced Peripherals",false,["1.20.1-0.7.48r","Yes (advancedperipherals-cpu: real ME Bridge API)"],null,["1.21.1-0.8.3a","Yes (advancedperipherals-cpu)"],null],
-  ["AE2 Things",false,["1.2.1","Yes (ae2things-cpu: real DISK storage craft)"],["1.3.2","Yes (ae2things-cpu)"],["Not pinned (1.4.2-beta supported)","No"],null],
+  ["AE2 Things",false,["1.2.1","Yes (ae2things-cpu: real DISK storage craft)"],["1.3.2","Yes (ae2things-cpu)"],["1.4.2-beta","Yes (ae2things-cpu)"],null],
   ["Expanded AE",false,["1.2.2 (focused only; excluded from full compatible set)","Yes (expandedae-cpu, latest focused profile)"],null,["2.1.1 (excluded from compatible set)","No"],null]
 ];

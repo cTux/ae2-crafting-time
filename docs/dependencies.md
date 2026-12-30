@@ -612,7 +612,7 @@ optional-mod graph run.
 | Applied Botanics (original) (`appbot`; optional) | `1.5.2` | Yes (`appbot-cpu`: native mana storage + item craft) | `1.5.2` | Yes (`appbot-cpu`) | Not pinned | No | — | — | `1.20.1 Forge`, `1.20.1 Fabric`, `1.21.1 NeoForge` | 1.20.1: `>=1.5.0`; 1.21.1: `>=1.6.0-alpha.3` | Raw mana amounts and mana unit labels through its native AE2 key. Existing milli-pool histories are converted on load. NeoForge alpha is not runtime-pinned or smoke-verified. | [MR](https://modrinth.com/mod/applied-botanics) |
 | Applied Botanics (Fork; alternative `appbot`) | `1.5.2` | Yes (`appbot-fork-cpu`: native mana storage + item craft) | — | — | — | — | — | — | — | — | Alternative `appbot` artifact using the same native mana integration; install either the original or fork. | [CF][appliedbotanics-cf] / [#88](https://github.com/cTux/ae2-crafting-time/issues/88) |
 | Advanced Peripherals (`advancedperipherals`; optional) | `1.20.1-0.7.48r` | Yes (`advancedperipherals-cpu`: real ME Bridge API) | — | — | `1.21.1-0.8.3a` | Yes (`advancedperipherals-cpu`) | — | — | — | — | ME Bridge submits through AE2's native crafting service; Forge driver uses a real attached CC:Tweaked computer. No ComputerCraft TTC API or display. | [CF][advancedperipherals-cf] / [MR][advancedperipherals-mr] / [#89](https://github.com/cTux/ae2-crafting-time/issues/89) |
-| AE2 Things (`ae2things`; original Fabric / Forge port; optional) | `1.2.1` | Yes (`ae2things-cpu`: real DISK storage craft) | `1.3.2` | Yes (`ae2things-cpu`) | Not pinned (`1.4.2-beta` supported) | No | — | — | — | — | Native DISK storage and crafting; Both 1.20.1 drivers supply ingredients from a real DISK. No TTC overlays for Fabric-only machine UIs. | [MR][ae2things-mr] / [Forge port](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge) |
+| AE2 Things (`ae2things`; original Fabric / Forge port; optional) | `1.2.1` | Yes (`ae2things-cpu`: real DISK storage craft) | `1.3.2` | Yes (`ae2things-cpu`) | `1.4.2-beta` | Yes (`ae2things-cpu`) | — | — | — | — | Both 1.20.1 clients and NeoForge 1.21.1 craft with ingredients from a real DISK. No TTC overlays for Fabric-only machine UIs. | [MR][ae2things-mr] / [Forge port](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge) |
 | Expanded AE (`expandedae`; optional) | `1.2.2` (focused only; excluded from full compatible set) | Yes (`expandedae-cpu`, latest focused profile) | — | — | `2.1.1` (excluded from compatible set) | No | — | — | — | — | Native CPU profiling and Crafting Plan; Forge driver uses a two-thread accelerator. Focused testing only; no OmniSequence coexistence claim. | [CF][expandedae-cf] / [MR][expandedae-mr] |
 
 ## Compatibility boundaries
@@ -686,8 +686,7 @@ dependency declaration. Runtime diagnostics report the packaged hook separately.
   1.20.1 or NeoForge 26.1.2 release; NeoForge 1.21.1 uses an alpha.
 - AE2 Things uses the original Fabric release and a separate Forge/NeoForge
   port. The latter has no old Inscriber or Crystal Growth Chamber. NeoForge
-  `1.4.2-beta` is compile-checked, not promoted to the compatible runtime without
-  a smoke run. No 26.1.2 artifact is recorded.
+  [1.4.2-beta](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge/files/5637783) passed the DISK craft on December 30 ([#1094](https://github.com/cTux/ae2-crafting-time/issues/1094)). No 26.1.2 artifact is recorded.
 - Expanded AE has no recorded Fabric 1.20.1 or NeoForge 26.1.2 artifact. Its
   Applied Flux/OmniSequence conflict excludes it from the full compatible set;
   the [client coverage notes](mod-automation-coverage.md#client-setup-and-exclusions)

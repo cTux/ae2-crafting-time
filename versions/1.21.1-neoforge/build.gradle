@@ -144,7 +144,7 @@ tasks.register('testDriverUnmappedJar', com.github.jengelman.gradle.plugins.shad
 apply from: rootProject.file('scripts/test-driver.gradle')
 sourceSets.testDriver.java.exclude { element ->
     element.file.path.replace('\\', '/').contains('/ae2-crafting-time/src/testDriver1201/') &&
-            element.file.name in ['AppliedBotanicsFixture.java', 'Ae2ThingsFixture.java']
+            element.file.name == 'AppliedBotanicsFixture.java'
 }
 sourceSets.testDriver.resources.setSrcDirs(['src/testDriver/resources'])
 dependencies {

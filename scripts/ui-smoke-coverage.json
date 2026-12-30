@@ -181,6 +181,10 @@
     }
   },
   "1.21.1-neoforge": {
+    "609977": {
+      "disposition": "DIRECT_BEHAVIOR",
+      "scenario": "ae2things-cpu"
+    },
     "a1RwDz90": {
       "disposition": "DIRECT_UI",
       "scenario": "crafting-tree-screen"

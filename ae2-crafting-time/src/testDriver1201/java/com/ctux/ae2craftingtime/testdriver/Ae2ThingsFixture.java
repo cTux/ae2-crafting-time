@@ -37,7 +37,6 @@ final class Ae2ThingsFixture extends AddonCpuFixture<Ae2ThingsFixture.Placement>
             if (inventory.getStackInSlot(slot).isEmpty()) {
                 inventory.setItemDirect(slot, new ItemStack(player.level().registryAccess().registryOrThrow(Registries.ITEM).getOptional(
                         Objects.requireNonNull(ResourceLocation.tryBuild("ae2things", "disk_drive_1k"))).orElseThrow()));
-                drive.onChangeInventory(inventory, slot);
                 return new Placement(cpu, drive, slot, grid);
             }
         }
