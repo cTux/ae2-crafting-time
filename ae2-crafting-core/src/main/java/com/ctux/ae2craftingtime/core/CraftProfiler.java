@@ -428,21 +428,20 @@ public final class CraftProfiler {
             Set<ProfileKey> blocked) {
         if (suspended.contains(scope)) return Optional.empty();
         var jobEstimate = jobs.jobEstimate(scope).orElse(null);
-        return jobEstimate == null
-                ? Optional.empty()
-                : jobEstimate.remainingEstimate(
-                        (key, amount) ->
-                                estimate.apply(key, amount)
-                                        .map(
-                                                value ->
-                                                        new TtcEstimate(
-                                                                value.durationMs(),
-                                                                value.reliable()
-                                                                        && !blocked.contains(key)
-                                                                        && waitingTicks(
-                                                                                        key, scope,
-                                                                                        0)
-                                                                                .isEmpty())));
+        if (jobEstimate == null) return Optional.empty();
+
+        return jobEstimate.remainingEstimate(
+                (key, amount) -> {
+                    var result = estimate.apply(key, amount);
+                    return result.map(value -> adjustReliability(value, key, scope, blocked));
+                });
+    }
+
+    private TtcEstimate adjustReliability(
+            TtcEstimate value, ProfileKey key, Object scope, Set<ProfileKey> blocked) {
+        boolean reliable =
+                value.reliable() && !blocked.contains(key) && waitingTicks(key, scope, 0).isEmpty();
+        return new TtcEstimate(value.durationMs(), reliable);
     }
 
     public Optional<UUID> jobOwner(Object scope) {
