@@ -253,8 +253,11 @@ try {
     Assert (!$tree.targets[0].graphs[0].baseOnly) 'Direct addon UI scenario must install its dependency catalogue'
     Assert ($advancedGraphs.Count -eq 3 -and @($advancedGraphs | Where-Object { $_.cases.Count -ne 5 }).Count -eq 0) 'AdvancedAE must repeat all provider status leaves on three targets'
     Assert ($full.targets[0].cases.Count -eq 43) 'Expanded Forge suite must contain 43 leaves'
-    Assert ($full.targets[1].cases.Count -eq 25) 'Expanded Fabric suite must contain 25 leaves'
-    Assert ($full.targets[2].cases.Count -eq 44 -and 'data-energistics-cpu' -cin $full.targets[2].cases -and
+    Assert ($full.targets[1].cases.Count -eq 26 -and 'ae2networkanalyser-screen' -cin $full.targets[1].cases) `
+        'Expanded Fabric suite must contain 26 leaves including Network Analyser'
+    Assert ($full.targets[2].cases.Count -eq 46 -and 'data-energistics-cpu' -cin $full.targets[2].cases -and
+            'ae2networkanalyser-screen' -cin $full.targets[2].cases -and
+            'ae2things-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-counted-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-cancel-cpu' -cin $full.targets[2].cases -and
@@ -297,7 +300,12 @@ try {
             'data-energistics-trinity-reload-cpu' -cnotin $trinityCases) `
         'Focused Trinity qualification must be exactly seven cases in one compatible Data graph'
     Assert ($full.targets[3].cases.Count -eq 31 -and 'extendedae-plus-cpu' -cin $full.targets[3].cases -and
-            'merequester-screen' -cin $full.targets[3].cases -and 'ae2wcwt-terminal' -cin $full.targets[3].cases) 'Expanded 26.1.2 suite must contain 31 leaves including the Plus mirror and WCWT terminal'
+            'merequester-screen' -cin $full.targets[3].cases -and 'ae2wcwt-terminal' -cnotin $full.targets[3].graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[3].notSelectedCases) 'Only the incompatible WCWT terminal leaves the 26.1.2 compatible suite'
+    $latest26 = (& $planner -Repository $temp -Target '26.1.2-neoforge' -Latest).targets[0]
+    Assert ('ae2wcwt-terminal' -cin $latest26.graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[0].graphs.cases -and
+            'ae2wcwt-terminal' -cin $full.targets[2].graphs.cases) 'Keep WCWT diagnostics and both unaffected loaders'
     Reject { & $planner -Repository $temp -Target 1.20.1-forge -SplitConflicts } 'Never split the compatible suite'
     foreach ($id in '1.20.1-forge','1.21.1-neoforge') {
         $original = (& $planner -Repository $temp -Target $id -Latest).targets[0]

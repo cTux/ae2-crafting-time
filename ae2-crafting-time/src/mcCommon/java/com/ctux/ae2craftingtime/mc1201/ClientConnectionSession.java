@@ -6,12 +6,20 @@ import com.ctux.ae2craftingtime.core.ConnectionEpoch;
 public final class ClientConnectionSession {
     private static final ConnectionEpoch EPOCH = new ConnectionEpoch();
 
-    public static long capture() { return EPOCH.current(); }
-    public static boolean current(long epoch) { return EPOCH.isCurrent(epoch); }
+    public static long capture() {
+        return EPOCH.current();
+    }
+
+    public static boolean current(long epoch) {
+        return EPOCH.isCurrent(epoch);
+    }
 
     public static Runnable guard(net.minecraft.network.Connection connection, Runnable work) {
-        return EPOCH.guard(() -> connection.getPacketListener()
-                == net.minecraft.client.Minecraft.getInstance().getConnection(), work);
+        return EPOCH.guard(
+                () ->
+                        connection.getPacketListener()
+                                == net.minecraft.client.Minecraft.getInstance().getConnection(),
+                work);
     }
 
     public static void reset() {
@@ -23,11 +31,12 @@ public final class ClientConnectionSession {
         // New-connection packets can already be queued before the login event.
         // Only disconnect advances the epoch; the receiving listener also gates work.
         ClientServerOptions.clear();
+        ClientOptionsRuntime.clearSession();
         ClientStats.clear();
         ClientStatsRequests.clear();
         CpuTtcClient.clear();
         ProviderHighlightClient.onSessionEnd();
     }
 
-    private ClientConnectionSession() { }
+    private ClientConnectionSession() {}
 }
