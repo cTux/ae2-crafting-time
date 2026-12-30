@@ -44,6 +44,11 @@ when preparing artifacts for a client or modpack smoke test.
     notes under `all` and row-specific notes under exact release-matrix ids;
     never send a loader- or Minecraft-specific note to an unrelated JAR. Use a
     manual changelog whenever automatic conversion lacks full source-issue URLs.
+    When a dependency's supported version changes, write
+    `support <mod> <previous version> -> <current version>` in each affected
+    changelog and release note, for example `support Example Mod 1.2.3 -> 1.2.4`.
+    Verify both versions against the previous release and the planned release
+    for that row. Skip build-only bumps that leave player support unchanged.
     Run `$scratch = ./scripts/smoke-output.ps1 -Mode Prepare` in the release
     checkout. Use that ignored directory for temporary notes, previews,
     screenshot crops and verification downloads. Use the same changelog
