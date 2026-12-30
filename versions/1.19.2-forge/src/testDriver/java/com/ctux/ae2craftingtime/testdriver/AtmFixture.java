@@ -28,6 +28,7 @@ import appeng.menu.me.crafting.CraftingCPUMenu;
 import appeng.parts.AEBasePart;
 import appeng.server.testworld.Plot;
 import java.util.Arrays;
+import java.util.Collection;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -157,7 +158,8 @@ public final class AtmFixture {
 
     private int bridge(ServerPlayer player) throws ReflectiveOperationException {
         var bridge = player.getLevel().getBlockEntity(origin.south().west());
-        var computers = (List<?>) bridge.getClass().getMethod("getConnectedComputers").invoke(bridge);
+        var computers = (Collection<?>) bridge.getClass().getMethod("getConnectedComputers").invoke(bridge);
+        if (computers.isEmpty()) throw new IllegalStateException("ME Bridge has no connected computer");
         var cap = (Capability<?>) Class.forName("dan200.computercraft.shared.Capabilities")
                 .getField("CAPABILITY_PERIPHERAL").get(null);
         var peripheral = bridge.getCapability(cap, Direction.UP).orElseThrow(IllegalStateException::new);
@@ -165,7 +167,7 @@ public final class AtmFixture {
                 .getConstructor(List.class).newInstance(List.of(Map.of("name", "minecraft:oak_planks", "count", 64)));
         var result = peripheral.getClass().getMethod("craftItem",
                 Class.forName("dan200.computercraft.api.peripheral.IComputerAccess"),
-                Class.forName("dan200.computercraft.api.lua.IArguments")).invoke(peripheral, computers.get(0), arguments);
+                Class.forName("dan200.computercraft.api.lua.IArguments")).invoke(peripheral, computers.iterator().next(), arguments);
         var values = (Object[]) result.getClass().getMethod("getResult").invoke(result);
         AtmPlatform.message(player, "ME Bridge " + Arrays.toString(values));
         return 1;
