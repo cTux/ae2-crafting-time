@@ -26,6 +26,30 @@ Distinguish confirmed API/runtime failures from unavailable files, missing nativ
 loader installations, missing test scenarios, and other verification blockers.
 Never call an untested candidate incompatible or supported.
 
+## Plan support for each outstanding version
+
+Before finishing an audit or update, research every new release on a supported
+target that remains unsupported or unverified, even when a newer build passed.
+Create an issue in this repository for each missing mod/target pair or update
+the matching issue. Cover each outstanding version explicitly. Link each
+version to its issue in the results and keep the highest verified pin.
+
+- Identify the Minecraft version, loader, exact release file and prerequisites.
+  Link the official release and compare upstream changes, source or JAR metadata
+  with the last working version and the hooks this project uses.
+- Explain what breaks or what prevented verification. Include reproduction
+  steps and available evidence. Separate confirmed findings from hypotheses.
+  If evidence is missing, name the next check and what it would establish.
+- Propose how to add support. Identify the affected code or setup, what needs
+  to change and how to preserve older versions. For an upstream blocker,
+  explain what would unblock the work and apply the local `blocked` label.
+- Give acceptance checks for the new release, previously supported versions
+  and, for optional integrations, the absent-mod case. Name the focused
+  scenario or describe the coverage that needs to be added.
+
+Keep future implementation in the issue. Follow the
+[issue rules](../../../../AGENTS.md#issue-labels) for deferred work.
+
 ## Version-only means version-only
 
 Keep minimum build dependencies and loader declarations unchanged. Optional
