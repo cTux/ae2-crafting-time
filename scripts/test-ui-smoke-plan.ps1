@@ -253,8 +253,11 @@ try {
     Assert (!$tree.targets[0].graphs[0].baseOnly) 'Direct addon UI scenario must install its dependency catalogue'
     Assert ($advancedGraphs.Count -eq 3 -and @($advancedGraphs | Where-Object { $_.cases.Count -ne 5 }).Count -eq 0) 'AdvancedAE must repeat all provider status leaves on three targets'
     Assert ($full.targets[0].cases.Count -eq 43) 'Expanded Forge suite must contain 43 leaves'
-    Assert ($full.targets[1].cases.Count -eq 25) 'Expanded Fabric suite must contain 25 leaves'
-    Assert ($full.targets[2].cases.Count -eq 44 -and 'data-energistics-cpu' -cin $full.targets[2].cases -and
+    Assert ($full.targets[1].cases.Count -eq 26 -and 'ae2networkanalyser-screen' -cin $full.targets[1].cases) `
+        'Expanded Fabric suite must contain 26 leaves including Network Analyser'
+    Assert ($full.targets[2].cases.Count -eq 46 -and 'data-energistics-cpu' -cin $full.targets[2].cases -and
+            'ae2networkanalyser-screen' -cin $full.targets[2].cases -and
+            'ae2things-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-counted-cpu' -cin $full.targets[2].cases -and
             'data-energistics-trinity-cancel-cpu' -cin $full.targets[2].cases -and
