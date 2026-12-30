@@ -28,14 +28,14 @@ public final class IntegrationDataCatalog {
             eco("batched-long", "1.20.1-forge", "NeoEcoLongBatchDispatchMixin", BATCH + "JZ)V"),
             eco("pending-accounting", "1.20.1-forge", "NeoEcoPendingDispatchMixin",
                     "(L" + ECO + "$PendingPatternAccounting;)V"),
-            new IntegrationSelection.Candidate("neoecoae", "grid-long", Set.of("1.21.1-neoforge"), false,
-                    Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin"), ecoGrid(false, false)),
+            gridDispatch("grid-planner", "Lcom/y271727uy/computatio/api/amount/PlannerAmount;"),
+            gridDispatch("grid-long", "J"),
             new IntegrationSelection.Candidate("neoecoae", "grid-lifecycle", Set.of("1.21.1-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin",
-                            "NeoEcoExactDeliveryMixin"), ecoGrid(true, false)),
+                            "NeoEcoExactDeliveryMixin"), ecoGrid(false, null)),
             new IntegrationSelection.Candidate("neoecoae", "execution-lifecycle", Set.of("1.21.1-neoforge", "26.1.2-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoExecutionAccessMixin", "NeoEcoExecutionLifecycleMixin",
-                            "NeoEcoExecutionDeliveryMixin"), ecoGrid(false, true)),
+                            "NeoEcoExecutionDeliveryMixin"), ecoGrid(true, null)),
             new IntegrationSelection.Candidate("neoecoae", "batched-int", Set.of("1.21.1-neoforge"), false,
                     Set.of("NeoEcoGridMixin", "NeoEcoLegacyAccessMixin", "NeoEcoIntBatchDispatchMixin"), ecoLegacy()),
             advanced("advanced-cpu-1201", "1.20.1-forge", "AdvancedCpuEstimate1201Mixin"),
@@ -93,7 +93,13 @@ public final class IntegrationDataCatalog {
                 method(cpu, "getGrid", "()Lappeng/api/networking/IGrid;")));
     }
 
-    private static List<IntegrationContract.Member> ecoGrid(boolean exactInsert, boolean execution) {
+    private static IntegrationSelection.Candidate gridDispatch(String variant, String returnType) {
+        return new IntegrationSelection.Candidate("neoecoae", variant, Set.of("1.21.1-neoforge"), false,
+                Set.of("NeoEcoGridMixin", "NeoEcoGridAccessMixin", "NeoEcoLifecycleMixin", "NeoEcoDeliveryMixin"),
+                ecoGrid(false, returnType));
+    }
+
+    private static List<IntegrationContract.Member> ecoGrid(boolean execution, String dispatchReturnType) {
         var logic = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPULogic"
                 : "cn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic";
         var cpu = execution ? "cn/dancingsnow/neoecoae/crafting/execution/ECOCraftingCPU"
@@ -114,14 +120,14 @@ public final class IntegrationDataCatalog {
                         "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Ljava/lang/Long;"
                         + "Ljava/lang/Boolean;)J"),
                 execution ? method(logic, "hasCraftingJob", "(Ljava/util/UUID;)Z")
-                        : exactInsert ? method(delivery, "insertExactForJob",
+                        : dispatchReturnType == null ? method(delivery, "insertExactForJob",
                         "(Ljava/util/UUID;Lappeng/api/stacks/AEKey;Ljava/math/BigInteger;"
                         + "Lappeng/api/config/Actionable;)Ljava/math/BigInteger;")
                         : method("cn/dancingsnow/neoecoae/grid/crafting/execution/dispatch/ECOCraftingFastPathDispatcher",
                                 "tryExactDispatch",
                                 "(Lcn/dancingsnow/neoecoae/grid/crafting/execution/dispatch/ECOCraftingDispatchRequest;"
                                 + "Lappeng/api/networking/crafting/ICraftingProvider;D"
-                                + "Lappeng/api/networking/energy/IEnergyService;Ljava/util/function/Consumer;)J"),
+                                + "Lappeng/api/networking/energy/IEnergyService;Ljava/util/function/Consumer;)" + dispatchReturnType),
                 method(delivery, "claimCraftingOutput",
                         "(L" + claim + ";)Lcn/dancingsnow/neoecoae/api/me/output/ECOCraftingOutputClaimResult;"),
                 method(claim, "actualKey", "()Lappeng/api/stacks/AEKey;"),

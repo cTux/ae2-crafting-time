@@ -1387,10 +1387,10 @@ class TestDriverCoreTest {
                 java.util.Set.of(), java.util.List.of());
         assertEquals(batch, AdapterSmokePolicy.mergeSelected(java.util.Map.of(),
                 java.util.Map.of("thunderbolt", batch)).get("thunderbolt"));
-        assertEquals("grid-long", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
+        assertEquals("grid-planner", SmokeAdapterCatalog.newest("1.21.1-neoforge", true).get("neoecoae"));
         assertEquals("advanced-cpu-26", SmokeAdapterCatalog.newest("26.1.2-neoforge", true).get("advanced_ae"));
         assertEquals("tree-layout", SmokeAdapterCatalog.newest("1.20.1-fabric", true).get("ae2ct"));
-        assertEquals("grid-long", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
+        assertEquals("grid-planner", SmokeAdapterCatalog.newest("1.21.1-neoforge").get("neoecoae"));
         for (var target : List.of("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")) {
             SmokeAdapterCatalog.newest(target).forEach((dependency, variant) -> {
                 assertTrue(dependency.matches("[a-z0-9_]+"), dependency);

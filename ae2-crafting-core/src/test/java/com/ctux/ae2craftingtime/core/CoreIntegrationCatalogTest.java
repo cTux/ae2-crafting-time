@@ -122,7 +122,7 @@ class CoreIntegrationCatalogTest {
 
     @Test
     void retainedNeoEcoDataContractsSelectWithoutPresentationMixins() throws Exception {
-        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.2.0-beta4", "neoeco-21.3.1", "neoeco-21.3.2")) {
+        for (var fixture : List.of("neoeco-20.3.0", "neoeco-20.4.0", "neoeco-20.4.2", "neoeco-21.1.1", "neoeco-21.2.0-beta4", "neoeco-21.3.1", "neoeco-21.3.2", "neoeco-21.3.3")) {
             var contract = IntegrationFixture.load(fixture);
             var classes = contract.classes();
             if (contract.variant().equals("execution-lifecycle")) {
