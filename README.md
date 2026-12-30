@@ -31,6 +31,7 @@ Status. Install Standalone or use Core and Crafting Time together. See the
 
 <p align="center">
   Remaining-time estimates and blocked inputs, directly in AE2.<br>
+  These screenshots were taken in the <a href="https://www.curseforge.com/minecraft/modpacks/project-infinity-0-1">Project Infinity</a> modpack.<br>
   <a href="docs/images/README.md">See the screenshot gallery</a>
 </p>
 
