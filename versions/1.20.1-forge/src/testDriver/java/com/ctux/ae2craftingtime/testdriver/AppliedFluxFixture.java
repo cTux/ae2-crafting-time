@@ -32,6 +32,7 @@ final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placem
         var grid = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
                 .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Applied Flux fixture grid is unavailable"));
+        CpuCraftInputs.prepare(grid, player);
         var drive = grid.getMachines(DriveBlockEntity.class).stream()
                 .filter(candidate -> candidate.getMainNode().isActive())
                 .findFirst().orElseThrow(() -> new IllegalStateException("Applied Flux fixture drive is unavailable"));
@@ -65,7 +66,8 @@ final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placem
         }
         placement.grid().getStorageService().invalidateCache();
         return placement.grid().getStorageService().getInventory().extract(placement.energy(), ENERGY_AMOUNT,
-                Actionable.SIMULATE, placement.source()) == ENERGY_AMOUNT;
+                Actionable.SIMULATE, placement.source()) == ENERGY_AMOUNT
+                && CpuCraftInputs.ready(placement.grid(), player);
     }
 
     @Override
