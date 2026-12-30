@@ -61,6 +61,7 @@ public final class AtmFixture {
                 .then(Commands.literal("build").executes(ctx -> build(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("addons").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "addons")))
                 .then(Commands.literal("seed").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "seed")))
+                .then(Commands.literal("bare").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "bare")))
                 .then(Commands.literal("wireless").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "wireless")))
                 .then(Commands.literal("requester").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "requester")))
                 .then(Commands.literal("planks").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "planks")))
@@ -83,21 +84,25 @@ public final class AtmFixture {
             var grid = terminal.getActionableNode().getGrid();
             var inventory = grid.getStorageService().getInventory();
             var source = IActionSource.ofPlayer(player);
-            if (action.equals("wireless")) {
+            if (action.equals("wireless") || action.equals("bare")) {
                 var security = (SecurityStationBlockEntity) player.getLevel().getBlockEntity(origin.above());
                 var stack = AEItems.WIRELESS_CRAFTING_TERMINAL.stack();
                 var item = (WirelessTerminalItem) stack.getItem();
                 WirelessTerminalItem.LINKABLE_HANDLER.link(stack, security.getSecurityKey());
                 item.injectAEPower(stack, 100000, Actionable.MODULATE);
-                String card = ModList.get().isLoaded("aeinfinitybooster")
-                        ? "aeinfinitybooster:infinity_card" : "ae2insertexportcard:export_card";
-                var upgrade = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(card)));
-                if (ModList.get().isLoaded("aeinfinitybooster")) {
-                    var access = (appeng.blockentity.networking.WirelessBlockEntity)
-                            player.getLevel().getBlockEntity(origin.above().north());
-                    var upgrades = access.getInternalInventory();
-                    if (!upgrades.getStackInSlot(0).is(upgrade.getItem()) && !upgrades.addItems(upgrade).isEmpty()) return 0;
-                } else if (!item.getUpgrades(stack).addItems(upgrade).isEmpty()) return 0;
+                String card = "no card";
+                if (action.equals("wireless")) {
+                    card = ModList.get().isLoaded("aeinfinitybooster")
+                            ? "aeinfinitybooster:infinity_card" : "ae2insertexportcard:export_card";
+                    var upgrade = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(card)));
+                    if (upgrade.isEmpty()) throw new IllegalStateException("Unregistered card " + card);
+                    if (ModList.get().isLoaded("aeinfinitybooster")) {
+                        var access = (appeng.blockentity.networking.WirelessBlockEntity)
+                                player.getLevel().getBlockEntity(origin.above().north());
+                        var upgrades = access.getInternalInventory();
+                        if (!upgrades.getStackInSlot(0).is(upgrade.getItem()) && !upgrades.addItems(upgrade).isEmpty()) return 0;
+                    } else if (!item.getUpgrades(stack).addItems(upgrade).isEmpty()) return 0;
+                }
                 int slot = player.getInventory().getFreeSlot();
                 if (slot < 0) return 0;
                 player.getInventory().setItem(slot, stack);
