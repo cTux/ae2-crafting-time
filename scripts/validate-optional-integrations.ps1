@@ -114,7 +114,8 @@ for ($index = 0; $index -lt $release.Count; $index++) {
         $curse = $client.curseforge | Where-Object mod_id -eq $modId | Select-Object -First 1
         if ($project -and (-not $curse -or $project.compatible -ne $false)) {
             $version = $client.compatible.versions | Where-Object project_id -eq $project.project_id | Select-Object -First 1
-            if (-not $version -or $coverage -ne $version.version) { throw "$($row.id) coverage/version pin mismatch for $modId" }
+            $installed = if ($project.compatible_curseforge) { $project.compatible_curseforge.version } else { $version.version }
+            if (-not $version -or -not $installed -or $coverage -ne $installed) { throw "$($row.id) coverage/version pin mismatch for $modId" }
         } elseif ($curse) {
             if (-not $curse.version -or $coverage -ne $curse.version) { throw "$($row.id) CurseForge coverage/version mismatch for $modId" }
         } elseif ($coverage -ne "Not pinned") {
