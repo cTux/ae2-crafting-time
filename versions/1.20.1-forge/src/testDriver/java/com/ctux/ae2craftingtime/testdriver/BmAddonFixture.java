@@ -75,6 +75,11 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
         if (!assembler.getMainNode().isActive()) {
             return false;
         }
+        if (!placement.cellAdded) {
+            CpuCraftInputs.addItemCell(terminalNode.getGrid());
+            placement.cellAdded = true;
+            return false;
+        }
         if (placement.outputId == null) {
             installPattern(terminalNode.getGrid(), level, assembler, placement);
         }
@@ -109,7 +114,7 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
             var stack = requirement.getPossibleInputs()[0];
             var amount = stack.amount() * requirement.getMultiplier();
             if (storage.insert(stack.what(), amount, Actionable.MODULATE, IActionSource.empty()) != amount) {
-                throw new IllegalStateException("BM Addon fixture input could not be inserted");
+                throw new IllegalStateException("BM Addon fixture input could not be inserted: " + stack.what() + " x " + amount);
             }
         }
         placement.outputId = details.getPrimaryOutput().what().getId().toString();
@@ -126,6 +131,7 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
     static final class Placement {
         private final BlockPos assembler;
         private final BlockPos terminal;
+        private boolean cellAdded;
         private String outputId;
 
         private Placement(BlockPos assembler, BlockPos terminal) {

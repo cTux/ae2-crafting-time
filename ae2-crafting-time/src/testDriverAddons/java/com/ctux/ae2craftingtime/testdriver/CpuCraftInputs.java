@@ -17,6 +17,10 @@ final class CpuCraftInputs {
         var available = available(grid, player);
         System.out.println("AE2CT CPU fixture cobblestone before setup=" + available);
         if (available == REQUIRED) return;
+        addItemCell(grid);
+    }
+
+    static void addItemCell(IGrid grid) {
         var drive = grid.getMachines(DriveBlockEntity.class).stream()
                 .filter(candidate -> candidate.getMainNode().isActive()).findFirst().orElseThrow();
         var inventory = drive.getInternalInventory();
