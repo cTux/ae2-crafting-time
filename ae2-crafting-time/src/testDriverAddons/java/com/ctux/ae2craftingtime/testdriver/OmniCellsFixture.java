@@ -30,6 +30,7 @@ final class OmniCellsFixture extends AddonCpuFixture<OmniCellsFixture.Placement>
         var grid = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
                 .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("OMNI Cells fixture grid is unavailable"));
+        CpuCraftInputs.prepare(grid, player);
         for (var anchor : BlockPos.betweenClosed(terminal.offset(-12, -4, -12), terminal.offset(12, 4, 12))) {
             if (!(level.getBlockEntity(anchor) instanceof IInWorldGridNodeHost host)) {
                 continue;
@@ -73,7 +74,9 @@ final class OmniCellsFixture extends AddonCpuFixture<OmniCellsFixture.Placement>
         if (terminalNode.getGrid() != storageNode.getGrid()) {
             GridHelper.createConnection(terminalNode, storageNode);
         }
-        return storage.getCluster() != null && !storage.getCluster().isBusy();
+        return storage.getCluster() != null && !storage.getCluster().isBusy()
+                && storageNode.getGrid() == terminalNode.getGrid()
+                && CpuCraftInputs.ready(terminalNode.getGrid(), player);
     }
 
     @Override

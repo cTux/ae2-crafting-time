@@ -26,7 +26,7 @@ const matrix = [
   ["AE2 WCWT",false,["1.20.1.12","Yes (ae2wcwt-terminal)"],null,["1.4.1","Yes (ae2wcwt-terminal)"],["26.1.2-0.0.2","Yes (ae2wcwt-terminal)"]],
   ["AE2 Wireless Terminals",false,["15.3.3-forge","Yes (ae2wtlib-terminal)"],["15.2.1-fabric","Yes (ae2wtlib-terminal)"],["19.6.1","Yes (ae2wtlib-terminal)"],["26.1.4-beta","Yes (ae2wtlib-terminal)"]],
   ["MEGA Cells",false,["forge-2.4.6","Yes (megacells-cpu)"],["fabric-2.4.6","Yes (megacells-cpu)"],["4.11.0","Yes (megacells-cpu)"],null],
-  ["OMNI Cells",false,["1.1.6-1.20.1-forge","Yes (omnicells-cpu)"],null,["1.1.8-1.21.1-neoforge","Yes (omnicells-cpu)"],["1.1.8-26.1.2-neoforge","Yes (omnicells-cpu)"]],
+  ["OMNI Cells",false,["1.1.8-1.20.1-forge","Yes (omnicells-cpu)"],null,["1.1.8-1.21.1-neoforge","Yes (omnicells-cpu)"],["1.1.8-26.1.2-neoforge","Yes (omnicells-cpu)"]],
   ["ProjectCell",false,["1.0.1","Yes (projectcell-cpu)"],null,["1.0.3","Yes (projectcell-cpu)"],null],
   ["AppliedE / AppliedE TPS Fix",false,["0.14.3-fix3","Yes (appliede-cpu)"],null,["1.0.8-beta","Yes (appliede-cpu)"],null],
   ["Applied Flux",false,["1.20-1.3.7-forge","Yes (appflux-cpu)"],null,["1.21-2.1.5-neoforge","Yes (appflux-cpu)"],["26.1-1.0.1-neoforge","Yes (appflux-cpu)"]],
