@@ -21,7 +21,7 @@ const matrix = [
   ["OmniSequence: Transfinite",false,["2.1.3-forge","Yes (scenario)"],null,["21.3.1.3","Excluded; latest diagnostic only (omnisequence-cpu)"],null],
   ["ExtendedAE",false,["1.20-1.4.22-forge","Yes (scenario)"],["1.20-1.0.2-fabric","Yes (extendedae-cpu)"],["1.21-2.2.35-neoforge","Yes (extendedae-cpu)"],["26.1-1.0.3-neoforge","Yes (extendedae-cpu)"]],
   ["ExtendedAE-Plus",false,["1.6.4","Yes (scenario)"],null,["1.6.4.2","Yes (extendedae-plus-cpu)"],["1.6.3","Yes (extendedae-plus-cpu, #784)"]],
-  ["BM Addon",false,["1.0.4","Yes (bmaddon-cpu)"],null,["BMAddon1.21.1-beta1","Yes (bmaddon-cpu)"],["beta3","Yes (bmaddon-cpu)"]],
+  ["BM Addon",false,["1.0.4","Yes (bmaddon-cpu)"],null,["BMAddon1.21.1-beta1","Yes (bmaddon-cpu)"],["1.0.5","Yes (bmaddon-cpu)"]],
   ["Crazy AE2 Addons",false,["3.2.5","Yes (crazyae2addons-cpu)"],null,null,null],
   ["AE2 WCWT",false,["1.20.1.12","Yes (ae2wcwt-terminal)"],null,["1.4.1","Yes (ae2wcwt-terminal)"],["26.1.2-0.0.2","Yes (ae2wcwt-terminal)"]],
   ["AE2 Wireless Terminals",false,["15.3.3-forge","Yes (ae2wtlib-terminal)"],["15.2.1-fabric","Yes (ae2wtlib-terminal)"],["19.6.1","Yes (ae2wtlib-terminal)"],["26.1.4-beta","Yes (ae2wtlib-terminal)"]],
