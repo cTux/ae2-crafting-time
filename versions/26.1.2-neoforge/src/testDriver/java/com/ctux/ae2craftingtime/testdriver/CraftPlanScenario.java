@@ -461,6 +461,19 @@ public final class CraftPlanScenario {
     }
 
     private void verifyNetworkAnalyser() {
+        if (networkAnalyserFixture.captured) {
+            if (minecraft.screen != null) {
+                minecraft.screen.onClose();
+                return;
+            }
+            if (minecraft.player.containerMenu != minecraft.player.inventoryMenu) return;
+            try {
+                writePass();
+            } catch (IOException error) {
+                throw new IllegalStateException("cannot write AE2 Network Analyser result", error);
+            }
+            return;
+        }
         var snapshot = UiObservationStore.latest();
         if (snapshot == null || !snapshot.screen().equals(Ae2NetworkAnalyserFixture.SCREEN)) {
             return;
@@ -469,13 +482,9 @@ public final class CraftPlanScenario {
         checks.put("layout", snapshot.gui().x() >= 0 && snapshot.gui().y() >= 0
                 && snapshot.gui().x() + snapshot.gui().width() <= snapshot.screenWidth()
                 && snapshot.gui().y() + snapshot.gui().height() <= snapshot.screenHeight());
-        if (checks.values().stream().allMatch(Boolean::booleanValue)) {
+        if (checks.values().stream().allMatch(Boolean::booleanValue) && networkAnalyserFixture.populated()) {
             screenshotUnchecked("ae2networkanalyser-screen.png");
-            try {
-                writePass();
-            } catch (IOException error) {
-                throw new IllegalStateException("cannot write AE2 Network Analyser result", error);
-            }
+            networkAnalyserFixture.captured = true;
         }
     }
 
@@ -936,7 +945,7 @@ public final class CraftPlanScenario {
                 if (player == null) {
                     throw new IllegalStateException("fixture player is unavailable");
                 }
-                return networkAnalyserFixture.setup(player);
+                return networkAnalyserFixture.setup(player, marker);
             });
         }
         if (!networkAnalyserSetup.isDone()) {

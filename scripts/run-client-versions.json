@@ -466,6 +466,41 @@
     },
     "curseforge": [
       {
+        "name": "AE2 Network Analyser",
+        "project_id": 961856,
+        "mod_id": "ae2netanalyser",
+        "version": "26.1-1.0.1-neoforge",
+        "dependencies": [
+          957920
+        ],
+        "compatible": {
+          "file_id": 9790822,
+          "filename": "AE2NetworkAnalyzer-26.1-1.0.1-neoforge.jar",
+          "sha512": "9cfa8ac3e8fb5a5c11979a87e5fee1c3b2ad79b875c7572e57cf3bc61b88dc2de41a98de2047927a8d2c550c5906cec4fdda380d740dd0d67f73153428549fd8"
+        },
+        "latest": {
+          "file_id": 9790822,
+          "filename": "AE2NetworkAnalyzer-26.1-1.0.1-neoforge.jar",
+          "sha512": "9cfa8ac3e8fb5a5c11979a87e5fee1c3b2ad79b875c7572e57cf3bc61b88dc2de41a98de2047927a8d2c550c5906cec4fdda380d740dd0d67f73153428549fd8"
+        }
+      },
+      {
+        "name": "Glodium",
+        "project_id": 957920,
+        "mod_id": "glodium",
+        "version": "26.1-1.2-neoforge",
+        "compatible": {
+          "file_id": 8196173,
+          "filename": "Glodium-26.1-1.2-neoforge.jar",
+          "sha512": "14486de80e9d726c8c54c064d02836515978658cfc7c2d43b2b6ee0c9c4c34e672cf0f6c760da1f46a3c7aaf3ab9942261d1f9cb04563bbab2d57549a17b2c94"
+        },
+        "latest": {
+          "file_id": 8196173,
+          "filename": "Glodium-26.1-1.2-neoforge.jar",
+          "sha512": "14486de80e9d726c8c54c064d02836515978658cfc7c2d43b2b6ee0c9c4c34e672cf0f6c760da1f46a3c7aaf3ab9942261d1f9cb04563bbab2d57549a17b2c94"
+        }
+      },
+      {
         "name": "AE2 Lightning Tech",
         "project_id": 1527395,
         "replaces_project_id": "ArHeh5Fz",
