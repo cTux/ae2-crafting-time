@@ -1,6 +1,9 @@
 plugins {
     id 'java'
+    id 'com.diffplug.spotless' version '8.2.1'
 }
+
+apply from: 'gradle/formatting.gradle'
 
 def targetProjects = subprojects.findAll { it.name != 'shared' }
 

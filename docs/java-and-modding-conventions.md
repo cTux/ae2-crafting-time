@@ -106,15 +106,36 @@ and branch coverage for the measured `shared` classes. The
 in that check and limits their compile dependencies. Reviewers still need
 evidence for loader behavior outside that coverage gate.
 
-## Proposed checks
+## Format changed Java files
 
-[The quality tracker](https://github.com/cTux/ae2-crafting-time/issues/1128)
-tracks proposed tools separately from required checks. The
-[Spotless proposal](https://github.com/cTux/ae2-crafting-time/issues/1131)
-targets changed Java files only. Try `googleJavaFormat().aosp()`, unused
-import cleanup and wildcard rejection. Fetch the PR base before comparing
-against it. Evaluate static analysis and complexity rules against real
-findings before adding another CI requirement.
+Run these commands from the repository root with JDK 21. Use
+`./gradlew.bat` on Windows.
+
+```shell
+git fetch origin master
+./gradlew spotlessCheck
+./gradlew spotlessApply
+git diff
+./gradlew spotlessCheck
+```
+
+Use `spotlessApply` when the check reports formatting changes. It formats
+the **whole changed file** with four-space AOSP indentation and removes
+unused imports. Replace wildcard imports with explicit names yourself.
+Review the diff before staging the result.
+
+[The file selection](../gradle/formatting.gradle) compares your working tree
+with the common ancestor of HEAD and `origin/master`. It includes committed,
+staged, unstaged and new non-ignored Java files under the mod, shared and
+version source roots, including drivers and tests. It skips build output,
+generated sources and vendor directories. Untouched files keep their style.
+
+Pull requests use the exact base commit with full Git history. To reproduce
+that comparison locally, fetch the base branch and pass `-PformatBase=<sha>`
+to either task. Replace `<sha>` with the base commit ID.
+
+The [quality tracker](https://github.com/cTux/ae2-crafting-time/issues/1128)
+lists proposed static analysis and complexity checks separately.
 
 ## Reproduce the source inventory
 

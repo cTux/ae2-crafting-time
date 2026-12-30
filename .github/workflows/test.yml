@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Check changed Java and Gradle lines
         run: git -c core.whitespace=trailing-space,tab-in-indent,cr-at-eol diff --check HEAD^1 HEAD -- '*.java' '*.gradle'
       - uses: actions/setup-java@v5
@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Check changed Java files with Spotless
+        if: github.event_name == 'pull_request'
+        run: bash ./gradlew spotlessCheck -PformatBase=${{ github.event.pull_request.base.sha }}
       - run: bash ./scripts/test-discord-release-announcement.sh
       - run: pwsh ./scripts/test-smoke-output.ps1
       - run: pwsh ./scripts/test-validate-optional-integrations.ps1

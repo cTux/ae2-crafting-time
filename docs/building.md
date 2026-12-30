@@ -6,6 +6,9 @@ toolchains.
 
 ## Check a change locally
 
+Run [Spotless on changed Java files](java-and-modding-conventions.md#format-changed-java-files)
+before pushing updates to a pull request.
+
 Use four spaces for Java and Gradle indentation. CI checks added lines for
 indentation tabs and trailing whitespace, including extra blank lines at the
 end of a file. To check your edits against the last commit, run
