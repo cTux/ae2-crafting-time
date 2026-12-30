@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -84,15 +84,16 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### IMPROVED\n\n- The bundled guide explains which files to remove when you switch to Standalone. ([#375](https://github.com/cTux/ae2-crafting-time/issues/375))",
+    "standalone": "### CHANGED\n\n- Crafting estimates work as before on this loader. The fix for Applied Enhancements only affects Forge 1.20.1. ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098))",
     "core": "### CHANGED\n\n- Core clears the previous world’s timing data from memory when you leave. Your saved estimates stay with the world. ([#1062](https://github.com/cTux/ae2-crafting-time/issues/1062))",
     "monitor": "### CHANGED\n\n- This update keeps the same stall warnings and provider highlights on your Minecraft version. ([#1071](https://github.com/cTux/ae2-crafting-time/issues/1071))",
     "guide": "### IMPROVED\n\n- The guide explains which files to install separately and which ones to remove when you switch to Standalone. ([#375](https://github.com/cTux/ae2-crafting-time/issues/375))",
     "debug": "### CHANGED\n\n- Debug records the amount you confirm with either supported version of AE2’s crafting prompt. ([#374](https://github.com/cTux/ae2-crafting-time/issues/374))",
-    "time": "### CHANGED\n\n- Both settings panes now use the same spacing as you resize the window or scroll through the options. ([#1051](https://github.com/cTux/ae2-crafting-time/issues/1051))"
+    "time": "### CHANGED\n\n- Crafting estimates work as before on this loader. The fix for Applied Enhancements only affects Forge 1.20.1. ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098))"
   },
   "targetChangelogs": {
     "standalone": {
+      "1.20.1-forge": "### FIXED\n\n- Crafting Plan shows estimated times for each item and the whole job again on Forge 1.20.1 (support Applied Enhancements 1.1.4 -> 1.2.4). ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098))",
       "1.18.2-forge": "### ADDED\n\n- Install Core, Time and Guide together on Forge 1.18.2 with Standalone. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Standalone now includes the guide book on Forge 1.19.2. You don’t need GuideME. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
@@ -113,6 +114,7 @@
       "1.19.2-forge": "### CHANGED\n\n- Your ME networks keep their learned job times when you update Core on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     },
     "time": {
+      "1.20.1-forge": "### FIXED\n\n- Crafting Plan shows estimated times for each item and the whole job again on Forge 1.20.1 (support Applied Enhancements 1.1.4 -> 1.2.4). ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098))",
       "1.18.2-forge": "### ADDED\n\n- See learned times in Crafting Plan, Crafting Status and terminals on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### CHANGED\n\n- Crafting Plan and Crafting Status still show one estimate for the whole job on Forge 1.19.2. ([#1006](https://github.com/cTux/ae2-crafting-time/issues/1006))"
     }
