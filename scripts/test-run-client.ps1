@@ -296,7 +296,7 @@ try {
             $focusedMods = @((Get-Content (Join-Path $focusedRuntime "$leaf/.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
             $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-' + $focusedTarget.Split('-')[0] })-test-driver.jar"
             $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename }
-                elseif ($focusedTarget -eq '1.20.1-forge') { 'ExtendedAE-1.20-1.4.22-forge.jar' } else { 'JiOqfoFM.jar' }
+                else { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').compatible_curseforge.filename }
             if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq $extendedFile }).Count -ne 1 -or
                     'xr109llC.jar' -notin $focusedMods -or $driver -notin $focusedMods) {
                 throw "Focused ExtendedAE-Plus graph included missing, duplicate, or unrelated projects for $focusedTarget (latest=$latestProfile): $($focusedMods -join ', ')"
