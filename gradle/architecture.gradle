@@ -54,20 +54,32 @@ def sourceName = { String name ->
     name.replace('com/ctux/split/time/internal/', 'com/ctux/ae2craftingtime/')
 }
 
+// Time ships alternate mapping variants even when this loader activates only one.
+def timeConfigs = rootProject.fileTree('ae2-crafting-time') {
+    include '*/resources/*.mixins.json'
+}
 def checkBoundaries = tasks.register('checkJavaBoundaries') {
     group = 'verification'
     description = 'Checks product ownership and client references before loader remapping.'
     inputs.files(jars.values())
+    inputs.files(timeConfigs)
     doLast {
         def owners = [:]
         def classes = [:]
         def clientMixins = [] as Set
+        def commonMixins = [] as Set
+        def recordMixins = { config ->
+            def prefix = sourceName(config.package.replace('.', '/')) + '/'
+            config.client?.each { clientMixins.add(prefix + it) }
+            config.mixins?.each { commonMixins.add(prefix + it) }
+            config.server?.each { commonMixins.add(prefix + it) }
+        }
+        timeConfigs.each { recordMixins(new groovy.json.JsonSlurper().parse(it)) }
         jars.each { product, archive ->
             new java.util.jar.JarFile(archive.get().asFile).withCloseable { jar ->
                 jar.entries().each { entry ->
                     if (entry.name.endsWith('.mixins.json')) {
-                        def config = new groovy.json.JsonSlurper().parse(jar.getInputStream(entry))
-                        config.client?.each { clientMixins.add((config.package + '.' + it).replace('.', '/')) }
+                        recordMixins(new groovy.json.JsonSlurper().parse(jar.getInputStream(entry)))
                     }
                     if (entry.name.startsWith('com/ctux/') && entry.name.endsWith('.class')) {
                         def reader = new ClassReader(jar.getInputStream(entry))
@@ -80,9 +92,10 @@ def checkBoundaries = tasks.register('checkJavaBoundaries') {
         }
         def failures = new TreeSet<String>()
         classes.each { name, reader ->
-            def outer = name.split('\\$')[0]
+            def outer = sourceName(name.split('\\$')[0])
             def owner = owners[sourceName(name)]
-            def allowsClient = clientType(outer) || adapters.contains(sourceName(outer)) || clientMixins.contains(outer)
+            def allowsClient = !commonMixins.contains(outer) &&
+                    (clientType(outer) || adapters.contains(outer) || clientMixins.contains(outer))
             def references = new ReferencedTypes()
             reader.accept(new ClassRemapper(new ClassWriter(0), references), ClassReader.SKIP_DEBUG)
             references.names.each { dependency ->

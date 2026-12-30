@@ -63,9 +63,11 @@ Read each failure from left to right. For `core … -> time …`, move the
 consumer call out of Core or pass the required data through a Core contract.
 For `common … -> client …`, move the client work behind a client entrypoint.
 Keep new client code in a dedicated `client` package or register a client
-mixin in the config's `client` list. Existing screens and side-dispatched
-callbacks outside those packages have named exceptions. Avoid exempting a
-whole networking package.
+mixin in the config's `client` list. Time packages alternate mapping variants,
+so the check reads its client lists across targets. A common or server
+registration takes precedence. Existing screens and side-dispatched callbacks
+outside those packages have named exceptions. Avoid exempting a whole
+networking package.
 
 This checks direct references to Minecraft, AE2 and loader client packages,
 Blaze3D and project `client` packages. It can't prove that a side guard runs
