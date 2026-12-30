@@ -20,7 +20,9 @@ Forge registry name so hydrogen and oxygen learn separate times.
 
 Install Standalone or the separate Core and Crafting Time files on the client
 and server. Standalone includes Guide and uses AE2’s built-in reader without GuideME. Issues Monitor and Debug stay separate. The minimum
-versions are Forge 43.2.14, AE2 12.9.8 and Java 17. The live test uses All the
+versions are Forge 43.2.14, AE2 12.9.8 and Java 17. Both installation options also support
+[AE2 12.9.12](https://modrinth.com/mod/XxWD5pD3/version/U8JDlAX0) on Forge
+43.2.14. The live test uses All the
 Mods 8 1.1.0 in Prism. The optional integration table and graph below cover the
 four prepared clients. The table here lists the Forge 1.19.2 files separately.
 All ten are optional. The first eight use the versions bundled with ATM8.
