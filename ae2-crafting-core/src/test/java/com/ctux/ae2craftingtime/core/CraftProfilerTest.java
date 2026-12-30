@@ -973,6 +973,45 @@ class CraftProfilerTest {
     }
 
     @Test
+    void capacityOnlyLivesWhileTheCpuHasPendingOutputs() {
+        var profiler = new CraftProfiler(10);
+        var options = new ServerConfig();
+        options.setMinimumNoProgressSeconds(1);
+        profiler.configure(options);
+        var cpu = new Object();
+        var key = new ProfileKey("test:gear");
+        var other = new ProfileKey("test:plate");
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 0);
+        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 0);
+        profiler.complete(other, cpu, 1, 5);
+        profiler.complete(key, cpu, 1, 5);
+        profiler.flushCompletedSamples();
+
+        // At exactly 20 ticks a previous capacity reading would still count as fresh.
+        profiler.updateCapacity(cpu, 1, 4, 10);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 10);
+        assertEquals(0, profiler.stall(key, cpu, 30).orElseThrow().totalParallelSlots());
+
+        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 30);
+        profiler.updateCapacity(cpu, 1, 4, 30);
+        profiler.complete(other, cpu, 1, 30);
+        assertEquals(4, profiler.stall(key, cpu, 30).orElseThrow().totalParallelSlots());
+        profiler.withdraw(key, cpu, 1);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 30);
+        assertEquals(0, profiler.stall(key, cpu, 50).orElseThrow().totalParallelSlots());
+
+        profiler.updateCapacity(cpu, 1, 4, 50);
+        profiler.complete(key, cpu, 1, 50);
+        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 50);
+        assertEquals(0, profiler.stall(other, cpu, 70).orElseThrow().totalParallelSlots());
+
+        profiler.updateCapacity(cpu, 1, 4, 70);
+        profiler.clearSamples(other);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 70);
+        assertEquals(0, profiler.stall(key, cpu, 90).orElseThrow().totalParallelSlots());
+    }
+
+    @Test
     void capacityUsageIsClampedToItsValidRange() {
         var profiler = new CraftProfiler(10);
         var key = new ProfileKey("minecraft:gear");

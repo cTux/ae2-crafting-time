@@ -185,12 +185,7 @@ public final class CraftProfiler {
         history.advanceTick(key, tick);
         long consumedTotal = queue.complete(amount);
         if (queue.isEmpty()) {
-            scopedPending.remove(key);
-            unindex(pendingScopes, key, scope);
-            removeLastProgress(scope, key);
-            if (scopedPending.isEmpty()) {
-                pending.remove(scope);
-            }
+            removePendingOutput(scope, key, scopedPending);
         } else {
             lastProgressTicks.get(scope).put(key, tick);
         }
@@ -211,10 +206,7 @@ public final class CraftProfiler {
         if (queue == null) return 0;
         long withdrawn = queue.withdraw(amount);
         if (queue.isEmpty()) {
-            scoped.remove(key);
-            unindex(pendingScopes, key, scope);
-            removeLastProgress(scope, key);
-            if (scoped.isEmpty()) pending.remove(scope);
+            removePendingOutput(scope, key, scoped);
             if (!hasPending(key)) {
                 history.discardEmptyInterval(key);
             }
@@ -321,7 +313,9 @@ public final class CraftProfiler {
     }
 
     public void updateCapacity(Object scope, int usedParallelSlots, int totalParallelSlots, long tick) {
-        if (!enabled || scope == null || totalParallelSlots <= 0 || suspended.contains(scope)) {
+        // Idle CPUs also report every tick. Never keep a cluster alive just for its slot count.
+        if (!enabled || scope == null || totalParallelSlots <= 0 || suspended.contains(scope)
+                || !pending.containsKey(scope)) {
             return;
         }
         capacities.put(scope, new CapacityState(
@@ -548,6 +542,7 @@ public final class CraftProfiler {
         statuses.forgetStatus(key);
         pending.values().forEach(scoped -> scoped.remove(key));
         pending.values().removeIf(Map::isEmpty);
+        capacities.keySet().retainAll(pending.keySet());
         pendingScopes.remove(key);
         lastProgressTicks.values().forEach(scoped -> scoped.remove(key));
         lastProgressTicks.values().removeIf(Map::isEmpty);
@@ -613,10 +608,13 @@ public final class CraftProfiler {
         }
     }
 
-    private void removeLastProgress(Object scope, ProfileKey key) {
-        var scoped = lastProgressTicks.get(scope);
+    private void removePendingOutput(Object scope, ProfileKey key, Map<ProfileKey, PendingCrafts> scoped) {
         scoped.remove(key);
+        unindex(pendingScopes, key, scope);
+        lastProgressTicks.get(scope).remove(key);
         if (scoped.isEmpty()) {
+            pending.remove(scope);
+            capacities.remove(scope);
             lastProgressTicks.remove(scope);
         }
     }
