@@ -62,6 +62,7 @@ public final class AtmFixture {
                 .then(Commands.literal("seed").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "seed")))
                 .then(Commands.literal("wireless").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "wireless")))
                 .then(Commands.literal("requester").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "requester")))
+                .then(Commands.literal("planks").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "planks")))
                 .then(Commands.literal("bridge").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "bridge")))
                 .then(Commands.literal("mana").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "mana")))
                 .then(Commands.literal("gas").executes(ctx -> addon(ctx.getSource().getPlayerOrException(), "gas")))
@@ -113,8 +114,14 @@ public final class AtmFixture {
             if (action.equals("requester")) {
                 return ModList.get().isLoaded("merequester") ? Requester.open(player, origin) : 0;
             }
-            if (mana == null) return 0;
             if (action.equals("bridge")) return bridge(player);
+            if (action.equals("planks")) {
+                long count = inventory.extract(AEItemKey.of(Items.OAK_PLANKS), Long.MAX_VALUE, Actionable.SIMULATE, source);
+                boolean idle = grid.getCraftingService().getCpus().stream().noneMatch(cpu -> cpu.isBusy());
+                AtmPlatform.message(player, "Stored planks " + count + ", CPU idle " + idle);
+                return idle && count >= 64 ? 1 : 0;
+            }
+            if (mana == null) return 0;
             var key = action.endsWith("mana") ? mana : action.endsWith("oxygen") ? oxygen : gas;
             if (!action.startsWith("return")) {
                 // Only attach the processing sink after the assembler jobs. Otherwise it accepts their logs.
@@ -199,11 +206,14 @@ public final class AtmFixture {
             plot.block("-1 0 0", block("megacells:1m_crafting_storage"));
             plot.blockEntity("0 0 1", AEBlocks.DRIVE, drive -> drive.getInternalInventory().addItems(
                     new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("ae2things:disk_drive_64k")))));
-            plot.block("-1 0 1", block("advancedperipherals:me_bridge"));
-            plot.block("-1 1 1", block("computercraft:computer_advanced"));
         } else {
             plot.block("-1 0 0", AEBlocks.CRAFTING_STORAGE_64K);
             plot.drive(new BlockPos(0, 0, 1)).addItemCell64k().add(Items.OAK_LOG, 1024);
+        }
+        boolean bridge = addons && ModList.get().isLoaded("advancedperipherals") && ModList.get().isLoaded("computercraft");
+        if (bridge) {
+            plot.block("-1 0 1", block("advancedperipherals:me_bridge"));
+            plot.block("-1 1 1", block("computercraft:computer_advanced"));
         }
         if (addons) {
             plot.block("0 1 0", AEBlocks.SECURITY_STATION);
@@ -226,6 +236,12 @@ public final class AtmFixture {
                             new GenericStack[]{new GenericStack(AEItemKey.of(Items.OAK_LOG), 1)},
                             new GenericStack[]{new GenericStack(key, 1000)}));
                 }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
+        if (bridge) {
+            try {
                 var pc = level.getBlockEntity(pos.south().west().above());
                 var computer = pc.getClass().getMethod("createServerComputer").invoke(pc);
                 computer.getClass().getMethod("turnOn").invoke(computer);
