@@ -597,16 +597,12 @@ public final class CraftProfiler {
     }
 
     public long remainingSeconds(ProfileKey key, long amount, long elapsedNanos) {
-        return stats(key)
-                .map(
-                        stats ->
-                                Math.max(
-                                        0L,
-                                        (long)
-                                                Math.ceil(
-                                                        amount / stats.amountPerSecond()
-                                                                - elapsedNanos / 1_000_000_000d)))
-                .orElse(-1L);
+        var profile = stats(key).orElse(null);
+        if (profile == null) return -1L;
+
+        double totalSeconds = amount / profile.amountPerSecond();
+        double elapsedSeconds = elapsedNanos / 1_000_000_000d;
+        return Math.max(0L, (long) Math.ceil(totalSeconds - elapsedSeconds));
     }
 
     public List<PersistedOutputSamples> snapshotSamples() {

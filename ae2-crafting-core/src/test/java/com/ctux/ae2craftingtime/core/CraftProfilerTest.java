@@ -63,12 +63,8 @@ class CraftProfilerTest {
                             new PersistedCraftSample(1, Long.MAX_VALUE),
                             new PersistedCraftSample(Long.MAX_VALUE, 1))) {
                 var profiler = new CraftProfiler(count);
-                var saved =
-                        List.of(
-                                new PersistedOutputSamples(
-                                        key,
-                                        ProfileUnit.ITEM,
-                                        java.util.Collections.nCopies(count, pair)));
+                var samples = java.util.Collections.nCopies(count, pair);
+                var saved = List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples));
                 profiler.loadSamples(saved);
                 var stats = profiler.stats(key).orElseThrow();
                 assertEquals(count, stats.usedSampleCount());
@@ -95,21 +91,14 @@ class CraftProfilerTest {
         assertEquals(200.0, profiler.stats(key).orElseThrow().averageDurationTicks());
         var remaining = new CraftingJobEstimate(key, Map.of(key, 2L), Map.of());
         profiler.setJobEstimate(cpu, remaining);
-        assertEquals(
-                20_000.0,
+        var estimate =
                 profiler.remainingJobEstimate(
-                                cpu,
-                                (row, amount) ->
-                                        Optional.of(
-                                                new TtcEstimate(
-                                                        profiler.stats(row)
-                                                                        .orElseThrow()
-                                                                        .averageDurationTicks()
-                                                                * amount
-                                                                * 50.0,
-                                                        true)))
-                        .orElseThrow()
-                        .durationMs());
+                        cpu,
+                        (row, amount) -> {
+                            double ticks = profiler.stats(row).orElseThrow().averageDurationTicks();
+                            return Optional.of(new TtcEstimate(ticks * amount * 50.0, true));
+                        });
+        assertEquals(20_000.0, estimate.orElseThrow().durationMs());
 
         profiler.startWaiting(cpu, List.of(waitingKey), world + 300);
         profiler.start(key, cpu, 1, ProfileUnit.ITEM, world + 300);
@@ -604,17 +593,14 @@ class CraftProfilerTest {
     void minimumDisplayedSamplesStillFilterVisiblySlowOutliers() {
         var key = new ProfileKey("minecraft:oak_planks");
         var profiler = new CraftProfiler(10);
-        profiler.loadSamples(
+        var samples =
                 List.of(
-                        new PersistedOutputSamples(
-                                key,
-                                ProfileUnit.ITEM,
-                                List.of(
-                                        new PersistedCraftSample(10_000, 1),
-                                        new PersistedCraftSample(1_000, 1),
-                                        new PersistedCraftSample(100, 1),
-                                        new PersistedCraftSample(10, 1),
-                                        new PersistedCraftSample(1, 1)))));
+                        new PersistedCraftSample(10_000, 1),
+                        new PersistedCraftSample(1_000, 1),
+                        new PersistedCraftSample(100, 1),
+                        new PersistedCraftSample(10, 1),
+                        new PersistedCraftSample(1, 1));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(4, stats.usedSampleCount());
@@ -627,14 +613,8 @@ class CraftProfilerTest {
     void minimumDisplayedSamplesStillNeedThreeObservations() {
         var key = new ProfileKey("minecraft:oak_planks");
         var profiler = new CraftProfiler(10);
-        profiler.loadSamples(
-                List.of(
-                        new PersistedOutputSamples(
-                                key,
-                                ProfileUnit.ITEM,
-                                List.of(
-                                        new PersistedCraftSample(10_000, 1),
-                                        new PersistedCraftSample(10, 1)))));
+        var samples = List.of(new PersistedCraftSample(10_000, 1), new PersistedCraftSample(10, 1));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(2, stats.usedSampleCount());
@@ -744,23 +724,20 @@ class CraftProfilerTest {
         var key = new ProfileKey("minecraft:iron_plate");
         var imported = new CraftProfiler(10);
 
-        imported.loadSamples(
+        var samples =
                 List.of(
-                        new PersistedOutputSamples(
-                                key,
-                                ProfileUnit.ITEM,
-                                List.of(
-                                        new PersistedCraftSample(1, 1),
-                                        new PersistedCraftSample(1, 2),
-                                        new PersistedCraftSample(1, 3),
-                                        new PersistedCraftSample(1, 4),
-                                        new PersistedCraftSample(1, 5),
-                                        new PersistedCraftSample(1, 6),
-                                        new PersistedCraftSample(1, 7),
-                                        new PersistedCraftSample(1, 8),
-                                        new PersistedCraftSample(1, 9),
-                                        new PersistedCraftSample(1, 10),
-                                        new PersistedCraftSample(1, 11)))));
+                        new PersistedCraftSample(1, 1),
+                        new PersistedCraftSample(1, 2),
+                        new PersistedCraftSample(1, 3),
+                        new PersistedCraftSample(1, 4),
+                        new PersistedCraftSample(1, 5),
+                        new PersistedCraftSample(1, 6),
+                        new PersistedCraftSample(1, 7),
+                        new PersistedCraftSample(1, 8),
+                        new PersistedCraftSample(1, 9),
+                        new PersistedCraftSample(1, 10),
+                        new PersistedCraftSample(1, 11));
+        imported.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = imported.stats(key).orElseThrow();
         assertEquals(10, stats.sampleCount());
@@ -850,15 +827,12 @@ class CraftProfilerTest {
         var key = new ProfileKey("net-a", "minecraft:iron_plate");
         var profiler = new CraftProfiler(10);
 
-        profiler.loadSamples(
+        var samples =
                 List.of(
-                        new PersistedOutputSamples(
-                                key,
-                                ProfileUnit.ITEM,
-                                List.of(
-                                        new PersistedCraftSample(0, 10),
-                                        new PersistedCraftSample(1, 0),
-                                        new PersistedCraftSample(2, 20)))));
+                        new PersistedCraftSample(0, 10),
+                        new PersistedCraftSample(1, 0),
+                        new PersistedCraftSample(2, 20));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(1, stats.sampleCount());
