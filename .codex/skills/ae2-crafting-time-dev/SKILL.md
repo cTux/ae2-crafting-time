@@ -1,6 +1,6 @@
 ---
 name: ae2-crafting-time-dev
-description: Develop, debug, test, or port AE2 Crafting Time code and resources. Use `implement` for a decision-complete new feature, writing for docs-only work, and release for publishing.
+description: Develop, debug, test, or port AE2 Crafting Time code and resources. Audit or update dependency versions and research support for newer releases. Use `implement` for a decision-complete new feature, writing for docs-only work, and release for publishing.
 ---
 
 # AE2 Crafting Time Development
@@ -65,8 +65,10 @@ Every new or changed executable behavior must have 100% line and branch coverage
 
 ## Change Boundaries
 
-- For dependency release research or maximum-version bumps, follow
-  [the dependency audit workflow](references/dependency-audits.md).
+- For dependency research and version updates, follow
+  [the dependency audit workflow](references/dependency-audits.md). Research
+  how to support every new version left unsupported or unverified and link
+  its local GitHub issue in the audit results.
 - Use the smallest shared root-cause fix; do not patch sibling callers
   individually.
 - Treat wire layouts and persisted NBT as compatibility boundaries. Update every
