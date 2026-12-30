@@ -32,8 +32,7 @@ final class AelisPlanScenario implements AutoCloseable {
             "filters", "scroll", "tree", "option-off", "narrow", "native-view", "fixture-restored");
     private static final String SCREEN = "com.appliedenhancements.client.plan.AelisCraftConfirmScreen";
     private final StandardCraftFixture fixture = new StandardCraftFixture();
-    private final AddonCpuFixture<?> omni = ServerDriverPlatform.isModLoaded("molecularmanipulator")
-            ? AddonCpuFixture.create("omnisequence-cpu") : null;
+    private AddonCpuFixture<?> omni;
     private final StableFrames<Object> frames = new StableFrames<>(5);
     private final boolean originalRows = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_ROWS);
     private final boolean originalTotal = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_TOTAL);
@@ -57,6 +56,9 @@ final class AelisPlanScenario implements AutoCloseable {
             Consumer<String> capture, BiConsumer<Integer, Integer> mouse) throws Exception {
         if (stage == 0) {
             if (plannerOption == null) {
+                if (ServerDriverPlatform.isModLoaded("molecularmanipulator")) {
+                    omni = AddonCpuFixture.create("omnisequence-cpu");
+                }
                 plannerOption = Class.forName("com.appliedenhancements.Config").getField("ENABLE_AUTOMATIC_AELIS_PLANNER").get(null);
                 // New planners cache the server override separately from the Forge config value.
                 try {
