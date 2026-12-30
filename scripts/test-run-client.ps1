@@ -55,7 +55,10 @@ exit /b 0
 "@, [Text.UTF8Encoding]::new($false))
 $testMatrix = Join-Path $temp "run-client-versions.json"
 foreach ($entry in $matrix) {
-    foreach ($project in $entry.projects) { if ($project.latest_curseforge) { $project.latest_curseforge.sha512 = $hash } }
+    foreach ($project in $entry.projects) {
+        if ($project.latest_curseforge) { $project.latest_curseforge.sha512 = $hash }
+        if ($project.compatible_curseforge) { $project.compatible_curseforge.sha512 = $hash }
+    }
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
@@ -178,7 +181,10 @@ try {
         $compatibleProjects = @($entry.projects | Where-Object {
             $_.compatible -ne $false -and $_.project_id -notin $replacedProjects
         })
-        foreach ($project in $compatibleProjects.project_id) { Assert-Line $output "mod $project.jar" }
+        foreach ($project in $compatibleProjects) {
+            $expectedFile = if ($project.compatible_curseforge) { $project.compatible_curseforge.filename } else { "$($project.project_id).jar" }
+            Assert-Line $output "mod $expectedFile"
+        }
         $compatibleCurse = @($entry.curseforge | Where-Object { $_ -and $_.compatible -ne $false -and $_.compatible_full_profile -ne $false })
         $extraProjects = @(@($compatibleCurse.modrinth_dependencies) + @($compatibleCurse.compatible.modrinth_dependencies) + @($entry.projects.modrinth_dependencies) | Where-Object {
             $_ -and $_ -notin $compatibleProjects.project_id
@@ -289,7 +295,8 @@ try {
             $leaf = if ($focusedTarget -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' }
             $focusedMods = @((Get-Content (Join-Path $focusedRuntime "$leaf/.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
             $driver = "ae2-crafting-time-$modVersion-$(if ($focusedTarget -eq '1.20.1-forge') { 'forge-1.20.1' } else { 'neoforge-' + $focusedTarget.Split('-')[0] })-test-driver.jar"
-            $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename } else { 'JiOqfoFM.jar' }
+            $extendedFile = if ($latestProfile) { ($entry.projects | Where-Object project_id -eq 'JiOqfoFM').latest_curseforge.filename }
+                elseif ($focusedTarget -eq '1.20.1-forge') { 'ExtendedAE-1.20-1.4.22-forge.jar' } else { 'JiOqfoFM.jar' }
             if ($focusedMods.Count -ne 3 -or @($focusedMods | Where-Object { $_ -eq $extendedFile }).Count -ne 1 -or
                     'xr109llC.jar' -notin $focusedMods -or $driver -notin $focusedMods) {
                 throw "Focused ExtendedAE-Plus graph included missing, duplicate, or unrelated projects for $focusedTarget (latest=$latestProfile): $($focusedMods -join ', ')"
@@ -323,8 +330,11 @@ try {
     & $script -Target "1.20.1-forge" -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $customRuntime `
         -ProjectId 1624558 -ResolveOnly 6>&1 | Out-Null
     $curseManifest = @((Get-Content -LiteralPath (Join-Path $customRuntime "resolved-mods\.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
-    if (@($curseManifest).Count -ne 3 -or
-            "omnisequence-transfinite-1.3.9-forge.jar" -notin $curseManifest -or
+    if (@($curseManifest).Count -ne 6 -or
+            "omnisequence-transfinite-2.1.3-forge.jar" -notin $curseManifest -or
+            "ExtendedAE-1.20-1.4.22-forge.jar" -notin $curseManifest -or
+            "appliedenhancements-1.2.4-forge.jar" -notin $curseManifest -or
+            "Glodium-1.20-1.5-forge.jar" -notin $curseManifest -or
             "ProjectE-1.20.1-PE1.0.1.jar" -notin $curseManifest) {
         throw "Focused CurseForge profile omitted an explicit dependency"
     }

@@ -32,6 +32,7 @@ final class AelisPlanScenario implements AutoCloseable {
             "filters", "scroll", "tree", "option-off", "narrow", "native-view", "fixture-restored");
     private static final String SCREEN = "com.appliedenhancements.client.plan.AelisCraftConfirmScreen";
     private final StandardCraftFixture fixture = new StandardCraftFixture();
+    private AddonCpuFixture<?> omni;
     private final StableFrames<Object> frames = new StableFrames<>(5);
     private final boolean originalRows = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_ROWS);
     private final boolean originalTotal = ClientOptionsRuntime.current().features().enabled(OptionFeature.PLAN_TOTAL);
@@ -55,6 +56,9 @@ final class AelisPlanScenario implements AutoCloseable {
             Consumer<String> capture, BiConsumer<Integer, Integer> mouse) throws Exception {
         if (stage == 0) {
             if (plannerOption == null) {
+                if (ServerDriverPlatform.isModLoaded("molecularmanipulator")) {
+                    omni = AddonCpuFixture.create("omnisequence-cpu");
+                }
                 plannerOption = Class.forName("com.appliedenhancements.Config").getField("ENABLE_AUTOMATIC_AELIS_PLANNER").get(null);
                 // New planners cache the server override separately from the Forge config value.
                 try {
@@ -84,6 +88,13 @@ final class AelisPlanScenario implements AutoCloseable {
             return false;
         }
         if (stage == 1) {
+            // OmniSequence registers a grid predicate. AELIS needs a formed core on this terminal's grid.
+            if (omni != null) {
+                var pos = fixture.terminal;
+                var terminal = new FixtureMarker.Position(pos.getX(), pos.getY(), pos.getZ(), "NORTH");
+                if (!omni.setup(minecraft, new FixtureMarker(marker.schema(), marker.scenario(),
+                        marker.sourceFixtureId(), marker.disposableWorldId(), terminal, marker.outputId()))) return false;
+            }
             if (minecraft.screen == null && minecraft.player.tickCount >= nextTerminalAttempt) {
                 // Wait for the client chunk and retry if the first interaction preceded grid readiness.
                 nextTerminalAttempt = minecraft.player.tickCount + 20;
@@ -197,7 +208,9 @@ final class AelisPlanScenario implements AutoCloseable {
         if (operation == null) {
             var id = minecraft.player.getUUID();
             operation = minecraft.getSingleplayerServer().submit(() -> {
-                pristine.restore(minecraft.getSingleplayerServer().getPlayerList().getPlayer(id));
+                var player = minecraft.getSingleplayerServer().getPlayerList().getPlayer(id);
+                if (omni != null) omni.cleanup(player);
+                pristine.restore(player);
                 return pristine.samplesRestored();
             });
         }
