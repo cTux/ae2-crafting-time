@@ -26,6 +26,10 @@ four prepared clients. The table here lists the Forge 1.19.2 files separately.
 All ten are optional. The first eight use the versions bundled with ATM8.
 Install the last two together with AE2 on a separate Forge instance.
 
+The ME Bridge also works with [Advanced Peripherals 0.7.37r](https://modrinth.com/mod/SOw6jD6x/version/tyq5TAqM).
+That release requires Forge 43.3.8 or newer and CC:Tweaked 1.101.3 or newer.
+The bridge and terminal checks passed on Forge 43.5.2 with AE2 12.9.8.
+
 | Addon | Forge file | Check |
 | --- | --- | --- |
 | Applied Botanics | [Applied-Botanics-forge-1.4.6.jar](https://www.curseforge.com/minecraft/mc-mods/applied-botanics-addon/files/4856395) | Mana processing |
