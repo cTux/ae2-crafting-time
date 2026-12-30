@@ -94,20 +94,20 @@ foreach ($file in $files) {
             throw "Incorrect JECT discovery relation for $($file.fileName)"
         }
     }
-    $notes = $notesConfig.changelogs.($file.product)
+    $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
     if ($file.target -in '1.18.2-forge','1.19.2-forge') {
         $optional = @($file.modrinthRelations | Where-Object type -eq 'optional')
         $expected = if ($file.product -eq 'time') { 8 } else { 0 }
         if (@($optional.projectId | Sort-Object -Unique | Where-Object { $_ }).Count -ne $expected) {
             throw "Incorrect Modrinth addon relations for $($file.fileName)"
         }
-        $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
         if ($file.target -eq '1.18.2-forge') {
             if ($notes -notmatch 'issues/1028') { throw 'Missing 1.18.2 port notes' }
         } elseif ($file.product -in 'guide','monitor','debug','standalone') {
             if ($notes -notmatch 'issues/1026') { throw 'Missing port notes' }
         } elseif ($notes -notmatch 'issues/1006' -or $file.product -notin 'core','time') { throw 'Unexpected port metadata' }
     }
+    if (!$notes) { $notes = $notesConfig.changelogs.($file.product) }
     $extra = $notesConfig.targetNotes.($file.product).($file.target)
     if ($extra) { $notes += "`n`n$extra" }
     if (!$notes -or $notes -ne $file.changelog -or $notes -ne $file.uploadMetadata.changelog) {
