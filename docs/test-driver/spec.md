@@ -39,6 +39,8 @@ open /ttcfixture status and cancel it while active. Check the CPU is idle and
 the output count is below 128. Save and quit to the title, rejoin the same
 world and open /ttcfixture plan again to verify the learned time survived.
 
+## Legacy Forge comparison
+
 For a Forge update, keep AE2 and all mod files fixed and compare the minimum
 and newest loader in separate copies. Let the second craft finish after
 checking the countdown. Verify 128 stored planks and an idle CPU before

@@ -2,7 +2,9 @@
 
 ## Forge 1.18.2
 
-Use Java 17, Forge 40.2.17 and AE2 11.7.6 or a later 11.x build. Install
+Use Java 17, Forge 40.2.17 or newer and AE2 11.7.6 or a later 11.x build.
+Forge 40.3.12 passed the crafting, countdown and saved history checks with
+AE2 11.7.6. Install
 Standalone or Core with Crafting Time on both sides. Standalone includes
 Guide. It uses Minecraft’s book screen and only shows chapters for installed
 mods. GuideME isn’t required. Issues Monitor and Debug are separate downloads.
