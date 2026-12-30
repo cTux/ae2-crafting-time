@@ -11,7 +11,7 @@
     ],
     "projects": [
       { "name": "Applied Botanics", "project_id": "545hUrw9", "mod_id": "appbot" },
-      { "name": "AE2 Crafting Tree", "project_id": "a1RwDz90", "mod_id": "ae2ct" },
+      { "name": "AE2 Crafting Tree", "project_id": "a1RwDz90", "mod_id": "ae2ct", "compatible_curseforge": {"version": "1.20.1-1.1.1", "file_id": 7182165, "filename": "ae2ct-1.20.1-1.1.1.jar", "sha512": "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"}, "latest_curseforge": {"file_id": 7182165, "filename": "ae2ct-1.20.1-1.1.1.jar", "sha512": "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"} },
       { "name": "Applied Mekanistics", "project_id": "IiATswDj", "mod_id": "appmek" },
       { "name": "ME Requester", "project_id": "E6BFl96N", "mod_id": "merequester" },
       { "name": "NeoEco AE", "project_id": "udZtKfzP", "mod_id": "neoecoae" },

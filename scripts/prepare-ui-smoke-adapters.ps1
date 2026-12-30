@@ -8,17 +8,21 @@ param(
 $ErrorActionPreference = 'Stop'
 function Resolve-UiSmokeTreeAdapter([string]$Target, [string]$Mods,
         $Pin, [string]$PinnedSha512) {
-    if ($Target -cne '1.21.1-neoforge') { return 'tree-layout' }
-    $filename = 'ae2ct-1.21.1-1.1.1.jar'
+    if ($Target -cnotin '1.21.1-neoforge','1.20.1-forge') { return 'tree-layout' }
+    $forge = $Target -ceq '1.20.1-forge'
+    $filename = "ae2ct-$($Target.Split('-')[0])-1.1.1.jar"
     $original = Join-Path $Mods $filename
     if (!(Test-Path -LiteralPath $original -PathType Leaf)) { return 'tree-layout' }
-    if ($null -eq $Pin -or [string]$Pin.project_id -cne '1086241' -or
+    $projectId = if ($forge) { 'a1RwDz90' } else { '1086241' }
+    $fileId = if ($forge) { '7182165' } else { '7182163' }
+    $file = if ($forge) { $Pin.compatible_curseforge } else { $Pin.compatible }
+    if ($null -eq $Pin -or [string]$Pin.project_id -cne $projectId -or
             [string]$Pin.mod_id -cne 'ae2ct' -or
-            [string]$Pin.compatible.file_id -cne '7182163' -or
-            [string]$Pin.compatible.filename -cne $filename -or
-            [string]$Pin.compatible.sha512 -cne $PinnedSha512 -or
+            [string]$file.file_id -cne $fileId -or
+            [string]$file.filename -cne $filename -or
+            [string]$file.sha512 -cne $PinnedSha512 -or
             (Get-FileHash -LiteralPath $original -Algorithm SHA512).Hash.ToLowerInvariant() -cne $PinnedSha512) {
-        throw 'Crafting Tree original pin or artifact hash differs from the reviewed 1.21.1 helper contract'
+        throw "Crafting Tree original pin or artifact hash differs from the reviewed $Target helper contract"
     }
     return 'tree-helper'
 }
@@ -89,7 +93,11 @@ if (!$BaseOnly) {
             (Test-Path -LiteralPath (Join-Path $mods 'data_energistics-1.21.1-3.3.5.jar'))) {
         $expected['data_energistics'] = 'trinity-3-3-5'
     }
-    if ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
+    if ($Target -ceq '1.20.1-forge' -and $expected.Contains('ae2ct')) {
+        $pin = $client.projects | Where-Object project_id -CEQ 'a1RwDz90'
+        $expected['ae2ct'] = Resolve-UiSmokeTreeAdapter $Target $mods $pin `
+            '962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737'
+    } elseif ($Target -ceq '1.21.1-neoforge' -and $expected.Contains('ae2ct')) {
         $pins = @($client.curseforge | Where-Object project_id -EQ 1086241)
         if ($pins.Count -ne 1) { throw 'Crafting Tree original pin is not unique' }
         $expected['ae2ct'] = Resolve-UiSmokeTreeAdapter $Target $mods $pins[0] `

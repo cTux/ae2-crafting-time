@@ -32,8 +32,21 @@ try {
         file_id=7182163;filename='ae2ct-1.21.1-1.1.1.jar';sha512=$treeHash}}
     if ((Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash) -cne 'tree-helper' -or
             (Resolve-UiSmokeTreeAdapter '1.20.1-forge' $mods $treePin $treeHash) -cne 'tree-layout') {
-        throw 'Exact original Tree pin did not select only the NeoForge helper adapter'
+        throw 'NeoForge Tree file affected Forge adapter selection'
     }
+    $forgeTree = Join-Path $mods 'ae2ct-1.20.1-1.1.1.jar'
+    Copy-Item $treePath $forgeTree
+    $forgePin = @{ project_id='a1RwDz90'; mod_id='ae2ct'; compatible_curseforge=@{
+        file_id=7182165; filename='ae2ct-1.20.1-1.1.1.jar'; sha512=$treeHash } }
+    if ((Resolve-UiSmokeTreeAdapter '1.20.1-forge' $mods $forgePin $treeHash) -cne 'tree-helper' -or
+            (Resolve-UiSmokeTreeAdapter '1.20.1-fabric' $mods $forgePin $treeHash) -cne 'tree-layout') {
+        throw 'Forge Tree helper selection leaked across loaders'
+    }
+    try {
+        Resolve-UiSmokeTreeAdapter '1.20.1-forge' $mods $treePin $treeHash
+        throw 'Forge accepted the NeoForge pin'
+    } catch { if ($_.Exception.Message -notlike '*hash differs*') { throw } }
+    Remove-Item -LiteralPath $forgeTree
     [IO.File]::WriteAllText($treePath, 'changed-tree-fixture')
     $rejected = $false
     try { Resolve-UiSmokeTreeAdapter '1.21.1-neoforge' $mods $treePin $treeHash | Out-Null }
