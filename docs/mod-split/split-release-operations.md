@@ -112,6 +112,11 @@ approval, downloadable files or public release. Stop if an already uploaded
 file has no receipt. Any changed JAR, metadata, note or source revision needs a
 new preview and approval.
 
+As soon as all selected uploads have accepted receipts and the file IDs match
+in CurseForge Authors, publish the approved GitHub releases. Check the Discord
+workflow then. Standalone skips the announcement. CurseForge moderation and
+public download availability do not gate publication or announcements.
+
 After moderation, verify each download against its preview hash. Record the
 file IDs, GitHub releases and Discord workflow results in the release issue. Follow the
 [release approval and announcement rules](../release.md) for each mod.
