@@ -1,0 +1,26 @@
+// Use native Git so linked worktrees and custom source roots share the same comparison.
+def base = providers.gradleProperty('formatBase').getOrElse('origin/master')
+def javaPaths = ['ae2-crafting-*', 'shared', 'versions'].collect {
+    ":(glob)$it/**/java/**/*.java"
+}
+javaPaths += ['build', 'generated', 'vendor', 'vendored', 'third_party', 'third-party'].collect {
+    ":(exclude,glob)**/$it/**"
+}
+
+def javaChanges = { List args ->
+    providers.exec {
+        commandLine(['git'] + args + ['-z', '--'] + javaPaths)
+    }.standardOutput.asText.map { it.tokenize('\u0000') }
+}
+def tracked = javaChanges(['diff', '--name-only', '--diff-filter=ACMRT', '--merge-base', base])
+def untracked = javaChanges(['ls-files', '--others', '--exclude-standard'])
+
+spotless {
+    lineEndings 'PRESERVE'
+    java {
+        target files(tracked, untracked)
+        googleJavaFormat().aosp()
+        removeUnusedImports()
+        forbidWildcardImports()
+    }
+}
