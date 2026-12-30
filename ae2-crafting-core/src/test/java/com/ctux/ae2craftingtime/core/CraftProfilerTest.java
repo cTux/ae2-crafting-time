@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalLong;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,9 @@ class CraftProfilerTest {
         assertEquals(0, profiler.withdraw(key, first, 5));
         assertTrue(profiler.complete(key, second, 5, 15));
         assertTrue(profiler.flushCompletedSamples());
-        assertEquals(List.of(new PersistedCraftSample(8, 5)), profiler.snapshotSamples().get(0).samples());
+        assertEquals(
+                List.of(new PersistedCraftSample(8, 5)),
+                profiler.snapshotSamples().get(0).samples());
         assertFalse(profiler.hasPending(key));
     }
 
@@ -55,13 +56,15 @@ class CraftProfilerTest {
     void largeSamplesKeepPositiveWeightedRatesAndExactRawPairs() {
         var key = new ProfileKey("test:large");
         for (int count : List.of(1, 2, 10, 100)) {
-            for (var pair : List.of(new PersistedCraftSample(1L << 62, 20),
-                    new PersistedCraftSample(Long.MAX_VALUE, Long.MAX_VALUE),
-                    new PersistedCraftSample(1, Long.MAX_VALUE),
-                    new PersistedCraftSample(Long.MAX_VALUE, 1))) {
+            for (var pair :
+                    List.of(
+                            new PersistedCraftSample(1L << 62, 20),
+                            new PersistedCraftSample(Long.MAX_VALUE, Long.MAX_VALUE),
+                            new PersistedCraftSample(1, Long.MAX_VALUE),
+                            new PersistedCraftSample(Long.MAX_VALUE, 1))) {
                 var profiler = new CraftProfiler(count);
-                var saved = List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM,
-                        java.util.Collections.nCopies(count, pair)));
+                var samples = java.util.Collections.nCopies(count, pair);
+                var saved = List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples));
                 profiler.loadSamples(saved);
                 var stats = profiler.stats(key).orElseThrow();
                 assertEquals(count, stats.usedSampleCount());
@@ -88,9 +91,14 @@ class CraftProfilerTest {
         assertEquals(200.0, profiler.stats(key).orElseThrow().averageDurationTicks());
         var remaining = new CraftingJobEstimate(key, Map.of(key, 2L), Map.of());
         profiler.setJobEstimate(cpu, remaining);
-        assertEquals(20_000.0, profiler.remainingJobEstimate(cpu, (row, amount) ->
-                Optional.of(new TtcEstimate(profiler.stats(row).orElseThrow().averageDurationTicks()
-                        * amount * 50.0, true))).orElseThrow().durationMs());
+        var estimate =
+                profiler.remainingJobEstimate(
+                        cpu,
+                        (row, amount) -> {
+                            double ticks = profiler.stats(row).orElseThrow().averageDurationTicks();
+                            return Optional.of(new TtcEstimate(ticks * amount * 50.0, true));
+                        });
+        assertEquals(20_000.0, estimate.orElseThrow().durationMs());
 
         profiler.startWaiting(cpu, List.of(waitingKey), world + 300);
         profiler.start(key, cpu, 1, ProfileUnit.ITEM, world + 300);
@@ -132,8 +140,11 @@ class CraftProfilerTest {
         assertEquals(4L, job.snapshot().orElseThrow().remainingAmounts().get(output));
         assertTrue(profiler.completeDispatched(output, other, 4, 30));
         profiler.flushCompletedSamples();
-        assertEquals(8L, profiler.takeChangedSamples().get(0).samples().stream()
-                .mapToLong(PersistedCraftSample::amount).sum());
+        assertEquals(
+                8L,
+                profiler.takeChangedSamples().get(0).samples().stream()
+                        .mapToLong(PersistedCraftSample::amount)
+                        .sum());
     }
 
     @Test
@@ -164,7 +175,8 @@ class CraftProfilerTest {
         assertFalse(profiler.completeDispatched(output, cpu, 4, 40));
         assertEquals(1, profiler.stats(output).orElseThrow().sampleCount());
 
-        profiler.setExternalJobEstimate(cpu, new CraftingJobEstimate(output, Map.of(output, 1L), Map.of()));
+        profiler.setExternalJobEstimate(
+                cpu, new CraftingJobEstimate(output, Map.of(output, 1L), Map.of()));
         profiler.start(output, cpu, 1, ProfileUnit.ITEM, 45);
         assertTrue(profiler.completeDispatched(output, cpu, 1, 50));
         profiler.loadSamples(List.of());
@@ -240,6 +252,7 @@ class CraftProfilerTest {
         assertEquals(List.of(1L, 1L), profiler.stats(key).orElseThrow().sampleAmounts());
         assertTrue(profiler.clearDisabledScopes(scope -> scope == addon).isEmpty());
     }
+
     @Test
     void suspensionKeepsPendingAndOtherCpuWhileRebasingDelay() {
         var profiler = new CraftProfiler(10);
@@ -256,7 +269,8 @@ class CraftProfilerTest {
         profiler.start(output, paused, 2, ProfileUnit.ITEM, 30);
         profiler.start(output, other, 2, ProfileUnit.ITEM, 30);
         profiler.startWaiting(paused, List.of(waiting), 30);
-        profiler.setJobEstimate(paused, new CraftingJobEstimate(output, Map.of(output, 2L), Map.of()));
+        profiler.setJobEstimate(
+                paused, new CraftingJobEstimate(output, Map.of(output, 2L), Map.of()));
         assertTrue(profiler.setSuspended(paused, true, 40));
         assertFalse(profiler.setSuspended(paused, true, 41));
         assertTrue(profiler.isSuspended(paused));
@@ -269,7 +283,10 @@ class CraftProfilerTest {
         assertTrue(profiler.liveDelayedKeys(paused, 100).isEmpty());
         assertTrue(profiler.pollNewlyDelayed(paused, 100).isEmpty());
         assertTrue(profiler.blockReasons(paused, 100, Set.of(output)).isEmpty());
-        assertTrue(profiler.remainingJobEstimate(paused, (key, amount) -> Optional.of(new TtcEstimate(1, true))).isEmpty());
+        assertTrue(
+                profiler.remainingJobEstimate(
+                                paused, (key, amount) -> Optional.of(new TtcEstimate(1, true)))
+                        .isEmpty());
         assertTrue(profiler.hasActiveOutput(output, null));
         assertTrue(profiler.stall(output, other, 100).isPresent());
         assertTrue(profiler.setSuspended(paused, false, 100));
@@ -277,7 +294,12 @@ class CraftProfilerTest {
         assertTrue(profiler.rememberedReasons(paused).isEmpty());
         assertEquals(1, profiler.waitingTicks(waiting, paused, 101).orElseThrow());
         assertTrue(profiler.stall(output, paused, 101).isEmpty());
-        assertEquals(1, profiler.remainingJobEstimate(paused, (key, amount) -> Optional.of(new TtcEstimate(1, true))).orElseThrow().durationMs());
+        assertEquals(
+                1,
+                profiler.remainingJobEstimate(
+                                paused, (key, amount) -> Optional.of(new TtcEstimate(1, true)))
+                        .orElseThrow()
+                        .durationMs());
         assertEquals(1, profiler.stats(output).orElseThrow().sampleCount());
         profiler.clearPending(paused);
         assertFalse(profiler.ignoreRemembered(paused));
@@ -293,6 +315,7 @@ class CraftProfilerTest {
         assertFalse(profiler.ignoreRemembered(emptyScope));
         assertFalse(profiler.isSuspended(paused));
     }
+
     @Test
     void serverOptionsReconfigureRetainedSamplesAndDelayDetection() {
         var profiler = new CraftProfiler(10);
@@ -322,20 +345,36 @@ class CraftProfilerTest {
         assertTrue(profiler.pollNewlyDelayed(cpu, 200).isEmpty());
         assertEquals(List.of(key), profiler.pollResolvedDelayed(cpu));
     }
+
     @Test
     void jobEstimateCountsDownAndClearsWithItsCpu() {
         var profiler = new CraftProfiler(10);
         var cpu = new Object();
         var root = new ProfileKey("test:root");
         var leaf = new ProfileKey("test:leaf");
-        profiler.setJobEstimate(cpu,
-                new CraftingJobEstimate(root, Map.of(root, 5L, leaf, 20L), Map.of(root, Set.of(leaf))));
+        profiler.setJobEstimate(
+                cpu,
+                new CraftingJobEstimate(
+                        root, Map.of(root, 5L, leaf, 20L), Map.of(root, Set.of(leaf))));
 
-        assertEquals(25, profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true))).orElseThrow().durationMs());
+        assertEquals(
+                25,
+                profiler.remainingJobEstimate(
+                                cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .orElseThrow()
+                        .durationMs());
         profiler.complete(leaf, cpu, 12, 1);
-        assertEquals(13, profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true))).orElseThrow().durationMs());
+        assertEquals(
+                13,
+                profiler.remainingJobEstimate(
+                                cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .orElseThrow()
+                        .durationMs());
         profiler.clearPending(cpu);
-        assertFalse(profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true))).isPresent());
+        assertFalse(
+                profiler.remainingJobEstimate(
+                                cpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .isPresent());
     }
 
     @Test
@@ -344,20 +383,29 @@ class CraftProfilerTest {
         var cpu = new Object();
         var root = new ProfileKey("test:root");
         var done = new ProfileKey("test:done");
-        profiler.setJobEstimate(cpu, new CraftingJobEstimate(root, Map.of(root, 1L, done, 0L), Map.of()));
+        profiler.setJobEstimate(
+                cpu, new CraftingJobEstimate(root, Map.of(root, 1L, done, 0L), Map.of()));
         java.util.function.BiFunction<ProfileKey, Long, Optional<TtcEstimate>> reliable =
                 (key, amount) -> Optional.of(new TtcEstimate(5, true));
-        assertTrue(profiler.remainingJobEstimate(cpu, reliable, Set.of(done)).orElseThrow().instant());
+        assertTrue(
+                profiler.remainingJobEstimate(cpu, reliable, Set.of(done)).orElseThrow().instant());
         var blocked = profiler.remainingJobEstimate(cpu, reliable, Set.of(root)).orElseThrow();
         assertEquals(5, blocked.durationMs());
         assertFalse(blocked.instant());
-        assertFalse(profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.of(new TtcEstimate(5, false)),
-                Set.of()).orElseThrow().reliable());
+        assertFalse(
+                profiler.remainingJobEstimate(
+                                cpu,
+                                (key, amount) -> Optional.of(new TtcEstimate(5, false)),
+                                Set.of())
+                        .orElseThrow()
+                        .reliable());
         profiler.startWaiting(cpu, List.of(root), 1);
         assertFalse(profiler.remainingJobEstimate(cpu, reliable).orElseThrow().instant());
         profiler.start(root, cpu, 1, ProfileUnit.ITEM, 2);
         assertTrue(profiler.remainingJobEstimate(cpu, reliable).orElseThrow().instant());
-        assertTrue(profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.empty(), Set.of()).isEmpty());
+        assertTrue(
+                profiler.remainingJobEstimate(cpu, (key, amount) -> Optional.empty(), Set.of())
+                        .isEmpty());
     }
 
     @Test
@@ -366,22 +414,36 @@ class CraftProfilerTest {
         var previousCpu = new Object();
         var currentCpu = new Object();
         var output = new ProfileKey("test:output");
-        profiler.setJobEstimate(previousCpu,
-                new CraftingJobEstimate(output, Map.of(output, 12L), Map.of()));
+        profiler.setJobEstimate(
+                previousCpu, new CraftingJobEstimate(output, Map.of(output, 12L), Map.of()));
 
         profiler.rebindJobEstimate(previousCpu, currentCpu);
 
-        assertFalse(profiler.remainingJobEstimate(previousCpu, (key, amount) -> Optional.of(new TtcEstimate(amount, true))).isPresent());
-        assertEquals(12, profiler.remainingJobEstimate(currentCpu,
-                (key, amount) -> Optional.of(new TtcEstimate(amount, true))).orElseThrow().durationMs());
+        assertFalse(
+                profiler.remainingJobEstimate(
+                                previousCpu,
+                                (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .isPresent());
+        assertEquals(
+                12,
+                profiler.remainingJobEstimate(
+                                currentCpu,
+                                (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .orElseThrow()
+                        .durationMs());
 
         profiler.rebindJobEstimate(null, currentCpu);
         profiler.rebindJobEstimate(previousCpu, null);
         profiler.rebindJobEstimate(currentCpu, currentCpu);
         profiler.rebindJobEstimate(new Object(), currentCpu);
 
-        assertEquals(12, profiler.remainingJobEstimate(currentCpu,
-                (key, amount) -> Optional.of(new TtcEstimate(amount, true))).orElseThrow().durationMs());
+        assertEquals(
+                12,
+                profiler.remainingJobEstimate(
+                                currentCpu,
+                                (key, amount) -> Optional.of(new TtcEstimate(amount, true)))
+                        .orElseThrow()
+                        .durationMs());
     }
 
     @Test
@@ -390,12 +452,20 @@ class CraftProfilerTest {
         var disabled = new Object();
         var unaffected = new Object();
         var root = new ProfileKey("network", "minecraft:stone");
-        profiler.setJobEstimate(disabled, new CraftingJobEstimate(root, Map.of(root, 5L), Map.of()));
-        profiler.setJobEstimate(unaffected, new CraftingJobEstimate(root, Map.of(root, 7L), Map.of()));
+        profiler.setJobEstimate(
+                disabled, new CraftingJobEstimate(root, Map.of(root, 5L), Map.of()));
+        profiler.setJobEstimate(
+                unaffected, new CraftingJobEstimate(root, Map.of(root, 7L), Map.of()));
         profiler.removeJobEstimates(scope -> scope == disabled);
         assertTrue(profiler.jobEstimate(disabled).isEmpty());
-        assertEquals(7L, profiler.jobEstimate(unaffected).orElseThrow().snapshot().orElseThrow()
-                .remainingAmounts().get(root));
+        assertEquals(
+                7L,
+                profiler.jobEstimate(unaffected)
+                        .orElseThrow()
+                        .snapshot()
+                        .orElseThrow()
+                        .remainingAmounts()
+                        .get(root));
         profiler.removeJobEstimate(unaffected);
         assertTrue(profiler.jobEstimate(unaffected).isEmpty());
         profiler.removeJobEstimates(scope -> false);
@@ -407,8 +477,12 @@ class CraftProfilerTest {
         assertThrows(IllegalArgumentException.class, () -> new CraftProfiler(0));
         assertThrows(IllegalArgumentException.class, () -> new CraftProfiler(1, 0.5));
         assertThrows(IllegalArgumentException.class, () -> new CraftProfiler(1, Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> new CraftProfiler(1, Double.POSITIVE_INFINITY));
-        assertThrows(IllegalArgumentException.class, () -> new CraftProfiler(1, Double.NEGATIVE_INFINITY));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new CraftProfiler(1, Double.POSITIVE_INFINITY));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new CraftProfiler(1, Double.NEGATIVE_INFINITY));
 
         assertDoesNotThrow(() -> new CraftProfiler(1, 1.0));
         assertDoesNotThrow(() -> new CraftProfiler(1, 4.0));
@@ -485,17 +559,18 @@ class CraftProfilerTest {
     void minimumDisplayedSamplesStayReliableWithoutClampingThroughput() {
         var key = new ProfileKey("minecraft:oak_planks");
         var profiler = new CraftProfiler(10);
-        var samples = List.of(
-                new PersistedCraftSample(10_000, 1),
-                new PersistedCraftSample(1_000, 1),
-                new PersistedCraftSample(100, 1),
-                new PersistedCraftSample(10, 1),
-                new PersistedCraftSample(10_000, 1),
-                new PersistedCraftSample(1_000, 1),
-                new PersistedCraftSample(100, 1),
-                new PersistedCraftSample(10, 1),
-                new PersistedCraftSample(100, 1),
-                new PersistedCraftSample(10, 1));
+        var samples =
+                List.of(
+                        new PersistedCraftSample(10_000, 1),
+                        new PersistedCraftSample(1_000, 1),
+                        new PersistedCraftSample(100, 1),
+                        new PersistedCraftSample(10, 1),
+                        new PersistedCraftSample(10_000, 1),
+                        new PersistedCraftSample(1_000, 1),
+                        new PersistedCraftSample(100, 1),
+                        new PersistedCraftSample(10, 1),
+                        new PersistedCraftSample(100, 1),
+                        new PersistedCraftSample(10, 1));
         profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
@@ -503,7 +578,10 @@ class CraftProfilerTest {
         assertEquals(10, stats.usedSampleCount());
         assertTrue(stats.reliableEstimate());
         for (var i = 0; i < samples.size(); i++) {
-            assertEquals("5", TimeEstimate.formatSampleTicks(stats.sampleTicksPerUnit(i).orElseThrow()).orElseThrow());
+            assertEquals(
+                    "5",
+                    TimeEstimate.formatSampleTicks(stats.sampleTicksPerUnit(i).orElseThrow())
+                            .orElseThrow());
         }
         assertEquals(70_120.0 / 55, stats.amountPerTick());
         assertEquals(samples, profiler.snapshotSamples().get(0).samples());
@@ -515,12 +593,14 @@ class CraftProfilerTest {
     void minimumDisplayedSamplesStillFilterVisiblySlowOutliers() {
         var key = new ProfileKey("minecraft:oak_planks");
         var profiler = new CraftProfiler(10);
-        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, List.of(
-                new PersistedCraftSample(10_000, 1),
-                new PersistedCraftSample(1_000, 1),
-                new PersistedCraftSample(100, 1),
-                new PersistedCraftSample(10, 1),
-                new PersistedCraftSample(1, 1)))));
+        var samples =
+                List.of(
+                        new PersistedCraftSample(10_000, 1),
+                        new PersistedCraftSample(1_000, 1),
+                        new PersistedCraftSample(100, 1),
+                        new PersistedCraftSample(10, 1),
+                        new PersistedCraftSample(1, 1));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(4, stats.usedSampleCount());
@@ -533,8 +613,8 @@ class CraftProfilerTest {
     void minimumDisplayedSamplesStillNeedThreeObservations() {
         var key = new ProfileKey("minecraft:oak_planks");
         var profiler = new CraftProfiler(10);
-        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, List.of(
-                new PersistedCraftSample(10_000, 1), new PersistedCraftSample(10, 1)))));
+        var samples = List.of(new PersistedCraftSample(10_000, 1), new PersistedCraftSample(10, 1));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(2, stats.usedSampleCount());
@@ -644,18 +724,20 @@ class CraftProfilerTest {
         var key = new ProfileKey("minecraft:iron_plate");
         var imported = new CraftProfiler(10);
 
-        imported.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, List.of(
-                new PersistedCraftSample(1, 1),
-                new PersistedCraftSample(1, 2),
-                new PersistedCraftSample(1, 3),
-                new PersistedCraftSample(1, 4),
-                new PersistedCraftSample(1, 5),
-                new PersistedCraftSample(1, 6),
-                new PersistedCraftSample(1, 7),
-                new PersistedCraftSample(1, 8),
-                new PersistedCraftSample(1, 9),
-                new PersistedCraftSample(1, 10),
-                new PersistedCraftSample(1, 11)))));
+        var samples =
+                List.of(
+                        new PersistedCraftSample(1, 1),
+                        new PersistedCraftSample(1, 2),
+                        new PersistedCraftSample(1, 3),
+                        new PersistedCraftSample(1, 4),
+                        new PersistedCraftSample(1, 5),
+                        new PersistedCraftSample(1, 6),
+                        new PersistedCraftSample(1, 7),
+                        new PersistedCraftSample(1, 8),
+                        new PersistedCraftSample(1, 9),
+                        new PersistedCraftSample(1, 10),
+                        new PersistedCraftSample(1, 11));
+        imported.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = imported.stats(key).orElseThrow();
         assertEquals(10, stats.sampleCount());
@@ -710,24 +792,34 @@ class CraftProfilerTest {
     void importKeepsScopedNetworkFragmentsSeparate() {
         var imported = new CraftProfiler(10);
 
-        imported.loadSamples(List.of(
-                new PersistedOutputSamples(new ProfileKey("net-a", "minecraft:iron_plate"), ProfileUnit.ITEM,
-                        List.of(new PersistedCraftSample(1, 10))),
-                new PersistedOutputSamples(new ProfileKey("net-b", "minecraft:iron_plate"), ProfileUnit.ITEM,
-                        List.of(new PersistedCraftSample(1, 20)))));
+        imported.loadSamples(
+                List.of(
+                        new PersistedOutputSamples(
+                                new ProfileKey("net-a", "minecraft:iron_plate"),
+                                ProfileUnit.ITEM,
+                                List.of(new PersistedCraftSample(1, 10))),
+                        new PersistedOutputSamples(
+                                new ProfileKey("net-b", "minecraft:iron_plate"),
+                                ProfileUnit.ITEM,
+                                List.of(new PersistedCraftSample(1, 20)))));
 
-        var networkA = imported.stats(new ProfileKey("net-a", "minecraft:iron_plate")).orElseThrow();
-        var networkB = imported.stats(new ProfileKey("net-b", "minecraft:iron_plate")).orElseThrow();
+        var networkA =
+                imported.stats(new ProfileKey("net-a", "minecraft:iron_plate")).orElseThrow();
+        var networkB =
+                imported.stats(new ProfileKey("net-b", "minecraft:iron_plate")).orElseThrow();
 
         assertEquals(1, networkA.sampleCount());
         assertEquals(10.0, networkA.averageDurationTicks());
         assertEquals(1, networkB.sampleCount());
         assertEquals(20.0, networkB.averageDurationTicks());
-        assertEquals(List.of(
-                new ProfileKey("net-a", "minecraft:iron_plate"),
-                new ProfileKey("net-b", "minecraft:iron_plate")),
-                imported.snapshotSamples().stream().map(PersistedOutputSamples::key).sorted((a, b) -> a.networkId()
-                        .compareTo(b.networkId())).toList());
+        assertEquals(
+                List.of(
+                        new ProfileKey("net-a", "minecraft:iron_plate"),
+                        new ProfileKey("net-b", "minecraft:iron_plate")),
+                imported.snapshotSamples().stream()
+                        .map(PersistedOutputSamples::key)
+                        .sorted((a, b) -> a.networkId().compareTo(b.networkId()))
+                        .toList());
     }
 
     @Test
@@ -735,10 +827,12 @@ class CraftProfilerTest {
         var key = new ProfileKey("net-a", "minecraft:iron_plate");
         var profiler = new CraftProfiler(10);
 
-        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, List.of(
-                new PersistedCraftSample(0, 10),
-                new PersistedCraftSample(1, 0),
-                new PersistedCraftSample(2, 20)))));
+        var samples =
+                List.of(
+                        new PersistedCraftSample(0, 10),
+                        new PersistedCraftSample(1, 0),
+                        new PersistedCraftSample(2, 20));
+        profiler.loadSamples(List.of(new PersistedOutputSamples(key, ProfileUnit.ITEM, samples)));
 
         var stats = profiler.stats(key).orElseThrow();
         assertEquals(1, stats.sampleCount());
@@ -750,11 +844,15 @@ class CraftProfilerTest {
         var key = new ProfileKey("minecraft:iron_plate");
         var profiler = new CraftProfiler(10);
 
-        profiler.loadSamples(Arrays.asList(
-                null,
-                new PersistedOutputSamples(null, ProfileUnit.ITEM, List.of(new PersistedCraftSample(1, 1))),
-                new PersistedOutputSamples(key, null, List.of(new PersistedCraftSample(1, 1))),
-                new PersistedOutputSamples(key, ProfileUnit.ITEM, List.of(new PersistedCraftSample(2, 20)))));
+        profiler.loadSamples(
+                Arrays.asList(
+                        null,
+                        new PersistedOutputSamples(
+                                null, ProfileUnit.ITEM, List.of(new PersistedCraftSample(1, 1))),
+                        new PersistedOutputSamples(
+                                key, null, List.of(new PersistedCraftSample(1, 1))),
+                        new PersistedOutputSamples(
+                                key, ProfileUnit.ITEM, List.of(new PersistedCraftSample(2, 20)))));
 
         assertEquals(1, profiler.stats(key).orElseThrow().sampleCount());
     }
@@ -973,6 +1071,44 @@ class CraftProfilerTest {
     }
 
     @Test
+    void capacityOnlyLivesWhileTheCpuHasPendingOutputs() {
+        var profiler = new CraftProfiler(10);
+        var options = new ServerConfig();
+        options.setMinimumNoProgressSeconds(1);
+        profiler.configure(options);
+        var cpu = new Object();
+        var key = new ProfileKey("test:gear");
+        var other = new ProfileKey("test:plate");
+        profiler.recordJob(key, ProfileUnit.ITEM, 1, 50_000_000L);
+        profiler.recordJob(other, ProfileUnit.ITEM, 1, 50_000_000L);
+
+        // At exactly 20 ticks a previous capacity reading would still count as fresh.
+        profiler.updateCapacity(cpu, 1, 4, 10);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 10);
+        assertEquals(0, profiler.stall(key, cpu, 30).orElseThrow().totalParallelSlots());
+
+        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 30);
+        profiler.updateCapacity(cpu, 1, 4, 30);
+        profiler.complete(other, cpu, 1, 30);
+        assertEquals(4, profiler.stall(key, cpu, 30).orElseThrow().totalParallelSlots());
+        profiler.withdraw(key, cpu, 1);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 30);
+        assertEquals(0, profiler.stall(key, cpu, 50).orElseThrow().totalParallelSlots());
+
+        profiler.updateCapacity(cpu, 1, 4, 50);
+        profiler.complete(key, cpu, 1, 50);
+        profiler.start(other, cpu, 1, ProfileUnit.ITEM, 50);
+        assertEquals(0, profiler.stall(other, cpu, 70).orElseThrow().totalParallelSlots());
+
+        profiler.updateCapacity(cpu, 1, 4, 70);
+        profiler.clearSamples(other);
+        var fresh = new ProfileKey("test:fresh");
+        profiler.recordJob(fresh, ProfileUnit.ITEM, 1, 50_000_000L);
+        profiler.start(fresh, cpu, 1, ProfileUnit.ITEM, 70);
+        assertEquals(0, profiler.stall(fresh, cpu, 90).orElseThrow().totalParallelSlots());
+    }
+
+    @Test
     void capacityUsageIsClampedToItsValidRange() {
         var profiler = new CraftProfiler(10);
         var key = new ProfileKey("minecraft:gear");
@@ -1126,7 +1262,8 @@ class CraftProfilerTest {
     }
 
     @Test
-    void ignoresInvalidWaitingRegistrationsAndDropsEmptyReplacement() {        var profiler = new CraftProfiler(10);
+    void ignoresInvalidWaitingRegistrationsAndDropsEmptyReplacement() {
+        var profiler = new CraftProfiler(10);
         var cpu = new Object();
         var key = new ProfileKey("minecraft:iron_plate");
 
@@ -1144,8 +1281,11 @@ class CraftProfilerTest {
     @Test
     void rejectsStatusWithoutKeyOrKind() {
         var key = new ProfileKey("minecraft:iron_plate");
-        assertThrows(NullPointerException.class, () -> new PersistedOutputStatus(null, StatusKind.DELAYED, 0, 0, 0));
-        assertThrows(NullPointerException.class, () -> new PersistedOutputStatus(key, null, 0, 0, 0));
+        assertThrows(
+                NullPointerException.class,
+                () -> new PersistedOutputStatus(null, StatusKind.DELAYED, 0, 0, 0));
+        assertThrows(
+                NullPointerException.class, () -> new PersistedOutputStatus(key, null, 0, 0, 0));
     }
 
     @Test
@@ -1158,7 +1298,9 @@ class CraftProfilerTest {
         assertFalse(profiler.rememberedStall(null).isPresent());
         assertFalse(profiler.rememberedStall(key).isPresent());
         assertFalse(profiler.rememberedWaitingTicks(null, 100).isPresent());
-        assertFalse(profiler.rememberedWaitingTicks(new ProfileKey("minecraft:copper_plate"), 100).isPresent());
+        assertFalse(
+                profiler.rememberedWaitingTicks(new ProfileKey("minecraft:copper_plate"), 100)
+                        .isPresent());
         assertTrue(profiler.rememberedReasons().isEmpty());
         assertFalse(profiler.hasPending(null));
         assertFalse(profiler.hasPending(key));
@@ -1254,8 +1396,12 @@ class CraftProfilerTest {
         var oldCpu = new Object();
         var newCpu = new Object();
         var parallelCpu = new Object();
-        profiler.start(new ProfileKey("minecraft:overworld|60,80,1026", "minecraft:lava"),
-                new Object(), 1000, ProfileUnit.MILLIBUCKET, 0);
+        profiler.start(
+                new ProfileKey("minecraft:overworld|60,80,1026", "minecraft:lava"),
+                new Object(),
+                1000,
+                ProfileUnit.MILLIBUCKET,
+                0);
 
         assertFalse(profiler.completeUniquePending(null, 1000, 1));
         assertFalse(profiler.completeUniquePending(key, 0, 1));
@@ -1280,8 +1426,12 @@ class CraftProfilerTest {
         var restoredGraph = new CraftingJobEstimate(key, Map.of(key, 4L), Map.of());
         profiler.setJobEstimate(restoredCpu, restoredGraph);
         profiler.start(key, freshCpu, 1, ProfileUnit.ITEM, 0);
-        assertFalse(profiler.complete(new ProfileKey("minecraft:overworld|60,80,1026", "minecraft:glass"),
-                restoredCpu, 1, 19));
+        assertFalse(
+                profiler.complete(
+                        new ProfileKey("minecraft:overworld|60,80,1026", "minecraft:glass"),
+                        restoredCpu,
+                        1,
+                        19));
 
         // Mirror the bridges' fallback: a restored graph has no live pending timing start.
         if (!profiler.complete(key, restoredCpu, 1, 20)) profiler.completeUniquePending(key, 1, 20);
@@ -1301,7 +1451,8 @@ class CraftProfilerTest {
         var copper = new ProfileKey("minecraft:copper_plate");
 
         profiler.startWaiting(cpu, List.of(iron, copper), 100);
-        profiler.rememberStatus(new PersistedOutputStatus(copper, StatusKind.DELAYED, 300, 20.0, 100));
+        profiler.rememberStatus(
+                new PersistedOutputStatus(copper, StatusKind.DELAYED, 300, 20.0, 100));
 
         var snapshot = profiler.snapshotStatuses();
         assertEquals(2, snapshot.size());
@@ -1314,8 +1465,9 @@ class CraftProfilerTest {
         // The delayed memory wins over the live waiting row for the same key.
         assertTrue(profiler.rememberedStall(copper).isPresent());
 
-        profiler.restoreStatuses(Arrays.asList(null,
-                new PersistedOutputStatus(iron, StatusKind.NO_PROVIDER, 0, 0, 0)));
+        profiler.restoreStatuses(
+                Arrays.asList(
+                        null, new PersistedOutputStatus(iron, StatusKind.NO_PROVIDER, 0, 0, 0)));
         assertEquals(CraftingBlockReason.NO_PROVIDER, profiler.rememberedReasons().get(iron));
         assertFalse(profiler.rememberedStall(iron).isPresent());
     }
@@ -1331,7 +1483,8 @@ class CraftProfilerTest {
         profiler.rememberStatus(new PersistedOutputStatus(delayed, StatusKind.DELAYED, 1, 1.0, 0));
         profiler.rememberStatus(new PersistedOutputStatus(waiting, StatusKind.WAITING, 0, 0, 0));
         profiler.rememberStatus(new PersistedOutputStatus(power, StatusKind.NO_POWER, 0, 0, 0));
-        profiler.rememberStatus(new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
+        profiler.rememberStatus(
+                new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
 
         var reasons = profiler.rememberedReasons();
         assertEquals(Map.of(provider, CraftingBlockReason.NO_PROVIDER), reasons);
@@ -1347,14 +1500,19 @@ class CraftProfilerTest {
 
         profiler.start(provider, cpu, 1, ProfileUnit.ITEM, 0);
         profiler.start(power, cpu, 1, ProfileUnit.ITEM, 0);
-        profiler.rememberStatus(new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
-        profiler.rememberStatus(new PersistedOutputStatus(restored, StatusKind.NO_PROVIDER, 0, 0, 0));
+        profiler.rememberStatus(
+                new PersistedOutputStatus(provider, StatusKind.NO_PROVIDER, 0, 0, 0));
+        profiler.rememberStatus(
+                new PersistedOutputStatus(restored, StatusKind.NO_PROVIDER, 0, 0, 0));
 
-        assertEquals(Map.of(restored, CraftingBlockReason.NO_PROVIDER), profiler.rememberedReasons(cpu));
-        assertEquals(Map.of(provider, CraftingBlockReason.NO_PROVIDER),
+        assertEquals(
+                Map.of(restored, CraftingBlockReason.NO_PROVIDER), profiler.rememberedReasons(cpu));
+        assertEquals(
+                Map.of(provider, CraftingBlockReason.NO_PROVIDER),
                 profiler.blockReasons(cpu, 1, Set.of(provider)));
         profiler.observeDispatchPower(cpu, "pattern", Map.of(power, 1L), 10, 0, 1);
-        assertEquals(Map.of(power, CraftingBlockReason.NO_POWER),
+        assertEquals(
+                Map.of(power, CraftingBlockReason.NO_POWER),
                 profiler.blockReasons(cpu, 1, Set.of()));
     }
 

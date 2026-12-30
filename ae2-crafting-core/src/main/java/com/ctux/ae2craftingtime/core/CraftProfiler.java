@@ -70,7 +70,8 @@ public final class CraftProfiler {
         delays.configure(config.features().enabled(OptionFeature.DELAYED_DETECTION));
     }
 
-    public void observeProviders(Object scope, Object pattern, Map<ProfileKey, Long> outputs, boolean hasProvider) {
+    public void observeProviders(
+            Object scope, Object pattern, Map<ProfileKey, Long> outputs, boolean hasProvider) {
         missingProviders.observe(scope, pattern, outputs, hasProvider);
     }
 
@@ -78,17 +79,27 @@ public final class CraftProfiler {
         return missingProviders.missingOutputs(scope, hasProvider);
     }
 
-    public void observeDispatchPower(Object scope, Object pattern, Map<ProfileKey, Long> outputs,
-            double required, double extracted, long tick) {
+    public void observeDispatchPower(
+            Object scope,
+            Object pattern,
+            Map<ProfileKey, Long> outputs,
+            double required,
+            double extracted,
+            long tick) {
         dispatchPower.observe(scope, pattern, outputs, required, extracted, tick);
     }
 
-    public void observeProviderDispatch(Object scope, Object pattern, Map<ProfileKey, Long> outputs,
-            CraftingBlockReason reason, long tick) {
+    public void observeProviderDispatch(
+            Object scope,
+            Object pattern,
+            Map<ProfileKey, Long> outputs,
+            CraftingBlockReason reason,
+            long tick) {
         providerDispatch.observe(scope, pattern, outputs, reason, tick);
     }
 
-    public Map<ProfileKey, CraftingBlockReason> blockReasons(Object scope, long tick, Set<ProfileKey> missing) {
+    public Map<ProfileKey, CraftingBlockReason> blockReasons(
+            Object scope, long tick, Set<ProfileKey> missing) {
         if (suspended.contains(scope)) return Map.of();
         var reasons = new HashMap<>(providerDispatch.reasons(scope, tick));
         reasons.putAll(dispatchPower.reasons(scope, tick, missing));
@@ -168,13 +179,15 @@ public final class CraftProfiler {
         return complete(key, scope, amount, tick, true);
     }
 
-    private boolean complete(ProfileKey key, Object scope, long amount, long tick, boolean requireDispatch) {
+    private boolean complete(
+            ProfileKey key, Object scope, long amount, long tick, boolean requireDispatch) {
         if (!enabled || amount <= 0) {
             return false;
         }
 
         var jobEstimate = jobs.jobEstimate(scope).orElse(null);
-        var graphMatched = !requireDispatch && jobEstimate != null && jobEstimate.complete(key, amount);
+        var graphMatched =
+                !requireDispatch && jobEstimate != null && jobEstimate.complete(key, amount);
 
         var scopedPending = pending.get(scope);
         var queue = scopedPending == null ? null : scopedPending.get(key);
@@ -185,12 +198,7 @@ public final class CraftProfiler {
         history.advanceTick(key, tick);
         long consumedTotal = queue.complete(amount);
         if (queue.isEmpty()) {
-            scopedPending.remove(key);
-            unindex(pendingScopes, key, scope);
-            removeLastProgress(scope, key);
-            if (scopedPending.isEmpty()) {
-                pending.remove(scope);
-            }
+            removePendingOutput(scope, key, scopedPending);
         } else {
             lastProgressTicks.get(scope).put(key, tick);
         }
@@ -211,10 +219,7 @@ public final class CraftProfiler {
         if (queue == null) return 0;
         long withdrawn = queue.withdraw(amount);
         if (queue.isEmpty()) {
-            scoped.remove(key);
-            unindex(pendingScopes, key, scope);
-            removeLastProgress(scope, key);
-            if (scoped.isEmpty()) pending.remove(scope);
+            removePendingOutput(scope, key, scoped);
             if (!hasPending(key)) {
                 history.discardEmptyInterval(key);
             }
@@ -237,10 +242,9 @@ public final class CraftProfiler {
     }
 
     /**
-     * Every output the scope still tracks, including delayed notifications
-     * awaiting a clear after the final output has returned.
-     * Snapshot before {@link #clearPending} so finish and cancel paths can
-     * tell clients to drop their highlight plates.
+     * Every output the scope still tracks, including delayed notifications awaiting a clear after
+     * the final output has returned. Snapshot before {@link #clearPending} so finish and cancel
+     * paths can tell clients to drop their highlight plates.
      */
     public Set<ProfileKey> scopedKeys(Object scope) {
         if (scope == null) {
@@ -281,9 +285,13 @@ public final class CraftProfiler {
         return true;
     }
 
-    public boolean isSuspended(Object scope) { return suspended.contains(scope); }
+    public boolean isSuspended(Object scope) {
+        return suspended.contains(scope);
+    }
 
-    public boolean ignoreRemembered(Object scope) { return ignoreRemembered.contains(scope); }
+    public boolean ignoreRemembered(Object scope) {
+        return ignoreRemembered.contains(scope);
+    }
 
     public void clearPending(Object scope) {
         suspended.remove(scope);
@@ -320,12 +328,22 @@ public final class CraftProfiler {
         return Collections.unmodifiableSet(scopes);
     }
 
-    public void updateCapacity(Object scope, int usedParallelSlots, int totalParallelSlots, long tick) {
-        if (!enabled || scope == null || totalParallelSlots <= 0 || suspended.contains(scope)) {
+    public void updateCapacity(
+            Object scope, int usedParallelSlots, int totalParallelSlots, long tick) {
+        // Idle CPUs also report every tick. Never keep a cluster alive just for its slot count.
+        if (!enabled
+                || scope == null
+                || totalParallelSlots <= 0
+                || suspended.contains(scope)
+                || !pending.containsKey(scope)) {
             return;
         }
-        capacities.put(scope, new CapacityState(
-                Math.max(0, Math.min(usedParallelSlots, totalParallelSlots)), totalParallelSlots, tick));
+        capacities.put(
+                scope,
+                new CapacityState(
+                        Math.max(0, Math.min(usedParallelSlots, totalParallelSlots)),
+                        totalParallelSlots,
+                        tick));
     }
 
     public Optional<StallDiagnostic> stall(ProfileKey key, Object scope, long tick) {
@@ -340,16 +358,23 @@ public final class CraftProfiler {
         var lastProgress = lastProgressTicks.get(scope).get(key);
         var idleTicks = Math.max(0, tick - lastProgress);
         var typicalTicks = stats.get().averageDurationTicks();
-        var delayedAfter = Math.max(minimumDelayTicks, (long) Math.ceil(typicalTicks * typicalDurationMultiplier));
+        var delayedAfter =
+                Math.max(
+                        minimumDelayTicks,
+                        (long) Math.ceil(typicalTicks * typicalDurationMultiplier));
         if (idleTicks < delayedAfter) {
             return Optional.empty();
         }
 
         var capacity = capacities.get(scope);
         var capacityIsFresh = capacity != null && tick - capacity.tick <= 20;
-        return Optional.of(new StallDiagnostic(idleTicks, typicalTicks, queue.size(),
-                capacityIsFresh ? capacity.usedParallelSlots : 0,
-                capacityIsFresh ? capacity.totalParallelSlots : 0));
+        return Optional.of(
+                new StallDiagnostic(
+                        idleTicks,
+                        typicalTicks,
+                        queue.size(),
+                        capacityIsFresh ? capacity.usedParallelSlots : 0,
+                        capacityIsFresh ? capacity.totalParallelSlots : 0));
     }
 
     public void setJobOwner(Object scope, UUID owner) {
@@ -392,18 +417,31 @@ public final class CraftProfiler {
         jobs.rebindJobEstimate(previousScope, currentScope);
     }
 
-    public Optional<TtcEstimate> remainingJobEstimate(Object scope,
-            BiFunction<ProfileKey, Long, Optional<TtcEstimate>> estimate) {
+    public Optional<TtcEstimate> remainingJobEstimate(
+            Object scope, BiFunction<ProfileKey, Long, Optional<TtcEstimate>> estimate) {
         return remainingJobEstimate(scope, estimate, Set.of());
     }
 
-    public Optional<TtcEstimate> remainingJobEstimate(Object scope,
-            BiFunction<ProfileKey, Long, Optional<TtcEstimate>> estimate, Set<ProfileKey> blocked) {
+    public Optional<TtcEstimate> remainingJobEstimate(
+            Object scope,
+            BiFunction<ProfileKey, Long, Optional<TtcEstimate>> estimate,
+            Set<ProfileKey> blocked) {
         if (suspended.contains(scope)) return Optional.empty();
         var jobEstimate = jobs.jobEstimate(scope).orElse(null);
-        return jobEstimate == null ? Optional.empty() : jobEstimate.remainingEstimate((key, amount) ->
-                estimate.apply(key, amount).map(value -> new TtcEstimate(value.durationMs(),
-                        value.reliable() && !blocked.contains(key) && waitingTicks(key, scope, 0).isEmpty())));
+        if (jobEstimate == null) return Optional.empty();
+
+        return jobEstimate.remainingEstimate(
+                (key, amount) -> {
+                    var result = estimate.apply(key, amount);
+                    return result.map(value -> adjustReliability(value, key, scope, blocked));
+                });
+    }
+
+    private TtcEstimate adjustReliability(
+            TtcEstimate value, ProfileKey key, Object scope, Set<ProfileKey> blocked) {
+        boolean reliable =
+                value.reliable() && !blocked.contains(key) && waitingTicks(key, scope, 0).isEmpty();
+        return new TtcEstimate(value.durationMs(), reliable);
     }
 
     public Optional<UUID> jobOwner(Object scope) {
@@ -413,23 +451,21 @@ public final class CraftProfiler {
         return Optional.ofNullable(jobs.owner(scope));
     }
 
-    public record DelayedEvent(ProfileKey key, StallDiagnostic diagnostic) {
-    }
+    public record DelayedEvent(ProfileKey key, StallDiagnostic diagnostic) {}
 
     /**
-     * Returns outputs that newly transitioned to DELAYED since the last poll.
-     * Each delayed output is reported once per delayed episode; progress that
-     * clears the stall makes a later transition eligible again. Keys that
-     * leave the delayed set are stashed for {@link #pollResolvedDelayed} so
-     * the server can explicitly clear their highlight while the craft runs.
+     * Returns outputs that newly transitioned to DELAYED since the last poll. Each delayed output
+     * is reported once per delayed episode; progress that clears the stall makes a later transition
+     * eligible again. Keys that leave the delayed set are stashed for {@link #pollResolvedDelayed}
+     * so the server can explicitly clear their highlight while the craft runs.
      */
     public List<DelayedEvent> pollNewlyDelayed(Object scope, long tick) {
         return pollNewlyDelayed(scope, tick, delayedDiagnostics(scope, tick));
     }
 
     /** Consume the same live evidence used for this CPU's warning plates. */
-    public List<DelayedEvent> pollNewlyDelayed(Object scope, long tick,
-            Map<ProfileKey, StallDiagnostic> currentlyDelayed) {
+    public List<DelayedEvent> pollNewlyDelayed(
+            Object scope, long tick, Map<ProfileKey, StallDiagnostic> currentlyDelayed) {
         if (!enabled || !delays.enabled() || scope == null || suspended.contains(scope)) {
             return List.of();
         }
@@ -437,19 +473,18 @@ public final class CraftProfiler {
     }
 
     /**
-     * Drains outputs whose stall cleared since the last
-     * {@link #pollNewlyDelayed} poll while the scope still runs. Each key is
-     * reported once; a later delayed transition re-arms it. Empty when the
-     * scope is unknown or nothing resolved.
+     * Drains outputs whose stall cleared since the last {@link #pollNewlyDelayed} poll while the
+     * scope still runs. Each key is reported once; a later delayed transition re-arms it. Empty
+     * when the scope is unknown or nothing resolved.
      */
     public List<ProfileKey> pollResolvedDelayed(Object scope) {
         return delays.pollResolvedDelayed(scope);
     }
 
     /**
-     * Whether any scope still reports the key as delayed (not yet resolved).
-     * Used to keep an identical output's plate when one CPU/network finishes
-     * or recovers while another still needs red.
+     * Whether any scope still reports the key as delayed (not yet resolved). Used to keep an
+     * identical output's plate when one CPU/network finishes or recovers while another still needs
+     * red.
      */
     public boolean isDelayed(ProfileKey key) {
         return delays.isDelayed(key);
@@ -482,9 +517,9 @@ public final class CraftProfiler {
     }
 
     /**
-     * Snapshot remembered statuses plus currently waiting keys for the world
-     * save. Live data always wins on display; this is only the fallback shown
-     * after a reload until fresh observations arrive.
+     * Snapshot remembered statuses plus currently waiting keys for the world save. Live data always
+     * wins on display; this is only the fallback shown after a reload until fresh observations
+     * arrive.
      */
     public Optional<List<PersistedOutputStatus>> takeChangedStatuses() {
         return statuses.takeChangedStatuses(waiting.values());
@@ -499,9 +534,9 @@ public final class CraftProfiler {
     }
 
     /**
-     * Remembered DELAYED diagnostic for display when no live pending exists
-     * for the key. Live observations always win: any pending craft means the
-     * live stall check (or its absence) is authoritative.
+     * Remembered DELAYED diagnostic for display when no live pending exists for the key. Live
+     * observations always win: any pending craft means the live stall check (or its absence) is
+     * authoritative.
      */
     public Optional<StallDiagnostic> rememberedStall(ProfileKey key) {
         if (!enabled || !delays.enabled()) return Optional.empty();
@@ -529,12 +564,10 @@ public final class CraftProfiler {
     public boolean hasActiveOutput(ProfileKey key, UUID owner) {
         if (key == null) return false;
         for (var scope : pendingScopes.getOrDefault(key, Set.of())) {
-            if (owner == null || owner.equals(jobs.owner(scope)))
-                return true;
+            if (owner == null || owner.equals(jobs.owner(scope))) return true;
         }
         for (var scope : waitingScopes.getOrDefault(key, Set.of())) {
-            if (owner == null || owner.equals(jobs.owner(scope)))
-                return true;
+            if (owner == null || owner.equals(jobs.owner(scope))) return true;
         }
         return false;
     }
@@ -548,6 +581,7 @@ public final class CraftProfiler {
         statuses.forgetStatus(key);
         pending.values().forEach(scoped -> scoped.remove(key));
         pending.values().removeIf(Map::isEmpty);
+        capacities.keySet().retainAll(pending.keySet());
         pendingScopes.remove(key);
         lastProgressTicks.values().forEach(scoped -> scoped.remove(key));
         lastProgressTicks.values().removeIf(Map::isEmpty);
@@ -563,15 +597,21 @@ public final class CraftProfiler {
     }
 
     public long remainingSeconds(ProfileKey key, long amount, long elapsedNanos) {
-        return stats(key).map(stats -> Math.max(0L, (long) Math.ceil(
-                amount / stats.amountPerSecond() - elapsedNanos / 1_000_000_000d))).orElse(-1L);
+        var profile = stats(key).orElse(null);
+        if (profile == null) return -1L;
+
+        double totalSeconds = amount / profile.amountPerSecond();
+        double elapsedSeconds = elapsedNanos / 1_000_000_000d;
+        return Math.max(0L, (long) Math.ceil(totalSeconds - elapsedSeconds));
     }
 
     public List<PersistedOutputSamples> snapshotSamples() {
         return history.snapshotSamples();
     }
 
-    /** Empty sample lists are deletions. Independent of interval flush and stats-cache invalidation. */
+    /**
+     * Empty sample lists are deletions. Independent of interval flush and stats-cache invalidation.
+     */
     public List<PersistedOutputSamples> takeChangedSamples() {
         return history.takeChangedSamples();
     }
@@ -596,7 +636,8 @@ public final class CraftProfiler {
     }
 
     private static void index(Map<ProfileKey, Set<Object>> index, ProfileKey key, Object scope) {
-        index.computeIfAbsent(key, ignored -> Collections.newSetFromMap(new IdentityHashMap<>())).add(scope);
+        index.computeIfAbsent(key, ignored -> Collections.newSetFromMap(new IdentityHashMap<>()))
+                .add(scope);
     }
 
     private static void unindex(Map<ProfileKey, Set<Object>> index, ProfileKey key, Object scope) {
@@ -613,17 +654,19 @@ public final class CraftProfiler {
         }
     }
 
-    private void removeLastProgress(Object scope, ProfileKey key) {
-        var scoped = lastProgressTicks.get(scope);
+    private void removePendingOutput(
+            Object scope, ProfileKey key, Map<ProfileKey, PendingCrafts> scoped) {
         scoped.remove(key);
+        unindex(pendingScopes, key, scope);
+        lastProgressTicks.get(scope).remove(key);
         if (scoped.isEmpty()) {
+            pending.remove(scope);
+            capacities.remove(scope);
             lastProgressTicks.remove(scope);
         }
     }
 
-    private record CapacityState(int usedParallelSlots, int totalParallelSlots, long tick) {
-    }
+    private record CapacityState(int usedParallelSlots, int totalParallelSlots, long tick) {}
 
-    record WaitingState(long acceptedAtTick, Set<ProfileKey> keys) {
-    }
+    record WaitingState(long acceptedAtTick, Set<ProfileKey> keys) {}
 }
