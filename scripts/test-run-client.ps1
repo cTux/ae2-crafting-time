@@ -330,8 +330,11 @@ try {
     & $script -Target "1.20.1-forge" -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $customRuntime `
         -ProjectId 1624558 -ResolveOnly 6>&1 | Out-Null
     $curseManifest = @((Get-Content -LiteralPath (Join-Path $customRuntime "resolved-mods\.ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json).ForEach({ [string]$_ }))
-    if (@($curseManifest).Count -ne 3 -or
-            "omnisequence-transfinite-1.3.9-forge.jar" -notin $curseManifest -or
+    if (@($curseManifest).Count -ne 6 -or
+            "omnisequence-transfinite-2.1.3-forge.jar" -notin $curseManifest -or
+            "ExtendedAE-1.20-1.4.22-forge.jar" -notin $curseManifest -or
+            "appliedenhancements-1.2.4-forge.jar" -notin $curseManifest -or
+            "Glodium-1.20-1.5-forge.jar" -notin $curseManifest -or
             "ProjectE-1.20.1-PE1.0.1.jar" -notin $curseManifest) {
         throw "Focused CurseForge profile omitted an explicit dependency"
     }

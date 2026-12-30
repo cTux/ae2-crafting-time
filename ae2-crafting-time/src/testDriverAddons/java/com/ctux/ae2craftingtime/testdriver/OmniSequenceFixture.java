@@ -33,6 +33,12 @@ final class OmniSequenceFixture extends AddonCpuFixture<OmniSequenceFixture.Plac
     }
 
     @Override
+    protected void cleanup(ServerPlayer player, Placement placement) {
+        var level = player.serverLevel();
+        placement.blocks.keySet().forEach(pos -> level.removeBlock(pos, false));
+    }
+
+    @Override
     protected boolean finish(ServerPlayer player, Placement placement) {
         if (player == null) {
             throw new IllegalStateException("fixture player is unavailable");

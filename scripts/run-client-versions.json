@@ -173,9 +173,10 @@
         "name": "OmniSequence: Transfinite",
         "project_id": 1624558,
         "mod_id": "molecularmanipulator",
-        "version": "1.3.9-forge",
-        "dependencies": [226410],
-        "compatible": { "file_id": 8675216, "filename": "omnisequence-transfinite-1.3.9-forge.jar", "sha512": "c647cb43cbba8caa3dcfab4918736087f2cee493407f9c8d80b0facb511c366211eabf6dc0a557d0c5190e21ff44b27a75f72a1056e1a931f22913574cb71972" },
+        "version": "2.1.3-forge",
+        "dependencies": [226410, 1665696, 957920],
+        "modrinth_dependencies": ["JiOqfoFM"],
+        "compatible": {"file_id": 10251769, "filename": "omnisequence-transfinite-2.1.3-forge.jar", "sha512": "a02bf4e454233a93ec206f9f337bf754202b53e9295f2f2a2ae3111efbe753d19e8f0cf6e9e7b73ade15e05d0f4e6f03f1dbd7bc27e3a8db90abca946150e6cf"},
         "latest": {"file_id": 10251769, "filename": "omnisequence-transfinite-2.1.3-forge.jar", "sha512": "a02bf4e454233a93ec206f9f337bf754202b53e9295f2f2a2ae3111efbe753d19e8f0cf6e9e7b73ade15e05d0f4e6f03f1dbd7bc27e3a8db90abca946150e6cf"}
       },
       {
