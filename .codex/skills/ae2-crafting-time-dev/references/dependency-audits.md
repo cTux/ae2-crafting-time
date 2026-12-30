@@ -26,13 +26,17 @@ Distinguish confirmed API/runtime failures from unavailable files, missing nativ
 loader installations, missing test scenarios, and other verification blockers.
 Never call an untested candidate incompatible or supported.
 
-## Plan support for each outstanding version
+## Target the latest release
 
-Before finishing an audit or update, research every new release on a supported
-target that remains unsupported or unverified, even when a newer build passed.
-Create an issue in this repository for each missing mod/target pair or update
-the matching issue. Cover each outstanding version explicitly. Link each
-version to its issue in the results and keep the highest verified pin.
+Whenever you discover a newer release, target the latest file for that
+dependency and Minecraft/loader pair. Recheck the official files when
+resuming an older issue. Skip intermediate releases even if an old checklist
+lists them. Don't research, test, report or open issues for those releases.
+Keep existing integrations, adapters and supported versions working.
+
+If the latest file is still unverified or unsupported, keep the highest
+verified pin. Update the matching local issue or create one for that
+dependency and target. Link it in the results.
 
 - Identify the Minecraft version, loader, exact release file and prerequisites.
   Link the official release and compare upstream changes, source or JAR metadata

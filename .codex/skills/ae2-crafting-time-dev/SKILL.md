@@ -66,9 +66,10 @@ Every new or changed executable behavior must have 100% line and branch coverage
 ## Change Boundaries
 
 - For dependency research and version updates, follow
-  [the dependency audit workflow](references/dependency-audits.md). Research
-  how to support every new version left unsupported or unverified and link
-  its local GitHub issue in the audit results.
+  [the dependency audit workflow](references/dependency-audits.md). Target
+  only the latest release of each dependency for each supported Minecraft
+  and loader pair. Skip intermediate releases. Keep existing integrations
+  and previously supported versions working.
 - Use the smallest shared root-cause fix; do not patch sibling callers
   individually.
 - Treat wire layouts and persisted NBT as compatibility boundaries. Update every
