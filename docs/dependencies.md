@@ -23,6 +23,9 @@ track mana separately from items. Both passed with Botania 435.
 Applied Mekanistics 1.2.2 reports a generic ID for gas keys. Core uses the
 Forge registry name so hydrogen and oxygen learn separate times.
 
+[JEI 10.2.1.1002](audits/addons-2026-12-30.md#legacy-forge-companions)
+passed the crafting and repeat estimate checks in a separate instance.
+
 ## Forge 1.19.2
 
 Install Standalone or the separate Core and Crafting Time files on the client
@@ -43,6 +46,10 @@ also supports wireless crafting and per-item times on Forge 43.2.14 with AE2
 The ME Bridge also works with [Advanced Peripherals 0.7.37r](https://modrinth.com/mod/SOw6jD6x/version/tyq5TAqM).
 That release requires Forge 43.3.8 or newer and CC:Tweaked 1.101.3 or newer.
 The bridge and terminal checks passed on Forge 43.5.2 with AE2 12.9.8.
+
+[Separate checks](audits/addons-2026-12-30.md#legacy-forge-companions)
+covered CC:Tweaked 1.101.4 with the ME Bridge, Botania 440.2 with Applied
+Botanics and JEI 11.81.0.1103 with MezzConfig 0.7.6.
 
 | Addon | Forge file | Check |
 | --- | --- | --- |
@@ -282,9 +289,11 @@ In the [#964 reload check](https://github.com/cTux/ae2-crafting-time/issues/964)
 the warning appeared with and without Core and Time. Both copies kept the
 same cell contents and provider patterns. The fuzzy planning inventory was empty.
 
-When CurseForge has a newer build, `latest_curseforge` replaces the Modrinth
-file in the latest client only. Check both sources when refreshing these
-pins for ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
+The [December 30 addon checks](audits/addons-2026-12-30.md) cover the latest
+files individually. Use `compatible_curseforge` for the checked JAR and
+`latest_curseforge` for the latest client. Both override the Modrinth file.
+The resolver still reads Modrinth for dependencies. Check both sources when
+refreshing ExtendedAE, Applied Flux, BM Addon and Expanded AE. The Forge
 Crafting Tree fork on Modrinth uses the newer tree layout API despite its
 lower version number. The original CurseForge build uses the helper API.
 On Forge, Time points Thunderbolt's two recipe lookups at the fork when it
@@ -612,7 +621,7 @@ optional-mod graph run.
 | NeoEco AE (`neoecoae`; optional) | `20.5.13` | Yes (scenario) | — | — | `21.3.2` | Separate `neoeco-cpu` check | `26.3.3` | Focused C9 and FastPath scenarios ([#960](https://github.com/cTux/ae2-crafting-time/issues/960)) | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=20.3.0`; NeoForge: `>=21.1.1` | TTC profiling for C-series ECO crafting CPUs, including normal and FastPath dispatch. Legacy custom CPU timing uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Version 20.4.2 passed the Project Infinity update graph's CPU smoke with LightningTech and Thunderbolt installed; results for other dependency graphs can differ. NeoForge 1.21.1 checks 21.3.2 separately from the full client after the renderer crash in 21.1.1. The focused run checks the grid execution API under [#457](https://github.com/cTux/ae2-crafting-time/issues/457). | [CF][neoecoae-cf] / [MR][neoecoae-mr] / [#66](https://github.com/cTux/ae2-crafting-time/issues/66) / [#627](https://github.com/cTux/ae2-crafting-time/issues/627) |
 | AE2 Lightning Tech (`ae2lt`; optional) | `3.0.0-pre-alpha.1` | Yes (scenario) | — | — | `3.0.0-pre-alpha.1` | Yes (`lightningtech-cpu`) | `3.0.0-pre-alpha.1+26.1.2` | Yes (`lightningtech-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge` | `>=2.1.0-beta.2` | TTC profiling for Tianshu time-wheel crafting CPUs on 1.20.1/1.21.1 uses the saved world's game time for events and delayed checks ([#752](https://github.com/cTux/ae2-crafting-time/issues/752)). Runtime smoke pins use CurseForge because the former Modrinth project is no longer available. The earlier 26.1.2 alpha had no Tianshu CPU. Its smoke case verified real crafting through its overloaded pattern provider and a native AE2 CPU. | [CF][ae2lt-cf] / [#72](https://github.com/cTux/ae2-crafting-time/issues/72) |
 | OmniSequence: Transfinite (`molecularmanipulator`; optional) | `2.1.3-forge` | Yes (scenario) | — | — | `21.3.1.3` | Excluded; latest diagnostic only (`omnisequence-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=1.3.8-hotfix-forge`; NeoForge: `>=1.3.9-hotfix` | TTC profiling for Omni-Computation Core crafting CPUs through AE2's native execution path. NeoForge 1.3.9-hotfix fails its UI injection with AE2 19.2.18; 21.3.1.3 passed separately with Applied Enhancements 1.2.5. Coexistence with Expanded AE remains open ([#459](https://github.com/cTux/ae2-crafting-time/issues/459)). Forge 2.1.3 passed alone and with NeoEco 20.5.13 ([#1099](https://github.com/cTux/ae2-crafting-time/issues/1099)). | [CF][omnisequence-cf] / [#71](https://github.com/cTux/ae2-crafting-time/issues/71) |
-| ExtendedAE (optional) | `1.20-1.4.22-forge` | Yes (scenario) | `1.20-1.0.2-fabric` | Yes (`extendedae-cpu`) | `1.21-2.2.35-neoforge` | Yes (`extendedae-cpu`) | `26.1-1.0.3-neoforge` | Yes (`extendedae-cpu`) | — | — | Assembler/provider integration through AE2 UI and execution paths; Forge and Fabric drivers available. | [CF][extendedae-cf] / [#73](https://github.com/cTux/ae2-crafting-time/issues/73) |
+| ExtendedAE (optional) | `1.20-1.4.22-forge` | Yes (scenario) | `1.20-1.0.2-fabric` | Yes (`extendedae-cpu`) | `1.21-2.2.44-neoforge` | Yes (`extendedae-cpu`) | `26.1-1.1.3-neoforge` | Yes (`extendedae-cpu`) | — | — | Assembler/provider integration through AE2 UI and execution paths; Forge and Fabric drivers available. | [CF][extendedae-cf] / [#73](https://github.com/cTux/ae2-crafting-time/issues/73) |
 | ExtendedAE-Plus (`extendedae_plus`; optional) | `1.6.4` | Yes (scenario) | — | — | `1.6.4.2` | Yes (`extendedae-plus-cpu`) | `1.6.3` | Yes (`extendedae-plus-cpu`, [#784](https://github.com/cTux/ae2-crafting-time/issues/784)) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.5.5`; 1.21.1: `>=1.6.2`; 26.1.2: `>=1.6.3` | TTC profiling and UI coexistence with ExtendedAE-Plus crafting changes. The earlier 1.21.1 NeoForge client used 1.6.3 with JEI 19.56. | [CF][extendedaeplus-cf] / [MR][extendedaeplus-mr] / [#74](https://github.com/cTux/ae2-crafting-time/issues/74) |
 | BM Addon (`bmaddon`; optional) | `1.0.5` | Yes (`bmaddon-cpu`) | — | — | `1.0.5` | Yes (`bmaddon-cpu`) | `1.0.5` | Yes (`bmaddon-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.0.4`; 1.21.1: `>=1.21.1-beta1`; 26.1.2: `>=1.0.2` | TTC profiling and Crafting Plan display for crafts handled by the Blood Assembler. | [CF][bmaddon-cf] / [MR][bmaddon-mr] / [#75](https://github.com/cTux/ae2-crafting-time/issues/75) |
 | Crazy AE2 Addons (`crazyae2addons`; optional) | `3.2.5` | Yes (`crazyae2addons-cpu`) | — | — | — | — | — | — | `1.20.1 Forge` | `>=2.6.2` | The focused 3.2.5 client includes LDLib and AE2 Wireless Terminals. TTC profiling and Crafting Plan display with Crazy AE2 Addons CPU priorities. Provider dispatch uses a composable wrapper so Crazy AE2 Addons keeps its CPU bookkeeping. The CPU list correction now uses Crafting Time's shared AE2 render/input seam instead of an addon-specific mixin; exact-pack verification remains tracked in #421. | [CF][crazyae2-cf] / [MR][crazyae2-mr] / [#76](https://github.com/cTux/ae2-crafting-time/issues/76) / [#316](https://github.com/cTux/ae2-crafting-time/issues/316) / [#421](https://github.com/cTux/ae2-crafting-time/issues/421) |
@@ -622,7 +631,7 @@ optional-mod graph run.
 | OMNI Cells (`ae2omnicells`; optional) | `1.1.8-1.20.1-forge` | Yes (`omnicells-cpu`) | — | — | `1.1.8-1.21.1-neoforge` | Yes (`omnicells-cpu`) | `1.1.8-26.1.2-neoforge` | Yes (`omnicells-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | 1.20.1/1.21.1: `>=1.1.6`; 26.1.2: `>=1.1.7` | TTC profiling and Crafting Plan display for OMNI crafting CPUs through AE2's native execution path. | [CF][omnicells-cf] / [#80](https://github.com/cTux/ae2-crafting-time/issues/80) |
 | ProjectCell (`projectcell`; optional) | `1.0.1` | Yes (`projectcell-cpu`) | — | — | `1.0.3` | Yes (`projectcell-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | `>=1.0.0` | TTC profiling and Crafting Plan display when ProjectCell supplies ingredients from ProjectE EMC through AE2's native storage and crafting paths. | [CF][projectcell-cf] / [MR][projectcell-mr] / [#81](https://github.com/cTux/ae2-crafting-time/issues/81) |
 | AppliedE / AppliedE TPS Fix (`appliede`; optional) | `0.14.3-fix3` | Yes (`appliede-cpu`) | — | — | `1.0.8-beta` | Yes (`appliede-cpu`) | — | — | `1.20.1 Forge`, `1.21.1 NeoForge` | Forge: `>=0.14.0`; NeoForge: `>=1.0.0-beta` | TTC profiling and Crafting Plan display when AppliedE supplies ingredients from ProjectE EMC through AE2's native key and crafting paths. Install either AppliedE or its TPS Fix fork, not both. | [CF][appliede-cf] / [MR][appliede-mr] / [#82](https://github.com/cTux/ae2-crafting-time/issues/82) |
-| Applied Flux (`appflux`; optional) | `1.20-1.3.7-forge` | Yes (`appflux-cpu`) | — | — | `1.21-2.1.5-neoforge` | Yes (`appflux-cpu`) | `26.1-1.0.1-neoforge` | Yes (`appflux-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | 1.20.1: `>=1.20-1.3.7-forge`; 1.21.1: `>=1.21-2.1.4-neoforge`; 26.1.2: `>=26.1-1.0.1-neoforge` | TTC profiling and Crafting Plan display for FE stored in the ME network through Applied Flux's native AE2 energy key. | [CF][appliedflux-cf] / [MR][appliedflux-mr] / [#83](https://github.com/cTux/ae2-crafting-time/issues/83) |
+| Applied Flux (`appflux`; optional) | `1.20-1.3.7-forge` | Yes (`appflux-cpu`) | — | — | `1.21-2.2.1-neoforge` | Yes (`appflux-cpu`) | `26.1-1.1.2-neoforge` | Yes (`appflux-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | 1.20.1: `>=1.20-1.3.7-forge`; 1.21.1: `>=1.21-2.1.4-neoforge`; 26.1.2: `>=26.1-1.0.1-neoforge` | TTC profiling and Crafting Plan display for FE stored in the ME network through Applied Flux's native AE2 energy key. | [CF][appliedflux-cf] / [MR][appliedflux-mr] / [#83](https://github.com/cTux/ae2-crafting-time/issues/83) |
 | Modern AE2 Additions (`mae2`; optional) | `2.1.0` | Yes (`modern-ae2-additions-cpu`) | — | — | — | — | — | — | `1.20.1 Forge` | `>=1.1.0` | TTC profiling and Crafting Plan display for CPUs using Modern AE2 Additions dense co-processors through AE2's native crafting path. | [CF][modernae2-cf] / [MR][modernae2-mr] / [#84](https://github.com/cTux/ae2-crafting-time/issues/84) |
 | AE2 Import Export Card (`ae2insertexportcard` / `ae2importexportcard`; optional) | `1.20.1-1.3.0` | Yes (`ae2importexportcard-terminal`) | — | — | `1.21.1-1.9.1` | Yes (`ae2importexportcard-terminal`) | `26.1.2-2.3.1` | Yes (`ae2importexportcard-terminal`) | — | — | Terminal/card integration with direct one-item TTC tooltips; Forge driver available. | [CF][ae2iec-cf] / [MR][ae2iec-mr] / [#85](https://github.com/cTux/ae2-crafting-time/issues/85) |
 | AE2 Network Analyser (`ae2netanalyser`; optional) | `1.20-1.0.6-forge` | Yes (`ae2networkanalyser-screen`) | `1.20-1.0.1-fabric` | Yes (`ae2networkanalyser-screen`) | `1.21-2.1.6-neoforge` | Yes (`ae2networkanalyser-screen`) | `26.1-1.0.1-neoforge` | Yes (`ae2networkanalyser-screen`) | — | — | The analyser screen uses its own network data and needs no TTC hook. | [CF][ae2na-cf] / [#86](https://github.com/cTux/ae2-crafting-time/issues/86) |
@@ -631,7 +640,7 @@ optional-mod graph run.
 | Applied Botanics (Fork; alternative `appbot`) | `1.5.2` | Yes (`appbot-fork-cpu`: native mana storage + item craft) | — | — | — | — | — | — | — | — | Alternative `appbot` artifact using the same native mana integration; install either the original or fork. | [CF][appliedbotanics-cf] / [#88](https://github.com/cTux/ae2-crafting-time/issues/88) |
 | Advanced Peripherals (`advancedperipherals`; optional) | `1.20.1-0.7.48r` | Yes (`advancedperipherals-cpu`: real ME Bridge API) | — | — | `1.21.1-0.8.3a` | Yes (`advancedperipherals-cpu`) | — | — | — | — | ME Bridge submits through AE2's native crafting service; Forge driver uses a real attached CC:Tweaked computer. No ComputerCraft TTC API or display. | [CF][advancedperipherals-cf] / [MR][advancedperipherals-mr] / [#89](https://github.com/cTux/ae2-crafting-time/issues/89) |
 | AE2 Things (`ae2things`; original Fabric / Forge port; optional) | `1.2.1` | Yes (`ae2things-cpu`: real DISK storage craft) | `1.3.2` | Yes (`ae2things-cpu`) | `1.4.2-beta` | Yes (`ae2things-cpu`) | — | — | — | — | Both 1.20.1 clients and NeoForge 1.21.1 craft with ingredients from a real DISK. No TTC overlays for Fabric-only machine UIs. | [MR][ae2things-mr] / [Forge port](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge) |
-| Expanded AE (`expandedae`; optional) | `1.2.2` (focused only; excluded from full compatible set) | Yes (`expandedae-cpu`, latest focused profile) | — | — | `2.1.1` (excluded from compatible set) | No | — | — | — | — | Native CPU profiling and Crafting Plan; Forge driver uses a two-thread accelerator. Focused testing only; no OmniSequence coexistence claim. | [CF][expandedae-cf] / [MR][expandedae-mr] |
+| Expanded AE (`expandedae`; optional) | `1.4.3` (focused only) | Plan controls | — | — | `2.1.4` (focused only) | Plan controls | — | — | — | — | Crafting Plan sorting, tooltip, details and reset. Keep separate from OmniSequence. The checks did not exercise the addon accelerator. | [CF][expandedae-cf] / [MR][expandedae-mr] |
 
 ## Compatibility boundaries
 
@@ -707,8 +716,7 @@ dependency declaration. Runtime diagnostics report the packaged hook separately.
   [1.4.2-beta](https://www.curseforge.com/minecraft/mc-mods/ae2-things-forge/files/5637783) passed the DISK craft on December 30 ([#1094](https://github.com/cTux/ae2-crafting-time/issues/1094)). No 26.1.2 artifact is recorded.
 - Expanded AE has no recorded Fabric 1.20.1 or NeoForge 26.1.2 artifact. Its
   Applied Flux/OmniSequence conflict excludes it from the full compatible set;
-  the [client coverage notes](mod-automation-coverage.md#client-setup-and-exclusions)
-  explain the focused profile and missing upstream prerequisite declarations.
+  the [focused checks](audits/addons-2026-12-30.md) list the extra prerequisites.
 - WCWT, AE2 Wireless Terminals, and Import Export Card label one-item estimates
   `TTC: ~1s` or `TTC: No data yet`, after AE2's amount, craftability, and advanced
   details. Other mods may append content afterward. Compact row badges retain

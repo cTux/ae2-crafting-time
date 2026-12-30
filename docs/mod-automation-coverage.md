@@ -104,12 +104,10 @@ The platform bridges use early loader metadata: Fabric's loader API, Forge
   and support boundary in [dependencies](dependencies.md#compatibility-boundaries).
 - AE2 Things NeoForge `1.4.2-beta` remains compile-checked without a compatible
   runtime pin until a NeoForge smoke run promotes it.
-- Expanded AE is excluded from the full compatible graph because of its
-  Applied Flux/OmniSequence conflict. Forge tests use the latest focused profile;
-  no coexistence with OmniSequence is claimed. The Forge client explicitly
-  resolves AdvancedAE (required by an unguarded released mixin), ExtendedAE, and
-  AE2 Wireless Terminals (declared under malformed upstream TOML dependency
-  tables). Modrinth does not list these prerequisites.
+- Check Expanded AE separately from OmniSequence. The [focused plan checks](audits/addons-2026-12-30.md)
+  used Wireless Terminals and ExtendedAE on both targets. Forge also needed
+  AdvancedAE. On NeoForge 1.21.1, Expanded AE 2.1.4 reads EAEConfig during
+  startup even though its dependency list omits ExtendedAE.
 
 ## Modpack and prepared-client evidence
 
