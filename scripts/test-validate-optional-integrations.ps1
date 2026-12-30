@@ -37,7 +37,11 @@ try {
     }
     $original = Get-Content -LiteralPath $coveragePath -Raw
     $addonRow = (Get-Content -LiteralPath $coveragePath | Where-Object { $_ -like '| Applied Mekanistics (*' }) -join ""
+    $bmRow = (Get-Content -LiteralPath $coveragePath | Where-Object { $_ -like '| BM Addon (*' }) -join ""
+    $stale = $bmRow.Split('|')
+    $stale[8] = ' `beta3` '
     foreach ($case in @(
+        @{ Before = $bmRow; After = $stale -join '|'; Expected = '26.1.2-neoforge coverage/version pin mismatch for bmaddon' },
         @{ Before = '`15.3.3-forge`'; After = '`wrong`'; Expected = '1.20.1-forge coverage/version pin mismatch for ae2wtlib' },
         @{ Before = '`1.21.1-1.1.1`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for ae2ct' },
         @{ Before = '`3.4.7`'; After = '`wrong`'; Expected = '1.21.1-neoforge CurseForge coverage/version mismatch for data_energistics' },
