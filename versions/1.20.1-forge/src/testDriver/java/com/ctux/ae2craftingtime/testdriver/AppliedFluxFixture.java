@@ -19,6 +19,7 @@ import java.util.Objects;
 
 final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placement> {
     private static final long ENERGY_AMOUNT = 1_000;
+    private final NativeCpuFixture nativeCpu = new NativeCpuFixture();
 
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
@@ -32,6 +33,7 @@ final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placem
         var grid = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
                 .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Applied Flux fixture grid is unavailable"));
+        CpuCraftInputs.prepare(grid, player);
         var drive = grid.getMachines(DriveBlockEntity.class).stream()
                 .filter(candidate -> candidate.getMainNode().isActive())
                 .findFirst().orElseThrow(() -> new IllegalStateException("Applied Flux fixture drive is unavailable"));
@@ -48,13 +50,14 @@ final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placem
         }
         inventory.setItemDirect(slot, new ItemStack(AFItemAndBlock.FE_CELL_1k));
         drive.onChangeInventory(inventory, slot);
-        return new Placement(drive, slot, grid, IActionSource.ofPlayer(player), FluxKey.of(EnergyType.FE));
+        return new Placement(drive, slot, grid, IActionSource.ofPlayer(player), FluxKey.of(EnergyType.FE),
+                nativeCpu.place(player, marker));
     }
 
     @Override
     protected boolean finish(ServerPlayer player, Placement placement) {
         var storage = placement.drive().getOriginalCellInventory(placement.slot());
-        if (storage == null) {
+        if (storage == null || !nativeCpu.finish(player, placement.cpu())) {
             return false;
         }
         var available = storage.extract(placement.energy(), ENERGY_AMOUNT, Actionable.SIMULATE, placement.source());
@@ -65,14 +68,16 @@ final class AppliedFluxFixture extends AddonCpuFixture<AppliedFluxFixture.Placem
         }
         placement.grid().getStorageService().invalidateCache();
         return placement.grid().getStorageService().getInventory().extract(placement.energy(), ENERGY_AMOUNT,
-                Actionable.SIMULATE, placement.source()) == ENERGY_AMOUNT;
+                Actionable.SIMULATE, placement.source()) == ENERGY_AMOUNT
+                && CpuCraftInputs.ready(placement.grid(), player);
     }
 
     @Override
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
-        return grid.getCraftingService().getCpus().stream().filter(cpu -> !cpu.isBusy()).findFirst().orElse(null);
+        return nativeCpu.cpu(player, placement.cpu(), grid);
     }
 
-    record Placement(DriveBlockEntity drive, int slot, IGrid grid, IActionSource source, FluxKey energy) {
+    record Placement(DriveBlockEntity drive, int slot, IGrid grid, IActionSource source, FluxKey energy,
+            NativeCpuFixture.Placement cpu) {
     }
 }
