@@ -312,6 +312,14 @@
         "latest": {"file_id": 10079658, "filename": "jei_plus_plus-1.1.2-1.21.1.jar", "sha512": "3f6aa25fd6de3c5591747da36c4ab6d8c1a12b0851face148d15ca43dd92f3943034a89101d14113b5021966f5077ae872f46d5782c77865ea7c35914ea1b5e1"}
       },
       {
+        "name": "AE2 Things (NeoForge)",
+        "project_id": 609977,
+        "mod_id": "ae2things",
+        "version": "1.4.2-beta",
+        "compatible": { "file_id": 5637783, "filename": "AE2-Things-1.4.2-beta.jar", "sha512": "0ac412ad702921fe92ceef72267214284958e6880c2d3ac0a50289f328c69e8d8ec91080bd243279bdb04a87298e6c505020baa07e16d123f2d5a988091409b1" },
+        "latest": { "file_id": 5637783, "filename": "AE2-Things-1.4.2-beta.jar", "sha512": "0ac412ad702921fe92ceef72267214284958e6880c2d3ac0a50289f328c69e8d8ec91080bd243279bdb04a87298e6c505020baa07e16d123f2d5a988091409b1" }
+      },
+      {
         "name": "Applied Enhancements",
         "project_id": 1665696,
         "mod_id": "appliedenhancements",
