@@ -72,6 +72,8 @@ sourceSets.main.java {
 
 def versions = new Properties()
 rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+// Raise this only when a legacy addon needs a newer Core API.
+def minimumCoreVersion = '1.2.0'
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
 def bundleInputs = []
@@ -85,7 +87,7 @@ packages.each { product, paths ->
     def raw = tasks.register("${product}UnmappedJar", Jar) {
         inputs.properties(minecraft: minecraft, forge: forge, ae2: ae2)
         inputs.property 'releaseVersion', release
-        inputs.property 'requiredCoreVersion', versions.coreVersion
+        inputs.property 'requiredCoreVersion', minimumCoreVersion
         archiveClassifier = product
         from(sourceSets.main.output) {
             include paths
@@ -104,7 +106,7 @@ packages.each { product, paths ->
                 filesMatching('pack.mcmeta') { filter { it.replaceAll(/"pack_format": *9/, '"pack_format": 8') } }
             }
             filesMatching('META-INF/mods.toml') {
-                expand(version: release, core: versions.coreVersion, minecraft: minecraft,
+                expand(version: release, core: minimumCoreVersion, minecraft: minecraft,
                         forge: forge, loader: loader, nextLoader: loader + 1, ae2: ae2, nextAe2: nextAe2)
             }
         }
