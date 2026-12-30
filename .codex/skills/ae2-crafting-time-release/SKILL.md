@@ -77,14 +77,19 @@ when preparing artifacts for a client or modpack smoke test.
     title and body and for every affected versioned JAR's changelog on each
     selected platform. Do not upload until all text is approved; rerun the
     preview and approval if the text or affected JAR set changes.
-13. Finish every split deployment with the Verify step in
+13. Once CurseForge accepts every approved upload and the author file IDs
+    match the receipts, publish the GitHub releases immediately. Let the
+    release workflow announce them in Discord, except for Standalone.
+    Do not wait for CurseForge moderation or public downloads. Check Discord
+    delivery now and verify download hashes after moderation.
+14. Finish every split deployment with the Verify step in
     [split release operations](../../../docs/mod-split/split-release-operations.md)
     on the approved source revision with the original receipt directory. It
     automatically cleans completed smoke output across worktrees. Check the
     cleanup summary and report deferred items. Keep reusable server fixtures,
     release receipts and published assets. Remove task-owned temporary release
     previews, duplicate downloads and screenshot crops after verification.
-14. In the final report, immediately after the completed-work list, list every
+15. In the final report, immediately after the completed-work list, list every
     versioned JAR deployed to CurseForge or Modrinth with its changelog. When
     both services received the same JAR and changelog, list the file once, name
     both services, and show the changelog once. Split entries only when the
