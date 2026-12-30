@@ -2,6 +2,9 @@
 
 ## Forge 1.18.2 ATM7 check
 
+For a Forge update, follow the [loader comparison](#legacy-forge-comparison)
+with AE2 11.7.6 in separate ttc-atm7 worlds. Keep the managed pack intact.
+
 Use a disposable creative world named ttc-atm7. Follow the plan and status
 steps below. ATM7 has Lazier AE2, so test ME Requester separately. Run the
 bridge, mana and gas checks on the pack network. After returning hydrogen,
@@ -35,6 +38,8 @@ stored planks and an idle CPU. Record the next estimate. Start the second job,
 open /ttcfixture status and cancel it while active. Check the CPU is idle and
 the output count is below 128. Save and quit to the title, rejoin the same
 world and open /ttcfixture plan again to verify the learned time survived.
+
+## Legacy Forge comparison
 
 For a Forge update, keep AE2 and all mod files fixed and compare the minimum
 and newest loader in separate copies. Let the second craft finish after
