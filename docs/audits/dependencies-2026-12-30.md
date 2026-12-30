@@ -143,10 +143,31 @@ and regression checks. These gaps do not establish incompatibility.
 | --- | --- |
 | Forge 1.18.2 | Prepare Prism checks for Forge 40.3.12 ([#1082](https://github.com/cTux/ae2-crafting-time/issues/1082)), AEInfinityBooster 2.1.2 ([#1083](https://github.com/cTux/ae2-crafting-time/issues/1083)) and Applied Botanics 1.0.4 ([#1084](https://github.com/cTux/ae2-crafting-time/issues/1084)). AE2 remains at 11.7.6. |
 | Forge 1.19.2 | Prepare Prism checks for Forge 43.5.2 ([#1085](https://github.com/cTux/ae2-crafting-time/issues/1085)), AEInfinityBooster 2.1.2 ([#1086](https://github.com/cTux/ae2-crafting-time/issues/1086)), AE2 12.9.12 ([#1087](https://github.com/cTux/ae2-crafting-time/issues/1087)) and Advanced Peripherals 0.7.37r ([#1088](https://github.com/cTux/ae2-crafting-time/issues/1088)). |
-| Forge 1.20.1 | Resolve CurseForge files for the Blood Magic addon 1.0.5 ([#1090](https://github.com/cTux/ae2-crafting-time/issues/1090)) and Crafting Tree 1.20.1-1.1.1 ([#1091](https://github.com/cTux/ae2-crafting-time/issues/1091)). Both current and candidate fixtures lacked eight cobblestone for MAE2 2.1.0 ([#1096](https://github.com/cTux/ae2-crafting-time/issues/1096)) and OMNI Cells 1.1.8 ([#1097](https://github.com/cTux/ae2-crafting-time/issues/1097)). Applied Enhancements 1.2.4-forge lacked the AELIS timing display ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098)). Keep OmniSequence 2.1.3 diagnostic only until that display works with Applied Enhancements 1.2+ and ExtendedAE 1.4.20+ ([#795](https://github.com/cTux/ae2-crafting-time/issues/795)). |
+| Forge 1.20.1 | Resolve CurseForge files for the BM Addon 1.0.5 ([#1090](https://github.com/cTux/ae2-crafting-time/issues/1090)) and Crafting Tree 1.20.1-1.1.1 ([#1091](https://github.com/cTux/ae2-crafting-time/issues/1091)). Both current and candidate fixtures lacked eight cobblestone for MAE2 2.1.0 ([#1096](https://github.com/cTux/ae2-crafting-time/issues/1096)) and OMNI Cells 1.1.8 ([#1097](https://github.com/cTux/ae2-crafting-time/issues/1097)). Applied Enhancements 1.2.4-forge lacked the AELIS timing display ([#1098](https://github.com/cTux/ae2-crafting-time/issues/1098)). Keep OmniSequence 2.1.3 diagnostic only until that display works with Applied Enhancements 1.2+ and ExtendedAE 1.4.20+ ([#1099](https://github.com/cTux/ae2-crafting-time/issues/1099)). |
 | Fabric 1.20.1 | Add Network Analyser 1.20-1.0.1-fabric coverage ([#1079](https://github.com/cTux/ae2-crafting-time/issues/1079)). AEInfinityBooster 2.1.2 remains a separate CurseForge check ([#785](https://github.com/cTux/ae2-crafting-time/issues/785)). |
-| NeoForge 1.21.1 | Add Network Analyser 1.21-2.1.6-neoforge ([#1080](https://github.com/cTux/ae2-crafting-time/issues/1080)) and AE2 Things 1.4.2-beta ([#1094](https://github.com/cTux/ae2-crafting-time/issues/1094)) fixtures. Resolve the Blood Magic addon 1.0.5 ([#1092](https://github.com/cTux/ae2-crafting-time/issues/1092)). Applied Botanics 1.6.0-alpha.3 needs the unavailable Botania 454 snapshot ([#1095](https://github.com/cTux/ae2-crafting-time/issues/1095)). |
-| NeoForge 26.1.2 | Add Network Analyser 26.1-1.0.1-neoforge coverage ([#1081](https://github.com/cTux/ae2-crafting-time/issues/1081)) and resolve the Blood Magic addon 1.0.5 ([#1093](https://github.com/cTux/ae2-crafting-time/issues/1093)). AE2 26.1.16-beta was listed on Modrinth but the required Maven artifact returned 404 ([#1089](https://github.com/cTux/ae2-crafting-time/issues/1089)). |
+| NeoForge 1.21.1 | Add Network Analyser 1.21-2.1.6-neoforge ([#1080](https://github.com/cTux/ae2-crafting-time/issues/1080)) and AE2 Things 1.4.2-beta ([#1094](https://github.com/cTux/ae2-crafting-time/issues/1094)) fixtures. Resolve the BM Addon 1.0.5 ([#1092](https://github.com/cTux/ae2-crafting-time/issues/1092)). Applied Botanics 1.6.0-alpha.3 needs the unavailable Botania 454 snapshot ([#1095](https://github.com/cTux/ae2-crafting-time/issues/1095)). |
+| NeoForge 26.1.2 | Add Network Analyser 26.1-1.0.1-neoforge coverage ([#1081](https://github.com/cTux/ae2-crafting-time/issues/1081)) and resolve the BM Addon 1.0.5 ([#1093](https://github.com/cTux/ae2-crafting-time/issues/1093)). AE2 26.1.16-beta was listed on Modrinth but the required Maven artifact returned 404 ([#1089](https://github.com/cTux/ae2-crafting-time/issues/1089)). |
 
 The Prism targets have no prepared client pins. Build minimums, runtime
 ranges and installed modpacks remain unchanged.
+
+## Smoke timing
+
+The 57 successful runs took 3,714 seconds. The first three rows below
+divide that time using the campaign and driver timestamps. The total
+sums rounded runner durations and excludes time between commands.
+
+| Part of the smoke UI testing task | Time | Why it took that long |
+| --- | ---: | --- |
+| Ubuntu setup, resolution, build and mod loading | 1,841 s | Each campaign staged a focused bundle and started its client before the first driver timestamp. Individual phases were not timed separately. |
+| World setup and UI assertions | 1,453 s | The driver built fixtures, operated screens and recorded checkpoints. |
+| Shutdown, archive and runner overhead | 420 s | The runner returned evidence to the host, checked results and cleaned temporary runtimes. |
+| First Forge loader run | 171 s | Repeated with retained evidence for the review. |
+| Forge AEInfinityBooster retry overhead | 103 s | Forge Maven timed out before the cached run. |
+| NeoForge Lightning Tech retry overhead | 105 s | The first run used GuideME 21.1.19. |
+| LDLib and LDLib2 retry overhead | 45 + 47 s | Older NeoEco fixtures missed the required adapter. |
+| Modern AE2 Additions and OMNI Cells | 67 + 61 s | Neither candidate had the required cobblestone. |
+| Previous-version controls | 48 + 43 s | Both controls reproduced the same fixture failure. |
+| Applied Enhancements | 44 s | The AELIS plan lacked timing. |
+| Manual screenshot review and initial shell setup | not measured | Review overlapped later launches. The initial shell lacked the required hash command. |
+| **Total recorded runner time** | **4,448 s** | **67 runs including controls and retries** |
