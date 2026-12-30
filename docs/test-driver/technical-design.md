@@ -529,6 +529,29 @@ dependency/adapter identity, artifact hashes, server totals, and client values.
 The 1.20.1/1.21.1 implementation lives in `ae2-crafting-time/src/testDriver1201`; the
 26.1.2 source set keeps only its changed registry, rendering, and connection APIs.
 
+### Recurrent plan handoff
+
+All four modern targets share `RecurrentPlanScenario`. The standard driver
+opens the terminal, enters the requested amount and waits for fresh, stable
+frames. It keeps the server future and the existing ten-minute standard-flow
+deadline. The scenario owns the case index, sort count, hover expectation,
+wireless route and reconnect state. Its checkpoint suffix stays
+`recurrence=<index> sort=<count>`.
+
+On an integrated server, validate each plan once. Capture
+`recurrent-<case>-sort-1.png` through `-sort-3.png` before clicking each sort,
+then hover the row and capture `recurrent-<case>-tooltip.png`. Close the menu
+before preparing the next case. The last case also writes
+`recurrent-plan-tooltip.png`. Poll the same close task until it restores
+detection and destroys the provider. The tooltip can vanish during cleanup.
+
+On loopback, wait for a ready observation matching the epoch, player and
+role. Bind the second grid only once. Capture `recurrent-connected-<action>.png`
+once per action in the order initial, grid, swapped, rejoined, captured.
+Preserve the menu and revision in the acknowledgement across waiting frames.
+The common failure path keeps the original exception message, releases
+input, attempts `failure.png`, writes `result.json` and stops unattended clients.
+
 The `recurrent-plan` standard-AE2 leaf owns a managed native crafting provider
 beside `StandardCraftFixture`, with encoded real patterns for the recurrence,
 negative-control, retry, exact-key, amount and chunk-boundary cases in the spec.
