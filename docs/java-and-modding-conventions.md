@@ -1,11 +1,62 @@
 # Java and Minecraft Modding Conventions
 
-These are the Java and Minecraft modding conventions we should adopt in this
-repository. They combine current primary-source guidance with the boundaries
-that already exist in AE2 Crafting Time.
+Use this page to review changed Java code. Leave unrelated formatting alone.
+The tables below describe project requirements. Reviewers check the rules
+that the build can't verify.
 
-The goal is consistent, safe code. It is not a reason to reformat unrelated
-files or add tooling before it solves a real problem.
+## Pull request review
+
+- [ ] **Ownership.** Which mod owns the decision? Keep portable rules in Java,
+      game access in the adapter and rendering on the client. Check the logical
+      server's authority and the thread that changes world state.
+- [ ] **Contract.** What can callers pass and what can they observe? Check
+      missing values, units, limits, permissions and failure behavior.
+- [ ] **Compatibility.** Trace every affected [target](../scripts/release-matrix.json).
+      Check saved worlds, packets, remapped hooks and optional mods present
+      and absent. Explain any version-specific copy.
+- [ ] **Regression evidence.** For a fix, write the failing case first.
+      Show the result after the fix at the nearest useful boundary. Include
+      client or server evidence when the change depends on game behavior.
+- [ ] **Cost.** How often does this run? For a performance claim, compare the
+      same workload before and after. Report timing or allocations, workload
+      size and target. Check retained state after the job ends.
+
+### Two examples
+
+- [TimeEstimate.milliseconds](../ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/TimeEstimate.java)
+  divides the amount by units per second and converts seconds to milliseconds.
+  An unavailable estimate differs from a zero-duration job. Check invalid
+  rates and subsecond precision in [TimeEstimateTest](../ae2-crafting-core/src/test/java/com/ctux/ae2craftingtime/core/TimeEstimateTest.java).
+  Keep display rounding out of the calculation.
+- [CraftingCpuEstimate1201Mixin](../ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCpuEstimate1201Mixin.java)
+  writes an estimate only when the CPU has a job compound. Keep the required
+  injection and preserve native and addon fields. [SavedEstimateTag1201Test](../versions/1.20.1-forge/src/test/java/com/ctux/ae2craftingtime/mc1201/SavedEstimateTag1201Test.java)
+  checks the data. For a hook change, also verify the remapped target and
+  save and reload a running job on both 1.20.1 loaders.
+
+## Design and readability
+
+Keep one reason to change in each component. For example, compose a packet
+decoder with an existing validator. Keep loader registration separate.
+Expose only the operations a caller needs. Give an addon an immutable
+snapshot and copy mutable collections and their mutable elements before
+sharing them. A record alone only protects its field references.
+
+State where null is accepted and what it means. Reject invalid required
+arguments at entry. Use an explicit result for expected absence, as in
+`TimeEstimate.milliseconds`. Name lifecycle states such as `PENDING` and
+`SKIPPED` when callers must distinguish them. Include units in names such
+as `durationMs` and `amountPerSecond`.
+
+Pause for review above **30 lines per method**, **300 lines per class**,
+**four parameters**, **three nesting levels**, **10 cyclomatic complexity**
+or **15 cognitive complexity**. Cyclomatic complexity counts decision paths.
+Cognitive complexity estimates how hard control flow is to follow. Record
+the tool and counting rules when comparing scores.
+
+These are prompts for judgment. A loader callback may need a fixed signature.
+A table of cases may be easiest to check in one place. Explain the constraint
+and extract a decision only when it can be named and tested independently.
 
 ## Java conventions
 
@@ -36,7 +87,7 @@ files or add tooling before it solves a real problem.
 | Critical | Treat packet and saved-data layouts as compatibility contracts. | Version incompatible changes, migrate intentionally, update every affected loader, and test maximum and malformed inputs. |
 | Required | Prefer loader or mod events over mixins when an equivalent event exists. | Fabric notes that events commonly replace mixins. See [Fabric's event guide](https://docs.fabricmc.net/develop/events). |
 | Required | When a mixin is necessary, use the least invasive injector. | Prefer `@Inject` or argument modification over `@Redirect`. Avoid `@Overwrite`; Sponge documents its conflict and maintenance risks in the [Mixin overwrite guide](https://github.com/SpongePowered/Mixin/wiki/Introduction-to-Mixins---Overwriting-Methods). |
-| Required | Mandatory mixins fail when their target disappears. | Keep the normal nonzero `require`. Use `require = 0` only for genuinely optional or version-tolerant integrations, with presence-and-absence smoke coverage. |
+| Required | Mandatory mixins fail when their target disappears. | Keep the normal nonzero `require`. Use `require = 0` for optional client presentation hooks. Preserve vanilla behavior if the target moves. Verify the remapped production target and client startup. Keep required gameplay and data hooks mandatory. |
 | Required | Choose stable and precisely constrained injection points. | Prefer semantic calls or `HEAD`/`RETURN` when correct. Document why an ordinal or fragile target is safe, then verify it when updating AE2 or Minecraft. |
 | Required | Use namespaced IDs and loader-supported deferred registration. | Do not query registries while registration is running. See [NeoForge's registry guide](https://docs.neoforged.net/docs/1.21.1/concepts/registries/). |
 | Required | Share code at the highest compatible source-set level. | Put pure Java in `<mod>/src/main/java`, common Minecraft code in `mcCommon`, API-generation code in `mc1201` or `mc2612`, NeoForge-shared code in `neoforge`, and loader glue in the matching version module. |
@@ -45,20 +96,36 @@ files or add tooling before it solves a real problem.
 | Required | Use generated data only when the amount of data justifies it. | Do not add a data-generation framework for a handful of static files. If content grows, enable strict validation. |
 | Required | Test at the nearest useful boundary. | Pure decisions get unit tests; codecs and NBT get round-trip and limit tests; client separation, mixins, and optional integrations get prepared-client or dedicated-server smoke tests. |
 
-## Adoption plan
+## What the build checks
 
-| Order | Change | Decision |
-| ---: | --- | --- |
-| 1 | Keep this page as the code-convention reference. | Link to it from contributor instructions when those instructions next need editing. Do not duplicate the rules in several files. |
-| 2 | Add Spotless with `googleJavaFormat().aosp()`, unused-import cleanup, wildcard-import rejection, and `ratchetFrom 'origin/master'`. | Ratcheting formats changed files without a repository-wide formatting commit. Spotless documents this workflow in its [Gradle plugin guide](https://github.com/diffplug/spotless/blob/main/plugin-gradle/README.md). |
-| 3 | Run `spotlessCheck` in pull-request CI. | Ensure checkout history contains `origin/master`, which the formatting ratchet needs. |
-| 4 | Review changes for side ownership, packet trust, mixin stability, compatibility boundaries, and source-set placement. | These Minecraft-specific checks matter more than a large generic lint configuration. |
-| 5 | Audit existing `require = 0` and `@Redirect` uses separately. | Do not rewrite them mechanically. Confirm which hooks are optional and which have the required smoke coverage. |
-| Skip initially | Checkstyle, PMD, Error Prone, generated Javadoc, and full-repository formatting. | Add another tool only when repeated defects show that formatting, compiler warnings, tests, and review rules are not enough. |
+The [test workflow](../.github/workflows/test.yml) checks changed Java and
+Gradle lines for whitespace problems and runs Gradle tests and JaCoCo.
+The [coverage rules](../gradle/java-conventions.gradle) require 100% line
+and branch coverage for the measured `shared` classes. The
+[shared build](../shared/build.gradle) includes portable Core and Time
+in that check and limits their compile dependencies. Reviewers still need
+evidence for loader behavior outside that coverage gate.
 
-## Current baseline
+## Proposed checks
 
-The repository currently has 165 Java files, no wildcard imports, no
-tab-indented Java lines, and 32 lines over 120 characters. CI runs Gradle tests
-and JaCoCo coverage, but it does not enforce source formatting. The first useful
-automation change is therefore a ratcheted formatter, not a mass rewrite.
+[The quality tracker](https://github.com/cTux/ae2-crafting-time/issues/1128)
+tracks proposed tools separately from required checks. The
+[Spotless proposal](https://github.com/cTux/ae2-crafting-time/issues/1131)
+targets changed Java files only. Try `googleJavaFormat().aosp()`, unused
+import cleanup and wildcard rejection. Fetch the PR base before comparing
+against it. Evaluate static analysis and complexity rules against real
+findings before adding another CI requirement.
+
+## Reproduce the source inventory
+
+From the repository root in PowerShell, count committed Java paths at a
+specific revision. Shared sources count once even if several loaders use them.
+
+```powershell
+$revision = git rev-parse HEAD
+$revision
+(git ls-tree -r --name-only $revision | Where-Object { $_ -like '*.java' } | Measure-Object).Count
+```
+
+The [baseline audit](https://github.com/cTux/ae2-crafting-time/issues/1129)
+includes the per-source counts, exclusions and script for comparing methods.

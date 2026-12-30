@@ -21,7 +21,8 @@ description: Develop, debug, test, or port AE2 Crafting Time code and resources.
    fix and retest what this project controls. Document upstream problems or
    verification blockers with evidence.
 2. Read `AGENTS.md` and inspect the target code, callers, supported-version
-   counterparts, and closest feature document.
+   counterparts, and closest feature document. For Java changes, use the
+   [Java conventions and review checklist](../../../docs/java-and-modding-conventions.md#pull-request-review).
 3. Read [references/code-map.md](references/code-map.md) only when the ownership
    or cross-version path is unclear.
 4. Before changing executable behavior, read
