@@ -1,11 +1,41 @@
 package com.ctux.ae2craftingtime.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PlanStoredVariantUpdateStateTest {
-    @Test void sendsOnlyChangedChunksIncludingZeroClears() {
+    @Test
+    void updateOwnsItsMask() {
+        var mask = new byte[32];
+        mask[0] = 1;
+        var update = new PlanStoredVariantUpdateState.Update(0, 1, mask, 1);
+        mask[0] = 0;
+        assertEquals(1, update.mask()[0]);
+        update.mask()[0] = 2;
+        assertEquals(1, update.mask()[0]);
+    }
+
+    @Test
+    void mutatingReturnedBytesCannotForceResendsOrSuppressClears() {
+        var state = new PlanStoredVariantUpdateState();
+        state.reset(1);
+        state.replace(Set.of(0)).get(0).mask()[0] = 0;
+        assertTrue(state.replace(Set.of(0)).isEmpty());
+
+        state.reset(1);
+        state.replace(Set.of(0)).get(0).mask()[0] = 0;
+        var clears = state.replace(Set.of());
+        assertEquals(1, clears.size());
+        assertEquals(2, clears.get(0).revision());
+        assertEquals(0, clears.get(0).mask()[0]);
+    }
+
+    @Test
+    void sendsOnlyChangedChunksIncludingZeroClears() {
         var state = new PlanStoredVariantUpdateState();
         state.reset(257);
         assertTrue(state.replace(Set.of()).isEmpty());
@@ -31,7 +61,8 @@ class PlanStoredVariantUpdateStateTest {
         assertFalse(state.exhausted());
     }
 
-    @Test void neverWrapsUpdateRevision() throws Exception {
+    @Test
+    void neverWrapsUpdateRevision() throws Exception {
         var state = new PlanStoredVariantUpdateState();
         state.reset(1);
         var field = PlanStoredVariantUpdateState.class.getDeclaredField("revision");
@@ -44,14 +75,17 @@ class PlanStoredVariantUpdateStateTest {
         assertFalse(state.exhausted());
     }
 
-    @Test void terminalRevisionClearsOnlyOutstandingWarningsOnTheClient() throws Exception {
+    @Test
+    void terminalRevisionClearsOnlyOutstandingWarningsOnTheClient() throws Exception {
         var state = new PlanStoredVariantUpdateState();
         state.reset(769);
         state.replace(Set.of(0, 256, 512));
         state.replace(Set.of(0, 512));
         var client = new PlanStoredVariantClientState();
         client.reset(769);
-        var flags = new java.util.BitSet(); flags.set(0); flags.set(512);
+        var flags = new java.util.BitSet();
+        flags.set(0);
+        flags.set(512);
         var field = PlanStoredVariantUpdateState.class.getDeclaredField("revision");
         field.setAccessible(true);
         field.setLong(state, Long.MAX_VALUE - 1);
@@ -59,8 +93,16 @@ class PlanStoredVariantUpdateStateTest {
         assertEquals(2, clears.size());
         for (var clear : clears) {
             assertEquals(Long.MAX_VALUE, clear.revision());
-            assertTrue(client.apply(new PlanRecurrenceChunk(1, 1, 769, clear.offset(), clear.rowCount(), clear.mask()),
-                    clear.revision(), 1, 1, 769, flags::set));
+            clear.mask()[0] = 1;
+            assertTrue(
+                    client.apply(
+                            new PlanRecurrenceChunk(
+                                    1, 1, 769, clear.offset(), clear.rowCount(), clear.mask()),
+                            clear.revision(),
+                            1,
+                            1,
+                            769,
+                            flags::set));
         }
         assertTrue(flags.isEmpty());
         assertTrue(state.exhausted());

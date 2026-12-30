@@ -30,8 +30,12 @@ public final class PlanStoredVariantUpdateState {
             for (int index = 0; index < sent.length; index++) {
                 if (sent[index] != null && !BitSet.valueOf(sent[index]).isEmpty()) {
                     sent[index] = new byte[32];
-                    terminal.add(new Update(index * 256, Math.min(256, entryCount - index * 256),
-                            sent[index], revision));
+                    terminal.add(
+                            new Update(
+                                    index * 256,
+                                    Math.min(256, entryCount - index * 256),
+                                    sent[index],
+                                    revision));
                 }
             }
             return List.copyOf(terminal);
@@ -46,18 +50,28 @@ public final class PlanStoredVariantUpdateState {
             var encoded = bits.toByteArray();
             System.arraycopy(encoded, 0, mask, 0, encoded.length);
             if (sent[index] == null && bits.isEmpty() || Arrays.equals(sent[index], mask)) continue;
-            changed.add(new Update(offset, count, mask, 0));
+            changed.add(new Update(offset, count, mask, revision + 1));
         }
         if (changed.isEmpty()) return List.of();
         revision++;
-        var result = new ArrayList<Update>(changed.size());
         for (var update : changed) {
             sent[update.offset() / 256] = update.mask();
-            result.add(new Update(update.offset(), update.rowCount(), update.mask(), revision));
         }
-        return List.copyOf(result);
+        return List.copyOf(changed);
     }
 
-    public boolean exhausted() { return exhausted; }
-    public record Update(int offset, int rowCount, byte[] mask, long revision) {}
+    public boolean exhausted() {
+        return exhausted;
+    }
+
+    public record Update(int offset, int rowCount, byte[] mask, long revision) {
+        public Update {
+            mask = mask.clone();
+        }
+
+        @Override
+        public byte[] mask() {
+            return mask.clone();
+        }
+    }
 }
