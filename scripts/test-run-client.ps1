@@ -13,7 +13,7 @@ $neoForge = $matrix | Where-Object id -eq "1.21.1-neoforge"
 $omniSequence = $neoForge.curseforge | Where-Object project_id -eq 1624558
 if ("B1CBVXHX" -notin @($omniSequence.modrinth_dependencies) -or
         "B1CBVXHX" -notin @($neoForge.compatible.versions.project_id)) {
-    throw "OmniSequence 1.3.9-hotfix compatible graph must include its required LDLib2 dependency"
+    throw "The OmniSequence diagnostic graph must include its required LDLib2 dependency"
 }
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("ae2ct-run-client-" + [guid]::NewGuid().ToString("N"))
 $bytes = [Text.Encoding]::UTF8.GetBytes("test mod")
@@ -59,7 +59,7 @@ foreach ($entry in $matrix) {
     foreach ($dependency in @($entry.curseforge | Where-Object { $_ })) {
         if ($dependency.compatible -isnot [bool]) { $dependency.compatible.sha512 = $hash }
         $dependency.latest.sha512 = $hash
-        foreach ($required in $dependency.latest.required_files) { $required.sha512 = $hash }
+        foreach ($required in @($dependency.latest.required_files) + @($dependency.compatible.required_files) | Where-Object { $_ }) { $required.sha512 = $hash }
         if ($dependency.neoeco_pair) { $dependency.neoeco_pair.sha512 = $hash }
     }
 }
@@ -180,23 +180,23 @@ try {
         })
         foreach ($project in $compatibleProjects.project_id) { Assert-Line $output "mod $project.jar" }
         $compatibleCurse = @($entry.curseforge | Where-Object { $_ -and $_.compatible -ne $false -and $_.compatible_full_profile -ne $false })
-        $extraProjects = @(@($compatibleCurse.modrinth_dependencies) + @($entry.projects.modrinth_dependencies) | Where-Object {
+        $extraProjects = @(@($compatibleCurse.modrinth_dependencies) + @($compatibleCurse.compatible.modrinth_dependencies) + @($entry.projects.modrinth_dependencies) | Where-Object {
             $_ -and $_ -notin $compatibleProjects.project_id
         } | Sort-Object -Unique)
         foreach ($project in $extraProjects) { Assert-Line $output "mod $project.jar" }
         $mods = Join-Path $temp "versions\$($entry.id)\run-dev\$(if ($entry.id -eq '1.20.1-forge') { 'resolved-mods' } else { 'mods' })"
         $manifest = Get-Content -LiteralPath (Join-Path $mods ".ae2-crafting-time-run-mods.json") -Raw | ConvertFrom-Json
         if ($entry.id -eq '1.21.1-neoforge' -and
-                ('ae2lt-2.1.3.jar' -notin $manifest -or 'thunderbolt-2.0.4.jar' -notin $manifest)) {
-            throw 'The compatible CPU list requires the reviewed Lightning Tech and Thunderbolt pair (#900)'
+                ('ae2lt-3.0.0-pre-alpha.1.jar' -notin $manifest -or 'thunderbolt-2.1.0.jar' -notin $manifest)) {
+            throw 'The compatible CPU list requires the reviewed Lightning Tech and Thunderbolt pair (#1075)'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -in $manifest) {
             throw 'Known-crashing NeoEco leaked into the compatible NeoForge graph'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.3.5.jar' -in $manifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'data_energistics-1.21.1-3.4.7.jar' -in $manifest) {
             throw 'The primary NeoForge lifecycle control must run without Data Energistics'
         }
-        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-1.3.9-hotfix.jar' -in $manifest) {
+        if ($entry.id -eq '1.21.1-neoforge' -and 'omnisequence-transfinite-21.3.1.3.jar' -in $manifest) {
             throw 'Excluded OmniSequence leaked into the compatible NeoForge graph'
         }
         if ($entry.id -eq '1.20.1-forge' -and ('4inoel9g.jar' -notin $manifest -or
@@ -243,8 +243,8 @@ try {
                 throw 'Packaged latest must compile against the baseline and load the resolved AE2 release'
             }
         }
-        if ($entry.id -eq '26.1.2-neoforge' -and ('M5jhzZXH.jar' -notin $latestManifest -or 'M5jhzZXH.jar' -in $manifest)) {
-            throw 'Thunderbolt must be installed only for the latest 26.1.2 Lightning Tech build'
+        if ($entry.id -eq '26.1.2-neoforge' -and ('M5jhzZXH.jar' -notin $latestManifest -or 'M5jhzZXH.jar' -notin $manifest)) {
+            throw 'Both 26.1.2 Lightning Tech builds require Thunderbolt'
         }
         if ($entry.id -eq '1.21.1-neoforge' -and 'udZtKfzP.jar' -notin $latestManifest) {
             throw 'NeoEco disappeared from the latest NeoForge diagnostic graph'
@@ -356,7 +356,7 @@ try {
         -ProjectId 1565514 -ResolveOnly 6>&1 | Out-Null
     $dataManifest = @((Get-Content -LiteralPath (Join-Path $dataRuntime 'mods/.ae2-crafting-time-run-mods.json') -Raw |
         ConvertFrom-Json).ForEach({ [string]$_ }))
-    if ('data_energistics-1.21.1-3.3.5.jar' -notin $dataManifest -or 'B1CBVXHX.jar' -notin $dataManifest -or
+    if ('data_energistics-1.21.1-3.4.7.jar' -notin $dataManifest -or 'B1CBVXHX.jar' -notin $dataManifest -or
             @($dataManifest -like 'ae2lt-*.jar').Count -or @($dataManifest -like 'thunderbolt-*.jar').Count) {
         throw 'Focused Data Energistics graph lost its prerequisite or included unrequested Lightning Tech/Thunderbolt'
     }
