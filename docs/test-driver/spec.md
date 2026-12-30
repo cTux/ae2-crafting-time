@@ -14,6 +14,14 @@ and the export card with their dependencies. Run /ttcfixture addons and
 With Wireless Terminals installed, select the linked terminal and right-click
 to open it. Hover over oak planks and check the time per item.
 
+For an isolated Infinity Card check, use /ttcfixture addons and complete
+a plank job. Run /ttcfixture bare before installing the card. Check the
+tooltip and craft 64 more planks from the nearby wireless terminal.
+Move 48 blocks away and verify the terminal reports that it is out of range.
+Run /ttcfixture wireless there to install the card and open a linked terminal.
+Compare the tooltip and repeat the craft. Use /ttcfixture planks to check
+for 192 planks and an idle CPU.
+
 ## Forge 1.19.2 ATM8 check
 
 In a fresh creative singleplayer world named ttc-atm8, run /ttcfixture build, then /ttcfixture plan. Start the 64-plank job. Once it finishes, repeat the plan and check for a learned time. Start it and run /ttcfixture status to inspect the active CPU.
