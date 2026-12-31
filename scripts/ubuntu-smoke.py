@@ -137,6 +137,10 @@ def run(request, bundle, stage):
     (stage / "gradle").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "gradle/mod-versions.properties", stage / "gradle/mod-versions.properties")
     stage_fixtures(ROOT, stage, target)
+    if not request.get("SkipTerrainCache"):
+        os.environ["AE2CT_TERRAIN_CACHE"] = str(HOME / "terrain-v1" / target / profile)
+    else:
+        os.environ.pop("AE2CT_TERRAIN_CACHE", None)
     args = [HOME / "pwsh/pwsh", "-NoProfile", "-File", stage / "scripts/run-ui-smoke.ps1",
             "-BundleDirectory", local, "-PreparedLaunch", manifest, "-ReportDirectory", report]
     for key in ("Target", "Scenario", "HeadSha", "CasesBase64", "StartupTimeoutSeconds"):

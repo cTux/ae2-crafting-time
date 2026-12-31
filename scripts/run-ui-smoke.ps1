@@ -286,6 +286,18 @@ if ($Scenario -eq "suite") {
     }
     [IO.File]::WriteAllText($markerPath, ($marker | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
 }
+$terrain = $null
+if ($env:AE2CT_TERRAIN_CACHE -and $PreparedLaunch -and !$DedicatedAddress -and !$resumeState -and
+        !$FreshWorldPerCase -and !$Interactive -and !$PrepareOnly) {
+    $standard = (Get-Content "$PSScriptRoot/ui-smoke-groups.json" -Raw | ConvertFrom-Json).groups.'standard-ae2'
+    $leaves = if ($Scenario -eq 'suite') { $scenarios } else { $Scenario }
+    if (!@($leaves | Where-Object { $_ -cnotin $standard }).Count) {
+        . "$PSScriptRoot/ui-smoke-terrain.ps1"
+        $seal = Get-Content "$BundleDirectory/bundle-identity.json" -Raw | ConvertFrom-Json
+        $terrain = Initialize-SmokeTerrain $env:AE2CT_TERRAIN_CACHE $worldCopies[0] $Target $seal.bundleSha256
+        $terrain | ConvertTo-Json | Set-Content "$evidence/terrain.json"
+    }
+}
 [IO.File]::WriteAllText((Join-Path $runtime "options.txt"), @"
 version:3465
 fullscreen:false
@@ -953,6 +965,10 @@ try {
         "Reference map 'ae2craftingtime-split.refmap.json'"
     ) -SimpleMatch
         if ($fatal) { throw "Fatal loader, mixin, resource, or crash signature in latest.log" }
+        if ($terrain -and !$terrain.hit) {
+            $terrain.published = Publish-SmokeTerrain $env:AE2CT_TERRAIN_CACHE $worldCopies[0] $terrain.key
+            $terrain | ConvertTo-Json | Set-Content "$evidence/terrain.json"
+        }
     } finally {
         if ($Target -like '*-neoforge') {
             $fmlConfig = Join-Path $runtime 'config/fml.toml'
