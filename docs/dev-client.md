@@ -73,6 +73,18 @@ The driver records each JVM exit and the host
 archives results under build/ui-smoke/campaigns. Review screenshots and
 sidecars even when Java exits successfully.
 
+Prepared standard AE2 checks share a clean terrain snapshot across launches.
+The first run saves the generated chunks before placing any test machines.
+Each later run copies them into its own disposable world. Ubuntu keeps one
+snapshot per target and profile under ~/.local/share/ae2ct/terrain-v1.
+Changing the sealed bundle, level metadata or world generation settings
+triggers a new snapshot. Mixed suites keep their tracked layouts.
+
+Check terrain.json in the evidence for a hit or a new publication. Set
+`$env:AE2CT_SKIP_TERRAIN_CACHE = '1'` on the host to measure fresh generation
+without reading or replacing the snapshot. Clear it with
+`Remove-Item Env:AE2CT_SKIP_TERRAIN_CACHE` to resume reuse.
+
 The prepared runner temporarily caps the top and bottom desktop gaps at
 8 pixels each. On the 1280 × 768 desktop, that leaves 750 pixels inside
 the window borders. Crafting Tree fits in 250 GUI rows at scale 3, and

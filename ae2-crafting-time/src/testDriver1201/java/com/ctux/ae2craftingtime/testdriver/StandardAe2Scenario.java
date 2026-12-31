@@ -242,6 +242,8 @@ final class StandardAe2Scenario {
     private final CompactHoverNumbersScenario compactHover;
     private final AelisPlanScenario aelis;
     private final boolean connectedDedicated;
+    private boolean terrainChecked;
+    private java.util.concurrent.CompletableFuture<Void> terrainCapture;
     private final String world;
     private final java.nio.file.Path output;
     private final List<String> resultScreenshots;
@@ -526,6 +528,19 @@ final class StandardAe2Scenario {
             Consumer<String> screenshot,
             BiConsumer<Integer, Integer> moveMouse)
             throws Exception {
+        if (!terrainChecked && !connectedDedicated) {
+            var directory = minecraft.gameDirectory.toPath().resolve("saves").resolve(world);
+            if (java.nio.file.Files.exists(directory.resolve(".capture-terrain"))) {
+                var server = minecraft.getSingleplayerServer();
+                terrainCapture = server.submit(() -> SmokeTerrain.capture(server, directory));
+            }
+            terrainChecked = true;
+        }
+        if (terrainCapture != null) {
+            if (!terrainCapture.isDone()) return false;
+            terrainCapture.join();
+            terrainCapture = null;
+        }
         if (aelis != null) return aelis.tick(minecraft, marker, checks, screenshot, moveMouse);
         if (compactHover != null)
             return compactHover.tick(minecraft, marker, checks, screenshot, moveMouse);

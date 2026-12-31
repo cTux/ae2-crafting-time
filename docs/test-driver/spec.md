@@ -824,8 +824,11 @@ cover active and scheduled exclusions; the fixture does not simulate a craft.
 native grid and its own seeded estimates; no case depends on an earlier reset,
 world, job, or cached observation. Standalone standard leaves copy only world metadata and
 the marker (including separate native world-generation settings when present),
-then generate fresh chunks; importing saved chunks could restore
-incompatible CPU jobs before the driver starts. Other scenarios keep their
+then generate chunks or copy clean terrain from a matching prepared run.
+The integrated server flushes and copies the overworld region before the
+first standard case changes the world. Only a successful run can publish it.
+Never use a completed test save as a seed. It could restore incompatible
+CPU jobs before the driver starts. Other scenarios keep their
 tracked layouts. Shared-world suites restore pristine fixture state between
 leaves instead of copying a world per leaf. The host keeps one process for the group.
 

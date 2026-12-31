@@ -25,6 +25,7 @@ $null = & (Join-Path $PSScriptRoot 'use-ui-smoke-bundle-cache.ps1') -Mode Reuse 
 $request = @{
     VerificationProfile=$VerificationProfile
     FreshWorldPerCase=[bool]$FreshWorldPerCase
+    SkipTerrainCache=($env:AE2CT_SKIP_TERRAIN_CACHE -eq '1')
     SuspensionFixture=$SuspensionFixture; Target=$Target; Scenario=$Scenario; HeadSha=$head; CasesBase64=$CasesBase64
     StartupTimeoutSeconds=$StartupTimeoutSeconds; ProjectId=@($ProjectId)
     Latest=[bool]$Latest; Interactive=[bool]$Interactive; ResourceFixtureOnly=[bool]$ResourceFixtureOnly
