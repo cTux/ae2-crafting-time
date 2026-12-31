@@ -7,13 +7,17 @@ nor installs it on a dedicated server.
 
 | Target | CurseForge file | JEI |
 | --- | --- | --- |
-| Forge 1.20.1 | [10079656](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079656) | 15.59.0.212 |
-| Fabric 1.20.1 | [10079660](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079660) | 15.59.0.212 |
-| NeoForge 1.21.1 | [10079658](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079658) | 19.56.0.441 |
+| Forge 1.20.1 | [10079656](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079656) | 15.75.0.244 |
+| Fabric 1.20.1 | [10079660](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079660) | 15.75.0.244 |
+| NeoForge 1.21.1 | [10079658](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079658) | 19.76.1.484 |
+| NeoForge 26.1.2 | [10079659](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079659) | 29.54.0.123 |
 
-The [26.1.2 artifact](https://www.curseforge.com/minecraft/mc-mods/jei-plus-plus/files/10079659)
-needs NeoForge 26.1.2.111 and JEI 29.43.0.106 or newer. The compatible
-profile uses 26.1.2.109 and 29.37.0.100, so it omits JEI++.
+The 26.1.2 file needs NeoForge 26.1.2.111 or later. It lists JEI
+29.43.0.106 or later as optional. The focused check on NeoForge
+26.1.2.130 with AE2 26.1.15-beta and JEI passed Crafting Plan sorting,
+tooltips, details and reset. A separate run with AE2 26.1.16-beta passed
+job submission, status, completion and timing checks. Neither run exercised
+the recipe tree or assistant.
 
 ## What to check
 

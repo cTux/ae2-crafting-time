@@ -263,7 +263,11 @@ else
   ae2Version_json="$(curl -fsS "$api/version/$ae2VersionId")"
 fi
 ae2Version="$(echo "$ae2Version_json" | jq -r '.version_number')"
-runtimeArgs=("-P$LoaderProperty=$loaderVersion" "-P$Ae2Property=$ae2Version" "-PruntimeRunDirectory=$run")
+compileAe2="$ae2Version"
+if [ "$Latest" -eq 0 ]; then
+  compileAe2="$(jq -r --arg target "$Target" --arg runtime "$ae2Version" '.[] | select(.id==$target) | .compatible.ae2_compile_version // $runtime' "$matrix")"
+fi
+runtimeArgs=("-P$LoaderProperty=$loaderVersion" "-P$Ae2Property=$compileAe2" "-PruntimeRunDirectory=$run")
 if [ "$Latest" -eq 1 ]; then echo "profile latest"; else echo "profile compatible"; fi
 echo "runtime loader $loaderVersion"
 echo "runtime ae2 $ae2Version"

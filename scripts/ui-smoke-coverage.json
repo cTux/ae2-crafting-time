@@ -327,6 +327,10 @@
     }
   },
   "26.1.2-neoforge": {
+    "1645653": {
+      "disposition": "COEXISTENCE",
+      "scenario": "standard-ae2"
+    },
     "961856": {
       "disposition": "DIRECT_UI",
       "scenario": "ae2networkanalyser-screen"

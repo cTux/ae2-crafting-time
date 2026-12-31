@@ -176,6 +176,12 @@ try {
         Assert-Line $output "profile compatible"
         Assert-Line $output "runtime loader $($entry.compatible.loader_version)"
         Assert-Line $output "runtime ae2 $($entry.compatible.ae2_version)"
+        if ($entry.id -eq '26.1.2-neoforge') {
+            Assert-Line $output 'runtime ae2 26.1.16-beta'
+            if ($selection[1] -notlike '*-PruntimeAe2NeoForge2612Version=26.1.15-beta *') {
+                throw 'The 26.1.2 driver needs the published AE2 build artifact'
+            }
+        }
         if ($entry.compatible.fabric_api_version) { Assert-Line $output "runtime fabric-api $($entry.compatible.fabric_api_version)" }
         $replacedProjects = @($entry.curseforge.replaces_project_id)
         $compatibleProjects = @($entry.projects | Where-Object {
@@ -241,9 +247,9 @@ try {
             $stage = Join-Path $temp 'packaged-latest'
             $log = (& $script -Target $entry.id -Root $temp -VersionMatrix $testMatrix -RuntimeDirectory $stage `
                 -Packaged -Latest -BaseOnly -ResolveOnly 6>&1 | Out-String)
-            Assert-Line $log "compile ae2 $($entry.compatible.ae2_version)"
+            Assert-Line $log "compile ae2 $($entry.compatible.ae2_compile_version)"
             Assert-Line $log 'runtime ae2 26.99.0-beta'
-            if ((Get-Content $argsFile -Raw) -notlike "*-PruntimeAe2NeoForge2612Version=$($entry.compatible.ae2_version) *" -or
+            if ((Get-Content $argsFile -Raw) -notlike "*-PruntimeAe2NeoForge2612Version=$($entry.compatible.ae2_compile_version) *" -or
                     (Get-Content (Join-Path $stage 'profile.json') -Raw | ConvertFrom-Json).ae2 -ne '26.99.0-beta' -or
                     !(Test-Path (Join-Path $stage 'mods/XxWD5pD3.jar'))) {
                 throw 'Packaged latest must compile against the baseline and load the resolved AE2 release'
