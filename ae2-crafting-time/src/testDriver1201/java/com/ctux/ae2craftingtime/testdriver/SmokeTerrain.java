@@ -13,8 +13,11 @@ final class SmokeTerrain {
         try {
             Files.delete(world.resolve(".capture-terrain"));
             server.overworld().getChunkSource().save(true);
-            var region = world.resolve(DriverPlatform.TARGET.equals("26.1.2-neoforge")
-                    ? "dimensions/minecraft/overworld/region" : "region");
+            var region =
+                    world.resolve(
+                            DriverPlatform.TARGET.equals("26.1.2-neoforge")
+                                    ? "dimensions/minecraft/overworld/region"
+                                    : "region");
             var snapshot = Files.createDirectory(world.resolve(".terrain-pending"));
             try (var files = Files.list(region)) {
                 for (var file : files.toList()) {
