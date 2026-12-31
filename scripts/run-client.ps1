@@ -267,8 +267,8 @@ foreach ($dependency in @($ae2Version.dependencies | Where-Object dependency_typ
 }
 # The packaged runtime gets its own Modrinth JAR, which can precede Maven publication.
 $compileAe2 = $ae2Version.version_number
-if ($Packaged -and $Latest -and $Target -eq '26.1.2-neoforge' -and !$PublishedOnly) {
-    $compileAe2 = $matrixEntry.compatible.ae2_version
+if ($matrixEntry.compatible.ae2_compile_version -and (!$Latest -or $Packaged) -and !$PublishedOnly) {
+    $compileAe2 = $matrixEntry.compatible.ae2_compile_version
     Write-Host "compile ae2 $compileAe2"
 }
 $runtimeArgs = @("-P$($profile.LoaderProperty)=$loaderVersion", "-P$($profile.Ae2Property)=$compileAe2", "-PruntimeRunDirectory=$run")

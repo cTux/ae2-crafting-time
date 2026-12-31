@@ -24,7 +24,10 @@ Applied Mekanistics 1.2.2 reports a generic ID for gas keys. Core uses the
 Forge registry name so hydrogen and oxygen learn separate times.
 
 [JEI 10.2.1.1002](audits/addons-2026-12-30.md#legacy-forge-companions)
-passed the crafting and repeat estimate checks in a separate instance.
+and [10.81.0.1029 beta](https://www.curseforge.com/minecraft/mc-mods/jei/files/8829822)
+passed the crafting and repeat estimate checks in separate instances.
+With the beta, the second 64-plank job showed an eight-second estimate.
+Both jobs finished with 128 planks in storage and an idle CPU.
 
 ## Forge 1.19.2
 
@@ -142,15 +145,17 @@ continue through AE2 as usual.
 ### JEI++
 
 [JEI++ 1.1.2](ae2-addon-integration/jei-plus.md) is optional client tooling for
-Forge and Fabric 1.20.1 and NeoForge 1.21.1. Select CurseForge project
+Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2. Select CurseForge project
 `1645653` to include JEI in a focused client. Its recipe tree and crafting
 assistant plan ingredients and pattern encoding. They have no running AE2
 job to time. Crafting Time continues to show estimates in AE2 Plan and Status.
 
 On Forge 1.20.1, the compatible suite keeps WCWT and JEI together and checks
-JEI++ separately. With all three installed, Forge stops while applying the
-WCWT mixin to JEI's bookmark handler. The latest profile still includes all
-three for [diagnosis](https://github.com/cTux/ae2-crafting-time/issues/1036).
+JEI++ separately. WCWT 1.20.1.10, JEI 15.59.0.212 and JEI++ 1.1.2
+[failed at startup](https://github.com/cTux/ae2-crafting-time/issues/1036)
+when WCWT tried to modify JEI's bookmark handler. The latest profile
+[passed all 43 checks](https://github.com/cTux/ae2-crafting-time/issues/1175)
+with WCWT 1.20.1.12, JEI 15.75.0.244 and JEI++ 1.1.2 together.
 
 ### AE2 Crafting Optimizer
 
@@ -202,11 +207,20 @@ On Forge 1.20.1 and NeoForge 1.21.1, Lightning Tech can replace the AE2
 plan table. Its table uses the same row estimates, tooltips and sorting
 as AE2. The total appears in the header to leave the CPU controls clear.
 
+BM Addon 1.0.5 passed the Blood Assembler check with Neo Vitae 1.1.64 on
+NeoForge [1.21.1](https://modrinth.com/mod/rvaW4C93/version/IqHISnPI) and
+[26.1.2](https://modrinth.com/mod/rvaW4C93/version/V55viP7d).
+Each job finished and the next plan showed the learned estimate.
+The fixture uses up the ingredients on the first craft.
+
 The [December 30 audit](audits/dependencies-2026-12-30.md) records the
 focused checks behind the client pins and links each remaining candidate
 to its support issue. The minimum requirements stay unchanged. Both 1.20.1
-clients use AE2 15.4.12. NeoForge uses 19.2.20 on 1.21.1 and 26.1.15-beta
-on 26.1.2. Lightning Tech 3.0.0-pre-alpha.1 requires Thunderbolt 2.1.0
+clients use AE2 15.4.12. NeoForge uses 19.2.20 on 1.21.1 and [26.1.16-beta](https://modrinth.com/mod/XxWD5pD3/version/7Si4j5q4)
+on 26.1.2. The packaged 26.1.2 client loads the Modrinth file. Gradle
+compiles the driver against 26.1.15-beta while the newer artifact is
+[missing from Maven Central](https://github.com/cTux/ae2-crafting-time/issues/1089).
+Lightning Tech 3.0.0-pre-alpha.1 requires Thunderbolt 2.1.0
 on all three of its targets. The [December 25 audit](https://github.com/cTux/ae2-crafting-time/issues/780)
 documents the earlier combinations.
 
@@ -618,7 +632,7 @@ optional-mod graph run.
 | Fabric Loader (required) | — | — | `0.20.1` | Yes (base suite) | — | — | — | — | — | See required dependencies | Required runtime / base AE2 crafting. | — |
 | Fabric API (required) | — | — | `0.92.13+1.20.1` | Yes (base suite) | — | — | — | — | — | See required dependencies | Required runtime / base AE2 crafting. | — |
 | NeoForge (required) | — | — | — | — | `21.1.269` | Yes (base suite) | `26.1.2.130` | Yes (base suite) | — | See required dependencies | Required runtime / base AE2 crafting. | — |
-| Applied Energistics 2 (required) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `19.2.20` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `26.1.15-beta` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | — | See required dependencies | Required runtime / base AE2 crafting. | — |
+| Applied Energistics 2 (required) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `15.4.12` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `19.2.20` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | `26.1.16-beta` | Yes (`craft-plan`, `no-space-status`, `no-provider-status`) | — | See required dependencies | Required runtime / base AE2 crafting. | — |
 | GuideME (`guideme`; optional) | `20.1.15` | Yes (guide book) | AE2 bundled guide | Yes (guide book) | `21.1.22` | Yes (guide book) | `26.1.17-beta` | Yes (guide book) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=20.1.15`; 1.21.1: `>=21.1.0`; 26.1.2: `>=26.1.10-alpha` | Every target has the same craftable bilingual guide. On Forge and NeoForge, split Guide requires GuideME. Legacy Time uses it optionally; Fabric uses AE2 15.x's bundled guide renderer and declares no GuideME dependency. Without GuideME, legacy Time loads without the guide recipe. | [MR](https://modrinth.com/mod/guideme) / [#144](https://github.com/cTux/ae2-crafting-time/issues/144) / [#265](https://github.com/cTux/ae2-crafting-time/issues/265) / [#266](https://github.com/cTux/ae2-crafting-time/issues/266) |
 | Applied Enhancements (`appliedenhancements`; optional UI adapter) | `1.2.4-forge` | Yes (`aelis-plan`) | — | — | `1.2.5` (latest) | Yes (`aelis-plan`) | — | — | — | — | Contract-selected client table TTC, partial totals, and native-view fallback. No loader requirement is added; old and unknown APIs keep upstream behavior. | [#756](https://github.com/cTux/ae2-crafting-time/issues/756) |
 | ae2ct (Crafting Tree) (`ae2ct`; optional) | `1.20.1-1.1.1` | Yes (`crafting-tree-screen`) | Not pinned | No | `1.21.1-1.1.1` | Yes (`crafting-tree-screen`) | — | — | `1.20.1 Forge`, `1.20.1 Fabric`, `1.21.1 NeoForge` | `>=1.0.1` | TTC lines and details in AE2: Crafting Tree UI. Forge and NeoForge use the 1.1.1 helper. Forge also passed the 1.0.1 layout check ([#1091](https://github.com/cTux/ae2-crafting-time/issues/1091)). | [CF][ae2ct-cf] / [#69](https://github.com/cTux/ae2-crafting-time/issues/69) |
@@ -633,7 +647,7 @@ optional-mod graph run.
 | ExtendedAE-Plus (`extendedae_plus`; optional) | `1.6.4` | Yes (scenario) | — | — | `1.6.4.2` | Yes (`extendedae-plus-cpu`) | `1.6.3` | Yes (`extendedae-plus-cpu`, [#784](https://github.com/cTux/ae2-crafting-time/issues/784)) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.5.5`; 1.21.1: `>=1.6.2`; 26.1.2: `>=1.6.3` | TTC profiling and UI coexistence with ExtendedAE-Plus crafting changes. The earlier 1.21.1 NeoForge client used 1.6.3 with JEI 19.56. | [CF][extendedaeplus-cf] / [MR][extendedaeplus-mr] / [#74](https://github.com/cTux/ae2-crafting-time/issues/74) |
 | BM Addon (`bmaddon`; optional) | `1.0.5` | Yes (`bmaddon-cpu`) | — | — | `1.0.5` | Yes (`bmaddon-cpu`) | `1.0.5` | Yes (`bmaddon-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.0.4`; 1.21.1: `>=1.21.1-beta1`; 26.1.2: `>=1.0.2` | TTC profiling and Crafting Plan display for crafts handled by the Blood Assembler. | [CF][bmaddon-cf] / [MR][bmaddon-mr] / [#75](https://github.com/cTux/ae2-crafting-time/issues/75) |
 | Crazy AE2 Addons (`crazyae2addons`; optional) | `3.2.5` | Yes (`crazyae2addons-cpu`) | — | — | — | — | — | — | `1.20.1 Forge` | `>=2.6.2` | The focused 3.2.5 client includes LDLib and AE2 Wireless Terminals. TTC profiling and Crafting Plan display with Crazy AE2 Addons CPU priorities. Provider dispatch uses a composable wrapper so Crazy AE2 Addons keeps its CPU bookkeeping. The CPU list correction now uses Crafting Time's shared AE2 render/input seam instead of an addon-specific mixin; exact-pack verification remains tracked in #421. | [CF][crazyae2-cf] / [MR][crazyae2-mr] / [#76](https://github.com/cTux/ae2-crafting-time/issues/76) / [#316](https://github.com/cTux/ae2-crafting-time/issues/316) / [#421](https://github.com/cTux/ae2-crafting-time/issues/421) |
-| AE2 WCWT (`wcwt`; optional) | `1.20.1.12` | Yes (`ae2wcwt-terminal`) | — | — | `1.4.1` | Yes (`ae2wcwt-terminal`) | `26.1.2-0.0.2` | Latest only ([#1165](https://github.com/cTux/ae2-crafting-time/issues/1165)). WCWT reads a missing Curios field on player tick with AE2 26.1.15-beta. | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.20.1.7-hotfix`; 1.21.1: `>=1.3.8`; 26.1.2: `>=26.1.2-0.0.2` | One-item TTC in craftable entries of the wireless comprehensive work terminal. Crafting still uses AE2's normal CPU detection and Crafting Plan. | [CF][ae2wcwt-cf] / [MR][ae2wcwt-mr] / [#77](https://github.com/cTux/ae2-crafting-time/issues/77) |
+| AE2 WCWT (`wcwt`; optional) | `1.20.1.12` | Yes (`ae2wcwt-terminal`) | — | — | `1.4.1` | Yes (`ae2wcwt-terminal`) | `26.1.2-0.0.2` | Latest only ([#1165](https://github.com/cTux/ae2-crafting-time/issues/1165)). WCWT reads a missing Curios field on player tick with AE2 26.1.15-beta and 26.1.16-beta. | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | Forge: `>=1.20.1.7-hotfix`; 1.21.1: `>=1.3.8`; 26.1.2: `>=26.1.2-0.0.2` | One-item TTC in craftable entries of the wireless comprehensive work terminal. Crafting still uses AE2's normal CPU detection and Crafting Plan. | [CF][ae2wcwt-cf] / [MR][ae2wcwt-mr] / [#77](https://github.com/cTux/ae2-crafting-time/issues/77) |
 | AE2 Wireless Terminals (`ae2wtlib`; optional) | `15.3.3-forge` | Yes (`ae2wtlib-terminal`) | `15.2.1-fabric` | Yes (`ae2wtlib-terminal`) | `19.6.1` | Yes (`ae2wtlib-terminal`) | `26.1.4-beta` | Yes (`ae2wtlib-terminal`) | All supported targets | 1.20.1 Forge: `>=15.3.3`; Fabric: `>=15.2.1`; 1.21.1: `>=19.5.1`; 26.1.2: `>=26.1.1-beta` | One-item TTC in craftable entries of its wireless crafting terminal. Crafting still uses AE2's normal CPU detection and Crafting Plan. | [CF][wireless-cf] / [MR][wireless-mr] / [#78](https://github.com/cTux/ae2-crafting-time/issues/78) |
 | MEGA Cells (`megacells`; optional) | `forge-2.4.6` | Yes (`megacells-cpu`) | `fabric-2.4.6` | Yes (`megacells-cpu`) | `4.11.0` | Yes (`megacells-cpu`) | — | — | `1.20.1 Forge`, `1.20.1 Fabric`, `1.21.1 NeoForge` | Forge/Fabric: `>=2.4.6`; NeoForge: `>=4.11.0` | TTC profiling and Crafting Plan display for MEGA crafting CPUs through AE2's native execution path. | [CF][megacells-cf] / [MR][megacells-mr] / [#79](https://github.com/cTux/ae2-crafting-time/issues/79) |
 | OMNI Cells (`ae2omnicells`; optional) | `1.1.8-1.20.1-forge` | Yes (`omnicells-cpu`) | — | — | `1.1.8-1.21.1-neoforge` | Yes (`omnicells-cpu`) | `1.1.8-26.1.2-neoforge` | Yes (`omnicells-cpu`) | `1.20.1 Forge`, `1.21.1 NeoForge`, `26.1.2 NeoForge` | 1.20.1/1.21.1: `>=1.1.6`; 26.1.2: `>=1.1.7` | TTC profiling and Crafting Plan display for OMNI crafting CPUs through AE2's native execution path. | [CF][omnicells-cf] / [#80](https://github.com/cTux/ae2-crafting-time/issues/80) |

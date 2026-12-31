@@ -67,7 +67,7 @@ if [[ "$url" == */version/* ]]; then
     QRpVsqDI) project="XxWD5pD3"; version="15.4.12";;
     hRMIJ07u) project="XxWD5pD3"; version="15.4.12";;
     7Ac6mXbf) project="XxWD5pD3"; version="19.2.20";;
-    tKmqRaSn) project="XxWD5pD3"; version="26.1.15-beta";;
+    7Si4j5q4) project="XxWD5pD3"; version="26.1.16-beta";;
     yrEIcolH) project="P7dR8mSH"; version="0.92.13+1.20.1";;
     *) version="$id";;
   esac
@@ -118,7 +118,8 @@ while IFS= read -r target; do
     1.20.1-forge) ae2_version=15.4.12;;
     1.20.1-fabric) ae2_version=15.4.12;;
     1.21.1-neoforge) ae2_version=19.2.20;;
-    26.1.2-neoforge) ae2_version=26.1.15-beta;;
+    26.1.2-neoforge) ae2_version=26.1.16-beta
+      assert_line "$(cat "$temp/java-selection.txt")" '-PruntimeAe2NeoForge2612Version=26.1.15-beta';;
   esac
   assert_line "$output" "runtime ae2 $ae2_version"
   case "$target" in 1.20.1-*) major=17; bootstrap="$JAVA_HOME_17";; 1.21.1-neoforge) major=21; bootstrap="$JAVA_HOME_21";; *) major=25; bootstrap="$JAVA_HOME_21";; esac
@@ -200,9 +201,7 @@ out="$("$script" -Target 1.20.1-forge -Root "$temp" -VersionMatrix "$test_matrix
 [ "$status" -eq 27 ] || { echo "Expected jq failure status 27, got $status: $out" >&2; exit 1; }
 unset AE2CT_JQ_FAIL_VERSION
 
-bad="$temp/versions/1.20.1-forge/run/resolved-mods/flhDmaU7.jar"
-rm -f "$bad"
 export AE2CT_BAD_DOWNLOAD=1
-if out="$("$script" -Target 1.20.1-forge -Root "$temp" -VersionMatrix "$test_matrix" -ResolveOnly 2>&1)"; then echo "Expected hash mismatch" >&2; exit 1; fi
+if out="$("$script" -Target 1.20.1-forge -Root "$temp" -VersionMatrix "$test_matrix" -RuntimeDirectory "$temp/bad-download" -ResolveOnly 2>&1)"; then echo "Expected hash mismatch" >&2; exit 1; fi
 printf '%s\n' "$out" | grep -q 'Hash mismatch for' || { echo "$out" >&2; exit 1; }
 echo "run-client checks passed"

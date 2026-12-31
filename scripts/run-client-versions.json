@@ -324,7 +324,7 @@
         { "project_id": "pNabrMMw", "version_id": "2qu7ZbnL", "version": "19.6.1" },
         { "project_id": "qelfSMnn", "version_id": "CuP91rXX", "version": "1.21.1-1.9.1" },
         { "project_id": "qPydPwtX", "version_id": "kKLZdIPS", "version": "BMAddon1.21.1-beta1" },
-        { "project_id": "rvaW4C93", "version_id": "kTLE1sTQ", "version": "1.21.1-1.1.62" },
+        { "project_id": "rvaW4C93", "version_id": "IqHISnPI", "version": "1.21.1-1.1.64" },
         { "project_id": "rxYaglEe", "version_id": "ablTMAjP", "version": "1.6.12-1.21.1" },
         { "project_id": "RYE1pYyr", "version_id": "i77RS3N3", "version": "1.1.8-1.21.1-neoforge" },
         { "project_id": "SOw6jD6x", "version_id": "u93lRsR3", "version": "1.21.1-0.8.3a" },
@@ -498,7 +498,7 @@
       { "name": "ExtendedAE-Plus", "project_id": "xr109llC", "mod_id": "extendedae_plus", "modrinth_dependencies": ["JiOqfoFM"] },
       { "name": "BM Addon", "project_id": "qPydPwtX", "mod_id": "bmaddon", "modrinth_dependencies": ["rvaW4C93"], "compatible_curseforge": {"version": "1.0.5", "file_id": 10661480, "filename": "bmaddon-26.1.2-1.0.5.jar", "sha512": "e33299f639dc91e0974638aedc82e8ae15047e1b476eda9d3829f257e72fb0155fae09697aed96a17e897d068533901fea69bbdae65cb02cdff08402d5f99c3c"}, "latest_curseforge": {"file_id": 10661480, "filename": "bmaddon-26.1.2-1.0.5.jar", "sha512": "e33299f639dc91e0974638aedc82e8ae15047e1b476eda9d3829f257e72fb0155fae09697aed96a17e897d068533901fea69bbdae65cb02cdff08402d5f99c3c"} },
       { "name": "Neo Vitae", "project_id": "rvaW4C93" },
-      { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt", "modrinth_dependencies": ["pNabrMMw"], "compatible": false, "reason": "WCWT 26.1.2-0.0.2 reads the missing CuriosIntegration.ITEM_HANDLER field on player tick with AE2 26.1.15-beta.", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/1165" },
+      { "name": "AE2 WCWT", "project_id": "4inoel9g", "mod_id": "wcwt", "modrinth_dependencies": ["pNabrMMw"], "compatible": false, "reason": "WCWT 26.1.2-0.0.2 reads the missing CuriosIntegration.ITEM_HANDLER field on player tick with AE2 26.1.15-beta and 26.1.16-beta.", "issue_url": "https://github.com/cTux/ae2-crafting-time/issues/1165" },
       { "name": "AE2 Wireless Terminals", "project_id": "pNabrMMw", "mod_id": "ae2wtlib" },
       { "name": "OMNI Cells", "project_id": "RYE1pYyr", "mod_id": "ae2omnicells" },
       { "name": "Applied Flux", "project_id": "oMgZ004U", "mod_id": "appflux", "compatible_curseforge": {"version": "26.1-1.1.2-neoforge", "file_id": 10542306, "filename": "AppliedFlux-26.1-1.1.2-neoforge.jar", "sha512": "2a7dc0edd3218743d50a89bc4d7b59064380898ab43e0adaefabc2eb7c1e8218a7c8d660706de9b5dd332614fd2e1e3733a9f9c4d6e9809f1e462e81fa531bcb"}, "latest_curseforge": {"file_id": 10542306, "filename": "AppliedFlux-26.1-1.1.2-neoforge.jar", "sha512": "2a7dc0edd3218743d50a89bc4d7b59064380898ab43e0adaefabc2eb7c1e8218a7c8d660706de9b5dd332614fd2e1e3733a9f9c4d6e9809f1e462e81fa531bcb"} },
@@ -510,8 +510,9 @@
     ],
     "compatible": {
       "loader_version": "26.1.2.130",
-      "ae2_version_id": "tKmqRaSn",
-      "ae2_version": "26.1.15-beta",
+      "ae2_version_id": "7Si4j5q4",
+      "ae2_version": "26.1.16-beta",
+      "ae2_compile_version": "26.1.15-beta",
       "versions": [
         { "project_id": "M5jhzZXH", "version_id": "palxScU5", "version": "2.1.0+26.1.2" },
         { "project_id": "7tEfOcA7", "version_id": "lAPeodig", "version": "0.7.6" },
@@ -526,7 +527,7 @@
         { "project_id": "pNabrMMw", "version_id": "zMscYrVW", "version": "26.1.4-beta" },
         { "project_id": "qelfSMnn", "version_id": "PzoCyPgs", "version": "26.1.2-2.3.1" },
         { "project_id": "qPydPwtX", "version_id": "lNUOSgAt", "version": "beta3" },
-        { "project_id": "rvaW4C93", "version_id": "qysKXLbU", "version": "26.1.2-1.1.62" },
+        { "project_id": "rvaW4C93", "version_id": "V55viP7d", "version": "26.1.2-1.1.64" },
         { "project_id": "rxYaglEe", "version_id": "hPJMJOBd", "version": "26.1.7" },
         { "project_id": "RYE1pYyr", "version_id": "sIFuUV8K", "version": "1.1.8-26.1.2-neoforge" },
         { "project_id": "u6dRKJwZ", "version_id": "dptdI3yM", "version": "29.54.0.123" },
@@ -535,6 +536,14 @@
       ]
     },
     "curseforge": [
+      {
+        "name": "JEI++",
+        "project_id": 1645653,
+        "side": "client",
+        "modrinth_dependencies": ["u6dRKJwZ"],
+        "compatible": {"file_id": 10079659, "filename": "jei_plus_plus-1.1.2-26.1.2.jar", "sha512": "87e5e1fcb823802c0608c07b23fc024e5bade6e7a49585a7f456b6c719c2e4be97bae124b5450435ea5d9334daa93689d1f963bf7a5919b523750f783f13af1e"},
+        "latest": {"file_id": 10079659, "filename": "jei_plus_plus-1.1.2-26.1.2.jar", "sha512": "87e5e1fcb823802c0608c07b23fc024e5bade6e7a49585a7f456b6c719c2e4be97bae124b5450435ea5d9334daa93689d1f963bf7a5919b523750f783f13af1e"}
+      },
       {
         "name": "AE2 Network Analyser",
         "project_id": 961856,
