@@ -1071,6 +1071,28 @@ class CraftProfilerTest {
     }
 
     @Test
+    void detachKeepsSavedDiagnosticsAndOtherCpusButReleasesTheOldJob() {
+        var profiler = new CraftProfiler(10);
+        var cpu = new Object();
+        var other = new Object();
+        var key = new ProfileKey("network", "test:output");
+        var waiting = new ProfileKey("network", "test:waiting");
+        profiler.startWaiting(cpu, List.of(waiting), 1);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 1);
+        profiler.start(key, other, 1, ProfileUnit.ITEM, 1);
+        profiler.setJobEstimate(cpu, new CraftingJobEstimate(key, Map.of(key, 1L), Map.of()));
+        profiler.detach(cpu);
+        assertTrue(profiler.jobEstimate(cpu).isEmpty());
+        assertTrue(profiler.scopedKeys(cpu).isEmpty());
+        assertTrue(profiler.hasPending(key));
+        profiler.rememberBlockReason(key, CraftingBlockReason.NO_PROVIDER, 10);
+        profiler.detach(other);
+        assertFalse(profiler.hasPending(key));
+        assertEquals(StatusKind.NO_PROVIDER, profiler.snapshotStatuses().get(0).kind());
+        profiler.detach(other);
+    }
+
+    @Test
     void capacityOnlyLivesWhileTheCpuHasPendingOutputs() {
         var profiler = new CraftProfiler(10);
         var options = new ServerConfig();
