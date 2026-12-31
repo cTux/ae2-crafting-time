@@ -1,353 +1,314 @@
-﻿{
-    "pack":  "Project Infinity",
-    "release":  "0.0.52.0",
-    "run":  "20260908T111040712Z-e9ac1b5d",
-    "sourceCommit":  "81f53a5735b07ba1127b547e071fa9306b0d4cc9",
-    "quality":  90,
-    "guideOutputWidth":  1600,
-    "images":  [
-                   {
-                       "image":  "crafting-plan-estimate.jpg",
-                       "source":  "craft-lifecycle/plan-default.png",
-                       "sha256":  "c9ed6c56e0f2675d3a580ab6f15d1442e8c0e32a9cb202fe1030c7742a126ee6",
-                       "crop":  [
-                                    804,
-                                    136,
-                                    948,
-                                    820
-                                ]
-                   },
-                   {
-                       "image":  "crafting-status-running.jpg",
-                       "source":  "running-status/running-progress.png",
-                       "sha256":  "898905fde09cd3a5329722a7775c03bd2bdd04d7902bde5ee69af637ee2a8ee9",
-                       "crop":  [
-                                    808,
-                                    184,
-                                    860,
-                                    168
-                                ]
-                   },
-                   {
-                       "image":  "crafting-status-waiting.jpg",
-                       "source":  "waiting-status/status-waiting-running.png",
-                       "sha256":  "f1fd07a7bb1b73d17e91424a36542ed671f304242499ae15ac525a1d3e9b6825",
-                       "crop":  [
-                                    836,
-                                    252,
-                                    552,
-                                    100
-                                ]
-                   },
-                   {
-                       "image": "crafting-status-delayed.jpg",
-                       "source": "status-delayed.png",
-                       "sha256": "0ae87ce7725b9cc25e8e3f330da82d9e2158d41f10998c9fa3e1da2594a45a47",
-                       "crop": [
-                           836,
-                           252,
-                           552,
-                           100
-                       ],
-                       "run": "20260928T120608188Z-1d4ebd77",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image":  "crafting-status-ttc-bottleneck-diagnostics.jpg",
-                       "source":  "delayed-status/delayed-tooltip.png",
-                       "sha256":  "4c007de6a47b64275ac4586f8cab65eba4904a8fc1dfa2aff8d2ade167c54d5e",
-                       "crop":  [
-                                    1004,
-                                    236,
-                                    1044,
-                                    556
-                                ]
-                   },
-                   {
-                       "image": "crafting-status-no-space.jpg",
-                       "source": "no-space-en-us.png",
-                       "sha256": "283dbb02980fe133acc4c5f1ec1c53d739b1c9e2eadd531a35a2d631dae03c04",
-                       "crop": [
-                           790,
-                           180,
-                           1330,
-                           500
-                       ],
-                       "run": "20260928T123423606Z-21cb2967",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-no-provider.jpg",
-                       "source": "no-provider-en-us.png",
-                       "sha256": "4ad606582497917211d04199a314a5af366205a5f9a1c043f434bc01e78df188",
-                       "crop": [
-                           790,
-                           180,
-                           1360,
-                           520
-                       ],
-                       "run": "20260928T123757613Z-be18a2e0",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-no-power.jpg",
-                       "source": "no-power-en-us.png",
-                       "sha256": "404daa2439f83f5dd22b915486807251045f77d7190813ae92cd0d11a23912da",
-                       "crop": [
-                           790,
-                           180,
-                           1360,
-                           500
-                       ],
-                       "run": "20260928T124123839Z-4319045a",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-no-target.jpg",
-                       "source": "no-target-status/no-target-en-us.png",
-                       "sha256": "1baddeaef2509d109c6e2eb4f41a91c4f197e057ff0a0c868eb037fe0fc26de8",
-                       "crop": [
-                           790,
-                           180,
-                           1360,
-                           700
-                       ],
-                       "run": "20260928T122530576Z-eb27c96a",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-input-blocked.jpg",
-                       "source": "input-blocked-status/input-blocked-status-en-us.png",
-                       "sha256": "c56312bb3c6781bd0637059f859cda875bc89f3d227dc5587e2d7ce5ed8de20f",
-                       "crop": [
-                           790,
-                           180,
-                           1360,
-                           700
-                       ],
-                       "run": "20260928T122530576Z-eb27c96a",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-locked.jpg",
-                       "source": "locked-status/locked-en-us.png",
-                       "sha256": "79787aaba18feee8f416097fc5d546dad9b277c5930e3da5f9d1afe45810f819",
-                       "crop": [
-                           790,
-                           180,
-                           1360,
-                           700
-                       ],
-                       "run": "20260928T122530576Z-eb27c96a",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image":  "ttc-low-confidence.jpg",
-                       "source":  "standard-plan-controls/plan-tooltip.png",
-                       "sha256":  "36afddc09de3a1b129cda814aa3585cde6e82dac75a8f975f4d5709701c843ea",
-                       "crop":  [
-                                    1276,
-                                    192,
-                                    1120,
-                                    512
-                                ]
-                   },
-                   {
-                       "image":  "ttc-production-sample-details.jpg",
-                       "source":  "craft-plan/craft-plan-tooltip.png",
-                       "sha256":  "15cc74ecb64b1067c177fa8e3eda6e950ac7ff9eca97f65f33edafcd79f45f12",
-                       "crop":  [
-                                    1004,
-                                    192,
-                                    1160,
-                                    556
-                                ]
-                   },
-                   {
-                       "image":  "ttc-sort-ae2.jpg",
-                       "source":  "standard-plan-controls/plan-sort-1.png",
-                       "sha256":  "c2ba26245e4c0adfa59556d5f92dcf72fbb2377b20cd1bcc55629c6075ab0f42",
-                       "crop":  [
-                                    716,
-                                    136,
-                                    1036,
-                                    268
-                                ]
-                   },
-                   {
-                       "image":  "ttc-sort-longest.jpg",
-                       "source":  "standard-plan-controls/plan-sort-3.png",
-                       "sha256":  "a16117c9e5ebe5b0721dc442960b50e004bf9ff99b61d6c02c754d03fe0dc6b0",
-                       "crop":  [
-                                    716,
-                                    136,
-                                    1036,
-                                    268
-                                ]
-                   },
-                   {
-                       "image":  "ttc-sort-shortest.jpg",
-                       "source":  "standard-plan-controls/plan-sort-2.png",
-                       "sha256":  "20d961a0d1bcb494e1eef9c3f0e237cb975e51353b8c84f7da7cc8ca0ad05934",
-                       "crop":  [
-                                    716,
-                                    136,
-                                    1036,
-                                    268
-                                ]
-                   },
-                   {
-                       "image":  "crafting-tree-estimate.jpg",
-                       "source":  "crafting-tree-screen/crafting-tree-screen.png",
-                       "sha256":  "0a930ca742c089174dcd22a3a415bada83f20cc9880ce5476d44f6047c119350",
-                       "crop":  [
-                                    748,
-                                    296,
-                                    132,
-                                    268
-                                ]
-                   },
-                   {
-                       "image":  "crafting-tree-tooltip.jpg",
-                       "source":  "crafting-tree-screen/crafting-tree-tooltip.png",
-                       "sha256":  "458dbd38eff6489e155ddc48850263967a3e9ca712016737454110d3c398995c",
-                       "crop":  [
-                                    764,
-                                    284,
-                                    772,
-                                    280
-                                ]
-                   },
-                   {
-                       "image":  "me-requester-estimate.jpg",
-                       "source":  "merequester-screen/merequester-screen.png",
-                       "sha256":  "69687903d89b6a9527cc83b56873340a7cbd013fdffc6ff1f29cdc5eb2d83ef9",
-                       "crop":  [
-                                    888,
-                                    8,
-                                    776,
-                                    152
-                                ]
-                   },
-                   {
-                       "image":  "crafting-plan-no-data.jpg",
-                       "source":  "plan-no-data.png",
-                       "sha256":  "0b8b81cd28f18b5b232a6fddcff76a14aafc8a85d42de9551a523c36e2473146",
-                       "crop":  [
-                                    488,
-                                    116,
-                                    948,
-                                    816
-                                ],
-                       "run":  "20260908T120437Z-gallery-02",
-                       "sourceCommit":  "0c07e64bf00cfd408936d3f1029d74288e167a52",
-                       "capturedAt":  "2026-09-08T12:15:31.844238200Z"
-                   },
-                   {
-                       "image":  "crafting-plan-partial-estimate.jpg",
-                       "source":  "plan-partial.png",
-                       "sha256":  "a94ccdec964731acf77f9e3f880fe058174d403a1b1a2f7a35d1afc94568a290",
-                       "crop":  [
-                                    488,
-                                    116,
-                                    948,
-                                    816
-                                ],
-                       "run":  "20260908T120437Z-gallery-02",
-                       "sourceCommit":  "0c07e64bf00cfd408936d3f1029d74288e167a52",
-                       "capturedAt":  "2026-09-08T12:15:34.168474900Z"
-                   },
-                   {
-                       "image":  "ttc-details-chat.jpg",
-                       "source":  "details-chat.png",
-                       "sha256":  "ffd4eb4f7af415169039618ba9979e406aebd4a6821bb39c9b09374611ce34e1",
-                       "crop":  [
-                                    24,
-                                    744,
-                                    1296,
-                                    148
-                                ],
-                       "run":  "20260908T120437Z-gallery-02",
-                       "sourceCommit":  "0c07e64bf00cfd408936d3f1029d74288e167a52",
-                       "capturedAt":  "2026-09-08T12:16:05.659345600Z"
-                   },
-                   {
-                       "image":  "ttc-job-accuracy.jpg",
-                       "source":  "job-accuracy-full.png",
-                       "sha256":  "ffd4eb4f7af415169039618ba9979e406aebd4a6821bb39c9b09374611ce34e1",
-                       "crop":  [
-                                    24,
-                                    780,
-                                    1296,
-                                    112
-                                ],
-                       "run":  "20260908T120437Z-gallery-02",
-                       "sourceCommit":  "0c07e64bf00cfd408936d3f1029d74288e167a52",
-                       "capturedAt":  "2026-09-08T12:16:05.499406600Z"
-                   },
-                   {
-                       "image":  "ttc-job-accuracy-partial.jpg",
-                       "source":  "job-accuracy-partial.png",
-                       "sha256":  "9d1766d6cb5e46b254a0fcd98bb70d945308ee1b36a5661d0a6934484612c5ec",
-                       "crop":  [
-                                    24,
-                                    780,
-                                    1296,
-                                    112
-                                ],
-                       "run":  "20260908T120437Z-gallery-02",
-                       "sourceCommit":  "0c07e64bf00cfd408936d3f1029d74288e167a52",
-                       "capturedAt":  "2026-09-08T12:16:31.964179Z"
-                   },
-                   {
-                       "image": "crafting-status-chance-output.jpg",
-                       "source": "chance-output-tooltip.png",
-                       "sha256": "b5fb9cc938cc8dc8b994f208b56d82088439ee56ff840bd2ffce1e5b5a86a685",
-                       "crop": [
-                           800,
-                           175,
-                           1380,
-                           635
-                       ],
-                       "run": "20260928T113739069Z-3200eccb",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-chance-output-row.jpg",
-                       "source": "chance-output-40-outstanding.png",
-                       "sha256": "e293003dae1d841873b16ce3cbaeaca10f528ff74263af14093cfc70bab53c10",
-                       "crop": [
-                           805,
-                           180,
-                           950,
-                           200
-                       ],
-                       "run": "20260928T113739069Z-3200eccb",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   },
-                   {
-                       "image": "crafting-status-no-channel.jpg",
-                       "source": "no-channel-en-us.png",
-                       "sha256": "fd3bf02d69e10cba2baba43c6cfa7544c2f7d6aa5c783fa1fb4333ca7ad8556f",
-                       "crop": [
-                           780,
-                           180,
-                           1330,
-                           560
-                       ],
-                       "run": "20260928T121326679Z-ceba73a4",
-                       "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
-                       "pack": "Prepared 1.20.1 Forge client"
-                   }
-               ],
-    "guideQuality":  75
+{
+  "pack": "Project Infinity",
+  "release": "0.0.53.3",
+  "run": "20261231T093646Z-gallery-1173",
+  "sourceCommit": "367e77e0b1e42221fec4636bf28daace2c22706e",
+  "quality": 90,
+  "images": [
+    {
+      "image": "crafting-plan-no-data.jpg",
+      "source": "first/out/craft-lifecycle/plan-no-data.png",
+      "sha256": "7d0310acf144a460be5af413606be3d5d0249ccbba76d337425d664668bba4b6",
+      "crop": [
+        464,
+        108,
+        948,
+        820
+      ]
+    },
+    {
+      "image": "crafting-plan-partial-estimate.jpg",
+      "source": "first/out/craft-lifecycle/plan-partial.png",
+      "sha256": "e215d96befae61e67a260576199a5f3735baeaaec2cf5820f26630378bd12bd2",
+      "crop": [
+        464,
+        108,
+        948,
+        820
+      ]
+    },
+    {
+      "image": "crafting-plan-estimate.jpg",
+      "source": "first/out/craft-lifecycle/plan-default.png",
+      "sha256": "d9c5edfe7f0db703170b09151985cb947578154c855aec2a9f555f8265f18453",
+      "crop": [
+        464,
+        108,
+        948,
+        820
+      ]
+    },
+    {
+      "image": "ttc-low-confidence.jpg",
+      "source": "first/out/standard-plan-controls/plan-tooltip.png",
+      "sha256": "d8f664eb9052230ff274b04fdf1d07354a7f129c3fbde2eacd92d2906f057a84",
+      "crop": [
+        936,
+        164,
+        808,
+        552
+      ]
+    },
+    {
+      "image": "ttc-sort-ae2.jpg",
+      "source": "first/out/standard-plan-controls/plan-sort-1.png",
+      "sha256": "17fe6e51f53e18887f3116229f68851354cb38acdaf9f8b39b58d9a035ca4d42",
+      "crop": [
+        376,
+        108,
+        1036,
+        264
+      ]
+    },
+    {
+      "image": "ttc-sort-shortest.jpg",
+      "source": "first/out/standard-plan-controls/plan-sort-2.png",
+      "sha256": "c7730184e69ac3baf3c2442f3399b9e2a06bc030b658f90d8301d2dd84473a70",
+      "crop": [
+        376,
+        108,
+        1036,
+        264
+      ]
+    },
+    {
+      "image": "ttc-sort-longest.jpg",
+      "source": "first/out/standard-plan-controls/plan-sort-3.png",
+      "sha256": "ea30efec0931666c28480ae4872a4d24590fcf7c8f8329eb372cc556e21fa124",
+      "crop": [
+        376,
+        108,
+        1036,
+        264
+      ]
+    },
+    {
+      "image": "ttc-job-accuracy-partial.jpg",
+      "source": "first/out/craft-lifecycle/job-accuracy-partial.png",
+      "sha256": "4148e78415f2b53465786449824c4d7a45be3c9bfbd65785a05b2a4a82fe7cc4",
+      "crop": [
+        24,
+        736,
+        1296,
+        144
+      ]
+    },
+    {
+      "image": "ttc-job-accuracy.jpg",
+      "source": "first/out/craft-lifecycle/job-accuracy-full.png",
+      "sha256": "050ec159df082976a765b457d8f94768aac62beb8ec596312db11ec5926c39e6",
+      "crop": [
+        24,
+        700,
+        1296,
+        180
+      ]
+    },
+    {
+      "image": "crafting-status-waiting.jpg",
+      "source": "grid/out/waiting-status/status-waiting-running.png",
+      "sha256": "4b1171f01faca5a73f1ffc9861f966409a98a1b7bdf5919605608fe4ca93735d",
+      "crop": [
+        468,
+        156,
+        848,
+        168
+      ]
+    },
+    {
+      "image": "crafting-status-running.jpg",
+      "source": "grid/out/running-status/running-progress.png",
+      "sha256": "ad82aa5f238d1f58b20148bb00f67dfe096e9ae131b4bdc712ff5d5eed3fd607",
+      "crop": [
+        468,
+        156,
+        848,
+        168
+      ]
+    },
+    {
+      "image": "crafting-status-delayed.jpg",
+      "source": "grid/out/delayed-status/status-delayed.png",
+      "sha256": "9b2d95fba2e0ba5d8e0e9a23f8061847f449958eccc43407386491765b3acd9a",
+      "crop": [
+        468,
+        156,
+        848,
+        168
+      ]
+    },
+    {
+      "image": "crafting-status-ttc-bottleneck-diagnostics.jpg",
+      "source": "grid/out/delayed-status/delayed-tooltip.png",
+      "sha256": "508dcc0b1b42601863b05343081dad2527377fe595bbbc5fce2c196e2495ae84",
+      "crop": [
+        664,
+        208,
+        812,
+        830
+      ]
+    },
+    {
+      "image": "crafting-status-no-space.jpg",
+      "source": "grid/out/no-space-status/no-space-en-us.png",
+      "sha256": "696de4ee77f6a558607c983b4e8f326a1690d9c77ff20106e55acacb5389c8d4",
+      "crop": [
+        656,
+        208,
+        812,
+        592
+      ]
+    },
+    {
+      "image": "crafting-status-no-provider.jpg",
+      "source": "grid/out/no-provider-status/no-provider-en-us.png",
+      "sha256": "d8fa0581862213a8381090c8eec6ba4835a74b4b85cc3304968c6776fe3adc09",
+      "crop": [
+        656,
+        208,
+        812,
+        672
+      ]
+    },
+    {
+      "image": "crafting-status-no-power.jpg",
+      "source": "grid/out/no-power-status/no-power-en-us.png",
+      "sha256": "2a1cadcbca92adc750dbc55b440a1997e1ebf73018824e87372f86c21154fddf",
+      "crop": [
+        656,
+        208,
+        812,
+        672
+      ]
+    },
+    {
+      "image": "crafting-status-no-channel.jpg",
+      "source": "grid/out/no-channel-status/no-channel-en-us.png",
+      "sha256": "6f78a3f5babc53171b42c116c86d1ce470389463fbd0bda0b2e60fb0e2523493",
+      "crop": [
+        644,
+        216,
+        812,
+        632
+      ]
+    },
+    {
+      "image": "crafting-status-no-target.jpg",
+      "source": "grid/out/no-target-status/no-target-en-us.png",
+      "sha256": "b4d9e4f1f7f09f3789ae807fe1ffe8535bf1947327c5d11b44daf2e9b7a79935",
+      "crop": [
+        652,
+        216,
+        828,
+        792
+      ]
+    },
+    {
+      "image": "crafting-status-input-blocked.jpg",
+      "source": "grid/out/input-blocked-status/input-blocked-status-en-us.png",
+      "sha256": "ad006bcb579a76b1c3c1969f49cbe5eb36761074e78632a3d26446cea8520b77",
+      "crop": [
+        632,
+        216,
+        808,
+        792
+      ]
+    },
+    {
+      "image": "crafting-status-locked.jpg",
+      "source": "grid/out/locked-status/locked-en-us.png",
+      "sha256": "93510c6b48229daefd8f8f66c5e28961fedda1efc2e818eacf667c78c9e4662f",
+      "crop": [
+        664,
+        216,
+        808,
+        792
+      ]
+    },
+    {
+      "image": "crafting-tree-estimate.jpg",
+      "source": "grid/out/crafting-tree-screen/crafting-tree-screen-0.png",
+      "sha256": "aa4ce6d093b1bf9cd30f0775a2f6b9b776bb09a6ae9c3bfb5dbc8d9050f5165e",
+      "crop": [
+        396,
+        252,
+        272,
+        448
+      ]
+    },
+    {
+      "image": "crafting-tree-tooltip.jpg",
+      "source": "grid/out/crafting-tree-screen/crafting-tree-tooltip-0.png",
+      "sha256": "8e9eee2aacd39389190eda0156f6935483c8155eb489106bc6f4ababc58319ce",
+      "crop": [
+        408,
+        400,
+        860,
+        428
+      ]
+    },
+    {
+      "image": "me-requester-estimate.jpg",
+      "source": "grid/out/merequester-screen/merequester-screen.png",
+      "sha256": "c73b01c8c82ce6ff3626272bcd9533d95791092ef83407094243e202d97a3088",
+      "crop": [
+        552,
+        24,
+        768,
+        144
+      ]
+    },
+    {
+      "image": "ttc-production-sample-details.jpg",
+      "source": "grid/out/craft-plan/craft-plan-tooltip.png",
+      "sha256": "5b3e809541b8e81e7e8bc6830c81da9118baf37cf74d9986a4ced7d69714156e",
+      "crop": [
+        664,
+        164,
+        808,
+        712
+      ]
+    },
+    {
+      "image": "crafting-plan-recurrent.jpg",
+      "source": "grid/out/recurrent-plan/recurrent-self-tooltip.png",
+      "sha256": "de08eed41a967b0c59df113abe47082d3ccf1f5e52ba9b1c3cb72779d3b22014",
+      "crop": [
+        664,
+        164,
+        800,
+        516
+      ]
+    },
+    {
+      "image": "crafting-status-chance-output.jpg",
+      "source": "chance-output-tooltip.png",
+      "sha256": "b5fb9cc938cc8dc8b994f208b56d82088439ee56ff840bd2ffce1e5b5a86a685",
+      "crop": [
+        800,
+        175,
+        1380,
+        635
+      ],
+      "run": "20260928T113739069Z-3200eccb",
+      "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
+      "pack": "Prepared 1.20.1 Forge client",
+      "release": "1.20.1-forge"
+    },
+    {
+      "image": "crafting-status-chance-output-row.jpg",
+      "source": "chance-output-40-outstanding.png",
+      "sha256": "e293003dae1d841873b16ce3cbaeaca10f528ff74263af14093cfc70bab53c10",
+      "crop": [
+        805,
+        180,
+        950,
+        200
+      ],
+      "run": "20260928T113739069Z-3200eccb",
+      "sourceCommit": "55009dc5432fc710130bddd27a2b42839a82e600",
+      "pack": "Prepared 1.20.1 Forge client",
+      "release": "1.20.1-forge"
+    }
+  ]
 }
