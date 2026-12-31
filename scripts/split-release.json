@@ -4,7 +4,7 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +13,7 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.3.2",
+      "version": "2.3.3",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -62,7 +62,7 @@
       "id": "debug",
       "stem": "ae2-crafting-debug",
       "modId": "ae2craftingdebug",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "curseProjectId": 1891511,
       "curseSlug": "ae2-crafting-debug",
       "modrinthProjectId": null
@@ -84,18 +84,17 @@
     "standalone"
   ],
   "changelogs": {
-    "standalone": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))\n\n### IMPROVED\n\n- Crafting Plan reuses server settings instead of reading them again every frame. ([#1159](https://github.com/cTux/ae2-crafting-time/issues/1159))",
-    "core": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))",
+    "standalone": "### FIXED\n\n- When a busy crafting CPU unloads, Core now frees its memory without cancelling the job. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))\n- Core stops keeping an output name in memory once the last CPU finishes or cancels that craft. ([#1187](https://github.com/cTux/ae2-crafting-time/issues/1187))\n- The cooldown for sharing crafting stats in chat now resets when you log out or the server stops. ([#1186](https://github.com/cTux/ae2-crafting-time/issues/1186))",
+    "core": "### FIXED\n\n- When a busy crafting CPU unloads, Core now frees its memory without cancelling the job. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))\n- Core stops keeping an output name in memory once the last CPU finishes or cancels that craft. ([#1187](https://github.com/cTux/ae2-crafting-time/issues/1187))",
     "monitor": "### CHANGED\n\n- This update keeps the same stall warnings and provider highlights on your Minecraft version. ([#1071](https://github.com/cTux/ae2-crafting-time/issues/1071))",
     "guide": "### IMPROVED\n\n- The guide explains which files to install separately and which ones to remove when you switch to Standalone. ([#375](https://github.com/cTux/ae2-crafting-time/issues/375))",
-    "debug": "### CHANGED\n\n- Debug records the amount you confirm with either supported version of AE2’s crafting prompt. ([#374](https://github.com/cTux/ae2-crafting-time/issues/374))",
-    "time": "### IMPROVED\n\n- Crafting Plan reuses server settings instead of reading them again every frame. ([#1159](https://github.com/cTux/ae2-crafting-time/issues/1159))"
+    "debug": "### FIXED\n\n- Crafting Debug no longer triggers a startup error about a missing minimum Mixin version. ([#1152](https://github.com/cTux/ae2-crafting-time/issues/1152))",
+    "time": "### FIXED\n\n- The cooldown for sharing crafting stats in chat now resets when you log out or the server stops. ([#1186](https://github.com/cTux/ae2-crafting-time/issues/1186))"
   },
   "targetChangelogs": {
     "standalone": {
-      "1.21.1-neoforge": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))\n- Crafting CPUs learn job times again on NeoForge 1.21.1 (support NeoEco AE 21.3.2 -> 21.3.3). ([#1125](https://github.com/cTux/ae2-crafting-time/issues/1125))\n\n### IMPROVED\n\n- Crafting Plan reuses server settings instead of reading them again every frame. ([#1159](https://github.com/cTux/ae2-crafting-time/issues/1159))",
-      "1.18.2-forge": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))",
-      "1.19.2-forge": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))"
+      "1.18.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.18.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))",
+      "1.19.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.19.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))"
     },
     "guide": {
       "1.18.2-forge": "### ADDED\n\n- Read the guide in Minecraft’s book screen on Forge 1.18.2. You don’t need GuideME. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
@@ -110,7 +109,8 @@
       "1.19.2-forge": "### ADDED\n\n- Record local crafting diagnostics on Forge 1.19.2. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
     "core": {
-      "1.21.1-neoforge": "### FIXED\n\n- Core no longer keeps idle crafting CPUs in memory after their chunks unload. ([#1163](https://github.com/cTux/ae2-crafting-time/issues/1163))\n- Crafting CPUs learn job times again on NeoForge 1.21.1 (support NeoEco AE 21.3.2 -> 21.3.3). ([#1125](https://github.com/cTux/ae2-crafting-time/issues/1125))"
+      "1.18.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.18.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))",
+      "1.19.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.19.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))"
     },
     "time": {}
   },
