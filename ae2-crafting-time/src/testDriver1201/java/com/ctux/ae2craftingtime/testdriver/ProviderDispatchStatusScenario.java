@@ -7,6 +7,7 @@ import appeng.api.config.YesNo;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.client.gui.me.crafting.CraftingCPUScreen;
+import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -388,8 +389,15 @@ final class ProviderDispatchStatusScenario {
                                     .getLogic()
                                     .getConfigManager()
                                     .putSetting(Settings.BLOCKING_MODE, YesNo.NO);
-                            ((Container) player.level().getBlockEntity(fixture.targetPosition()))
-                                    .clearContent();
+                            var target =
+                                    (Container) player.level().getBlockEntity(fixture.targetPosition());
+                            for (int slot = 0; slot < target.getContainerSize(); slot++) {
+                                target.setItem(
+                                        slot,
+                                        new ItemStack(
+                                                Items.COBBLESTONE,
+                                                recoverySlotCount(slot, target.getContainerSize())));
+                            }
                             return true;
                         })) {
             changedAt = System.nanoTime();
@@ -407,7 +415,20 @@ final class ProviderDispatchStatusScenario {
                                 "AE2CT input-fixture pending="
                                         + pending
                                         + " slots="
-                                        + target.getContainerSize());
+                                        + target.getContainerSize()
+                                        + " firstSlot="
+                                        + target.getItem(0).getCount()
+                                        + " clientActive="
+                                        + snapshot.rows().get(0).activeAmount()
+                                        + " elapsedMs="
+                                        + (System.nanoTime() - changedAt) / 1_000_000);
+                        if (!advancedFixture()) {
+                            var cpu = fixture.cpu(player).getCluster();
+                            System.out.println(
+                                    "AE2CT input-fixture serverReasons="
+                                            + ProfilerBridge.liveBlockReasons(
+                                                    cpu, cpu.getGrid(), player.serverLevel().getGameTime()));
+                        }
                         for (int slot = 0; slot < target.getContainerSize(); slot++) {
                             target.setItem(
                                     slot,
@@ -493,6 +514,12 @@ final class ProviderDispatchStatusScenario {
             controlPhase++;
         }
         return controlPhase == 5;
+    }
+
+    static int recoverySlotCount(int slot, int slots) {
+        // Accept a complete two-item batch. On fast CPUs the next batch leaves one
+        // item queued, so a fresh rejection cannot hide recovery before the UI polls.
+        return occupiedSlotCount(slot, slots, 3);
     }
 
     static int occupiedSlotCount(int slot, int slots, long pending) {

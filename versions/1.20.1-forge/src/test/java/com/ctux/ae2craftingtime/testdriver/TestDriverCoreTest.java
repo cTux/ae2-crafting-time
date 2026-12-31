@@ -972,6 +972,15 @@ class TestDriverCoreTest {
     }
 
     @Test
+    void blockingRecoveryAcceptsAFullBatchAndLeavesOneInputQueuedOnRefill() {
+        int free = 0;
+        for (int slot = 0; slot < 27; slot++) {
+            free += 64 - ProviderDispatchStatusScenario.recoverySlotCount(slot, 27);
+        }
+        assertEquals(3, free);
+    }
+
+    @Test
     void blockedInputReservesExactlyTheProvidersPendingQueue() {
         for (long pending : new long[] { 0, 1, 64, 65, 128, 27 * 64 }) {
             long free = 0;
