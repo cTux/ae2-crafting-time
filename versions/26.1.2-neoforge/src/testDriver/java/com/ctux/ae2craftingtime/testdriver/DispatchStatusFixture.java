@@ -142,13 +142,14 @@ final class DispatchStatusFixture {
                                             ? cpuPosition.east(2).south()
                                             : cpuPosition.east(4));
             if (channelScenario) {
-                if (!drive.getMainNode().isActive()) return false;
+                if (!drive.getMainNode().isReady()) return false;
                 if (ingredientConnection == null) {
                     ingredientConnection =
                             GridHelper.createConnection(
                                     cpu.getMainNode().getNode(), drive.getMainNode().getNode());
                     return false;
                 }
+                if (!drive.getMainNode().isActive()) return false;
                 if (!prepareAdvancedCpu(player, marker)) return false;
                 providerPosition =
                         ChannelBranch.select(player, cpuPosition, cpu.getMainNode().getGrid());
