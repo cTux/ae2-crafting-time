@@ -6,10 +6,11 @@ import appeng.api.config.Settings;
 import appeng.api.config.YesNo;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.GridHelper;
-import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.IGridConnection;
+import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.CalculationStrategy;
 import appeng.api.networking.crafting.ICraftingPlan;
+import appeng.api.networking.pathing.ChannelMode;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.parts.PartHelper;
 import appeng.api.stacks.AEItemKey;
@@ -17,13 +18,14 @@ import appeng.api.stacks.GenericStack;
 import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
-import appeng.core.definitions.AEParts;
 import appeng.core.AEConfig;
-import appeng.api.networking.pathing.ChannelMode;
+import appeng.core.definitions.AEParts;
 import appeng.me.cluster.implementations.CraftingCPUCalculator;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import appeng.menu.me.crafting.CraftingCPUMenu;
+import java.util.List;
+import java.util.concurrent.Future;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,9 +34,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-
-import java.util.List;
-import java.util.concurrent.Future;
 
 final class DispatchStatusFixture {
     BlockPos cpuPosition;
@@ -60,11 +59,19 @@ final class DispatchStatusFixture {
         this(inputAmount, LockCraftingMode.NONE, true, 64);
     }
 
-    DispatchStatusFixture(int inputAmount, LockCraftingMode initialLock, boolean initialBlocking, long outputAmount) {
+    DispatchStatusFixture(
+            int inputAmount,
+            LockCraftingMode initialLock,
+            boolean initialBlocking,
+            long outputAmount) {
         this(inputAmount, initialLock, initialBlocking, outputAmount, false);
     }
 
-    DispatchStatusFixture(int inputAmount, LockCraftingMode initialLock, boolean initialBlocking, long outputAmount,
+    DispatchStatusFixture(
+            int inputAmount,
+            LockCraftingMode initialLock,
+            boolean initialBlocking,
+            long outputAmount,
             boolean channelScenario) {
         this.inputAmount = inputAmount;
         this.initialLock = initialLock;
@@ -77,11 +84,20 @@ final class DispatchStatusFixture {
         var level = player.level();
         if (phase == 0) {
             if (channelScenario) originalFixture = new SuiteFixture(level, player, marker);
-            cpuPosition = new BlockPos(marker.terminal().x() + 40, marker.terminal().y(), marker.terminal().z());
-            for (var pos : BlockPos.betweenClosed(cpuPosition.offset(-2, -1, -2),
-                    cpuPosition.offset(12, 3, channelScenario ? 30 : 2))) {
-                level.setBlockAndUpdate(pos, pos.getY() < cpuPosition.getY()
-                        ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            cpuPosition =
+                    new BlockPos(
+                            marker.terminal().x() + 40,
+                            marker.terminal().y(),
+                            marker.terminal().z());
+            for (var pos :
+                    BlockPos.betweenClosed(
+                            cpuPosition.offset(-2, -1, -2),
+                            cpuPosition.offset(12, 3, channelScenario ? 30 : 2))) {
+                level.setBlockAndUpdate(
+                        pos,
+                        pos.getY() < cpuPosition.getY()
+                                ? Blocks.STONE.defaultBlockState()
+                                : Blocks.AIR.defaultBlockState());
             }
             place(player, cpuPosition, "64k_crafting_storage");
             if (channelScenario) {
@@ -94,7 +110,8 @@ final class DispatchStatusFixture {
                 providerPosition = cpuPosition.east(6);
                 level.setBlockAndUpdate(providerPosition.north(), Blocks.CHEST.defaultBlockState());
             }
-            player.teleportTo(cpuPosition.getX() + 0.5, cpuPosition.getY(), cpuPosition.getZ() + 2.5);
+            player.teleportTo(
+                    cpuPosition.getX() + 0.5, cpuPosition.getY(), cpuPosition.getZ() + 2.5);
             return true;
         }
         var cpu = cpu(player);
@@ -104,8 +121,11 @@ final class DispatchStatusFixture {
             }
             if (!cpu.isFormed()) {
                 var calculator = new CraftingCPUCalculator(cpu);
-                calculator.updateBlockEntities(calculator.createCluster(level, cpuPosition, cpuPosition),
-                        level, cpuPosition, cpuPosition);
+                calculator.updateBlockEntities(
+                        calculator.createCluster(level, cpuPosition, cpuPosition),
+                        level,
+                        cpuPosition,
+                        cpuPosition);
             }
             if (!channelScenario) {
                 for (var offset : List.of(2, 4, 6, 8)) {
@@ -115,29 +135,59 @@ final class DispatchStatusFixture {
             if (!cpu.getCluster().isActive()) {
                 return false;
             }
-            var drive = (DriveBlockEntity) level.getBlockEntity(
-                    channelScenario ? cpuPosition.east(2).south() : cpuPosition.east(4));
+            var drive =
+                    (DriveBlockEntity)
+                            level.getBlockEntity(
+                                    channelScenario
+                                            ? cpuPosition.east(2).south()
+                                            : cpuPosition.east(4));
             if (channelScenario) {
                 if (!drive.getMainNode().isActive()) return false;
                 if (ingredientConnection == null) {
-                    ingredientConnection = GridHelper.createConnection(cpu.getMainNode().getNode(), drive.getMainNode().getNode());
+                    ingredientConnection =
+                            GridHelper.createConnection(
+                                    cpu.getMainNode().getNode(), drive.getMainNode().getNode());
                     return false;
                 }
                 if (!prepareAdvancedCpu(player, marker)) return false;
-                providerPosition = ChannelBranch.select(player, cpuPosition, cpu.getMainNode().getGrid());
+                providerPosition =
+                        ChannelBranch.select(player, cpuPosition, cpu.getMainNode().getGrid());
                 if (providerPosition == null) return false;
             }
-            drive.getInternalInventory().setItemDirect(0,
-                    new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.tryParse("ae2:item_storage_cell_4k"))));
-            drive.getCellInventory(0).insert(AEItemKey.of(Items.COBBLESTONE), outputAmount * inputAmount, Actionable.MODULATE, IActionSource.empty());
+            drive.getInternalInventory()
+                    .setItemDirect(
+                            0,
+                            new ItemStack(
+                                    BuiltInRegistries.ITEM.getValue(
+                                            Identifier.tryParse("ae2:item_storage_cell_4k"))));
+            drive.getCellInventory(0)
+                    .insert(
+                            AEItemKey.of(Items.COBBLESTONE),
+                            outputAmount * inputAmount,
+                            Actionable.MODULATE,
+                            IActionSource.empty());
             if (!channelScenario && !prepareAdvancedCpu(player, marker)) return false;
-            provider(player).getLogic().getConfigManager().putSetting(Settings.BLOCKING_MODE,
-                    initialBlocking ? YesNo.YES : YesNo.NO);
-            provider(player).getLogic().getConfigManager().putSetting(Settings.LOCK_CRAFTING_MODE,
-                    advancedCpu == null ? LockCraftingMode.NONE : initialLock);
+            provider(player)
+                    .getLogic()
+                    .getConfigManager()
+                    .putSetting(Settings.BLOCKING_MODE, initialBlocking ? YesNo.YES : YesNo.NO);
+            provider(player)
+                    .getLogic()
+                    .getConfigManager()
+                    .putSetting(
+                            Settings.LOCK_CRAFTING_MODE,
+                            advancedCpu == null ? LockCraftingMode.NONE : initialLock);
             provider(player).getLogic().getPatternInv().setItemDirect(0, pattern());
-            calculation = cpu.getMainNode().getGrid().getCraftingService().beginCraftingCalculation(level,
-                    () -> IActionSource.ofMachine(cpu), AEItemKey.of(Items.DIAMOND), outputAmount, CalculationStrategy.REPORT_MISSING_ITEMS);
+            calculation =
+                    cpu.getMainNode()
+                            .getGrid()
+                            .getCraftingService()
+                            .beginCraftingCalculation(
+                                    level,
+                                    () -> IActionSource.ofMachine(cpu),
+                                    AEItemKey.of(Items.DIAMOND),
+                                    outputAmount,
+                                    CalculationStrategy.REPORT_MISSING_ITEMS);
             return true;
         }
         if (!calculation.isDone()) {
@@ -148,19 +198,36 @@ final class DispatchStatusFixture {
         }
         try {
             if (advancedCpu != null) {
-                invokeAdvanced("submit", new Class<?>[] { ServerPlayer.class, ICraftingPlan.class }, player, calculation.get());
+                invokeAdvanced(
+                        "submit",
+                        new Class<?>[] {ServerPlayer.class, ICraftingPlan.class},
+                        player,
+                        calculation.get());
             } else if (!cpu.getCluster().isBusy()) {
-                var result = cpu.getMainNode().getGrid().getCraftingService().submitJob(calculation.get(), null,
-                        cpu.getCluster(), false, IActionSource.ofMachine(cpu));
+                var result =
+                        cpu.getMainNode()
+                                .getGrid()
+                                .getCraftingService()
+                                .submitJob(
+                                        calculation.get(),
+                                        null,
+                                        cpu.getCluster(),
+                                        false,
+                                        IActionSource.ofMachine(cpu));
                 if (!result.successful()) {
-                    throw new IllegalStateException("fixture crafting submission failed: " + result);
+                    throw new IllegalStateException(
+                            "fixture crafting submission failed: " + result);
                 }
             }
         } catch (Exception error) {
             throw new IllegalStateException("fixture calculation/submission failed", error);
         }
         if (advancedCpu != null) {
-            invokeAdvanced("open", new Class<?>[] { ServerPlayer.class, CraftingBlockEntity.class }, player, cpu);
+            invokeAdvanced(
+                    "open",
+                    new Class<?>[] {ServerPlayer.class, CraftingBlockEntity.class},
+                    player,
+                    cpu);
             return true;
         }
         var active = cpu.getCluster().craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND));
@@ -218,11 +285,15 @@ final class DispatchStatusFixture {
 
     boolean channelRestored(ServerPlayer player) {
         var node = ((IInWorldGridNodeHost) provider(player)).getGridNode(Direction.UP);
-        return node != null && node.isPowered() && node.hasGridBooted() && node.meetsChannelRequirements();
+        return node != null
+                && node.isPowered()
+                && node.hasGridBooted()
+                && node.meetsChannelRequirements();
     }
 
     boolean installHealthyAlternative(ServerPlayer player) {
-        var alternative = (PatternProviderBlockEntity) player.level().getBlockEntity(healthyProviderPosition);
+        var alternative =
+                (PatternProviderBlockEntity) player.level().getBlockEntity(healthyProviderPosition);
         if (!alternative.getMainNode().isActive()) return false;
         alternative.getLogic().getConfigManager().putSetting(Settings.BLOCKING_MODE, YesNo.YES);
         alternative.getLogic().getPatternInv().setItemDirect(0, pattern());
@@ -232,7 +303,9 @@ final class DispatchStatusFixture {
     boolean removeHealthyAlternative(ServerPlayer player) {
         if (healthyProviderPosition == null) return false;
         ((PatternProviderBlockEntity) player.level().getBlockEntity(healthyProviderPosition))
-                .getLogic().getPatternInv().setItemDirect(0, ItemStack.EMPTY);
+                .getLogic()
+                .getPatternInv()
+                .setItemDirect(0, ItemStack.EMPTY);
         return true;
     }
 
@@ -256,8 +329,11 @@ final class DispatchStatusFixture {
 
     boolean providerPastRebootBoundary(ServerPlayer player) {
         var node = ((IInWorldGridNodeHost) provider(player)).getGridNode(Direction.UP);
-        return player.level().getServer().getTickCount() > rebootRequestedTick && node != null && node.isPowered()
-                && node.hasGridBooted() && !node.meetsChannelRequirements();
+        return player.level().getServer().getTickCount() > rebootRequestedTick
+                && node != null
+                && node.isPowered()
+                && node.hasGridBooted()
+                && !node.meetsChannelRequirements();
     }
 
     boolean setInputs(ServerPlayer player, boolean present) {
@@ -269,7 +345,8 @@ final class DispatchStatusFixture {
         } else {
             heldInputs = inventory.extract(key, Long.MAX_VALUE, Actionable.MODULATE);
             if (heldInputs <= 0 || inventory.extract(key, 1, Actionable.SIMULATE) != 0) {
-                throw new IllegalStateException("missing-input control did not remove reserved CPU ingredients");
+                throw new IllegalStateException(
+                        "missing-input control did not remove reserved CPU ingredients");
             }
         }
         return true;
@@ -304,30 +381,44 @@ final class DispatchStatusFixture {
     }
 
     boolean healthyAlternativeDispatched(ServerPlayer player) {
-        return waiting(player) > 0 && jobInventory(player).extract(AEItemKey.of(Items.COBBLESTONE),
-                1, Actionable.SIMULATE) > 0;
+        return waiting(player) > 0
+                && jobInventory(player)
+                                .extract(AEItemKey.of(Items.COBBLESTONE), 1, Actionable.SIMULATE)
+                        > 0;
     }
 
     boolean initialChannelJob(ServerPlayer player) {
         var node = ((IInWorldGridNodeHost) provider(player)).getGridNode(Direction.UP);
         var grid = cpu(player).getMainNode().getGrid();
-        var key = com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
-                com.ctux.ae2craftingtime.mc1201.ProfilerBridge.networkId(grid), AEItemKey.of(Items.DIAMOND));
-        return node != null && node.isPowered() && node.hasGridBooted() && !node.meetsChannelRequirements()
-                && waiting(player) == 0 && jobInventory(player).extract(AEItemKey.of(Items.COBBLESTONE),
-                        Long.MAX_VALUE, Actionable.SIMULATE) == outputAmount * inputAmount
+        var key =
+                com.ctux.ae2craftingtime.mc1201.ProfilerBridge.key(
+                        com.ctux.ae2craftingtime.mc1201.ProfilerBridge.networkId(grid),
+                        AEItemKey.of(Items.DIAMOND));
+        return node != null
+                && node.isPowered()
+                && node.hasGridBooted()
+                && !node.meetsChannelRequirements()
+                && waiting(player) == 0
+                && jobInventory(player)
+                                .extract(
+                                        AEItemKey.of(Items.COBBLESTONE),
+                                        Long.MAX_VALUE,
+                                        Actionable.SIMULATE)
+                        == outputAmount * inputAmount
                 && com.ctux.ae2craftingtime.mc1201.ProfilerBridge.stats(key).isEmpty();
     }
 
     private appeng.crafting.inv.ListCraftingInventory jobInventory(ServerPlayer player) {
-        return advancedCpu == null ? cpu(player).getCluster().craftingLogic.getInventory()
-                : (appeng.crafting.inv.ListCraftingInventory) invokeAdvanced("inventory",
-                        new Class<?>[] { ServerPlayer.class }, player);
+        return advancedCpu == null
+                ? cpu(player).getCluster().craftingLogic.getInventory()
+                : (appeng.crafting.inv.ListCraftingInventory)
+                        invokeAdvanced("inventory", new Class<?>[] {ServerPlayer.class}, player);
     }
 
     private long waiting(ServerPlayer player) {
-        return advancedCpu == null ? cpu(player).getCluster().craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND))
-                : (long) invokeAdvanced("waiting", new Class<?>[] { ServerPlayer.class }, player);
+        return advancedCpu == null
+                ? cpu(player).getCluster().craftingLogic.getWaitingFor(AEItemKey.of(Items.DIAMOND))
+                : (long) invokeAdvanced("waiting", new Class<?>[] {ServerPlayer.class}, player);
     }
 
     boolean finishDispatchedOutput(ServerPlayer player) {
@@ -339,23 +430,33 @@ final class DispatchStatusFixture {
             for (int slot = 0; slot < target.getContainerSize(); slot++) {
                 var stack = target.getItem(slot);
                 if (!stack.isEmpty()) {
-                    if (!stack.is(Items.COBBLESTONE)) throw new IllegalStateException("unexpected channel target input");
+                    if (!stack.is(Items.COBBLESTONE))
+                        throw new IllegalStateException("unexpected channel target input");
                     pendingOutput += stack.getCount();
                     target.setItem(slot, ItemStack.EMPTY);
                 }
             }
         }
-        var accepted = provider(player).getLogic().getReturnInv().insert(AEItemKey.of(Items.DIAMOND), pendingOutput,
-                Actionable.MODULATE, IActionSource.empty());
+        var accepted =
+                provider(player)
+                        .getLogic()
+                        .getReturnInv()
+                        .insert(
+                                AEItemKey.of(Items.DIAMOND),
+                                pendingOutput,
+                                Actionable.MODULATE,
+                                IActionSource.empty());
         pendingOutput -= accepted;
         returnedOutput += accepted;
-        if (returnedOutput > outputAmount) throw new IllegalStateException("channel fixture returned excess output");
+        if (returnedOutput > outputAmount)
+            throw new IllegalStateException("channel fixture returned excess output");
         return returnedOutput == outputAmount && pendingOutput == 0 && jobCompleted(player);
     }
 
     boolean jobCompleted(ServerPlayer player) {
-        return advancedCpu == null ? !cpu(player).getCluster().isBusy()
-                : (boolean) invokeAdvanced("finished", new Class<?>[] { ServerPlayer.class }, player);
+        return advancedCpu == null
+                ? !cpu(player).getCluster().isBusy()
+                : (boolean) invokeAdvanced("finished", new Class<?>[] {ServerPlayer.class}, player);
     }
 
     ItemStack pattern() {
@@ -365,8 +466,12 @@ final class DispatchStatusFixture {
     }
 
     static void place(ServerPlayer player, BlockPos pos, String id) {
-        player.level().setBlockAndUpdate(pos,
-                BuiltInRegistries.BLOCK.getValue(Identifier.tryParse("ae2:" + id)).defaultBlockState());
+        player.level()
+                .setBlockAndUpdate(
+                        pos,
+                        BuiltInRegistries.BLOCK
+                                .getValue(Identifier.tryParse("ae2:" + id))
+                                .defaultBlockState());
     }
 
     private boolean prepareAdvancedCpu(ServerPlayer player, FixtureMarker marker) {
@@ -374,35 +479,61 @@ final class DispatchStatusFixture {
         if (advancedCpu == null) {
             try {
                 Class.forName("net.pedroksl.advanced_ae.common.entities.AdvCraftingBlockEntity");
-                advancedCpu = Class.forName("com.ctux.ae2craftingtime.testdriver.AdvancedAeStatusFixture")
-                        .getDeclaredConstructor().newInstance();
+                advancedCpu =
+                        Class.forName("com.ctux.ae2craftingtime.testdriver.AdvancedAeStatusFixture")
+                                .getDeclaredConstructor()
+                                .newInstance();
             } catch (ClassNotFoundException | NoClassDefFoundError error) {
-                throw new IllegalStateException("AdvancedAE status mode requires the AdvancedAE fixture", error);
+                throw new IllegalStateException(
+                        "AdvancedAE status mode requires the AdvancedAE fixture", error);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("cannot create AdvancedAE status fixture", error);
             }
         }
         var provider = channelScenario ? cpuPosition : providerPosition;
-        var advancedMarker = new FixtureMarker(1, "craft-plan", "ae2-crafting-time", marker.disposableWorldId(),
-                new FixtureMarker.Position(provider.getX(), provider.getY(), provider.getZ(), "UP"), "minecraft:diamond");
-        return (boolean) invokeAdvanced("prepare", new Class<?>[] { ServerPlayer.class, FixtureMarker.class },
-                player, advancedMarker);
+        var advancedMarker =
+                new FixtureMarker(
+                        1,
+                        "craft-plan",
+                        "ae2-crafting-time",
+                        marker.disposableWorldId(),
+                        new FixtureMarker.Position(
+                                provider.getX(), provider.getY(), provider.getZ(), "UP"),
+                        "minecraft:diamond");
+        return (boolean)
+                invokeAdvanced(
+                        "prepare",
+                        new Class<?>[] {ServerPlayer.class, FixtureMarker.class},
+                        player,
+                        advancedMarker);
     }
 
     private void placeChannelNetwork(ServerPlayer player) {
         var level = player.level();
-        PartHelper.setPart(level, cpuPosition.east(), null, player,
+        PartHelper.setPart(
+                level,
+                cpuPosition.east(),
+                null,
+                player,
                 AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
         place(player, cpuPosition.east(2), "controller");
         place(player, cpuPosition.east(2).above(), "creative_energy_cell");
         place(player, cpuPosition.east(2).south(), "drive");
-        PartHelper.setPart(level, cpuPosition.east(2).south(2), null, player,
+        PartHelper.setPart(
+                level,
+                cpuPosition.east(2).south(2),
+                null,
+                player,
                 AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
         healthyProviderPosition = cpuPosition.east(2).south(3);
         place(player, healthyProviderPosition, "pattern_provider");
         level.setBlockAndUpdate(healthyProviderPosition.south(), Blocks.CHEST.defaultBlockState());
         for (int x = 3; x <= 11; x++) {
-            PartHelper.setPart(level, cpuPosition.east(x), null, player,
+            PartHelper.setPart(
+                    level,
+                    cpuPosition.east(x),
+                    null,
+                    player,
                     AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
             place(player, cpuPosition.east(x).north(), "pattern_provider");
             level.setBlockAndUpdate(cpuPosition.east(x).north(2), Blocks.CHEST.defaultBlockState());
@@ -414,10 +545,18 @@ final class DispatchStatusFixture {
         var cpu = cpu(player);
         var cluster = cpu.getCluster();
         var node = cpu.getMainNode().getNode();
-        return "cpuActive=" + cpu.getMainNode().isActive() + " busy=" + (cluster != null && cluster.isBusy())
-                + " connected=" + (ingredientConnection != null) + " provider=" + providerPosition
-                + " mode=" + (node == null ? "unknown" : node.getGrid().getPathingService().getChannelMode())
-                + " branch=" + ChannelBranch.describe(player, cpuPosition);
+        return "cpuActive="
+                + cpu.getMainNode().isActive()
+                + " busy="
+                + (cluster != null && cluster.isBusy())
+                + " connected="
+                + (ingredientConnection != null)
+                + " provider="
+                + providerPosition
+                + " mode="
+                + (node == null ? "unknown" : node.getGrid().getPathingService().getChannelMode())
+                + " branch="
+                + ChannelBranch.describe(player, cpuPosition);
     }
 
     private Object invokeAdvanced(String method, Class<?>[] parameters, Object... arguments) {

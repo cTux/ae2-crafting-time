@@ -17,7 +17,10 @@ final class ChannelBranch {
         int starved = 0;
         for (int index = 0; index < PROVIDERS; index++) {
             var node = node(player, position(cpu, index));
-            if (node == null || node.getGrid() != grid || !node.isPowered() || !node.hasGridBooted()) continue;
+            if (node == null
+                    || node.getGrid() != grid
+                    || !node.isPowered()
+                    || !node.hasGridBooted()) continue;
             ready++;
             if (!node.meetsChannelRequirements()) starved |= 1 << index;
         }
@@ -26,7 +29,9 @@ final class ChannelBranch {
     }
 
     static int starvedIndex(int ready, int starved) {
-        return ready == PROVIDERS && Integer.bitCount(starved) == 1 ? Integer.numberOfTrailingZeros(starved) : -1;
+        return ready == PROVIDERS && Integer.bitCount(starved) == 1
+                ? Integer.numberOfTrailingZeros(starved)
+                : -1;
     }
 
     static String describe(ServerPlayer player, BlockPos cpu) {
@@ -47,6 +52,7 @@ final class ChannelBranch {
 
     private static IGridNode node(ServerPlayer player, BlockPos position) {
         return player.level().getBlockEntity(position) instanceof IInWorldGridNodeHost host
-                ? host.getGridNode(Direction.UP) : null;
+                ? host.getGridNode(Direction.UP)
+                : null;
     }
 }
