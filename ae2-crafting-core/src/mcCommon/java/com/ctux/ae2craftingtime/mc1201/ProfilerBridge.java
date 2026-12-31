@@ -34,7 +34,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 
 public final class ProfilerBridge {
@@ -43,7 +42,6 @@ public final class ProfilerBridge {
         final CraftProfiler profiler;
         final TtcAccuracyTracker accuracy;
         final ChanceOutputTracker chance = new ChanceOutputTracker();
-        final Map<ProfileKey, String> displayNames = new ConcurrentHashMap<>();
         final Ae2CraftingTimeSavedData savedData;
 
         Session(int maxSamples, double outlierMultiplier, Ae2CraftingTimeSavedData savedData) {
@@ -340,13 +338,13 @@ public final class ProfilerBridge {
                 || !ServerOptionsRuntime.keyEnabled(what)) {
             return;
         }
-        var profileKey = key(networkId, what);
-        try {
-            session.displayNames.put(profileKey, what.getDisplayName().getString());
-        } catch (Exception ignored) {
-            // Display name is best-effort; output id remains the fallback.
-        }
-        session.profiler.start(profileKey, scope, normalizeAmount(what, amount), unit(what), tick);
+        session.profiler.start(
+                key(networkId, what),
+                scope,
+                normalizeAmount(what, amount),
+                unit(what),
+                tick,
+                displayNameOf(what));
     }
 
     public static void complete(String networkId, AEKey what, long amount, long tick) {
@@ -834,11 +832,7 @@ public final class ProfilerBridge {
     }
 
     public static String displayName(ProfileKey key) {
-        if (key == null) {
-            return "?";
-        }
-        var name = session.displayNames.get(key);
-        return name != null && !name.isBlank() ? name : key.outputId();
+        return session.profiler.displayName(key);
     }
 
     public static String dimensionId(IGrid grid) {
