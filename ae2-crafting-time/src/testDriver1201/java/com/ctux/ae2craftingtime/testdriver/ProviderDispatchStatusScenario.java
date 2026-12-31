@@ -39,6 +39,7 @@ final class ProviderDispatchStatusScenario {
     private final StatsInteraction stats = new StatsInteraction();
     private int controlPhase;
     private long nextObservation;
+    private boolean aligningChannel;
     private CompletableFuture<Void> observation;
 
     ProviderDispatchStatusScenario(String scenario) {
@@ -195,6 +196,14 @@ final class ProviderDispatchStatusScenario {
             checks.put("blocking-mode", true);
             phase++;
         } else if (NO_CHANNEL.equals(scenario)) {
+            if (aligningChannel
+                    || (operation == null
+                            && needsChannelAlignment(phase)
+                            && !hasWarning(snapshot))) {
+                aligningChannel = true;
+                if (serverStep(minecraft, fixture::alignChannelPattern)) aligningChannel = false;
+                return false;
+            }
             if (phase == 4
                     && (operation != null || recovered(snapshot))
                     && serverStep(
@@ -285,6 +294,11 @@ final class ProviderDispatchStatusScenario {
             return tickLocked(minecraft, snapshot, checks, screenshot, moveMouse);
         }
         return false;
+    }
+
+    static boolean needsChannelAlignment(int phase) {
+        // Power restored, explicit reboot, and return from infinite mode.
+        return phase == 7 || phase == 8 || phase == 13;
     }
 
     private void logChannelState(Minecraft minecraft) {

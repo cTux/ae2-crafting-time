@@ -52,7 +52,7 @@ final class DispatchStatusFixture {
     private long pendingOutput;
     private long recoveredWaiting;
     private Object advancedCpu;
-    private long rebootRequestedTick;
+    private long rebootRequestedTick = -1;
     private IGridConnection ingredientConnection;
 
     DispatchStatusFixture(int inputAmount) {
@@ -151,6 +151,12 @@ final class DispatchStatusFixture {
                 }
                 if (!drive.getMainNode().isActive()) return false;
                 if (!prepareAdvancedCpu(player, marker)) return false;
+                // Recalculate paths with every connection in place before assigning the pattern.
+                if (rebootRequestedTick < 0) {
+                    reboot(player);
+                    return false;
+                }
+                if (player.level().getServer().getTickCount() <= rebootRequestedTick) return false;
                 providerPosition =
                         ChannelBranch.select(player, cpuPosition, cpu.getMainNode().getGrid());
                 if (providerPosition == null) return false;
@@ -320,6 +326,27 @@ final class DispatchStatusFixture {
     boolean providerPowered(ServerPlayer player, boolean expected) {
         var node = ((IInWorldGridNodeHost) provider(player)).getGridNode(Direction.UP);
         return node != null && node.isPowered() == expected;
+    }
+
+    boolean alignChannelPattern(ServerPlayer player) {
+        var grid = cpu(player).getMainNode().getGrid();
+        var starved = ChannelBranch.select(player, cpuPosition, grid);
+        if (starved == null) return false;
+        if (!starved.equals(providerPosition)) {
+            // A repath can award the old provider a channel. Keep the same job and physical
+            // bottleneck.
+            var patterns = provider(player).getLogic().getPatternInv();
+            var stack = patterns.getStackInSlot(0);
+            if (stack.isEmpty()) throw new IllegalStateException("channel pattern disappeared");
+            patterns.setItemDirect(0, ItemStack.EMPTY);
+            System.out.println(
+                    "AE2CT channel allocation changed " + providerPosition + " -> " + starved);
+            providerPosition = starved;
+            var logic = provider(player).getLogic();
+            logic.getConfigManager().putSetting(Settings.BLOCKING_MODE, YesNo.YES);
+            logic.getPatternInv().setItemDirect(0, stack);
+        }
+        return true;
     }
 
     boolean reboot(ServerPlayer player) {
