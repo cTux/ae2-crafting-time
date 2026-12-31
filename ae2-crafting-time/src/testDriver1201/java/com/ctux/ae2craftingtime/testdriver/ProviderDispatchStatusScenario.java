@@ -38,6 +38,8 @@ final class ProviderDispatchStatusScenario {
     private long changedAt;
     private final StatsInteraction stats = new StatsInteraction();
     private int controlPhase;
+    private long nextObservation;
+    private CompletableFuture<Void> observation;
 
     ProviderDispatchStatusScenario(String scenario) {
         if (!supports(scenario)) throw new IllegalArgumentException("unsupported provider status scenario: " + scenario);
@@ -80,6 +82,7 @@ final class ProviderDispatchStatusScenario {
 
     boolean tick(Minecraft minecraft, FixtureMarker marker, Map<String, Boolean> checks,
             Consumer<String> screenshot, BiConsumer<Integer, Integer> moveMouse) {
+        if (NO_CHANNEL.equals(scenario)) logChannelState(minecraft);
         if (phase < 3) {
             if (serverStep(minecraft, player -> fixture.prepare(phase, player, marker))) phase++;
             return false;
@@ -195,6 +198,23 @@ final class ProviderDispatchStatusScenario {
             return tickLocked(minecraft, snapshot, checks, screenshot, moveMouse);
         }
         return false;
+    }
+
+    private void logChannelState(Minecraft minecraft) {
+        long now = System.nanoTime();
+        if (now < nextObservation || (observation != null && !observation.isDone())) return;
+        nextObservation = now + 2_000_000_000L;
+        var snapshot = UiObservationStore.latest();
+        var detail = "AE2CT no-channel phase=" + phase + " screen="
+                + (minecraft.screen == null ? "none" : minecraft.screen.getClass().getSimpleName())
+                + (snapshot == null ? " snapshot=absent" : " rows=" + snapshot.rows().stream()
+                        .map(row -> row.outputId() + "[active=" + row.activeAmount() + ",pending=" + row.pendingAmount() + "]")
+                        .toList() + " warning=" + hasWarning(snapshot) + " tooltip=" + tooltipReady(snapshot.tooltip()));
+        var server = minecraft.getSingleplayerServer();
+        var playerId = minecraft.player.getUUID();
+        observation = server.submit(() -> {
+            System.out.println(detail + " " + fixture.channelState(server.getPlayerList().getPlayer(playerId)));
+        });
     }
 
     private boolean tickNoTarget(Minecraft minecraft, UiSnapshot snapshot, Map<String, Boolean> checks,

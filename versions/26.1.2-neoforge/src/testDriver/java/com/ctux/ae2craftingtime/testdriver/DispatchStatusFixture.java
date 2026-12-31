@@ -107,9 +107,7 @@ final class DispatchStatusFixture {
                 calculator.updateBlockEntities(calculator.createCluster(level, cpuPosition, cpuPosition),
                         level, cpuPosition, cpuPosition);
             }
-            if (channelScenario) {
-                if (!selectStarvedProvider(player)) return false;
-            } else {
+            if (!channelScenario) {
                 for (var offset : List.of(2, 4, 6, 8)) {
                     if (!connect(player, offset)) return false;
                 }
@@ -119,18 +117,20 @@ final class DispatchStatusFixture {
             }
             var drive = (DriveBlockEntity) level.getBlockEntity(
                     channelScenario ? cpuPosition.east(2).south() : cpuPosition.east(4));
+            if (channelScenario) {
+                if (!drive.getMainNode().isActive()) return false;
+                if (ingredientConnection == null) {
+                    ingredientConnection = GridHelper.createConnection(cpu.getMainNode().getNode(), drive.getMainNode().getNode());
+                    return false;
+                }
+                if (!prepareAdvancedCpu(player, marker)) return false;
+                providerPosition = ChannelBranch.select(player, cpuPosition, cpu.getMainNode().getGrid());
+                if (providerPosition == null) return false;
+            }
             drive.getInternalInventory().setItemDirect(0,
                     new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.tryParse("ae2:item_storage_cell_4k"))));
             drive.getCellInventory(0).insert(AEItemKey.of(Items.COBBLESTONE), outputAmount * inputAmount, Actionable.MODULATE, IActionSource.empty());
-            if (channelScenario) {
-                if (ingredientConnection == null) {
-                    ingredientConnection = GridHelper.createConnection(cpu.getMainNode().getNode(), drive.getMainNode().getNode());
-                }
-                if (!drive.getMainNode().isActive() || provider(player).getMainNode().isActive()) {
-                    return false;
-                }
-            }
-            if (!prepareAdvancedCpu(player, marker)) return false;
+            if (!channelScenario && !prepareAdvancedCpu(player, marker)) return false;
             provider(player).getLogic().getConfigManager().putSetting(Settings.BLOCKING_MODE,
                     initialBlocking ? YesNo.YES : YesNo.NO);
             provider(player).getLogic().getConfigManager().putSetting(Settings.LOCK_CRAFTING_MODE,
@@ -409,17 +409,15 @@ final class DispatchStatusFixture {
         }
     }
 
-    private boolean selectStarvedProvider(ServerPlayer player) {
-        for (int x = 3; x <= 11; x++) {
-            var pos = cpuPosition.east(x).north();
-            var host = (IInWorldGridNodeHost) player.level().getBlockEntity(pos);
-            var node = host.getGridNode(Direction.UP);
-            if (node != null && node.isPowered() && node.hasGridBooted() && !node.meetsChannelRequirements()) {
-                providerPosition = pos;
-                return true;
-            }
-        }
-        return false;
+    String channelState(ServerPlayer player) {
+        if (cpuPosition == null || cpu(player) == null) return "cpu=absent";
+        var cpu = cpu(player);
+        var cluster = cpu.getCluster();
+        var node = cpu.getMainNode().getNode();
+        return "cpuActive=" + cpu.getMainNode().isActive() + " busy=" + (cluster != null && cluster.isBusy())
+                + " connected=" + (ingredientConnection != null) + " provider=" + providerPosition
+                + " mode=" + (node == null ? "unknown" : node.getGrid().getPathingService().getChannelMode())
+                + " branch=" + ChannelBranch.describe(player, cpuPosition);
     }
 
     private Object invokeAdvanced(String method, Class<?>[] parameters, Object... arguments) {
