@@ -189,8 +189,9 @@ readers add an unnecessary UI and dependency. None is needed here.
 
 Book screenshots are cropped from reviewed smoke evidence for the requested
 pack. The gallery stores native-size JPEG crops, while book copies use PNG so
-GuideME's in-game texture path decodes them reliably. Book copies use the same
-source rectangle, and both locales carry identical image bytes.
+GuideME's in-game texture path decodes them reliably. Both locales carry identical book images.
+The gallery can change independently. See the [earlier capture records](https://github.com/cTux/ae2-crafting-time/tree/367e77e0b1e42221fec4636bf28daace2c22706e/docs/images)
+for the book images that predate the Project Infinity 0.0.53.3 gallery refresh.
 `docs/images/sources.json` records the source run, SHA-256 and physical-pixel
 rectangle, and `scripts/export-guide-image.ps1` reproduces an export without
 changing the raw evidence.
