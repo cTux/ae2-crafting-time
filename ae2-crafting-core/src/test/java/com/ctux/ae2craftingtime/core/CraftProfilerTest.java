@@ -1093,6 +1093,55 @@ class CraftProfilerTest {
     }
 
     @Test
+    void namesFollowTheLastActiveCpuOnEachNetwork() {
+        var profiler = new CraftProfiler(10);
+        var key = new ProfileKey("one", "test:gear");
+        var other = new ProfileKey("two", key.outputId());
+        var a = new Object();
+        var b = new Object();
+        var c = new Object();
+        assertEquals("?", profiler.displayName(null));
+        profiler.start(key, a, 1, ProfileUnit.ITEM, 1, "Gear");
+        profiler.start(key, b, 1, ProfileUnit.ITEM, 1, " ");
+        profiler.startWaiting(c, List.of(key), 1);
+        profiler.start(other, a, 1, ProfileUnit.ITEM, 1, "Other gear");
+        profiler.complete(key, a, 1, 3);
+        assertEquals("Gear", profiler.displayName(key));
+        profiler.detach(b);
+        assertEquals("Gear", profiler.displayName(key));
+        profiler.clearPending(c);
+        assertEquals(key.outputId(), profiler.displayName(key));
+        assertEquals("Other gear", profiler.displayName(other));
+        profiler.withdraw(other, a, 1);
+        assertEquals(other.outputId(), profiler.displayName(other));
+        profiler.flushCompletedSamples();
+        assertTrue(profiler.stats(key).isPresent());
+    }
+
+    @Test
+    void temporaryNetworkNamesDisappearOnCancellationResetDisableAndReload() {
+        var profiler = new CraftProfiler(10);
+        var cpu = new Object();
+        for (int i = 0; i < 1000; i++) {
+            var key = new ProfileKey("network" + i, "test:gear");
+            profiler.start(key, cpu, 1, ProfileUnit.ITEM, 1, "Gear");
+            profiler.clearPending(cpu);
+            assertEquals(key.outputId(), profiler.displayName(key));
+        }
+        var key = new ProfileKey("one", "test:gear");
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 1, "Gear");
+        profiler.clearSamples(key);
+        assertEquals(key.outputId(), profiler.displayName(key));
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 2, "Gear");
+        profiler.setEnabled(false);
+        assertEquals(key.outputId(), profiler.displayName(key));
+        profiler.setEnabled(true);
+        profiler.start(key, cpu, 1, ProfileUnit.ITEM, 3, "Gear");
+        profiler.loadSamples(List.of());
+        assertEquals(key.outputId(), profiler.displayName(key));
+    }
+
+    @Test
     void capacityOnlyLivesWhileTheCpuHasPendingOutputs() {
         var profiler = new CraftProfiler(10);
         var options = new ServerConfig();

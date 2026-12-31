@@ -25,6 +25,8 @@ public final class CraftProfiler {
     private final Map<Object, Map<ProfileKey, PendingCrafts>> pending = new IdentityHashMap<>();
     private final Map<ProfileKey, Set<Object>> pendingScopes = new HashMap<>();
     private final Map<ProfileKey, Set<Object>> waitingScopes = new HashMap<>();
+    // Names are needed only while a CPU could still report this output in a warning.
+    private final Map<ProfileKey, String> displayNames = new HashMap<>();
     private final Map<Object, Map<ProfileKey, Long>> lastProgressTicks = new IdentityHashMap<>();
     private final Map<Object, CapacityState> capacities = new IdentityHashMap<>();
     private final Map<Object, WaitingState> waiting = new IdentityHashMap<>();
@@ -53,6 +55,7 @@ public final class CraftProfiler {
             pending.clear();
             pendingScopes.clear();
             waitingScopes.clear();
+            displayNames.clear();
             lastProgressTicks.clear();
             capacities.clear();
             waiting.clear();
@@ -147,6 +150,11 @@ public final class CraftProfiler {
     }
 
     public void start(ProfileKey key, Object scope, long amount, ProfileUnit unit, long tick) {
+        start(key, scope, amount, unit, tick, null);
+    }
+
+    public void start(
+            ProfileKey key, Object scope, long amount, ProfileUnit unit, long tick, String name) {
         if (!enabled || amount <= 0) {
             return;
         }
@@ -163,6 +171,7 @@ public final class CraftProfiler {
                 .computeIfAbsent(key, ignored -> new PendingCrafts())
                 .start(amount);
         index(pendingScopes, key, scope);
+        if (name != null && !name.isBlank()) displayNames.put(key, name);
         lastProgressTicks.computeIfAbsent(scope, ignored -> new HashMap<>()).putIfAbsent(key, tick);
         history.start(key, unit, tick);
     }
@@ -565,6 +574,10 @@ public final class CraftProfiler {
         return statuses.rememberedReasons(liveScope == null ? null : pending.get(liveScope));
     }
 
+    public String displayName(ProfileKey key) {
+        return key == null ? "?" : displayNames.getOrDefault(key, key.outputId());
+    }
+
     public boolean hasPending(ProfileKey key) {
         return key != null && pendingScopes.containsKey(key);
     }
@@ -592,6 +605,7 @@ public final class CraftProfiler {
         pending.values().removeIf(Map::isEmpty);
         capacities.keySet().retainAll(pending.keySet());
         pendingScopes.remove(key);
+        forgetInactiveName(key);
         lastProgressTicks.values().forEach(scoped -> scoped.remove(key));
         lastProgressTicks.values().removeIf(Map::isEmpty);
         delays.forget(key);
@@ -637,6 +651,7 @@ public final class CraftProfiler {
         pending.clear();
         pendingScopes.clear();
         waitingScopes.clear();
+        displayNames.clear();
         lastProgressTicks.clear();
         capacities.clear();
         waiting.clear();
@@ -649,10 +664,19 @@ public final class CraftProfiler {
                 .add(scope);
     }
 
-    private static void unindex(Map<ProfileKey, Set<Object>> index, ProfileKey key, Object scope) {
+    private void unindex(Map<ProfileKey, Set<Object>> index, ProfileKey key, Object scope) {
         var scopes = index.get(key);
         scopes.remove(scope);
-        if (scopes.isEmpty()) index.remove(key);
+        if (scopes.isEmpty()) {
+            index.remove(key);
+            forgetInactiveName(key);
+        }
+    }
+
+    private void forgetInactiveName(ProfileKey key) {
+        if (!pendingScopes.containsKey(key) && !waitingScopes.containsKey(key)) {
+            displayNames.remove(key);
+        }
     }
 
     private void removeWaiting(Object scope) {
