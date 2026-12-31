@@ -294,6 +294,15 @@ public final class CraftProfiler {
     }
 
     public void clearPending(Object scope) {
+        clearPending(scope, true);
+    }
+
+    /** Drop the old CPU identity without invalidating saved diagnostics for the reloaded job. */
+    public void detach(Object scope) {
+        clearPending(scope, false);
+    }
+
+    private void clearPending(Object scope, boolean finished) {
         suspended.remove(scope);
         ignoreRemembered.remove(scope);
         missingProviders.clear(scope);
@@ -311,7 +320,7 @@ public final class CraftProfiler {
         for (var key : removed.keySet()) {
             unindex(pendingScopes, key, scope);
             if (!hasPending(key)) {
-                statuses.forgetStatus(key);
+                if (finished) statuses.forgetStatus(key);
                 history.discardEmptyInterval(key);
             }
         }

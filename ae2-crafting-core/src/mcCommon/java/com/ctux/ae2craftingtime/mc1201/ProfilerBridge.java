@@ -7,6 +7,7 @@ import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
+import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.blockentity.networking.ControllerBlockEntity;
 import appeng.me.service.CraftingService;
 import com.ctux.ae2craftingtime.core.ChanceOutputTracker;
@@ -40,6 +41,7 @@ import net.minecraft.core.BlockPos;
 
 public final class ProfilerBridge {
     private static final class Session {
+        final Set<CraftingBlockEntity> removedNodes = new HashSet<>();
         final CraftProfiler profiler;
         final TtcAccuracyTracker accuracy;
         final ChanceOutputTracker chance = new ChanceOutputTracker();
@@ -64,6 +66,7 @@ public final class ProfilerBridge {
     public static void endServer(net.minecraft.server.MinecraftServer server) {
         if (RECOVERY.server() != server) return;
         RECOVERY.stop(server);
+        IssueService.clear();
         var config = ServerOptionsRuntime.current();
         session = new Session(config.maxSamples(), config.outlierMultiplier(), null);
     }
@@ -345,7 +348,26 @@ public final class ProfilerBridge {
         }
     }
 
+    static void checkRemovedCpu(CraftingBlockEntity host) {
+        session.removedNodes.add(host);
+    }
+
+    // Grid splits also remove nodes. Wait until chunk saving and block removal have finished.
+    private static void releaseRemovedCpus(Session current) {
+        for (var host : current.removedNodes) {
+            if (!host.isRemoved() || !host.isCoreBlock()) continue;
+            var scope = host.getCluster();
+            if (scope == null) continue;
+            current.accuracy.finish(scope, false, 0, 0);
+            current.profiler.detach(scope);
+            releaseScope(scope, recoveryServer());
+            com.ctux.ae2craftingtime.core.DebugHub.endJob(scope);
+        }
+        current.removedNodes.clear();
+    }
+
     public static boolean flushCompletedSamples() {
+        releaseRemovedCpus(session);
         var current = session;
         var enabled = isEnabled();
         flushProviderState();
@@ -699,14 +721,10 @@ public final class ProfilerBridge {
         session.accuracy.finish(scope, success && isEnabled()
                 && ServerOptionsRuntime.enabled(com.ctux.ae2craftingtime.core.OptionFeature.ACCURACY_RECORDING), tick, nanoTime);
         session.profiler.clearPending(scope);
-        ProviderStartTracker.clear(scope);
-        session.chance.clear(scope);
-        CorePresentationSink.clearWarnings(scope);
+        releaseScope(scope, server);
         // Identical outputs on another CPU/network still need red: only clear
         // and forget keys with no remaining live tracking.
         var releasable = highlightKeys.stream().filter(key -> key != null && !session.profiler.hasActiveOutput(key, owner)).toList();
-        IssueService.finish(scope);
-        CorePresentationSink.clearScope(scope, server);
         // Finished and cancelled targets must never return after a reload:
         // forget their provider fallback and their click records as well as
         // their statuses, so stale chat links expire instead of highlighting
@@ -728,6 +746,14 @@ public final class ProfilerBridge {
                                 com.ctux.ae2craftingtime.core.DebugEvent.Outcome.COMPLETED :
                                 com.ctux.ae2craftingtime.core.DebugEvent.Outcome.CANCELLED));
         com.ctux.ae2craftingtime.core.DebugHub.endJob(scope);
+    }
+
+    private static void releaseScope(Object scope, net.minecraft.server.MinecraftServer server) {
+        ProviderStartTracker.clear(scope);
+        session.chance.clear(scope);
+        CorePresentationSink.clearWarnings(scope);
+        IssueService.finish(scope);
+        CorePresentationSink.clearScope(scope, server);
     }
 
     /** Ends tracking when the addon has no active world; failure drops the accuracy sample. */

@@ -12,6 +12,11 @@ public final class IssueService extends IssueStorage implements IGridService {
     private static final Gson JSON = new Gson();
     private record ScopeHistory(IssueHistory history, String networkId) { }
     private static final Map<Object, ScopeHistory> SCOPES = new IdentityHashMap<>();
+    @Override public void removeNode(IGridNode node) {
+        if (node.getOwner() instanceof appeng.blockentity.crafting.CraftingBlockEntity host)
+            ProfilerBridge.checkRemovedCpu(host);
+    }
+
     private final IssueHistory history = new IssueHistory();
     private static final String PROFILE_ID = "ae2craftingtime:profile_grid_v1";
     private final ControllerlessNetworkId profileId = new ControllerlessNetworkId();
