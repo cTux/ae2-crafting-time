@@ -8,6 +8,7 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.client.gui.me.crafting.CraftingCPUScreen;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
+import com.ctux.ae2craftingtime.mc1201.StatsRequestContext;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -385,6 +386,7 @@ final class ProviderDispatchStatusScenario {
                 && serverStep(
                         minecraft,
                         player -> {
+                            logInputReasons(player);
                             fixture.provider(player)
                                     .getLogic()
                                     .getConfigManager()
@@ -424,15 +426,7 @@ final class ProviderDispatchStatusScenario {
                                         + snapshot.rows().get(0).activeAmount()
                                         + " elapsedMs="
                                         + (System.nanoTime() - changedAt) / 1_000_000);
-                        if (!advancedFixture()) {
-                            var cpu = fixture.cpu(player).getCluster();
-                            System.out.println(
-                                    "AE2CT input-fixture serverReasons="
-                                            + ProfilerBridge.liveBlockReasons(
-                                                    cpu,
-                                                    cpu.getGrid(),
-                                                    player.level().getGameTime()));
-                        }
+                        logInputReasons(player);
                         for (int slot = 0; slot < target.getContainerSize(); slot++) {
                             target.setItem(
                                     slot,
@@ -449,6 +443,7 @@ final class ProviderDispatchStatusScenario {
             if (serverStep(
                     minecraft,
                     player -> {
+                        logInputReasons(player);
                         ((Container) player.level().getBlockEntity(fixture.targetPosition()))
                                 .setItem(0, new ItemStack(Items.COBBLESTONE, 63));
                         return true;
@@ -518,6 +513,19 @@ final class ProviderDispatchStatusScenario {
             controlPhase++;
         }
         return controlPhase == 5;
+    }
+
+    private static void logInputReasons(ServerPlayer player) {
+        var context = StatsRequestContext.current(player);
+        var cpu = java.util.Objects.requireNonNull(context.craftingCpu());
+        var tick = player.level().getGameTime();
+        System.out.println(
+                "AE2CT input-fixture tick="
+                        + tick
+                        + " cpu="
+                        + cpu.getClass().getSimpleName()
+                        + " serverReasons="
+                        + ProfilerBridge.liveBlockReasons(cpu, context.grid(), tick));
     }
 
     static int recoverySlotCount(int slot, int slots) {
