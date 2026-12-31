@@ -390,13 +390,15 @@ final class ProviderDispatchStatusScenario {
                                     .getConfigManager()
                                     .putSetting(Settings.BLOCKING_MODE, YesNo.NO);
                             var target =
-                                    (Container) player.level().getBlockEntity(fixture.targetPosition());
+                                    (Container)
+                                            player.level().getBlockEntity(fixture.targetPosition());
                             for (int slot = 0; slot < target.getContainerSize(); slot++) {
                                 target.setItem(
                                         slot,
                                         new ItemStack(
                                                 Items.COBBLESTONE,
-                                                recoverySlotCount(slot, target.getContainerSize())));
+                                                recoverySlotCount(
+                                                        slot, target.getContainerSize())));
                             }
                             return true;
                         })) {
@@ -427,7 +429,9 @@ final class ProviderDispatchStatusScenario {
                             System.out.println(
                                     "AE2CT input-fixture serverReasons="
                                             + ProfilerBridge.liveBlockReasons(
-                                                    cpu, cpu.getGrid(), player.serverLevel().getGameTime()));
+                                                    cpu,
+                                                    cpu.getGrid(),
+                                                    player.level().getGameTime()));
                         }
                         for (int slot = 0; slot < target.getContainerSize(); slot++) {
                             target.setItem(
