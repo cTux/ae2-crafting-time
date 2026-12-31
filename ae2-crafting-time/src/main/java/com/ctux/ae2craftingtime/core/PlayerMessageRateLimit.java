@@ -9,6 +9,14 @@ public final class PlayerMessageRateLimit {
 
     private final Map<UUID, Long> lastMessageByPlayer = new HashMap<>();
 
+    public void clear(UUID playerId) {
+        lastMessageByPlayer.remove(playerId);
+    }
+
+    public void clear() {
+        lastMessageByPlayer.clear();
+    }
+
     public boolean allow(UUID playerId, long nowMillis) {
         var previous = lastMessageByPlayer.get(playerId);
         if (previous != null && nowMillis - previous < COOLDOWN_MILLIS) {
