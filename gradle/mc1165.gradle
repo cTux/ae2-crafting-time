@@ -1,0 +1,10 @@
+repositories {
+    maven {
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+sourceSets.main.java.srcDir rootProject.file('versions/1.16.5-common/src/main/java')
+tasks.named('compileJava', JavaCompile) {
+    options.release = 8
+}
