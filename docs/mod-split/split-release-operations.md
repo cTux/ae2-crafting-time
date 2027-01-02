@@ -51,6 +51,11 @@ Minecraft versions with links to the matching JARs. Standalone has no
 separate announcement. Run `bash scripts/test-discord-release-announcement.sh`
 to check the message offline.
 
+For Minecraft 1.16.5, build with Java 8 available alongside the other toolchains.
+[Forge and Fabric](../1.16.5-live-checks.md) each ship six files. Both need AE2.
+Fabric also needs Fabric API for every file. Neither loader needs GuideME.
+Forge 36 packages Core, Time and Guide together without nested JARs.
+
 Forge 1.18.2 and 1.19.2 each build six distributions. For ATM7, use
 `mc_1_18_2_forge` and `1.18.2-forge` in the commands below.
 For ATM8, follow these steps. Use Java 17 and run
@@ -65,7 +70,7 @@ version bump, approval, staging and verification steps.
 
 Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
 `python`. Each target builds `ae2-crafting-time-standalone` from the final
-Core JAR with Time and Guide nested inside. Forge 1.18.2 and 1.19.2 need only AE2. Each mod keeps its own version.
+Core, Time and Guide JARs. Forge 1.18.2 and 1.19.2 need only AE2. Each mod keeps its own version.
 Standalone has its own version. A change to a bundled component can ship
 without bumping the other components. Publish the bundle to GitHub and
 CurseForge without a separate Discord post.

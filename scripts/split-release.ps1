@@ -69,7 +69,7 @@ function Assert-Artifact($item, $target, [string]$path) {
         $expected = @('ae2')
         if ($legacy) { $expected = @('appliedenergistics2') }
         if ($item.id -ne 'core') { $expected += 'ae2craftingcore' }
-        if (!$legacy -and $item.id -eq 'guide' -and $target.loader -ne 'fabric' -and $target.id -notin '1.18.2-forge','1.19.2-forge') { $expected += 'guideme' }
+        if (!$legacy -and $item.id -eq 'guide' -and $target.loader -ne 'fabric' -and $target.id -notin '1.16.5-forge','1.18.2-forge','1.19.2-forge') { $expected += 'guideme' }
         $dependencies = @()
         if ($target.loader -eq 'fabric') {
             $meta = Read-ZipText $zip 'fabric.mod.json' | ConvertFrom-Json
@@ -123,8 +123,8 @@ function Get-Relations($item, $target) {
     $slugs = @('applied-energistics-2')
     if ($item.id -notin 'core','standalone') { $slugs += 'ae2-crafting-core' }
     if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
-        $target.id -notin '1.18.2-forge','1.19.2-forge') { $slugs += 'guideme' }
-    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) { $slugs += 'fabric-api' }
+        $target.id -notin '1.16.5-forge','1.18.2-forge','1.19.2-forge') { $slugs += 'guideme' }
+    if ($target.loader -eq 'fabric' -and ($target.minecraftVersion -eq '1.16.5' -or $item.id -in @('guide', 'monitor', 'debug', 'standalone'))) { $slugs += 'fabric-api' }
     $slugs | ForEach-Object { [ordered]@{ slug = $_; type = 'requiredDependency' } }
     foreach ($project in $item.curseDiscovery) {
         if ($project.files.($target.id)) {
@@ -137,10 +137,10 @@ function Get-ModrinthRelations($item, $target) {
     $relations = @([ordered]@{ slug = 'applied-energistics-2'; projectId = 'XxWD5pD3'; type = 'required' })
     if ($item.id -notin 'core','standalone') { $relations += [ordered]@{ slug = 'ae2-crafting-core'; projectId = $null; type = 'required' } }
     if ($item.id -in 'guide','standalone' -and $target.loader -ne 'fabric' -and
-        $target.id -notin '1.18.2-forge','1.19.2-forge') {
+        $target.id -notin '1.16.5-forge','1.18.2-forge','1.19.2-forge') {
         $relations += [ordered]@{ slug = 'guideme'; projectId = 'Ck4E7v7R'; type = 'required' }
     }
-    if ($target.loader -eq 'fabric' -and $item.id -in @('guide', 'monitor', 'debug', 'standalone')) {
+    if ($target.loader -eq 'fabric' -and ($target.minecraftVersion -eq '1.16.5' -or $item.id -in @('guide', 'monitor', 'debug', 'standalone'))) {
         $relations += [ordered]@{ slug = 'fabric-api'; projectId = 'P7dR8mSH'; type = 'required' }
     }
     if ($item.id -eq 'time' -and $target.client -eq 'prism') {
@@ -153,7 +153,7 @@ function Get-ModrinthRelations($item, $target) {
     return $relations
 }
 
-if ($targets.Count -ne 6 -or $config.products.Count -ne 6 -or
+if ($targets.Count -ne 8 -or $config.products.Count -ne 6 -or
     (@($config.stageOrder) -join ',') -ne 'core,time,guide,monitor,debug,standalone') { throw 'Unexpected split selection or target matrix' }
 foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508), @('monitor', 1884429), @('debug', 1891511), @('standalone', 1906288))) {
     if (@($config.products | Where-Object { $_.id -eq $pair[0] -and $_.curseProjectId -eq $pair[1] }).Count -ne 1) {
@@ -162,11 +162,8 @@ foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508),
 }
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
-# Validate development archives separately so no release selection can stage them.
 if ($Mode -eq 'Check1165') {
-    $targets = foreach ($loader in 'forge','fabric') {
-        [pscustomobject]@{ id = "1.16.5-$loader"; loader = $loader; minecraftVersion = '1.16.5' }
-    }
+    $targets = @($targets | Where-Object minecraftVersion -eq '1.16.5')
 }
 $rows = @()
 foreach ($productId in $config.stageOrder) {
@@ -217,10 +214,10 @@ foreach ($productId in $config.stageOrder) {
 if ($Mode -eq 'Check1165') {
     if ($rows.Count -ne 12) { throw 'Expected six 1.16.5 distributions per loader' }
     Write-Json (Join-Path $root 'build/1.16.5-archives.json') $rows
-    Write-Host 'Verified 12 development JARs for Minecraft 1.16.5'
+    Write-Host 'Verified 12 production JARs for Minecraft 1.16.5'
     return
 }
-if ($rows.Count -ne 36 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
+if ($rows.Count -ne 48 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
 if ($FeatureProduct -and $IncludeTarget) { throw 'Feature releases must include every target' }
 foreach ($id in $FeatureProduct) {
