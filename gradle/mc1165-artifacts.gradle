@@ -7,7 +7,7 @@ def destination = rootProject.layout.buildDirectory.dir("split-artifacts/$projec
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
 
-def chapters = new File(legacy, 'guide/resources/assets/ae2craftingguide/craftingguide')
+def chapters = rootProject.file('versions/1.16.5-common/src/main/guide')
 def languages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
 def guidePages = tasks.register('guidePages') {
     inputs.dir(chapters)
@@ -17,12 +17,13 @@ def guidePages = tasks.register('guidePages') {
     doLast {
         ['en_us', 'uk_ua'].each { locale ->
             def text = new groovy.json.JsonSlurper().parse(new File(languages, locale + '.json'), 'UTF-8')
-            def source = locale == 'en_us' ? chapters : new File(chapters, '_' + locale)
-            ['core', 'time', 'monitor', 'debug'].each { name ->
-                text['guide.ae2craftingtime.' + name] = new File(source, name + '.md')
-                        .readLines('UTF-8').findAll { !it.endsWith('](index.md)') }
-                        .join('\n').replaceFirst('^# ', '').trim()
+            def content = new groovy.json.JsonSlurper().parse(new File(chapters, locale + '.json'), 'UTF-8')
+            def sections = ['core', 'time', 'controls', 'warnings', 'monitor', 'debug']
+            def expected = ['guide.ae2craftingtime.index'] + sections.collectMany { ["guide.ae2craftingtime.$it".toString(), "guide.ae2craftingtime.${it}.title".toString()] }
+            if (content.keySet() != expected.toSet() || content.values().any { !it.trim() }) {
+                throw new GradleException("Missing 1.16.5 guide text for $locale")
             }
+            text.putAll(content)
             folder.get().file(locale + '.json').asFile.setText(groovy.json.JsonOutput.toJson(text), 'UTF-8')
         }
     }
