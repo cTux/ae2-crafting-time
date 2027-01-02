@@ -9,6 +9,25 @@ permissions:
   contents: read
 
 jobs:
+  mc1165:
+    name: Build 1.16.5 production and test drivers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check both loaders without publishing
+        run: >-
+          bash ./gradlew -Pmc1165 --configure-on-demand
+          :forge_1_16_5:checkSplitArtifacts :forge_1_16_5:checkSplitDrivers
+          :fabric_1_16_5:checkSplitArtifacts :fabric_1_16_5:checkSplitDrivers
+
   build:
     name: Build all mod JARs
     runs-on: ubuntu-latest

@@ -169,3 +169,30 @@ split.configure { dependsOn standalone }
 verify.configure {
     doLast { providers.exec { commandLine standaloneArgs('verify') }.result.get().assertNormalExitValue() }
 }
+
+sourceSets {
+    testDriver {
+        java.srcDir '../../versions/1.16.5-common/src/testDriver/java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+tasks.named('compileTestDriverJava', JavaCompile) {
+    options.release = 8
+    options.compilerArgs.add('-proc:none')
+}
+def driver = tasks.register('driverUnmappedJar',Jar) {
+    archiveClassifier = 'driver'
+    from sourceSets.testDriver.output
+}
+def driverJar = tasks.register('driverMappedJar',project.ext.splitRemapJarTaskType) {
+    inputFile = driver.flatMap { it.archiveFile }
+    archiveFileName = "ae2-crafting-time-test-driver-$loader-1.16.5.jar"
+    destinationDirectory = rootProject.layout.buildDirectory.dir("split-drivers/$projectDir.name")
+    addNestedDependencies = false
+}
+tasks.register('checkSplitDrivers') {
+    dependsOn driverJar
+    doLast {
+        zipTree(driverJar.get().archiveFile).matching { include '**/LiveFixture.class' }.singleFile
+    }
+}

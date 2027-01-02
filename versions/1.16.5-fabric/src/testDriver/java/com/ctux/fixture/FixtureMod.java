@@ -1,0 +1,26 @@
+package com.ctux.fixture;
+
+import appeng.tile.misc.InterfaceTileEntity;
+import appeng.tile.storage.ChestTileEntity;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.world.item.ItemStack;
+
+public final class FixtureMod implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        if (!Boolean.getBoolean("ae2ct.fixture")) return;
+        ClientTickEvents.END_CLIENT_TICK.register(client -> LiveFixture.client());
+        ServerTickEvents.END_SERVER_TICK.register(LiveFixture::server);
+    }
+
+    static void fill(
+            ChestTileEntity chest,
+            InterfaceTileEntity provider,
+            ItemStack cell,
+            ItemStack pattern) {
+        chest.getInternalInventory().forceSetInvStack(1, cell);
+        provider.getInventoryByName("patterns").forceSetInvStack(0, pattern);
+    }
+}
