@@ -9,19 +9,37 @@ SHA-256 digests. Missing history or a bad download stops the comparison.
 
 ZIP timestamps, compression, entry order and the mod's own generated version
 numbers don't trigger a release. Changes to classes, resources or dependencies
-do. Check the resulting files before bumping only the selected products in
-`gradle/mod-versions.properties` and `scripts/split-release.json`. Update their
-notes, rebuild and preview again. When a product adds support for a new
-Minecraft version, increase its minor version and reset the patch to zero.
-For example, Crafting Time goes from 2.0.4 to 2.1.0. Update the new matrix
-row's `initialVersion` to the first Crafting Time release for that target. Stage requires a newer product version.
-An empty preview means there's nothing to publish.
+do. Run these commands in PowerShell 7.3+ after building the production JARs.
 
-To force a specific set, pass e.g. `-IncludeProduct core,time -IncludeTarget 1.20.1-forge`.
-Omit either filter to include every value on that axis. Use `-FullRelease` for
-all enabled files. Repeat the same options for Compare, Preview and Stage.
-Verify reads the approved selection from the Stage receipt directory because
-the published baselines will have moved.
+```powershell
+./scripts/split-release.ps1 -Mode Compare
+./scripts/split-release.ps1 -Mode Prepare
+./gradlew.bat splitArtifacts
+./scripts/split-release.ps1 -Mode Compare
+```
+
+Compare shows the published baseline and the next version for each selected
+file. Prepare writes only version settings in `gradle/mod-versions.properties`.
+Each changed product and target gets its own next patch. A target override
+like `timeVersion.1.20.1-forge=2.3.4` takes precedence over `timeVersion`.
+An empty plan leaves the file alone. Repeating Prepare before publication
+uses the same published baseline. If rebuilding changes a bundle or dependency,
+repeat Prepare and rebuild until the selected versions match Compare.
+
+For a feature, add `-FeatureProduct time,standalone` to explicitly advance
+those products to their respective next minor at patch zero. Each must have
+a change on at least one target. All its enabled targets then ship together.
+Other changed products still get patches. To narrow the plan, use
+`-IncludeProduct time` or, for patches only, `-IncludeTarget 1.20.1-forge`.
+Filters cannot force unchanged files. Use the same options for Compare,
+Prepare, Preview and Stage. Update the affected changelogs, commit the
+settings and notes, rebuild and run `./scripts/split-release.ps1 -Mode Preview`.
+Stop on an empty plan. Stage checks every selected version before uploading.
+
+Use Preview's exact `releaseTags` for GitHub. Complete releases at one
+version keep their numeric tag. Partial or mixed releases use a patch tag
+derived from the selected filenames so different targets can ship the same
+patch number on different days. Verify reads the approved set from Stage.
 
 For each partial product, include its exact `releaseBodyMarkers` comment from
 Preview in the approved GitHub release body. Discord checks the listed targets
@@ -48,12 +66,9 @@ version bump, approval, staging and verification steps.
 Run `pwsh ./scripts/build-all-versions.ps1` with Python 3.9+ on PATH as
 `python`. Each target builds `ae2-crafting-time-standalone` from the final
 Core JAR with Time and Guide nested inside. Forge 1.18.2 and 1.19.2 need only AE2. Each mod keeps its own version.
-Standalone uses `timeVersion` for its filename, upload and GitHub tag
-`standalone-release-<timeVersion>`. Only change Time's version in the two
-release files. If Core or Guide changes after that Standalone version ships,
-bump Time before shipping another bundle. The separate Time download still
-follows changed-file selection. Publish it to GitHub and CurseForge without a
-separate Discord post. Core, Time and Guide keep their usual announcements.
+Standalone has its own version. A change to a bundled component can ship
+without bumping the other components. Publish the bundle to GitHub and
+CurseForge without a separate Discord post.
 
 Preview with `./scripts/split-release.ps1 -Mode Preview -IncludeProduct standalone`.
 The [Standalone project](https://authors.curseforge.com/#/projects/1906288/files)
@@ -106,7 +121,7 @@ file ID and metadata manually. Do not delete or edit an uncertain receipt and
 rerun blindly. Read every accepted file ID back in the CurseForge Authors UI;
 the author upload token is not a `api.curseforge.com` API key. Before staging or
 resuming, confirm the exact author-side file lists and every existing receipt.
-A product's `completed.json` is written only after all selected
+Each product version's `completed-<digest>.json` is written only after all selected
 targets have accepted receipts; this is **staging completion**, not moderator
 approval, downloadable files or public release. Stop if an already uploaded
 file has no receipt. Any changed JAR, metadata, note or source revision needs a

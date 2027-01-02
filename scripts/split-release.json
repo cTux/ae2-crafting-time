@@ -4,7 +4,6 @@
       "id": "core",
       "stem": "ae2-crafting-core",
       "modId": "ae2craftingcore",
-      "version": "1.2.2",
       "curseProjectId": 1891504,
       "curseSlug": "ae2-crafting-core",
       "modrinthProjectId": null
@@ -13,7 +12,6 @@
       "id": "time",
       "stem": "ae2-crafting-time",
       "modId": "ae2craftingtime",
-      "version": "2.3.3",
       "curseProjectId": 1591476,
       "curseSlug": "ae2-crafting-time",
       "curseDiscovery": [
@@ -44,7 +42,6 @@
       "id": "guide",
       "stem": "ae2-crafting-guide",
       "modId": "ae2craftingguide",
-      "version": "1.1.0",
       "curseProjectId": 1891508,
       "curseSlug": "ae2-crafting-guide",
       "modrinthProjectId": null
@@ -53,7 +50,6 @@
       "id": "monitor",
       "stem": "ae2-crafting-issues-monitor",
       "modId": "ae2issuesmonitor",
-      "version": "1.2.0",
       "curseProjectId": 1884429,
       "curseSlug": "ae2-crafting-issues-monitor",
       "modrinthProjectId": null
@@ -62,7 +58,6 @@
       "id": "debug",
       "stem": "ae2-crafting-debug",
       "modId": "ae2craftingdebug",
-      "version": "1.1.1",
       "curseProjectId": 1891511,
       "curseSlug": "ae2-crafting-debug",
       "modrinthProjectId": null

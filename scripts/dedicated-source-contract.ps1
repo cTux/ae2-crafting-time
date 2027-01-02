@@ -195,6 +195,9 @@ function Get-DedicatedGraph([string]$Target, [string]$BundleDirectory, [string]$
     $targetParts = $Target.Split('-')
     $splitSuffix = "$($targetParts[1])-$($targetParts[0]).jar"
     $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+    foreach ($key in @($versions.Keys)) {
+        if ($versions["$key.$Target"]) { $versions[$key] = $versions["$key.$Target"] }
+    }
     $splitConsumers = @("ae2-crafting-core-$($versions.coreVersion)-$splitSuffix",
         "ae2-crafting-time-$($versions.timeVersion)-$splitSuffix", "ae2-crafting-guide-$($versions.guideVersion)-$splitSuffix",
         "ae2-crafting-issues-monitor-$($versions.monitorVersion)-$splitSuffix", "ae2-crafting-debug-$($versions.debugVersion)-$splitSuffix")

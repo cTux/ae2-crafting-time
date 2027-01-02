@@ -10,5 +10,5 @@ case "$1" in
   debug-release-*)   product=debug;   webhook=DISCORD_DEBUG_RELEASE_WEBHOOK_URL ;;
   *) exit 0 ;;
 esac
-[[ "$1" =~ ^([a-z]+-)?release-[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+[[ "$1" =~ ^([a-z]+-)?release-([0-9]+\.[0-9]+\.[0-9]+|patch-[0-9a-f]{12})$ ]] || exit 0
 printf 'product=%s\nwebhook=%s\n' "$product" "$webhook"

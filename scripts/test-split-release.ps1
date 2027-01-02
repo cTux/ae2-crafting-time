@@ -12,8 +12,12 @@ if ($LASTEXITCODE) { throw 'Version comparison checks failed' }
 # Simulate a partial Core release followed by the previous complete set.
 $settings = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 $products = $settings.products
-$timeVersion = ($products | Where-Object id -eq 'time').version
-$products | Where-Object id -eq 'standalone' | Add-Member -NotePropertyName version -NotePropertyValue $timeVersion
+$versions = ConvertFrom-StringData (Get-Content "$root/gradle/mod-versions.properties" -Raw)
+function Read-Version($id, $target) {
+    $override = $versions["$($id)Version.$target"]
+    if ($override) { return $override }
+    return $versions["$($id)Version"]
+}
 $matrix = Get-Content "$PSScriptRoot/release-matrix.json" -Raw | ConvertFrom-Json
 $mockReleases = @()
 $downloads = @{}
@@ -22,7 +26,7 @@ foreach ($mod in $products) {
     $assets = foreach ($entry in $matrix) {
         if ($entry.products -and $mod.id -notin $entry.products) { continue }
         $suffix = "$($entry.loader)-$($entry.minecraftVersion).jar"
-        $jar = "$root/build/split-artifacts/$($entry.id)/$($mod.stem)-$($mod.version)-$suffix"
+        $jar = "$root/build/split-artifacts/$($entry.id)/$($mod.stem)-$(Read-Version $mod.id $entry.id)-$suffix"
         $hash = (Get-FileHash -LiteralPath $jar).Hash.ToLowerInvariant()
         $downloads[$hash] = $jar
         @{ name="$($mod.stem)-0.0.1-$suffix"; digest="sha256:$hash" }
@@ -30,8 +34,10 @@ foreach ($mod in $products) {
     $mockReleases += @{ tag_name="${prefix}release-0.0.1"; assets=$assets }
 }
 $priorCore = $mockReleases[0].assets
-$mockReleases = @(@{tag_name='core-release-0.0.2'; assets=@(@{
-    name=$priorCore[0].name.Replace('0.0.1','0.0.2'); digest=$priorCore[0].digest
+$core = [version](Read-Version core '1.20.1-forge')
+$priorVersion = if ($core.Build) { "$($core.Major).$($core.Minor).$($core.Build - 1)" } else { '0.0.2' }
+$mockReleases = @(@{tag_name='core-release-patch-abcdef012345'; assets=@(@{
+    name=$priorCore[0].name.Replace('0.0.1',$priorVersion); digest=$priorCore[0].digest
 })}) + $mockReleases
 function script:gh {
     $global:LASTEXITCODE = 0
@@ -64,14 +70,23 @@ $plan = $partial[0] | ConvertFrom-Json
 if ($plan.files.Count -ne 1 -or $plan.stageOrder -join ',' -ne 'core' -or
     $plan.releaseBodyMarkers.core -ne '<!-- release-targets: 1.20.1-forge -->') { throw 'Wrong partial release plan' }
 $explicit = & $script -Mode Preview -IncludeProduct guide -IncludeTarget 1.20.1-fabric 6>&1
-if (($explicit[0] | ConvertFrom-Json).files[0].product -ne 'guide') { throw 'Explicit selection failed' }
+if (($explicit[0] | ConvertFrom-Json).files.Count) { throw 'Filter forced an unchanged JAR' }
+if ($plan.releaseTags.core -notmatch '^core-release-patch-[0-9a-f]{12}$') { throw 'Missing partial tag' }
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
 if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 36) {
     throw 'Split comparison must cover all product/target pairs'
 }
-$preview = & $script -Mode Preview -FullRelease 6>&1 2>&1
+$partialHistory = $mockReleases
+# Simulate a payload change on every target to inspect all platform metadata.
+$mockReleases = $partialHistory[1..6] | ConvertTo-Json -Depth 6 | ConvertFrom-Json
+foreach ($release in $mockReleases) {
+    foreach ($asset in $release.assets) {
+        $asset.digest = if ($asset.digest -eq $priorCore[0].digest) { $priorCore[1].digest } else { $priorCore[0].digest }
+    }
+}
+$preview = & $script -Mode Preview 6>&1 2>&1
 if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval digest: [0-9a-f]{64}$' }).Count) {
     throw 'Split preview lacks an approval digest'
 }
@@ -116,9 +131,32 @@ foreach ($file in $files) {
         throw "Unexpected notes for $($file.fileName)"
     }
 }
+# Use the immediate predecessor of each staged JAR. A product on x.y.0
+# across all targets is an explicit feature. Skip unchanged zero patches.
+$features = @()
+foreach ($mod in $products) {
+    $group = @($files | Where-Object product -eq $mod.id)
+    $release = $mockReleases[[array]::IndexOf($products, $mod)]
+    $release.tag_name = $release.tag_name.Replace('0.0.1','patch-abcdef012345')
+    $feature = @($group.version | Sort-Object -Unique).Count -eq 1 -and ([version]$group[0].version).Build -eq 0
+    if ($feature) { $features += $mod.id }
+    for ($i = 0; $i -lt $group.Count; $i++) {
+        $v = [version]$group[$i].version
+        $previous = if ($feature) { "$($v.Major).$($v.Minor - 1).4" }
+                    elseif ($v.Build) { "$($v.Major).$($v.Minor).$($v.Build - 1)" }
+                    else {
+                        $release.assets[$i].digest = "sha256:$($group[$i].sha256)"
+                        $group[$i].version
+                    }
+        $release.assets[$i].name = $release.assets[$i].name.Replace('0.0.1',$previous)
+    }
+}
+$stageHistory = $mockReleases
+$preview = & $script -Mode Preview -FeatureProduct $features 6>&1
+$files = ($preview[0] | ConvertFrom-Json).files
 $digest = [regex]::Match(([string]::Join("`n", @($preview))), 'Approval digest: ([0-9a-f]{64})').Groups[1].Value
 $errorText = $null
-try { & $script -Mode Stage -FullRelease -ApprovalDigest ('0' * 64) -AuthorSettingsVerified 2>&1 | Out-Null }
+try { & $script -Mode Stage -FeatureProduct $features -ApprovalDigest ('0' * 64) -AuthorSettingsVerified 2>&1 | Out-Null }
 catch { $errorText = $_.Exception.Message }
 if ($errorText -notmatch 'Approval digest') { throw 'Wrong digest did not block staging' }
 $after = if (Test-Path -LiteralPath $receipts) {
@@ -146,27 +184,27 @@ $testRoot = Join-Path $receipts ('offline-test-' + [guid]::NewGuid().ToString('N
 try {
     $first = Join-Path $testRoot 'partial'
     $errorText = $null
-    try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
+    try { & $script -Mode Stage -FeatureProduct $features -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
     catch { $errorText = $_.Exception.Message }
     if ($errorText -notmatch 'simulated rejection' -or $global:uploadCount -ne 2) { throw 'Mocked partial upload did not stop at the failed response' }
-    $coreReceipts = @(Get-ChildItem (Join-Path $first "core/$($products[0].version)") -Filter '*.json')
-    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first "core/$($products[0].version)/completed.json"))) { throw 'Partial Core upload advanced completion' }
-    $pending = Get-Content (Join-Path $first "core/$($products[0].version)/1.20.1-fabric.json") -Raw | ConvertFrom-Json
+    $coreReceipts = @(Get-ChildItem (Join-Path $first "core/$($files[0].version)") -Filter '*.json')
+    if ($coreReceipts.Count -ne 2 -or (Test-Path (Join-Path $first "core/$($files[0].version)/completed-$digest.json"))) { throw 'Partial Core upload advanced completion' }
+    $pending = Get-Content (Join-Path $first "core/$($files[0].version)/1.20.1-fabric.json") -Raw | ConvertFrom-Json
     if ($pending.status -ne 'uncertain' -or $pending.error -notmatch 'simulated rejection' -or $pending.error -match 'offline-test-token') {
         throw 'Failed upload receipt lost its sanitized diagnostic'
     }
     $errorText = $null
-    try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
+    try { & $script -Mode Stage -FeatureProduct $features -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $first 2>&1 | Out-Null }
     catch { $errorText = $_.Exception.Message }
     if ($errorText -notmatch 'Uncertain receipt' -or $global:uploadCount -ne 2) { throw 'Uncertain receipt permitted a duplicate upload' }
 
     $second = Join-Path $testRoot 'product-boundary'
     $global:uploadCount = 0
     $global:failAt = $matrix.Count + 1
-    try { & $script -Mode Stage -FullRelease -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
+    try { & $script -Mode Stage -FeatureProduct $features -ApprovalDigest $digest -AuthorSettingsVerified -AuthorFileListVerified -ReceiptDirectory $second 2>&1 | Out-Null }
     catch { }
-    if ($global:uploadCount -ne $global:failAt -or -not (Test-Path (Join-Path $second "core/$($products[0].version)/completed.json")) -or
-        (Test-Path (Join-Path $second "time/$($products[1].version)/completed.json")) -or (Test-Path (Join-Path $second 'debug'))) {
+    if ($global:uploadCount -ne $global:failAt -or -not (Test-Path (Join-Path $second "core/$($files[0].version)/completed-$digest.json")) -or
+        (Test-Path (Join-Path $second "time/$($files[$matrix.Count].version)/completed-$digest.json")) -or (Test-Path (Join-Path $second 'debug'))) {
         throw 'One product failure advanced another product incorrectly'
     }
 
@@ -183,6 +221,21 @@ try {
     'param($Mode,$ReleaseCommit); if (!$ReleaseCommit) { throw "Missing release commit" }; if ($Mode -ne "Clean") { throw "Unexpected mode" }; "clean"' |
         Set-Content -LiteralPath "$fixture/scripts/smoke-output.ps1"
     $verifyScript = "$fixture/scripts/split-release.ps1"
+    $mockReleases = $partialHistory
+    $versionFile = "$fixture/gradle/mod-versions.properties"
+    & $verifyScript -Mode Prepare -FeatureProduct core
+    $prepared = ConvertFrom-StringData (Get-Content $versionFile -Raw)
+    $base = [version]$priorVersion
+    if ($prepared.coreVersion -ne "$($base.Major).$($base.Minor + 1).0" -or $prepared.timeVersion -ne $versions.timeVersion) { throw 'Minor reset failed' }
+    Copy-Item "$root/gradle/mod-versions.properties" $versionFile -Force
+    $originalHash = $priorCore[1].digest
+    $mockReleases[1].assets[1].digest = $priorCore[0].digest
+    & $verifyScript -Mode Prepare
+    $prepared = ConvertFrom-StringData (Get-Content $versionFile -Raw)
+    if ($prepared.'coreVersion.1.20.1-fabric' -ne '0.0.2' -or $prepared.'coreVersion.1.21.1-neoforge') { throw 'Independent patches failed' }
+    Copy-Item "$root/gradle/mod-versions.properties" $versionFile -Force
+    $mockReleases[1].assets[1].digest = $originalHash
+    $mockReleases = $stageHistory
     # A missing file for one loader must not inherit the other loader's relation.
     $fixtureConfig = Get-Content "$fixture/scripts/split-release.json" -Raw | ConvertFrom-Json
     $time = $fixtureConfig.products | Where-Object id -eq 'time'
@@ -196,7 +249,8 @@ try {
     }
     Copy-Item "$PSScriptRoot/split-release.json" "$fixture/scripts" -Force
     # Simulate a first release with no previous bundle tag.
-    $originalHistory = $mockReleases
+    $originalHistory = $partialHistory
+    $mockReleases = $partialHistory
     $mockReleases = @($mockReleases | Where-Object { $_.tag_name -notlike 'standalone-*' })
     $mockReleases[0].assets[0].digest = $priorCore[0].digest
     $initial = & $verifyScript -Mode Preview 6>&1
@@ -218,14 +272,14 @@ try {
     if ($files.Count -ne 6) { throw 'Expected six Standalone JARs' }
     foreach ($row in $files) {
         if ($row.target -in '1.18.2-forge','1.19.2-forge') {
-            if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
+            if ($row.product -ne 'standalone' -or $row.version -ne (Read-Version standalone $row.target) -or $row.curseProjectId -ne 1906288 -or
                 ($row.curseRelations.slug -join ',') -ne 'applied-energistics-2' -or
                 ($row.modrinthRelations.slug -join ',') -ne 'applied-energistics-2' -or
                 ($row.archiveDependencies.id -join ',') -ne 'ae2,forge,minecraft') { throw 'Invalid legacy Forge bundle' }
             continue
         }
         $api = if ($row.target -like '*-fabric') { 'fabric-api' } else { 'guideme' }
-        if ($row.product -ne 'standalone' -or $row.version -ne $timeVersion -or $row.curseProjectId -ne 1906288 -or
+        if ($row.product -ne 'standalone' -or $row.version -ne (Read-Version standalone $row.target) -or $row.curseProjectId -ne 1906288 -or
             ($row.curseRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             ($row.modrinthRelations.slug -join ',') -ne "applied-energistics-2,$api" -or
             $api -notin $row.archiveDependencies.id) { throw "Incorrect Standalone metadata for $($row.target)" }
@@ -241,14 +295,17 @@ try {
     $allFiles = $files
     $files = $plan.files
     $global:uploadCount = 0
-    & $verifyScript -Mode Stage @partialArgs -AuthorSettingsVerified -AuthorFileListVerified
-    $complete = Get-Content "$fixture/partial/core/$($files[0].version)/completed.json" -Raw | ConvertFrom-Json
-    if ($global:uploadCount -ne 1 -or ($complete.targets -join ',') -ne '1.20.1-forge' -or
-        (Test-Path "$fixture/partial/time")) { throw 'Partial stage included unselected files' }
-    $mockReleases[0].assets[0].digest = $priorCore[0].digest
-    & $verifyScript -Mode Verify @partialArgs | Out-Null
+    if ($core.Build) {
+        & $verifyScript -Mode Stage @partialArgs -AuthorSettingsVerified -AuthorFileListVerified
+        $complete = Get-Content "$fixture/partial/core/$($files[0].version)/completed-$($partialArgs.ApprovalDigest).json" -Raw | ConvertFrom-Json
+        if ($global:uploadCount -ne 1 -or ($complete.targets -join ',') -ne '1.20.1-forge' -or
+            (Test-Path "$fixture/partial/time")) { throw 'Partial stage included unselected files' }
+        $mockReleases[0].assets[0].digest = $priorCore[0].digest
+        & $verifyScript -Mode Verify @partialArgs | Out-Null
+    }
     $files = $allFiles
-    & $verifyScript -Mode Stage @arguments -FullRelease -AuthorSettingsVerified -AuthorFileListVerified
+    $mockReleases = $stageHistory
+    & $verifyScript -Mode Stage @arguments -FeatureProduct $features -AuthorSettingsVerified -AuthorFileListVerified
     $original = $files[-1].sha256
     $files[-1].sha256 = 'wrong'
     $errorText = $null

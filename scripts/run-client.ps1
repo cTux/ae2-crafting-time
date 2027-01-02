@@ -346,6 +346,9 @@ foreach ($pattern in @("ae2ct-*.jar", "jei-*.jar")) {
 
 if ($Target -in @("1.20.1-forge", "1.20.1-fabric", "1.21.1-neoforge", "26.1.2-neoforge")) {
     $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath (Join-Path $root 'gradle/mod-versions.properties'))
+    foreach ($key in @($versions.Keys)) {
+        if ($versions["$key.$Target"]) { $versions[$key] = $versions["$key.$Target"] }
+    }
     $modVersion = $versions.timeVersion
     if (!$modVersion -or !$versions.coreVersion) { throw 'Missing Time or Core version' }
     $driverName = "ae2-crafting-time-$modVersion-$($profile.Loader)-$($profile.Game)-test-driver.jar"

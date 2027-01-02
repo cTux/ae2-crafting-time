@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('Compare', 'Preview', 'Stage', 'Verify', 'Check1165')][string]$Mode = 'Compare',
-    [switch]$FullRelease,
+    [ValidateSet('Compare', 'Prepare', 'Preview', 'Stage', 'Verify', 'Check1165')][string]$Mode = 'Compare',
+    [string[]]$FeatureProduct,
     [string[]]$IncludeProduct,
     [string[]]$IncludeTarget,
     [string]$ApprovalDigest,
@@ -13,9 +13,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $config = Get-Content (Join-Path $PSScriptRoot 'split-release.json') -Raw | ConvertFrom-Json
 $targets = @(Get-Content (Join-Path $PSScriptRoot 'release-matrix.json') -Raw | ConvertFrom-Json)
-$versions = @{}
-Get-Content (Join-Path $root 'gradle/mod-versions.properties') | ForEach-Object {
-    if ($_ -match '^([a-z]+)Version=(\d+\.\d+\.\d+)$') { $versions[$Matches[1]] = $Matches[2] }
+$versionPath = Join-Path $root 'gradle/mod-versions.properties'
+$versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath $versionPath)
+function Get-TargetVersion($id, $target) {
+    $value = $versions["$($id)Version.$target"]
+    if (!$value) { $value = $versions["$($id)Version"] }
+    if ($value -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version for $id/$target" }
+    return $value
 }
 
 function Write-Json([string]$path, $value) {
@@ -45,7 +49,7 @@ function Assert-Artifact($item, $target, [string]$path) {
         $parts = foreach ($id in 'core','time','guide') {
             if ($target.products -and $id -notin $target.products) { continue }
             $part = $config.products | Where-Object id -eq $id
-            Join-Path (Split-Path -Parent $path) "$($part.stem)-$($part.version)-$($target.loader)-$($target.minecraftVersion).jar"
+            Join-Path (Split-Path -Parent $path) "$($part.stem)-$(Get-TargetVersion $id $target.id)-$($target.loader)-$($target.minecraftVersion).jar"
         }
         & python "$PSScriptRoot/standalone.py" verify $target.id $path @parts
         if ($LASTEXITCODE) { throw "Invalid Standalone bundle: $path" }
@@ -156,9 +160,6 @@ foreach ($pair in @(@('core', 1891504), @('time', 1591476), @('guide', 1891508),
         throw "Unexpected CurseForge destination for $($pair[0])"
     }
 }
-# The bundle ships the exact Time JAR and shares its release number.
-$versions.standalone = $versions.time
-$config.products | Where-Object id -eq 'standalone' | Add-Member -NotePropertyName version -NotePropertyValue $versions.time
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
 # Validate development archives separately so no release selection can stage them.
@@ -170,9 +171,10 @@ if ($Mode -eq 'Check1165') {
 $rows = @()
 foreach ($productId in $config.stageOrder) {
     $item = $config.products | Where-Object id -eq $productId
-    if ($item.version -ne $versions[$item.id]) { throw "Version mismatch for $($item.id)" }
+    $item = $item | Select-Object *, version
     foreach ($target in $targets) {
         if ($target.products -and $item.id -notin $target.products) { continue }
+        $item.version = Get-TargetVersion $item.id $target.id
         $fileName = "$($item.stem)-$($item.version)-$($target.loader)-$($target.minecraftVersion).jar"
         $path = Join-Path $root "build/split-artifacts/$($target.id)/$fileName"
         if (-not (Test-Path -LiteralPath $path)) { throw "Missing production artifact: $path" }
@@ -220,7 +222,10 @@ if ($Mode -eq 'Check1165') {
 }
 if ($rows.Count -ne 36 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
-if ($FullRelease -and ($IncludeProduct -or $IncludeTarget)) { throw 'Choose either a full release or explicit targets' }
+if ($FeatureProduct -and $IncludeTarget) { throw 'Feature releases must include every target' }
+foreach ($id in $FeatureProduct) {
+    if ($id -notin $config.stageOrder -or ($IncludeProduct -and $id -notin $IncludeProduct)) { throw "Invalid feature product $id" }
+}
 foreach ($id in $IncludeProduct) { if ($id -notin $config.stageOrder) { throw "Unknown product $id" } }
 foreach ($id in $IncludeTarget) { if ($id -notin $targets.id) { throw "Unknown target $id" } }
 if ($Mode -in 'Stage','Verify') {
@@ -232,22 +237,29 @@ if ($Mode -eq 'Verify') {
     $names = @(Get-Content -LiteralPath $planPath -Raw | ConvertFrom-Json)
 } else {
     $history = Get-PublishedTargets
-    $names = if ($FullRelease -or $IncludeProduct -or $IncludeTarget) {
-        $rows | Where-Object {
-            (!$IncludeProduct -or $_.product -in $IncludeProduct) -and (!$IncludeTarget -or $_.target -in $IncludeTarget)
-        } | ForEach-Object { $_.fileName }
-    } else { Get-ChangedFiles $history }
+    $changed = @(Get-ChangedFiles $history)
+    $changedProducts = @($rows | Where-Object { $_.fileName -in $changed } | ForEach-Object { $_.product })
+    $names = $rows | Where-Object {
+        (!$IncludeProduct -or $_.product -in $IncludeProduct) -and (!$IncludeTarget -or $_.target -in $IncludeTarget) -and
+        ($_.fileName -in $changed -or ($_.product -in $FeatureProduct -and $_.product -in $changedProducts))
+    } | ForEach-Object { $_.fileName }
 }
 $selected = @($rows | Where-Object { $_.fileName -in $names } |
     Sort-Object @{ Expression = { [array]::IndexOf(@($config.stageOrder), $_.product) } },
         @{ Expression = { [array]::IndexOf(@($targets.id), $_.target) } })
 $order = @($config.stageOrder | Where-Object { $_ -in $selected.product })
+if ($Mode -eq 'Prepare') {
+    Set-PlannedVersions $selected $history $FeatureProduct
+    return
+}
+$tags = [ordered]@{}
 $markers = [ordered]@{}
 foreach ($id in $order) {
+    $tags[$id] = Get-ReleaseTag $id @($selected | Where-Object product -eq $id)
     $ids = @($selected | Where-Object product -eq $id | ForEach-Object { $_.target })
     if ($ids.Count -lt @($rows | Where-Object product -eq $id).Count) { $markers[$id] = "<!-- release-targets: $($ids -join ',') -->" }
 }
-$preview = [ordered]@{ sourceRevision = $source; stageOrder = $order; releaseBodyMarkers = $markers; files = $selected }
+$preview = [ordered]@{ sourceRevision = $source; stageOrder = $order; releaseTags = $tags; releaseBodyMarkers = $markers; files = $selected }
 if (!$selected.Count -and $Mode -in 'Stage','Verify') { throw 'No JARs selected for release' }
 $json = $preview | ConvertTo-Json -Depth 12 -Compress
 $sha = [Security.Cryptography.SHA256]::Create()
@@ -257,6 +269,7 @@ finally { $sha.Dispose() }
 if ($Mode -eq 'Compare') {
     foreach ($row in $rows) {
         $row.selected = $row.fileName -in $names
+        if ($row.selected) { $row.nextVersion = Get-NextVersion $row $history $FeatureProduct }
         $row.baseline = $history.assets["$($row.product)/$($row.target)"].name
         $row | ConvertTo-Json -Depth 12 -Compress
     }
@@ -267,8 +280,7 @@ if ($Mode -eq 'Compare') {
 } elseif ($Mode -eq 'Verify') {
     if ($ApprovalDigest -ne $digest) { throw 'Expected the approved release digest' }
     foreach ($id in $order) {
-        $version = $versions[$id]
-        $tag = if ($id -eq 'time') { "release-$version" } else { "$id-release-$version" }
+        $tag = $tags[$id]
         $release = & gh release view $tag --repo cTux/ae2-crafting-time --json isDraft,assets | ConvertFrom-Json
         if ($LASTEXITCODE -or !$release -or $release.isDraft) { throw "Unpublished release $tag" }
         $expected = @($selected | Where-Object product -eq $id)
@@ -276,7 +288,7 @@ if ($Mode -eq 'Compare') {
             throw "Unexpected GitHub JAR set for $tag"
         }
         foreach ($row in $expected) {
-            $path = Join-Path $ReceiptDirectory "$id/$version/$($row.target).json"
+            $path = Join-Path $ReceiptDirectory "$id/$($row.version)/$($row.target).json"
             $receipt = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
             if ($receipt.status -ne 'accepted' -or !$receipt.fileId -or $receipt.approvalDigest -ne $digest -or
                 $receipt.destination -ne "curseforge:$($row.curseProjectId)" -or
@@ -303,7 +315,10 @@ if ($Mode -eq 'Compare') {
     foreach ($id in $order) {
         if ($id -eq 'standalone' -and !$history.latest[$id] -and
             @($selected | Where-Object product -eq $id).Count -ne @($rows | Where-Object product -eq $id).Count) { throw 'First Standalone release requires all targets' }
-        if ($history.latest[$id] -and [version]$versions[$id] -le [version]$history.latest[$id]) { throw "Bump $(if ($id -eq 'standalone') { 'time' } else { $id }) above $($history.latest[$id]) before staging" }
+    }
+    foreach ($row in $selected) {
+        $next = Get-NextVersion $row $history $FeatureProduct
+        if ($row.version -ne $next) { throw "Expected $next for $($row.fileName). Run Prepare and rebuild." }
     }
     Write-Json $planPath @($selected.fileName)
     foreach ($id in $order) {
@@ -343,6 +358,10 @@ if ($Mode -eq 'Compare') {
                 Write-Json $receiptPath $receipt
             } finally { Remove-Item -LiteralPath $metadataPath -Force -ErrorAction SilentlyContinue }
         }
-        Write-Json (Join-Path $ReceiptDirectory "$id/$($item.version)/completed.json") ([ordered]@{ product = $id; version = $item.version; approvalDigest = $digest; targets = @($selected | Where-Object product -eq $id | ForEach-Object { $_.target }) })
+        foreach ($group in ($selected | Where-Object product -eq $id | Group-Object { $_.version })) {
+            Write-Json (Join-Path $ReceiptDirectory "$id/$($group.Name)/completed-$digest.json") ([ordered]@{
+                product = $id; version = $group.Name; approvalDigest = $digest; targets = @($group.Group.target)
+            })
+        }
     }
 }

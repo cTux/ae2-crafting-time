@@ -335,7 +335,7 @@ for pattern in "ae2ct-*.jar" "jei-*.jar"; do
 done
 
 if [ "$Target" = "1.20.1-forge" ] || [ "$Target" = "1.20.1-fabric" ] || [ "$Target" = "1.21.1-neoforge" ] || [ "$Target" = "26.1.2-neoforge" ]; then
-  mod_version="$(sed -n 's/^timeVersion=//p' "$root/gradle/mod-versions.properties" | head -n 1)"
+  mod_version="$(awk -F= -v target="$Target" '$1=="timeVersion" {base=$2} $1=="timeVersion."target {override=$2} END {print override ? override : base}' "$root/gradle/mod-versions.properties" | tr -d '\r')"
   [ -n "$mod_version" ] || { echo "Missing timeVersion in gradle/mod-versions.properties" >&2; exit 1; }
   driver_name="ae2-crafting-time-$mod_version-$Loader-$Game-test-driver.jar"
   "$root/gradlew" ":$Module:splitDrivers" "${runtimeArgs[@]}" "${GradleArgs[@]}"

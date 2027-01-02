@@ -35,6 +35,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $modVersions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+foreach ($key in @($modVersions.Keys)) {
+    if ($modVersions["$key.$Target"]) { $modVersions[$key] = $modVersions["$key.$Target"] }
+}
 $timeVersion = $modVersions.timeVersion
 $coreVersion = $modVersions.coreVersion
 if ($ObservationMode -and ((!$NativeWorldDirectory -and !$CoreSeedOnly) -or $Prewarm -or $ResourceFixtureOnly)) {

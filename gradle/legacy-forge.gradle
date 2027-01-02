@@ -70,8 +70,7 @@ sourceSets.main.java {
     include 'com/ctux/ae2craftingtime/mc1201/LegacyOutput.java'
 }
 
-def versions = new Properties()
-rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+def versions = rootProject.versionsForTarget(projectDir.name)
 // Raise this only when a legacy addon needs a newer Core API.
 def minimumCoreVersion = '1.2.0'
 def split = tasks.register('splitArtifacts')
@@ -139,7 +138,7 @@ packages.each { product, paths ->
     }
 }
 def bundle = rootProject.layout.buildDirectory.file(
-        "split-artifacts/$projectDir.name/ae2-crafting-time-standalone-$versions.timeVersion-forge-${minecraft}.jar")
+        "split-artifacts/$projectDir.name/ae2-crafting-time-standalone-$versions.standaloneVersion-forge-${minecraft}.jar")
 def bundler = rootProject.file('scripts/standalone.py')
 def standaloneJar = tasks.register('standaloneJar', Exec) {
     inputs.files(bundleInputs)

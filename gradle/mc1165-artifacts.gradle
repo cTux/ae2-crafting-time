@@ -1,8 +1,7 @@
 def fabric = projectDir.name.endsWith('-fabric')
 def loader = fabric ? 'fabric' : 'forge'
 def legacy = rootProject.file('versions/1.19.2-forge/src')
-def versions = new Properties()
-rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+def versions = rootProject.versionsForTarget(projectDir.name)
 def destination = rootProject.layout.buildDirectory.dir("split-artifacts/$projectDir.name")
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
@@ -164,7 +163,7 @@ modules.each { key, entry ->
     }
 }
 
-def bundle = destination.map { it.file('ae2-crafting-time-standalone-' + versions.timeVersion + '-' + loader + '-1.16.5.jar') }
+def bundle = destination.map { it.file('ae2-crafting-time-standalone-' + versions.standaloneVersion + '-' + loader + '-1.16.5.jar') }
 def portable = evaluationDependsOn(':shared')
 def binaryTest = tasks.register('productionJava8Test', Test) {
     group = 'verification'

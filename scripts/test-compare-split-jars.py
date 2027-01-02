@@ -26,34 +26,39 @@ assert before != sample("1.0.10", dependency="1.1")
 assert before != sample("1.0.10", resource=b"changed")
 
 
-def bundle(day, content):
+def bundle(day, content, version="1.0.0", guide="1.0.1"):
     nested = io.BytesIO()
     with zipfile.ZipFile(nested, "w") as mod:
         mod.writestr(zipfile.ZipInfo("guide.md", (2026, 1, day, 0, 0, 0)), content)
     outer = io.BytesIO()
     with zipfile.ZipFile(outer, "w") as jar:
-        jar.writestr("fabric.mod.json", '{"version":"1.0.2"}')
-        jar.writestr("META-INF/jars/ae2-crafting-guide-1.0.1.jar", nested.getvalue())
-    return payload(outer, "standalone", "1.0.0")
+        jar.writestr("fabric.mod.json", json.dumps({
+            "version": "1.0.2", "depends": {"ae2craftingguide": "=" + guide},
+            "jars": [{"file": f"META-INF/jars/ae2-crafting-guide-{guide}.jar"}]}))
+        jar.writestr("META-INF/ae2-crafting-time-standalone.properties", f"version={version}\n")
+        path = f"META-INF/jars/ae2-crafting-guide-{guide}.jar"
+        jar.writestr(path, nested.getvalue())
+    return payload(outer, "standalone", version)
 
 
-assert bundle(1, "book") == bundle(2, "book")
+assert bundle(1, "book") == bundle(2, "book", "1.0.1", "1.0.2")
 assert bundle(1, "book") != bundle(1, "different")
 
 
 # Inspect the actual loader declarations independently of the packaging code.
 root = Path(__file__).resolve().parents[1]
 products = {p["id"]: p for p in json.loads((root / "scripts/split-release.json").read_bytes())["products"]}
-assert "version" not in products["standalone"]
-products["standalone"]["version"] = products["time"]["version"]
+versions = dict(line.split("=") for line in (root / "gradle/mod-versions.properties").read_text().splitlines())
 for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
     assert "standalone" in row.get("products", products)
     folder = root / "build/split-artifacts" / row["id"]
     suffix = f'-{row["loader"]}-{row["minecraftVersion"]}.jar'
+    for key, product in products.items():
+        product["version"] = versions.get(key + "Version." + row["id"], versions[key + "Version"])
     names = {k: f'{p["stem"]}-{p["version"]}' for k, p in products.items()}
     with zipfile.ZipFile(folder / (names["standalone"] + suffix)) as archive:
         assert archive.read("META-INF/ae2-crafting-time-standalone.properties") == (
-            f'version={products["time"]["version"]}\n'.encode())
+            f'version={products["standalone"]["version"]}\n'.encode())
         fabric = row["loader"] == "fabric"
         meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
         paths = [j["file" if fabric else "path"] for j in meta["jars"]]
