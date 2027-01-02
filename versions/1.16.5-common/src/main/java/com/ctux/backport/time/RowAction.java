@@ -62,10 +62,7 @@ public final class RowAction {
         boolean chat = Settings.enabled(OptionFeature.SHOW_CHAT_MESSAGES);
         var name = new ItemStack(item).getHoverName();
         if (reset) {
-            if (!history.recipes.clearSamples(key)) return;
-            history.profiler.clearSamples(key);
-            history.accuracy.clear(key);
-            history.setDirty();
+            if (!history.reset(key)) return;
             if (chat)
                 player.displayClientMessage(
                         new TranslatableComponent("ae2craftingtime.reset", name), false);

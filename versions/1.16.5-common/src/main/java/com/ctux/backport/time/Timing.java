@@ -70,6 +70,10 @@ public final class Timing {
 
     public final long seconds;
     TtcEstimate remaining;
+
+    record Accuracy(float predicted, float actual) {}
+
+    final Map<Item, Accuracy> accuracy = new LinkedHashMap<>();
     public final Map<Item, Double> rates = new LinkedHashMap<>();
 
     final java.util.Set<Item> reliable = new java.util.HashSet<>();
@@ -140,6 +144,19 @@ public final class Timing {
                             stats -> {
                                 timing.rates.put(row.getItem(), stats.amountPerSecond());
                                 if (stats.reliableEstimate()) timing.reliable.add(row.getItem());
+                                data.accuracy
+                                        .stats(NetworkHistory.key(grid, row))
+                                        .ifPresent(
+                                                a ->
+                                                        timing.accuracy.put(
+                                                                row.getItem(),
+                                                                new Accuracy(
+                                                                        (float)
+                                                                                a
+                                                                                        .lastPredictedSeconds(),
+                                                                        (float)
+                                                                                a
+                                                                                        .lastActualWallSeconds())));
                             });
             if (timing.rates.size() >= LIMIT) break;
         }
@@ -162,6 +179,12 @@ public final class Timing {
                     buf.writeVarInt(Registry.ITEM.getId(item));
                     buf.writeDouble(rate);
                     buf.writeBoolean(reliable.contains(item));
+                    Accuracy sample = accuracy.get(item);
+                    buf.writeBoolean(sample != null);
+                    if (sample != null) {
+                        buf.writeFloat(sample.predicted());
+                        buf.writeFloat(sample.actual());
+                    }
                 });
     }
 
@@ -184,6 +207,15 @@ public final class Timing {
                 throw new IllegalArgumentException("Invalid crafting rate");
             timing.rates.put(item, rate);
             if (buf.readBoolean()) timing.reliable.add(item);
+            if (buf.readBoolean()) {
+                var sample = new Accuracy(buf.readFloat(), buf.readFloat());
+                if (!(sample.predicted() > 0
+                        && Float.isFinite(sample.predicted())
+                        && sample.actual() >= 0
+                        && Float.isFinite(sample.actual())))
+                    throw new IllegalArgumentException("Invalid accuracy measurement");
+                timing.accuracy.put(item, sample);
+            }
         }
         return timing;
     }

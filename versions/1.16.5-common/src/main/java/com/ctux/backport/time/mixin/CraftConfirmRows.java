@@ -19,18 +19,24 @@ public abstract class CraftConfirmRows {
             require = 0)
     private void ctuxHover(
             CraftingPlanSummaryEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.row(result.getReturnValue(), entry.getItem(), entry.getCraftAmount());
         TimeDisplay.hover(entry.getItem(), entry.getCraftAmount(), result.getReturnValue());
     }
 
     @Inject(
-            method = {
-                "getEntryDescription(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;",
-                "getEntryTooltip(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;"
-            },
+            method =
+                    "getEntryDescription(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;",
             at = @At("RETURN"),
             require = 0)
     private void ctuxRow(
             CraftingPlanSummaryEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        if (entry.getMissingAmount() == 0)
+            TimeDisplay.compact(
+                    result.getReturnValue(),
+                    entry.getStoredAmount(),
+                    entry.getCraftAmount(),
+                    0,
+                    true);
         TimeDisplay.row(result.getReturnValue(), entry.getItem(), entry.getCraftAmount());
     }
 }

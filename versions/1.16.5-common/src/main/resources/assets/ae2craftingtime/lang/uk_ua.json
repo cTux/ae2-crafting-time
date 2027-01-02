@@ -3,6 +3,7 @@
   "ae2craftingtime.details": "%s · зразки %s/%s · середнє %s мс · %s/с",
   "ae2craftingtime.reset": "Історію для %s очищено",
   "ae2craftingtime.delay": "Виготовлення затримується — %s",
+  "ae2craftingtime.accuracy": "Останнє виготовлення: прогноз %s, фактично %s",
   "ae2craftingtime.rate": "Швидкість: %s предм./с",
   "ae2craftingtime.duration": "Час: %s",
   "ae2craftingtime.instant": "Миттєво",

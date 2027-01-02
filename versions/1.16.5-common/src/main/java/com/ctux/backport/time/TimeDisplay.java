@@ -1,9 +1,12 @@
 package com.ctux.backport.time;
 
+import appeng.util.ReadableNumberConverter;
 import com.ctux.ae2craftingtime.core.ClientConfig;
 import com.ctux.ae2craftingtime.core.ClientConfig.Color;
+import com.ctux.ae2craftingtime.core.CraftingRowState;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.OptionFeature;
+import com.ctux.ae2craftingtime.core.ThroughputNumbers;
 import com.ctux.ae2craftingtime.core.TimeClientSettings;
 import com.ctux.ae2craftingtime.core.TimeEstimate;
 import com.ctux.ae2craftingtime.core.TtcColor;
@@ -118,17 +121,50 @@ public final class TimeDisplay {
                         / mc.getWindow().getScreenHeight();
     }
 
+    public static void compact(
+            List<Component> lines, long stored, long crafting, long scheduled, boolean plan) {
+        if (!visible()
+                || suspended()
+                || !enabled(OptionFeature.PLAN_ROWS, OptionFeature.STATUS_ROWS)
+                || (!plan && !config.features().enabled(OptionFeature.COMPACT_STATUS_AMOUNTS)))
+            return;
+        var converter = ReadableNumberConverter.INSTANCE;
+        String a = converter.toWideReadableForm(stored);
+        String c = converter.toWideReadableForm(crafting);
+        String text =
+                plan
+                        ? CraftingRowState.compactPlanAmounts(stored, a, crafting, c)
+                        : CraftingRowState.compactAmounts(
+                                stored,
+                                a,
+                                crafting,
+                                c,
+                                scheduled,
+                                converter.toWideReadableForm(scheduled));
+        if (text.isEmpty()) return;
+        lines.clear();
+        lines.add(new TextComponent(text));
+    }
+
     public static void hover(ItemStack stack, long amount, List<Component> tooltip) {
         if (!visible() || amount <= 0 || suspended() || !current.rates.containsKey(stack.getItem()))
             return;
         hover = stack;
-        tooltip.add(
-                new TranslatableComponent(
-                        "ae2craftingtime.rate",
-                        String.format(
-                                java.util.Locale.ROOT,
-                                "%.3g",
-                                current.rates.get(stack.getItem()))));
+        if (config.features().enabled(OptionFeature.DETAILED_TOOLTIPS))
+            tooltip.add(
+                    new TranslatableComponent(
+                            "ae2craftingtime.rate",
+                            ThroughputNumbers.hover(
+                                    current.rates.get(stack.getItem()),
+                                    config.features()
+                                            .enabled(OptionFeature.COMPACT_HOVER_NUMBERS))));
+        var sample = current.accuracy.get(stack.getItem());
+        if (sample != null && config.features().enabled(OptionFeature.ACCURACY_DETAILS))
+            tooltip.add(
+                    new TranslatableComponent(
+                            "ae2craftingtime.accuracy",
+                            TimeEstimate.formatDuration(sample.predicted() * 1000.0),
+                            TimeEstimate.formatDuration(sample.actual() * 1000.0)));
         if (config.features().enabled(OptionFeature.CONTROL_HINTS))
             tooltip.add(new TranslatableComponent("ae2craftingtime.controls"));
     }

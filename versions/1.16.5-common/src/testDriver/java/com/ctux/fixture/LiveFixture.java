@@ -80,6 +80,8 @@ public final class LiveFixture {
     private static volatile int monitorTicks;
     private static boolean opened;
     private static int confirmAt;
+    private static int resetAt;
+    private static final boolean CHECK_CLICKS = Boolean.getBoolean("ae2ct.clicks") && !REMOTE;
     private static BlockPos base;
     private static Future<ICraftingJob> plan;
     private static ICraftingLink link;
@@ -401,6 +403,35 @@ public final class LiveFixture {
             if (storage.getInventory(channel).injectItems(logs, Actionable.MODULATE, source)
                     != null) throw new AssertionError("Logs rejected");
         }
+        if (completed == 3 && CHECK_CLICKS && resetAt >= 0) {
+            if (plan == null) {
+                plan = crafting.beginCraftingJob(level, grid, source, output, null);
+            } else if (plan.isDone() && resetAt == 0) {
+                if (!ContainerOpener.openContainer(
+                        CraftConfirmContainer.TYPE,
+                        player,
+                        ContainerLocator.forTileEntity(level.getBlockEntity(base.above().west()))))
+                    throw new AssertionError("Reset plan unavailable");
+                CraftConfirmContainer confirm = (CraftConfirmContainer) player.containerMenu;
+                confirm.setItemToCreate(output);
+                confirm.setJob(plan);
+                resetAt = ticks;
+                System.out.println("FIXTURE reset plan");
+            } else if (resetAt > 0) {
+                var history = NetworkHistory.of(grid);
+                var key = NetworkHistory.key(grid, output);
+                if (!history.recipes.stats(key).isPresent()) {
+                    if (history.profiler.stats(key).isPresent()
+                            || history.accuracy.stats(key).isPresent())
+                        throw new AssertionError("Reset left stale history");
+                    System.out.println("FIXTURE reset confirmed");
+                    resetAt = -1;
+                    player.closeContainer();
+                    guide = true;
+                } else if (ticks - resetAt > 400) throw new AssertionError("Click reset timed out");
+            }
+            return;
+        }
         if (completed == 3) {
             if (REMOTE || !guide && bookTicks >= 80) {
                 if (!opened) {
@@ -568,7 +599,7 @@ public final class LiveFixture {
                                 + stats.lastPredictedSeconds()
                                 + " actual="
                                 + stats.lastActualTickSeconds());
-                guide = true;
+                guide = !CHECK_CLICKS;
             }
         }
     }

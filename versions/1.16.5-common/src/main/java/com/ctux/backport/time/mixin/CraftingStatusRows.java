@@ -19,6 +19,10 @@ public abstract class CraftingStatusRows {
             require = 0)
     private void ctuxHover(
             CraftingStatusEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.row(
+                result.getReturnValue(),
+                entry.getItem(),
+                entry.getActiveAmount() + entry.getPendingAmount());
         TimeDisplay.hover(
                 entry.getItem(),
                 entry.getActiveAmount() + entry.getPendingAmount(),
@@ -26,14 +30,18 @@ public abstract class CraftingStatusRows {
     }
 
     @Inject(
-            method = {
-                "getEntryDescription(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;",
-                "getEntryTooltip(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;"
-            },
+            method =
+                    "getEntryDescription(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;",
             at = @At("RETURN"),
             require = 0)
     private void ctuxRow(
             CraftingStatusEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.compact(
+                result.getReturnValue(),
+                entry.getStoredAmount(),
+                entry.getActiveAmount(),
+                entry.getPendingAmount(),
+                false);
         TimeDisplay.row(
                 result.getReturnValue(),
                 entry.getItem(),

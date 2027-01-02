@@ -28,6 +28,14 @@ public final class NetworkHistory extends SavedData {
         recipes.configure(Settings.server());
     }
 
+    public boolean reset(ProfileKey key) {
+        if (!recipes.clearSamples(key)) return false;
+        profiler.clearSamples(key);
+        accuracy.clear(key);
+        setDirty();
+        return true;
+    }
+
     public static NetworkHistory of(IGrid grid) {
         ServerLevel level = (ServerLevel) grid.getPivot().getWorld();
         return of(level);
