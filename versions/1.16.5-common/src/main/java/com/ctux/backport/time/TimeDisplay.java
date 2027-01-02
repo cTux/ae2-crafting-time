@@ -5,6 +5,8 @@ import com.ctux.ae2craftingtime.core.ClientConfig;
 import com.ctux.ae2craftingtime.core.ClientConfig.Color;
 import com.ctux.ae2craftingtime.core.CraftingRowState;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
+import com.ctux.ae2craftingtime.core.DebugEvent;
+import com.ctux.ae2craftingtime.core.DebugHub;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ThroughputNumbers;
 import com.ctux.ae2craftingtime.core.TimeClientSettings;
@@ -290,6 +292,28 @@ public final class TimeDisplay {
                     player.containerMenu instanceof PlanAccess
                             ? config.planSort()
                             : config.statusSort();
+        if (menu != player.containerMenu
+                || current == null
+                || !java.util.Objects.equals(update.correlation, current.correlation)) {
+            DebugHub.emit(
+                    DebugEvent.Side.CLIENT,
+                    () ->
+                            DebugEvent.of(
+                                    DebugEvent.Side.CLIENT,
+                                    DebugEvent.Module.TIME,
+                                    DebugEvent.Kind.DISPLAY,
+                                    update.correlation,
+                                    player.containerMenu
+                                                    instanceof
+                                                    appeng.container.me.common
+                                                                    .MEMonitorableContainer<
+                                                            ?>
+                                            ? "ae2craftingtime:terminal"
+                                            : update.selectedJob == null
+                                                    ? "ae2craftingtime:plan"
+                                                    : "ae2craftingtime:status",
+                                    DebugEvent.Outcome.OBSERVED));
+        }
         menu = player.containerMenu;
         current = update;
         received = System.nanoTime();
@@ -308,6 +332,17 @@ public final class TimeDisplay {
 
     public static void toggle() {
         if (!canSuspend()) return;
+        String token = current.correlation;
+        DebugHub.emit(
+                DebugEvent.Side.CLIENT,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.CLIENT,
+                                DebugEvent.Module.TIME,
+                                DebugEvent.Kind.CONTROL,
+                                token,
+                                "ae2craftingtime:suspension",
+                                DebugEvent.Outcome.OBSERVED));
         var state = current.state;
         TimeMod.send(
                 new CraftingSuspension.Request(
@@ -322,7 +357,10 @@ public final class TimeDisplay {
         return player != null
                 && current != null
                 && player.containerMenu == menu
-                && System.nanoTime() - received < 2_000_000_000L;
+                && System.nanoTime() - received
+                        < (menu instanceof appeng.container.me.common.MEMonitorableContainer<?>
+                                ? 6_000_000_000L
+                                : 2_000_000_000L);
     }
 
     public static void total(PoseStack pose) {
@@ -357,6 +395,39 @@ public final class TimeDisplay {
         else font.draw(pose, label, 8, -10, color);
     }
 
+    public static void variant(
+            List<Component> lines,
+            appeng.container.me.crafting.CraftingPlanSummaryEntry row,
+            boolean tooltip) {
+        if (row.getMissingAmount() <= 0
+                || !visible()
+                || !(menu instanceof appeng.container.me.crafting.CraftConfirmContainer confirm)
+                || confirm.getPlan() == null) return;
+        int index = confirm.getPlan().getEntries().indexOf(row);
+        if (index < 0) return;
+        if (current.recurrent(index) && config.features().enabled(OptionFeature.RECURRENT_STATUS)) {
+            int pos = lines.size() - (row.getCraftAmount() > 0 ? 2 : 1);
+            if (pos >= 0) {
+                String amount =
+                        tooltip
+                                ? Long.toString(row.getMissingAmount())
+                                : ReadableNumberConverter.INSTANCE.toWideReadableForm(
+                                        row.getMissingAmount());
+                lines.set(
+                        pos,
+                        new TranslatableComponent("ae2craftingtime.recurrent", amount)
+                                .withStyle(net.minecraft.ChatFormatting.RED));
+                if (tooltip)
+                    lines.add(new TranslatableComponent("ae2craftingtime.recurrent.detail"));
+            }
+        }
+        if (!current.variant(index)) return;
+        if (tooltip) {
+            lines.add(new TranslatableComponent("ae2craftingtime.variant.detail"));
+            lines.add(new TranslatableComponent("ae2craftingtime.variant.action"));
+        } else lines.add(new TranslatableComponent("ae2craftingtime.variant"));
+    }
+
     public static void row(List<Component> lines, ItemStack stack, long amount) {
         if (!visible()
                 || !enabled(OptionFeature.PLAN_ROWS, OptionFeature.STATUS_ROWS)
@@ -370,6 +441,11 @@ public final class TimeDisplay {
                                             style.withColor(
                                                     TextColor.fromRgb(
                                                             config.color(Color.DELAYED)))));
+            return;
+        }
+        if (current.waiting.contains(stack.getItem())
+                && config.features().enabled(OptionFeature.WAITING_STATUS)) {
+            lines.add(new TranslatableComponent("ae2craftingtime.waiting"));
             return;
         }
         Double rate = current.rates.get(stack.getItem());
@@ -391,7 +467,9 @@ public final class TimeDisplay {
                         ? new TranslatableComponent("ae2craftingtime.instant")
                         : new TranslatableComponent(
                                 "ae2craftingtime.duration", TimeEstimate.format(estimate));
-        if (config.features().enabled(OptionFeature.TTC_COLORS) && slowest > 0) {
+        if (!(menu instanceof appeng.container.me.common.MEMonitorableContainer<?>)
+                && config.features().enabled(OptionFeature.TTC_COLORS)
+                && slowest > 0) {
             int rgb =
                     TtcColor.forMilliseconds(
                             estimate.durationMs(),

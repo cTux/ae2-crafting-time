@@ -1,5 +1,29 @@
 # Dependencies
 
+## Minecraft 1.16.5 development builds
+
+Use Java 8. Install the same loader and distributions on the client and server.
+
+| Loader | Required | Optional mods used in compatibility runs |
+| --- | --- | --- |
+| Forge 36.2.39 or newer in 36.x | AE2 8.4.7 | JEI 7.8.1.1019, AEInfinityBooster 2.1.2, Advanced Peripherals 0.7.10r with CC:Tweaked 1.101.3 |
+| Fabric Loader 0.16.14 | Fabric API 0.42.0+1.16 and AE2 8.4.0-alpha.3 | AE2 Wireless Terminals (Modrinth sf1mHLqO) with Cloth Config 4.17.101 |
+
+Install Core and add Time, Guide, Issues Monitor or Debug as needed.
+Time Standalone bundles Core, Time and Guide. Keep Monitor and Debug
+separate. The monitor recipe consumes the Guide book. The book uses the
+Minecraft book screen and lists chapters for installed modules.
+
+AE2 8 uses a cycling CPU selector. The active CPU shows its remaining
+time next to its name when space permits. The CPU button changes the
+order in which the selector visits busy CPUs. Estimates use learned
+throughput and can be optimistic when two CPUs share an assembler.
+
+The [1.16.5 checks](1.16.5-live-checks.md) explain how to build and test
+these JARs. Compatibility runs include ATM6 1.9.2 on Forge. Optional mod
+presence checks verify that the named versions load together and that
+AE2 crafting still works. They do not establish hooks in other mods’ screens.
+
 ## Forge 1.18.2
 
 Use Java 17, Forge 40.2.17 or newer and AE2 11.7.6 or a later 11.x build.

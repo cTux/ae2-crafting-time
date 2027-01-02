@@ -10,6 +10,8 @@ public interface JobView {
 
     long ctuxAmount();
 
+    boolean ctuxWaiting(IAEItemStack stack);
+
     UUID ctuxJobId();
 
     boolean ctuxSuspended();

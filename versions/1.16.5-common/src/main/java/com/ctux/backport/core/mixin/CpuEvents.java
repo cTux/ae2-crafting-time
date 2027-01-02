@@ -54,6 +54,13 @@ public abstract class CpuEvents implements JobView {
         return ctuxGraph;
     }
 
+    @Unique private java.util.Set<net.minecraft.world.item.Item> ctuxDispatched;
+
+    @Override
+    public boolean ctuxWaiting(IAEItemStack stack) {
+        return ctuxDispatched != null && !ctuxDispatched.contains(stack.getItem());
+    }
+
     @Unique private long ctuxRequested;
     @Unique private UUID ctuxIdentity = CraftingSuspension.NO_JOB;
     @Unique private final CraftingSuspension ctuxPause = new CraftingSuspension();
@@ -81,6 +88,16 @@ public abstract class CpuEvents implements JobView {
         if (grid == null || !ctuxPause.set(desired, true, ctuxRequested > 0 && finalOutput != null))
             return;
         ctuxInterrupted = true;
+        DebugHub.emit(
+                DebugEvent.Side.SERVER,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.SERVER,
+                                DebugEvent.Module.CORE,
+                                DebugEvent.Kind.SUSPENSION,
+                                DebugHub.job(this),
+                                desired ? "ae2craftingcore:suspend" : "ae2craftingcore:resume",
+                                DebugEvent.Outcome.ACCEPTED));
         var history = NetworkHistory.of(grid);
         history.recipes.setSuspended(
                 this, desired, grid.getPivot().getWorld().getLevelData().getGameTime());
@@ -127,6 +144,7 @@ public abstract class CpuEvents implements JobView {
             method = {"destroy", "cancel", "completeJob"},
             at = @At("HEAD"))
     private void ctuxFinish(CallbackInfo ci) {
+        ctuxDispatched = null;
         ctuxGraph = null;
         ctuxPause.read(false, false);
         ctuxIdentity = CraftingSuspension.NO_JOB;
@@ -175,6 +193,7 @@ public abstract class CpuEvents implements JobView {
         long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
         long amount = stack.getStackSize();
         if (amount > 0) {
+            if (ctuxDispatched != null) ctuxDispatched.add(stack.getItem());
             history.recipes.start(key, this, amount, ProfileUnit.ITEM, tick);
         } else if (amount < 0) {
             if (ctuxGraph != null) ctuxGraph.complete(key, -amount);
@@ -192,6 +211,8 @@ public abstract class CpuEvents implements JobView {
             ICraftingRequester requester,
             CallbackInfoReturnable<ICraftingLink> result) {
         if (result.getReturnValue() == null) return;
+        ctuxDispatched =
+                Settings.enabled(OptionFeature.WAITING_TRACKING) ? new java.util.HashSet<>() : null;
         ctuxRequested = finalOutput.getStackSize();
         ctuxIdentity = UUID.randomUUID();
         ctuxRequester = source.player().map(player -> player.getUUID()).orElse(null);

@@ -27,6 +27,10 @@ public final class FixtureMod implements ClientModInitializer, ModInitializer {
             ItemStack cell,
             ItemStack pattern) {
         chest.getInternalInventory().forceSetInvStack(1, cell);
-        provider.getInventoryByName("patterns").forceSetInvStack(0, pattern);
+        setPattern(provider, 0, pattern);
+    }
+
+    static void setPattern(InterfaceTileEntity provider, int slot, ItemStack pattern) {
+        provider.getInventoryByName("patterns").forceSetInvStack(slot, pattern);
     }
 }

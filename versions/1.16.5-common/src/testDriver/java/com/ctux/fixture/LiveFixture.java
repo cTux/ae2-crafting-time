@@ -75,6 +75,11 @@ public final class LiveFixture {
     private static boolean recovered;
     private static long pausedRemaining;
     private static volatile boolean done;
+    private static boolean dispatched;
+    private static int loopTicks;
+    private static int variantTicks;
+    private static int terminalTicks;
+    private static volatile boolean terminalVerified;
     private static volatile boolean guide;
     private static int ticks;
     private static volatile int bookTicks;
@@ -142,6 +147,23 @@ public final class LiveFixture {
                         System.out.println("FIXTURE CPU sort clicked");
                         break;
                     }
+                }
+            }
+            if (!terminalVerified
+                    && client.player != null
+                    && client.player.containerMenu
+                            instanceof appeng.container.me.items.ItemTerminalContainer) {
+                var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+                TimeDisplay.row(lines, new ItemStack(Items.OAK_PLANKS), 1);
+                if (!lines.isEmpty()
+                        && !lines.get(0)
+                                .getString()
+                                .equals(
+                                        new net.minecraft.network.chat.TranslatableComponent(
+                                                        "ae2craftingtime.learning")
+                                                .getString())) {
+                    terminalVerified = true;
+                    System.out.println("FIXTURE terminal estimate " + lines.get(0).getString());
                 }
             }
             if (!planOrder && client.screen instanceof CraftConfirmScreen)
@@ -395,6 +417,21 @@ public final class LiveFixture {
             block(level, base.south(), "appliedenergistics2:1k_crafting_storage");
             if (TWO_CPUS) block(level, base.west(), "appliedenergistics2:1k_crafting_storage");
             block(level, base.north(), "ae2issuesmonitor:monitor");
+            var terminal = base.above().above();
+            block(level, terminal, "appliedenergistics2:cable_bus");
+            var bus = (appeng.api.parts.IPartHost) level.getBlockEntity(terminal);
+            if (bus.addPart(
+                                    item("appliedenergistics2:fluix_glass_cable"),
+                                    AEPartLocation.INTERNAL,
+                                    player,
+                                    InteractionHand.MAIN_HAND)
+                            == null
+                    || bus.addPart(
+                                    item("appliedenergistics2:terminal"),
+                                    AEPartLocation.NORTH,
+                                    player,
+                                    InteractionHand.MAIN_HAND)
+                            == null) throw new AssertionError("Cannot attach ME terminal");
             System.out.println("FIXTURE network placed " + base);
         }
         if (ticks == 65) {
@@ -411,6 +448,14 @@ public final class LiveFixture {
                     new ResourceLocation("minecraft:oak_planks"),
                     false);
             FixtureMod.fill(chest, provider, item("appliedenergistics2:1k_storage_cell"), pattern);
+            for (int i = 1; i <= 2; i++) {
+                var loop = item("appliedenergistics2:encoded_pattern");
+                EncodedPatternItem.encodeProcessingPattern(
+                        loop,
+                        new ItemStack[] {new ItemStack(i == 1 ? Items.DIAMOND : Items.EMERALD)},
+                        new ItemStack[] {new ItemStack(i == 1 ? Items.EMERALD : Items.DIAMOND)});
+                FixtureMod.setPattern(provider, i, loop);
+            }
             source = new PlayerSource(player, provider);
             grid = provider.getGridNode(AEPartLocation.INTERNAL).getGrid();
             System.out.println("FIXTURE pattern installed");
@@ -459,6 +504,119 @@ public final class LiveFixture {
             return;
         }
         if (completed == 3) {
+            if (!CHECK_CLICKS && terminalTicks < 100) {
+                if (terminalTicks++ == 0) {
+                    if (!ContainerOpener.openContainer(
+                            appeng.container.me.items.ItemTerminalContainer.TYPE,
+                            player,
+                            ContainerLocator.forTileEntitySide(
+                                    level.getBlockEntity(base.above().above()), Direction.NORTH)))
+                        throw new AssertionError("Cannot open terminal");
+                    System.out.println("FIXTURE item terminal");
+                }
+                if (terminalTicks == 100) {
+                    if (!REMOTE && !terminalVerified)
+                        throw new AssertionError("Missing terminal estimate");
+                    player.closeContainer();
+                    var tagged = new ItemStack(Items.OAK_LOG);
+                    tagged.getOrCreateTag().putBoolean("fixture", true);
+                    if (storage.getInventory(channel)
+                                    .injectItems(
+                                            AEItemStack.fromItemStack(tagged),
+                                            Actionable.MODULATE,
+                                            source)
+                            != null) throw new AssertionError("Variant injection");
+                    plan = crafting.beginCraftingJob(level, grid, source, output, null);
+                }
+                return;
+            }
+            if (!CHECK_CLICKS && variantTicks < 100) {
+                if (!plan.isDone()) return;
+                if (variantTicks++ == 0) {
+                    if (!plan.get().isSimulation()
+                            || !ContainerOpener.openContainer(
+                                    CraftConfirmContainer.TYPE,
+                                    player,
+                                    ContainerLocator.forTileEntity(
+                                            level.getBlockEntity(base.above().west()))))
+                        throw new AssertionError("Missing variant simulation");
+                    var confirm = (CraftConfirmContainer) player.containerMenu;
+                    confirm.setItemToCreate(output);
+                    confirm.setJob(plan);
+                    System.out.println("FIXTURE variant plan");
+                }
+                if (variantTicks == 50 || variantTicks == 100) {
+                    var confirm = (CraftConfirmContainer) player.containerMenu;
+                    var entries = confirm.getPlan().getEntries();
+                    var timing = Timing.capture(player);
+                    var missing =
+                            entries.stream()
+                                    .filter(
+                                            e ->
+                                                    e.getItem().getItem() == Items.OAK_LOG
+                                                            && e.getMissingAmount() > 0)
+                                    .findFirst()
+                                    .orElseThrow();
+                    if (timing == null
+                            || timing.recurrent(entries.indexOf(missing))
+                            || timing.variant(entries.indexOf(missing)) != (variantTicks == 50))
+                        throw new AssertionError("Incorrect stored variant");
+                    if (variantTicks == 50) {
+                        storage.getInventory(channel)
+                                .injectItems(
+                                        AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG)),
+                                        Actionable.MODULATE,
+                                        source);
+                    } else {
+                        System.out.println("FIXTURE exact match suppressed variant");
+                        player.closeContainer();
+                        Settings.server()
+                                .features()
+                                .setEnabled(OptionFeature.RECURRENT_DETECTION, true);
+                        plan =
+                                crafting.beginCraftingJob(
+                                        level,
+                                        grid,
+                                        source,
+                                        AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND)),
+                                        null);
+                    }
+                }
+                return;
+            }
+            if (!CHECK_CLICKS && loopTicks < 70) {
+                if (!plan.isDone()) return;
+                if (loopTicks++ == 0) {
+                    if (!plan.get().isSimulation()
+                            || !ContainerOpener.openContainer(
+                                    CraftConfirmContainer.TYPE,
+                                    player,
+                                    ContainerLocator.forTileEntity(
+                                            level.getBlockEntity(base.above().west()))))
+                        throw new AssertionError("Missing loop simulation");
+                    var confirm = (CraftConfirmContainer) player.containerMenu;
+                    confirm.setItemToCreate(plan.get().getOutput());
+                    confirm.setJob(plan);
+                    System.out.println("FIXTURE loop plan");
+                }
+                if (loopTicks == 70) {
+                    var entries =
+                            ((CraftConfirmContainer) player.containerMenu).getPlan().getEntries();
+                    var timing = Timing.capture(player);
+                    if (timing == null
+                            || entries.stream()
+                                    .noneMatch(
+                                            e ->
+                                                    e.getMissingAmount() > 0
+                                                            && timing.recurrent(
+                                                                    entries.indexOf(e))))
+                        throw new AssertionError("Loop not detected");
+                    System.out.println("FIXTURE recurrent ingredient");
+                    player.closeContainer();
+                    guide = true;
+                }
+                return;
+            }
             if (REMOTE || !guide && bookTicks >= 80) {
                 if (!opened) {
                     opened = true;
@@ -509,6 +667,14 @@ public final class LiveFixture {
                 }
             }
         }
+        if (link != null && completed == 1 && recovered && !dispatched) {
+            for (ICraftingCPU cpu : crafting.getCpus()) {
+                if (cpu.isBusy() && !((JobView) cpu).ctuxWaiting(output)) {
+                    dispatched = true;
+                    System.out.println("FIXTURE first dispatch");
+                }
+            }
+        }
         if (link != null && completed == 1 && !recovered && serverPaused >= 20) {
             IssueHistory history =
                     NetworkHistory.of(grid).incidents.history(NetworkHistory.network(grid));
@@ -518,6 +684,9 @@ public final class LiveFixture {
                 if (history.snapshot().get(0).detail().positions().isEmpty())
                     throw new AssertionError("Missing provider");
                 if (locating == 0) {
+                    if (crafting.getCpus().stream()
+                            .noneMatch(cpu -> cpu.isBusy() && ((JobView) cpu).ctuxWaiting(output)))
+                        throw new AssertionError("Missing waiting output");
                     var id = history.snapshot().get(0).id();
                     var commands = player.getServer().getCommands();
                     var sourceStack = player.createCommandSourceStack();
@@ -676,6 +845,7 @@ public final class LiveFixture {
                     throw new AssertionError("Suspended job recorded as accuracy sample");
             }
             if (completed == 3) {
+                if (!dispatched) throw new AssertionError("Waiting did not clear");
                 var stats =
                         data.accuracy
                                 .stats(NetworkHistory.key(grid, output))
@@ -690,12 +860,19 @@ public final class LiveFixture {
                 var stored = storage.getInventory(channel).getStorageList().findPrecise(output);
                 if (stored == null || stored.getStackSize() != (TWO_CPUS ? 224 : 192))
                     throw new AssertionError("Incorrect final plank count");
+                var report =
+                        new net.minecraft.CrashReport(
+                                "Fixture diagnostics", new IllegalStateException("fixture"));
+                String details = report.getFriendlyReport();
+                if (!details.contains("AE2 Crafting Debug SERVER")
+                        || !details.contains("job finished"))
+                    throw new AssertionError("Missing crafting crash context");
+                System.out.println("FIXTURE crash context");
                 System.out.println(
                         "FIXTURE accuracy predicted="
                                 + stats.lastPredictedSeconds()
                                 + " actual="
                                 + stats.lastActualTickSeconds());
-                guide = !CHECK_CLICKS;
             }
         }
     }

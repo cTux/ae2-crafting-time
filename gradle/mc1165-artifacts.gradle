@@ -74,7 +74,7 @@ modules.each { key, entry ->
                 def data = [schemaVersion: 1, id: id, version: release, license: 'MIT',
                         name: stem.split('-').collect { it == 'ae2' ? 'AE2' : it.capitalize() }.join(' '),
                         entrypoints: [main: [entry]], depends: dependencies, jars: []]
-                if (key in ['core','time']) data.mixins = [mixin]
+                if (key in ['core','time','debug']) data.mixins = [mixin]
                 folder.get().file('fabric.mod.json').asFile.setText(groovy.json.JsonOutput.toJson(data), 'UTF-8')
             }
         } else {
@@ -114,7 +114,7 @@ modules.each { key, entry ->
         if (key == 'time') {
             from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'assets/ae2craftingtime/**' }
         }
-        if (key in ['core','time']) {
+        if (key in ['core','time','debug']) {
             from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include mixin }
             if (!fabric) manifest.attributes('MixinConfigs': mixin)
         }

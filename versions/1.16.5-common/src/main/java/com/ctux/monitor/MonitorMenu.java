@@ -2,6 +2,8 @@ package com.ctux.monitor;
 
 import appeng.api.networking.IGrid;
 import com.ctux.ae2craftingtime.api.NetworkDiagnostics;
+import com.ctux.ae2craftingtime.core.DebugEvent;
+import com.ctux.ae2craftingtime.core.DebugHub;
 import com.ctux.ae2craftingtime.core.IssueHistory;
 import java.util.Arrays;
 import java.util.UUID;
@@ -102,6 +104,18 @@ public final class MonitorMenu extends AbstractContainerMenu implements NetworkD
                 && visible[index] != null
                 && player instanceof ServerPlayer viewer) {
             boolean located = NetworkDiagnostics.highlight(viewer, visible[index]);
+            DebugHub.emit(
+                    DebugEvent.Side.SERVER,
+                    () ->
+                            DebugEvent.of(
+                                    DebugEvent.Side.SERVER,
+                                    DebugEvent.Module.MONITOR,
+                                    DebugEvent.Kind.MONITOR_HIGHLIGHT,
+                                    null,
+                                    null,
+                                    located
+                                            ? DebugEvent.Outcome.ACCEPTED
+                                            : DebugEvent.Outcome.REJECTED));
             data.set(UNAVAILABLE, located ? 0 : 1);
         } else if (button >= 100 && button < 103) {
             filter = IssueHistory.Filter.values()[button - 100];

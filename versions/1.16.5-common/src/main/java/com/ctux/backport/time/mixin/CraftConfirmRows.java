@@ -20,6 +20,7 @@ public abstract class CraftConfirmRows {
     private void ctuxHover(
             CraftingPlanSummaryEntry entry, CallbackInfoReturnable<List<Component>> result) {
         TimeDisplay.row(result.getReturnValue(), entry.getItem(), entry.getCraftAmount());
+        TimeDisplay.variant(result.getReturnValue(), entry, true);
         TimeDisplay.hover(entry.getItem(), entry.getCraftAmount(), result.getReturnValue());
     }
 
@@ -30,6 +31,7 @@ public abstract class CraftConfirmRows {
             require = 0)
     private void ctuxRow(
             CraftingPlanSummaryEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.variant(result.getReturnValue(), entry, false);
         if (entry.getMissingAmount() == 0)
             TimeDisplay.compact(
                     result.getReturnValue(),

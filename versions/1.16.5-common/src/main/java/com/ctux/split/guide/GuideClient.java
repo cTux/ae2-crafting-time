@@ -1,5 +1,7 @@
 package com.ctux.split.guide;
 
+import com.ctux.ae2craftingtime.core.DebugEvent;
+import com.ctux.ae2craftingtime.core.DebugHub;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -66,6 +68,16 @@ final class GuideClient {
                 pages.add(FormattedText.composite(page));
             }
         }
+        DebugHub.emit(
+                DebugEvent.Side.CLIENT,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.CLIENT,
+                                DebugEvent.Module.GUIDE,
+                                DebugEvent.Kind.GUIDE_CHAPTER,
+                                null,
+                                "ae2craftingguide:index",
+                                DebugEvent.Outcome.AVAILABLE));
         client.setScreen(
                 new BookViewScreen(
                         new BookViewScreen.BookAccess() {

@@ -34,7 +34,11 @@ public final class FixtureMod {
             ItemStack cell,
             ItemStack pattern) {
         ((IItemHandlerModifiable) chest.getInternalInventory()).setStackInSlot(1, cell);
+        setPattern(provider, 0, pattern);
+    }
+
+    static void setPattern(InterfaceTileEntity provider, int slot, ItemStack pattern) {
         ((IItemHandlerModifiable) provider.getInventoryByName("patterns"))
-                .setStackInSlot(0, pattern);
+                .setStackInSlot(slot, pattern);
     }
 }

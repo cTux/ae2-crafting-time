@@ -14,7 +14,20 @@ public final class SessionLog {
     private static final EnumMap<DebugEvent.Side, DebugWriter> writers =
             new EnumMap<>(DebugEvent.Side.class);
 
+    private static final EnumMap<DebugEvent.Side, DebugHistory> histories =
+            new EnumMap<>(DebugEvent.Side.class);
+
     private SessionLog() {}
+
+    public static synchronized void describe(net.minecraft.CrashReport report) {
+        long now = System.nanoTime();
+        histories.forEach(
+                (side, history) ->
+                        report.getSystemDetails()
+                                .setDetail(
+                                        "AE2 Crafting Debug " + side.name(),
+                                        DebugHistory.actions(history.snapshot(), now, 1536)));
+    }
 
     public static synchronized void open(
             DebugEvent.Side side, Path game, Function<String, String> version) {
@@ -27,7 +40,14 @@ public final class SessionLog {
                             side,
                             PROCESS,
                             message -> LogManager.getLogger("ae2craftingdebug").warn(message));
-            DebugHub.install(side, writer::submit);
+            var history = new DebugHistory();
+            histories.put(side, history);
+            DebugHub.install(
+                    side,
+                    event -> {
+                        writer.submit(event);
+                        history.remember(new DebugHistory.Entry(System.nanoTime(), event, null));
+                    });
             writers.put(side, writer);
             for (String id :
                     new String[] {
@@ -71,6 +91,7 @@ public final class SessionLog {
     }
 
     public static synchronized void close(DebugEvent.Side side) {
+        histories.remove(side);
         DebugWriter writer = writers.remove(side);
         if (writer == null) return;
         DebugHub.close(side);

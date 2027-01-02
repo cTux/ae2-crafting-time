@@ -6,6 +6,7 @@ import appeng.api.networking.crafting.CraftingItemList;
 import appeng.api.networking.security.ISecurityGrid;
 import appeng.api.storage.channels.IItemStorageChannel;
 import appeng.api.storage.data.IAEItemStack;
+import appeng.container.me.common.MEMonitorableContainer;
 import appeng.core.Api;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Request;
@@ -18,6 +19,7 @@ import com.ctux.backport.core.JobView;
 import com.ctux.backport.core.Settings;
 import com.ctux.backport.time.mixin.PlanAccess;
 import com.ctux.backport.time.mixin.StatusAccess;
+import com.ctux.backport.time.mixin.TerminalAccess;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -68,6 +70,7 @@ public final class Timing {
         }
     }
 
+    String correlation;
     java.util.UUID selectedJob;
     Item blocked;
     String reason;
@@ -80,6 +83,7 @@ public final class Timing {
     final Map<Item, Accuracy> accuracy = new LinkedHashMap<>();
     public final Map<Item, Double> rates = new LinkedHashMap<>();
 
+    final java.util.Set<Item> waiting = new java.util.HashSet<>();
     final java.util.Set<Item> reliable = new java.util.HashSet<>();
 
     private Timing(int window, long seconds) {
@@ -87,8 +91,90 @@ public final class Timing {
         this.seconds = seconds;
     }
 
+    private static final Map<MEMonitorableContainer<?>, Integer> sent =
+            new java.util.WeakHashMap<>();
+
+    private static Timing terminal(ServerPlayer player, MEMonitorableContainer<?> terminal) {
+        if (!Settings.enabled(OptionFeature.PROFILING)
+                || !terminal.stillValid(player)
+                || !terminal.isPowered()
+                || player.tickCount - sent.getOrDefault(terminal, -100) < 100) return null;
+        var node = terminal.getNetworkNode();
+        var monitor = ((TerminalAccess) terminal).ctuxMonitor();
+        if (node == null || monitor == null) return null;
+        var grid = node.getGrid();
+        if (grid == null || !allowed(player, grid)) return null;
+        sent.put(terminal, player.tickCount);
+        var update = new Timing(terminal.containerId, -1);
+        var history = NetworkHistory.of(grid);
+        for (var stack : monitor.getStorageList()) {
+            if (!(stack instanceof IAEItemStack item) || !item.isCraftable()) continue;
+            history.recipes
+                    .stats(NetworkHistory.key(grid, item))
+                    .ifPresent(
+                            stats -> {
+                                update.rates.put(item.getItem(), stats.amountPerSecond());
+                                if (stats.reliableEstimate()) update.reliable.add(item.getItem());
+                            });
+            if (update.rates.size() >= 512) break;
+        }
+        return update;
+    }
+
+    public boolean recurrent(int index) {
+        return index >= 0 && recurrent.get(index);
+    }
+
+    private final java.util.BitSet recurrent = new java.util.BitSet();
+    private final java.util.BitSet variants = new java.util.BitSet();
+
+    public boolean variant(int index) {
+        return index >= 0 && variants.get(index);
+    }
+
+    private void findVariants(
+            appeng.container.me.crafting.CraftConfirmContainer menu,
+            IGrid grid,
+            ServerPlayer player) {
+        var plan = menu.getPlan();
+        if (plan == null || !plan.isSimulation()) return;
+        ISecurityGrid security = grid.getCache(ISecurityGrid.class);
+        boolean canExtract = security.hasPermission(player, SecurityPermissions.EXTRACT);
+        var job = ((PlanAccess) menu).ctuxJob();
+        appeng.api.networking.storage.IStorageGrid storage =
+                grid.getCache(appeng.api.networking.storage.IStorageGrid.class);
+        var inventory =
+                storage.getInventory(
+                                Api.instance()
+                                        .storage()
+                                        .getStorageChannel(IItemStorageChannel.class))
+                        .getStorageList();
+        var entries = plan.getEntries();
+        for (int i = 0; i < Math.min(LIMIT, entries.size()); i++) {
+            var row = entries.get(i);
+            if (row.getMissingAmount() <= 0) continue;
+            var key = appeng.util.item.AEItemStack.fromItemStack(row.getItem());
+            if (key == null) continue;
+            if (Settings.enabled(OptionFeature.RECURRENT_DETECTION)
+                    && job instanceof Recurrence loops
+                    && loops.ctuxRecurrent(key)) recurrent.set(i);
+            if (!canExtract) continue;
+            var exact = inventory.findPrecise(key);
+            if (exact != null && exact.getStackSize() > 0) continue;
+            for (var other : inventory.findFuzzy(key, appeng.api.config.FuzzyMode.IGNORE_ALL)) {
+                if (other.getStackSize() > 0
+                        && other.getItem() == key.getItem()
+                        && !other.equals(key)) {
+                    variants.set(i);
+                    break;
+                }
+            }
+        }
+    }
+
     public static Timing capture(ServerPlayer player) {
         var menu = player.containerMenu;
+        if (menu instanceof MEMonitorableContainer<?> terminal) return terminal(player, terminal);
         if (!(menu instanceof PlanAccess || menu instanceof StatusAccess)) return null;
         IGrid grid;
         IAEItemStack output;
@@ -124,7 +210,12 @@ public final class Timing {
                         menu.containerId,
                         data.profiler.remainingSeconds(
                                 NetworkHistory.key(grid, output), amount, elapsed));
-        if (selected != null) timing.selectedJob = selected.ctuxJobId();
+        if (menu instanceof appeng.container.me.crafting.CraftConfirmContainer plan)
+            timing.findVariants(plan, grid, player);
+        if (selected != null) {
+            timing.selectedJob = selected.ctuxJobId();
+            timing.correlation = com.ctux.ae2craftingtime.core.DebugHub.job(selected);
+        }
         if (selected != null)
             timing.remaining =
                     JobPrediction.remaining(selected.ctuxPrediction(), data).orElse(null);
@@ -151,6 +242,10 @@ public final class Timing {
             timing.incident = active.id();
         }
         for (var row : rows) {
+            if (selected != null
+                    && Settings.enabled(OptionFeature.WAITING_TRACKING)
+                    && selected.ctuxWaiting(row)
+                    && timing.waiting.size() < LIMIT) timing.waiting.add(row.getItem());
             data.recipes
                     .stats(NetworkHistory.key(grid, row))
                     .ifPresent(
@@ -179,6 +274,8 @@ public final class Timing {
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(window);
         buf.writeLong(seconds);
+        buf.writeBoolean(correlation != null);
+        if (correlation != null) buf.writeUtf(correlation, 32);
         buf.writeBoolean(selectedJob != null);
         if (selectedJob != null) buf.writeUUID(selectedJob);
         buf.writeBoolean(remaining != null);
@@ -194,6 +291,10 @@ public final class Timing {
             buf.writeVarInt(Registry.ITEM.getId(blocked));
             buf.writeUtf(reason, 32);
         }
+        buf.writeByteArray(recurrent.toByteArray());
+        buf.writeByteArray(variants.toByteArray());
+        buf.writeVarInt(waiting.size());
+        for (var item : waiting) buf.writeVarInt(Registry.ITEM.getId(item));
         buf.writeVarInt(rates.size());
         rates.forEach(
                 (item, rate) -> {
@@ -211,6 +312,10 @@ public final class Timing {
 
     public static Timing decode(FriendlyByteBuf buf) {
         Timing timing = new Timing(buf.readVarInt(), buf.readLong());
+        if (buf.readBoolean()) {
+            String token = buf.readUtf(32);
+            if (token.matches("[a-f0-9]{32}")) timing.correlation = token;
+        }
         if (buf.readBoolean()) timing.selectedJob = buf.readUUID();
         if (buf.readBoolean())
             timing.remaining = new TtcEstimate(buf.readDouble(), buf.readBoolean());
@@ -224,6 +329,12 @@ public final class Timing {
             timing.blocked = Registry.ITEM.byId(buf.readVarInt());
             timing.reason = buf.readUtf(32);
         }
+        timing.recurrent.or(java.util.BitSet.valueOf(buf.readByteArray(LIMIT / 8)));
+        timing.variants.or(java.util.BitSet.valueOf(buf.readByteArray(LIMIT / 8)));
+        int pending = buf.readVarInt();
+        if (pending < 0 || pending > LIMIT)
+            throw new IllegalArgumentException("Invalid waiting row count");
+        for (int i = 0; i < pending; i++) timing.waiting.add(Registry.ITEM.byId(buf.readVarInt()));
         int size = buf.readVarInt();
         if (size < 0 || size > LIMIT)
             throw new IllegalArgumentException("Invalid timing row count");

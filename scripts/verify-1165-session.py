@@ -57,6 +57,22 @@ def verify(client, server, console, server_console=None, optional=None):
     for marker in ("external CPU API", "provider located", "provider view", "accuracy predicted="):
         require("FIXTURE " + marker in server_text, f"Missing server check {marker}")
     text = console.read_text(encoding="utf-8", errors="replace")
+    require("FIXTURE crash context" in server_text, "Missing crash report context")
+    require("FIXTURE first dispatch" in server_text, "Waiting did not clear")
+    if "FIXTURE reset plan" in server_text:
+        require("FIXTURE reset confirmed" in server_text, "History reset was not confirmed")
+    else:
+        require("FIXTURE exact match suppressed variant" in server_text, "Missing exact-match check")
+        require("FIXTURE recurrent ingredient" in server_text, "Missing recipe loop check")
+        require("FIXTURE terminal estimate " in text, "Missing learned terminal estimate")
+    for kind in ("display", "control"):
+        require(any(r["event"] == kind and r.get("correlation") in jobs for r in client_events),
+                f"No client {kind} linked to a server job")
+    require(any(r["event"] == "guide_chapter" for r in client_events), "No guide visit")
+    require(any(r["event"] == "suspension" and r.get("correlation") in jobs
+                for r in server_events), "No suspension linked to a server job")
+    require(any(r["event"] == "monitor_highlight" and r["outcome"] == "accepted"
+                for r in server_events), "No accepted monitor highlight")
     for marker in ("sorted status", "sorted plan", "resumed", "settings open", "server settings",
                    "guide open", "monitor open", "PASS client" if server else "PASS"):
         require("FIXTURE " + marker in text, f"Missing fixture check {marker}")
