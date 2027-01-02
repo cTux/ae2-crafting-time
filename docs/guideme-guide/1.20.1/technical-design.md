@@ -38,9 +38,9 @@ not committed duplicate sources.
 
 ## Forge implementation
 
-Add GuideME 20.1.15 as `compileOnly` and optional runtime development input.
-Add an optional `guideme` dependency in `mods.toml`, ordered after GuideME on
-both sides with minimum `20.1.15`.
+Compile against GuideME 20.1.13 and keep the prepared client on 20.1.15.
+Split Guide requires GuideME from 20.1.13 on both sides. Legacy Time keeps
+the same minimum for its optional dependency.
 
 Use a Forge conditional recipe so the recipe is absent when `guideme` is absent.
 The contained shapeless recipe uses exactly:
@@ -51,8 +51,7 @@ The contained shapeless recipe uses exactly:
 
 Its result is one `guideme:guide` with SNBT
 `{guideId:"ae2craftingtime:guide"}`. Use the existing data-driven guide
-definition for title/model/content. No production Java references a GuideME
-class; JEI or other optional hooks stay behind an installed-mod check.
+definition for title/model/content. Split Guide calls GuideME directly to select chapters when pages reload.
 
 Add GuideME to only the Forge 1.20.1 release-matrix relation and teach both
 deployment scripts/tests to emit the matching optional dependency. Do not add it

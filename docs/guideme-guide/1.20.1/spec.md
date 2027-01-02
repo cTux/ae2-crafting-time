@@ -33,13 +33,12 @@ Minecraft 1.20.1 loaders without changing its content or modern targets.
 
 ### Forge 1.20.1
 
-- GuideME `20.1.15` is optional on both client and server.
+- Split Guide requires GuideME `20.1.13` or newer on both sides. Legacy Time can run without it.
 - The recipe exists only when `guideme` is loaded and produces `guideme:guide`
   with string NBT `guideId: "ae2craftingtime:guide"`.
 - AE2 Crafting Time starts without GuideME and does not resolve GuideME classes,
   register guide-only integrations, or expose the guide recipe.
-- Published Modrinth/CurseForge relations list GuideME as optional only for this
-  Forge row.
+- On Forge, list GuideME as required for split Guide and optional for legacy Time.
 
 ### Fabric 1.20.1
 
@@ -59,7 +58,7 @@ when Crafting Time is installed on the client.
 ## Compatibility and non-goals
 
 - Support the current AE2 15.x compatibility range on both 1.20.1 rows. Forge
-  also supports GuideME from `20.1.15` within its compatible 20.1 line.
+  also supports GuideME from `20.1.13` within its compatible 20.1 line.
 - Keep the guide page ID and shared English/Ukrainian Markdown source. Fabric's
   former item ID `ae2craftingtime:guide` is removed: existing stacks with that
   ID in saved inventories cannot be migrated automatically once the registry
@@ -74,7 +73,7 @@ when Crafting Time is installed on the client.
 
 ## Acceptance criteria
 
-- Forge with GuideME 20.1.15 shows the recipe, crafts the legacy-NBT guide, opens
+- Forge with GuideME 20.1.13 or 20.1.15 shows the recipe, crafts the legacy-NBT guide, opens
   both pages in English and Ukrainian, and preserves identity after sync/reload.
 - Forge without GuideME starts client and dedicated server cleanly and has no
   guide recipe or premature optional-class loading.
