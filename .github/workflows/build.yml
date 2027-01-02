@@ -27,6 +27,9 @@ jobs:
           bash ./gradlew -Pmc1165 --configure-on-demand
           :forge_1_16_5:checkSplitArtifacts :forge_1_16_5:checkSplitDrivers
           :fabric_1_16_5:checkSplitArtifacts :fabric_1_16_5:checkSplitDrivers
+      - name: Check 1.16.5 metadata and dependencies
+        shell: pwsh
+        run: ./scripts/split-release.ps1 -Mode Check1165
 
   build:
     name: Build all mod JARs

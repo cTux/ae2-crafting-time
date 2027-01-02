@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Compare', 'Preview', 'Stage', 'Verify')][string]$Mode = 'Compare',
+    [ValidateSet('Compare', 'Preview', 'Stage', 'Verify', 'Check1165')][string]$Mode = 'Compare',
     [switch]$FullRelease,
     [string[]]$IncludeProduct,
     [string[]]$IncludeTarget,
@@ -61,21 +61,24 @@ function Assert-Artifact($item, $target, [string]$path) {
         if (@($names | Where-Object { $_ -match '(?i)(test.driver|driverbootstrap|testdriver)' }).Count) {
             throw "Driver content found in $path"
         }
+        $legacy = $target.minecraftVersion -eq '1.16.5'
         $expected = @('ae2')
+        if ($legacy) { $expected = @('appliedenergistics2') }
         if ($item.id -ne 'core') { $expected += 'ae2craftingcore' }
-        if ($item.id -eq 'guide' -and $target.loader -ne 'fabric' -and $target.id -notin '1.18.2-forge','1.19.2-forge') { $expected += 'guideme' }
+        if (!$legacy -and $item.id -eq 'guide' -and $target.loader -ne 'fabric' -and $target.id -notin '1.18.2-forge','1.19.2-forge') { $expected += 'guideme' }
         $dependencies = @()
         if ($target.loader -eq 'fabric') {
             $meta = Read-ZipText $zip 'fabric.mod.json' | ConvertFrom-Json
             if ($meta.id -ne $item.modId -or $meta.version -ne $item.version -or $meta.depends.minecraft -ne $target.minecraftVersion) {
                 throw "Fabric identity or game mismatch: $path"
             }
-            if ($item.id -in @('guide', 'monitor', 'debug')) { $expected += 'fabric-api' }
+            if ($legacy) { $expected += 'fabric' }
+            elseif ($item.id -in @('guide', 'monitor', 'debug')) { $expected += 'fabric-api' }
             foreach ($dep in @('fabricloader', 'java') + $expected) {
                 if (-not $meta.depends.PSObject.Properties[$dep]) { throw "Missing Fabric dependency $dep in $path" }
             }
             if ($item.id -eq 'guide' -and $meta.depends.PSObject.Properties['guideme']) { throw "Fabric Guide must use AE2's native guide" }
-            if ($item.id -eq 'core' -and ($meta.breaks.ae2craftingtime -ne '<2.0.0' -or $meta.breaks.ae2issuesmonitor -ne '<1.1.0')) {
+            if (!$legacy -and $item.id -eq 'core' -and ($meta.breaks.ae2craftingtime -ne '<2.0.0' -or $meta.breaks.ae2issuesmonitor -ne '<1.1.0')) {
                 throw "Core compatibility boundary missing in $path"
             }
             foreach ($property in $meta.depends.PSObject.Properties) {
@@ -158,6 +161,12 @@ $versions.standalone = $versions.time
 $config.products | Where-Object id -eq 'standalone' | Add-Member -NotePropertyName version -NotePropertyValue $versions.time
 $source = (git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source revision' }
+# Validate development archives separately so no release selection can stage them.
+if ($Mode -eq 'Check1165') {
+    $targets = foreach ($loader in 'forge','fabric') {
+        [pscustomobject]@{ id = "1.16.5-$loader"; loader = $loader; minecraftVersion = '1.16.5' }
+    }
+}
 $rows = @()
 foreach ($productId in $config.stageOrder) {
     $item = $config.products | Where-Object id -eq $productId
@@ -168,6 +177,14 @@ foreach ($productId in $config.stageOrder) {
         $path = Join-Path $root "build/split-artifacts/$($target.id)/$fileName"
         if (-not (Test-Path -LiteralPath $path)) { throw "Missing production artifact: $path" }
         $archiveDependencies = @(Assert-Artifact $item $target $path)
+        if ($Mode -eq 'Check1165') {
+            $rows += [ordered]@{
+                product = $item.id; target = $target.id; fileName = $fileName
+                sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+                archiveDependencies = $archiveDependencies
+            }
+            continue
+        }
         $notes = $config.targetChangelogs.($item.id).($target.id)
         if (!$notes) { $notes = $config.changelogs.($item.id) }
         $extra = $config.targetNotes.($item.id).($target.id)
@@ -194,6 +211,12 @@ foreach ($productId in $config.stageOrder) {
             } else { $null }
         }
     }
+}
+if ($Mode -eq 'Check1165') {
+    if ($rows.Count -ne 12) { throw 'Expected six 1.16.5 distributions per loader' }
+    Write-Json (Join-Path $root 'build/1.16.5-archives.json') $rows
+    Write-Host 'Verified 12 development JARs for Minecraft 1.16.5'
+    return
 }
 if ($rows.Count -ne 36 -or @($targets.id | Sort-Object -Unique).Count -ne $targets.Count) { throw 'Invalid release matrix' }
 . "$PSScriptRoot/split-release-selection.ps1"
