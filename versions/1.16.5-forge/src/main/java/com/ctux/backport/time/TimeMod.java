@@ -31,6 +31,18 @@ public final class TimeMod {
                     "1"::equals,
                     "1"::equals);
 
+    static void send(ServerPlayer player, DelayNotice notice) {
+        channel.send(PacketDistributor.PLAYER.with(() -> player), notice);
+    }
+
+    private static final class Client {
+        static void register() {
+            MinecraftForge.EVENT_BUS.addListener(
+                    (net.minecraftforge.client.event.RenderWorldLastEvent e) ->
+                            ProviderMarkers.render(e.getMatrixStack()));
+        }
+    }
+
     public TimeMod() {
         channel.registerMessage(
                 3,
@@ -43,10 +55,22 @@ public final class TimeMod {
                     context.get().setPacketHandled(true);
                 },
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        Incidents.notifyDelay =
-                (player, id) ->
-                        channel.send(
-                                PacketDistributor.PLAYER.with(() -> player), new DelayNotice(id));
+        Incidents.notifyDelay = ProviderLocate::warn;
+        Incidents.clearDelay =
+                (p, id) ->
+                        send(
+                                p,
+                                new DelayNotice(
+                                        id,
+                                        "minecraft:air",
+                                        "",
+                                        java.util.List.of(),
+                                        false,
+                                        DelayNotice.CLEAR));
+        MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.event.RegisterCommandsEvent e) ->
+                        ProviderLocate.register(e.getDispatcher()));
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) Client.register();
         channel.registerMessage(
                 2,
                 DelayNotice.class,

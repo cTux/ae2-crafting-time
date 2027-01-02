@@ -23,6 +23,13 @@ public final class RowAction {
     private final int menu;
     private final Item item;
     private final boolean reset;
+    private java.util.UUID locate;
+
+    static RowAction locate(int menu, Item item, java.util.UUID id) {
+        RowAction action = new RowAction(menu, item, false);
+        action.locate = id;
+        return action;
+    }
 
     public RowAction(int menu, Item item, boolean reset) {
         this.menu = menu;
@@ -32,12 +39,15 @@ public final class RowAction {
 
     RowAction(FriendlyByteBuf buf) {
         this(buf.readVarInt(), Registry.ITEM.byId(buf.readVarInt()), buf.readBoolean());
+        if (buf.readBoolean()) locate = buf.readUUID();
     }
 
     void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(menu);
         buf.writeVarInt(Registry.ITEM.getId(item));
         buf.writeBoolean(reset);
+        buf.writeBoolean(locate != null);
+        if (locate != null) buf.writeUUID(locate);
     }
 
     public void apply(ServerPlayer player) {
@@ -53,7 +63,16 @@ public final class RowAction {
         else return;
         if (grid == null || !Timing.allowed(player, grid)) return;
         var timing = Timing.capture(player);
-        if (timing == null || !timing.rates.containsKey(item)) return;
+        if (timing == null) return;
+        if (locate != null) {
+            if (!reset
+                    && item == timing.blocked
+                    && locate.equals(timing.incident)
+                    && ProviderLocate.border(player, grid, locate))
+                last.put(player, player.tickCount);
+            return;
+        }
+        if (!timing.rates.containsKey(item)) return;
         var history = NetworkHistory.of(grid);
         var key =
                 new ProfileKey(NetworkHistory.network(grid), Registry.ITEM.getKey(item).toString());

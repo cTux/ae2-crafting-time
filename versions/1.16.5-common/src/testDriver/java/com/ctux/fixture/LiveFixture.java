@@ -71,6 +71,7 @@ public final class LiveFixture {
     private static volatile boolean started;
     private static int serverPaused;
     private static int stalledAt;
+    private static int locating;
     private static boolean recovered;
     private static long pausedRemaining;
     private static volatile boolean done;
@@ -461,6 +462,29 @@ public final class LiveFixture {
                     throw new AssertionError("Missing active incident");
                 if (history.snapshot().get(0).detail().positions().isEmpty())
                     throw new AssertionError("Missing provider");
+                if (locating == 0) {
+                    var id = history.snapshot().get(0).id();
+                    var commands = player.getServer().getCommands();
+                    var sourceStack = player.createCommandSourceStack();
+                    if (commands.performCommand(
+                                    sourceStack,
+                                    "ae2craftingtime locate " + java.util.UUID.randomUUID())
+                            != 0) throw new AssertionError("Accepted unknown provider record");
+                    String command = "ae2craftingtime locate " + id;
+                    if (commands.performCommand(sourceStack, command) != 1
+                            || commands.performCommand(sourceStack, command) != 0)
+                        throw new AssertionError("Provider locate or cooldown failed");
+                    System.out.println("FIXTURE provider located");
+                    locating = ticks;
+                    return;
+                }
+                if (ticks - locating == 45) {
+                    player.closeContainer();
+                    player.teleportTo(
+                            level, base.getX() + 3.5, base.getY() - 1, base.getZ() - 2.5, 45, 0);
+                    System.out.println("FIXTURE provider view");
+                }
+                if (ticks - locating < 95) return;
                 System.out.println("FIXTURE delayed " + history.snapshot().get(0).fault().reason());
                 block(level, base.east(), "appliedenergistics2:molecular_assembler");
                 recovered = true;

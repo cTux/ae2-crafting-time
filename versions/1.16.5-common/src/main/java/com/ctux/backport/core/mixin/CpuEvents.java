@@ -101,13 +101,18 @@ public abstract class CpuEvents implements JobView {
     private void ctuxWatch(CallbackInfo ci) {
         if (ctuxSuspended() && !Settings.enabled(OptionFeature.CRAFTING_SUSPENSION))
             ctuxSuspend(false);
-        if (!Settings.enabled(OptionFeature.DELAYED_DETECTION)) return;
+
         if (ctuxSuspended() || ctuxRequested <= 0 || finalOutput == null) return;
         IGrid grid = getGrid();
         if (grid == null) return;
         long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
         if (tick % 20 != 0) return;
         NetworkHistory history = NetworkHistory.of(grid);
+        if (!Settings.enabled(OptionFeature.DELAYED_DETECTION)
+                || !Settings.enabled(OptionFeature.PROFILING)) {
+            history.incidents.finish(this, NetworkHistory.network(grid));
+            return;
+        }
         if (history.incidents.tick(
                 this,
                 NetworkHistory.key(grid, finalOutput),

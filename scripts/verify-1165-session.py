@@ -27,7 +27,7 @@ def events(runtime, side):
     return records
 
 
-def verify(client, server, console):
+def verify(client, server, console, server_console=None):
     client_events = events(client, "client")
     server_events = events(server or client, "server")
     for records in (client_events, server_events):
@@ -45,11 +45,10 @@ def verify(client, server, console):
         ["job_started", "incident_opened", "incident_resolved", "job_finished"],
         ["job_started", "job_finished"],
     ], f"Incorrect incident or job transitions {jobs}")
-    server_log = (server / ("bundle-mp.log" if "bundle" in client.name else "split-mp.log")) if server else console
-    if server and not server_log.exists():
-        server_log = server / "logs" / "latest.log"
-    require("FIXTURE accuracy predicted=" in server_log.read_text(encoding="utf-8", errors="replace"),
-            "Missing accuracy measurement")
+    server_log = server_console or (server / "logs" / "latest.log" if server else console)
+    server_text = server_log.read_text(encoding="utf-8", errors="replace")
+    for marker in ("external CPU API", "provider located", "provider view", "accuracy predicted="):
+        require("FIXTURE " + marker in server_text, f"Missing server check {marker}")
     text = console.read_text(encoding="utf-8", errors="replace")
     for marker in ("sorted status", "sorted plan", "resumed", "settings open", "server settings",
                    "guide open", "monitor open", "PASS client" if server else "PASS"):
@@ -64,5 +63,6 @@ if __name__ == "__main__":
     parser.add_argument("client", type=Path)
     parser.add_argument("--server", type=Path, help="Dedicated server runtime for a loopback run")
     parser.add_argument("--console", type=Path, help="Client console log, defaults to CLIENT/console.log")
+    parser.add_argument("--server-console", type=Path, help="Dedicated server console log")
     args = parser.parse_args()
-    verify(args.client, args.server, args.console or args.client / "console.log")
+    verify(args.client, args.server, args.console or args.client / "console.log", args.server_console)

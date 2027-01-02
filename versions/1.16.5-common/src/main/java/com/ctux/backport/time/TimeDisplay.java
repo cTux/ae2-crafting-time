@@ -146,9 +146,32 @@ public final class TimeDisplay {
         lines.add(new TextComponent(text));
     }
 
+    private static java.util.UUID lastClick;
+    private static long lastClickAt;
+
+    private static boolean warning(ItemStack stack) {
+        if (current.incident == null || current.blocked != stack.getItem()) return false;
+        OptionFeature feature =
+                switch (current.reason) {
+                    case "NO_PROVIDER" -> OptionFeature.NO_PROVIDER_STATUS;
+                    case "NO_POWER" -> OptionFeature.NO_POWER_STATUS;
+                    case "NO_SPACE" -> OptionFeature.NO_SPACE_STATUS;
+                    case "NO_CHANNEL" -> OptionFeature.NO_CHANNEL_STATUS;
+                    case "NO_TARGET" -> OptionFeature.NO_TARGET_STATUS;
+                    case "INPUT_BLOCKED" -> OptionFeature.INPUT_BLOCKED_STATUS;
+                    default -> OptionFeature.DELAYED_STATUS;
+                };
+        return config.features().enabled(feature);
+    }
+
     public static void hover(ItemStack stack, long amount, List<Component> tooltip) {
-        if (!visible() || amount <= 0 || suspended() || !current.rates.containsKey(stack.getItem()))
-            return;
+        if (!visible() || amount <= 0 || suspended()) return;
+        if (warning(stack) && config.features().enabled(OptionFeature.PROVIDER_LOCATE_CLICK)) {
+            hover = stack;
+            if (config.features().enabled(OptionFeature.CONTROL_HINTS))
+                tooltip.add(new TranslatableComponent("ae2craftingtime.issue.locate"));
+        }
+        if (!current.rates.containsKey(stack.getItem())) return;
         hover = stack;
         if (config.features().enabled(OptionFeature.DETAILED_TOOLTIPS))
             tooltip.add(
@@ -173,9 +196,21 @@ public final class TimeDisplay {
         if (!visible()
                 || hover == null
                 || button != 0
-                || !net.minecraft.client.gui.screens.Screen.hasControlDown()
                 || Math.abs(x - mouseX) > 2
                 || Math.abs(y - mouseY) > 2) return false;
+        if (!net.minecraft.client.gui.screens.Screen.hasControlDown()) {
+            if (!warning(hover) || !config.features().enabled(OptionFeature.PROVIDER_LOCATE_CLICK))
+                return false;
+            long now = System.nanoTime();
+            if (current.incident.equals(lastClick) && now - lastClickAt < 350_000_000L) {
+                TimeMod.send(RowAction.locate(menu.containerId, hover.getItem(), current.incident));
+                lastClick = null;
+                return true;
+            }
+            lastClick = current.incident;
+            lastClickAt = now;
+            return false;
+        }
         boolean reset = net.minecraft.client.gui.screens.Screen.hasAltDown();
         if (!config.features()
                 .enabled(
@@ -195,13 +230,25 @@ public final class TimeDisplay {
     static void delayed(DelayNotice notice) {
         refresh();
         var player = Minecraft.getInstance().player;
-        if (player == null || !config.features().enabled(OptionFeature.RECEIVE_CRAFT_WARNINGS))
-            return;
+        ProviderMarkers.accept(notice);
+        if (player == null
+                || !notice.chat
+                || !config.features().enabled(OptionFeature.RECEIVE_CRAFT_WARNINGS)) return;
         var item = Registry.ITEM.get(notice.item);
-        player.displayClientMessage(
+        var message =
                 new TranslatableComponent(
-                        "ae2craftingtime.delay", new ItemStack(item).getHoverName()),
-                false);
+                        "ae2craftingtime.delay", new ItemStack(item).getHoverName());
+        if (!notice.positions.isEmpty()
+                && config.features().enabled(OptionFeature.PROVIDER_LOCATE_CLICK))
+            message.withStyle(
+                    style ->
+                            style.withUnderlined(true)
+                                    .withClickEvent(
+                                            new net.minecraft.network.chat.ClickEvent(
+                                                    net.minecraft.network.chat.ClickEvent.Action
+                                                            .RUN_COMMAND,
+                                                    "/ae2craftingtime locate " + notice.id)));
+        player.displayClientMessage(message, false);
     }
 
     public static void accept(Timing update) {
@@ -285,8 +332,19 @@ public final class TimeDisplay {
                 || !enabled(OptionFeature.PLAN_ROWS, OptionFeature.STATUS_ROWS)
                 || suspended()
                 || amount <= 0) return;
+        if (warning(stack)) {
+            lines.add(
+                    new TranslatableComponent("ae2craftingtime.issue." + current.reason)
+                            .withStyle(
+                                    style ->
+                                            style.withColor(
+                                                    TextColor.fromRgb(
+                                                            config.color(Color.DELAYED)))));
+            return;
+        }
         Double rate = current.rates.get(stack.getItem());
         if (rate == null) {
+            if (!config.features().enabled(OptionFeature.COLLECTING_STATUS)) return;
             lines.add(
                     new TranslatableComponent("ae2craftingtime.learning")
                             .withStyle(

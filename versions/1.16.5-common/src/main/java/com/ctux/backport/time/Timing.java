@@ -68,6 +68,9 @@ public final class Timing {
         }
     }
 
+    Item blocked;
+    String reason;
+    java.util.UUID incident;
     public final long seconds;
     TtcEstimate remaining;
 
@@ -137,6 +140,14 @@ public final class Timing {
                             selected.ctuxSuspended());
             if (selected.ctuxSuspended()) return timing;
         }
+        var active = selected == null ? null : data.incidents.active(selected);
+        if (active != null) {
+            timing.blocked =
+                    Registry.ITEM.get(
+                            new net.minecraft.resources.ResourceLocation(active.fault().output()));
+            timing.reason = active.fault().reason();
+            timing.incident = active.id();
+        }
         for (var row : rows) {
             data.recipes
                     .stats(NetworkHistory.key(grid, row))
@@ -173,6 +184,12 @@ public final class Timing {
         }
         buf.writeBoolean(state != null);
         if (state != null) buf.writeBytes(CraftingSuspension.encode(state));
+        buf.writeBoolean(incident != null);
+        if (incident != null) {
+            buf.writeUUID(incident);
+            buf.writeVarInt(Registry.ITEM.getId(blocked));
+            buf.writeUtf(reason, 32);
+        }
         buf.writeVarInt(rates.size());
         rates.forEach(
                 (item, rate) -> {
@@ -196,6 +213,11 @@ public final class Timing {
             byte[] raw = new byte[CraftingSuspension.LENGTH];
             buf.readBytes(raw);
             timing.state = CraftingSuspension.decodeSnapshot(raw);
+        }
+        if (buf.readBoolean()) {
+            timing.incident = buf.readUUID();
+            timing.blocked = Registry.ITEM.byId(buf.readVarInt());
+            timing.reason = buf.readUtf(32);
         }
         int size = buf.readVarInt();
         if (size < 0 || size > LIMIT)

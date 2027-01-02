@@ -10,7 +10,9 @@ import appeng.helpers.IInterfaceHost;
 import appeng.me.cache.CraftingGridCache;
 import appeng.tile.misc.InterfaceTileEntity;
 import com.ctux.ae2craftingtime.core.IssueHistory;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.backport.core.Settings;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -68,6 +70,16 @@ final class ProviderCheck {
                 break;
             }
         }
+        OptionFeature detection =
+                switch (reason) {
+                    case "NO_CHANNEL" -> OptionFeature.NO_CHANNEL_DETECTION;
+                    case "NO_PROVIDER" -> OptionFeature.NO_PROVIDER_DETECTION;
+                    case "NO_TARGET" -> OptionFeature.NO_TARGET_DETECTION;
+                    case "NO_POWER" -> OptionFeature.NO_POWER_DETECTION;
+                    case "INPUT_BLOCKED" -> OptionFeature.INPUT_BLOCKED_DETECTION;
+                    default -> OptionFeature.DELAYED_DETECTION;
+                };
+        if (!Settings.enabled(detection)) reason = "DELAYED";
         var detail = new IssueHistory.Detail(output, dimension, positions);
         history.poll(cpu, tick, List.of(new IssueHistory.Fault(output, reason)), ignored -> detail);
     }

@@ -20,6 +20,13 @@ public final class TimeMod implements ModInitializer {
 
     private static final ResourceLocation ROW = new ResourceLocation("ae2craftingtime", "row");
 
+    static void send(net.minecraft.server.level.ServerPlayer player, DelayNotice notice) {
+        if (!ServerPlayNetworking.canSend(player, DELAY)) return;
+        var buf = PacketByteBufs.create();
+        notice.encode(buf);
+        ServerPlayNetworking.send(player, DELAY, buf);
+    }
+
     static void send(RowAction action) {
         var buf = PacketByteBufs.create();
         action.encode(buf);
@@ -40,13 +47,20 @@ public final class TimeMod implements ModInitializer {
                     RowAction action = new RowAction(buf);
                     server.execute(() -> action.apply(player));
                 });
-        Incidents.notifyDelay =
-                (player, id) -> {
-                    if (!ServerPlayNetworking.canSend(player, DELAY)) return;
-                    var buf = PacketByteBufs.create();
-                    new DelayNotice(id).encode(buf);
-                    ServerPlayNetworking.send(player, DELAY, buf);
-                };
+        Incidents.notifyDelay = ProviderLocate::warn;
+        Incidents.clearDelay =
+                (p, id) ->
+                        send(
+                                p,
+                                new DelayNotice(
+                                        id,
+                                        "minecraft:air",
+                                        "",
+                                        java.util.List.of(),
+                                        false,
+                                        DelayNotice.CLEAR));
+        net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback.EVENT.register(
+                (dispatcher, dedicated) -> ProviderLocate.register(dispatcher));
         ServerPlayNetworking.registerGlobalReceiver(
                 PAUSE,
                 (server, player, handler, buf, sender) -> {
@@ -73,6 +87,9 @@ public final class TimeMod implements ModInitializer {
 
     private static final class Client {
         static void register() {
+            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(
+                    // LAST already applies the camera transform to the OpenGL model view.
+                    ctx -> ProviderMarkers.render(new com.mojang.blaze3d.vertex.PoseStack()));
             ClientPlayNetworking.registerGlobalReceiver(
                     DELAY,
                     (client, handler, buf, sender) -> {

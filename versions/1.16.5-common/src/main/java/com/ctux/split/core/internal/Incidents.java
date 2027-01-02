@@ -10,6 +10,7 @@ import com.ctux.ae2craftingtime.core.IssueHistory;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.backport.core.Settings;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -17,7 +18,6 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +25,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class Incidents {
-    public static BiConsumer<ServerPlayer, String> notifyDelay = (player, resource) -> {};
+    public interface Warning {
+        void send(ServerPlayer player, IGrid grid, IssueHistory.Entry incident, boolean chat);
+    }
+
+    public static Warning notifyDelay = (player, grid, incident, chat) -> {};
+    public static java.util.function.BiConsumer<ServerPlayer, UUID> clearDelay = (player, id) -> {};
+
+    private record Active(WeakReference<ServerPlayer> player, IssueHistory.Entry issue) {}
+
+    private final Map<Object, Active> warnings = new IdentityHashMap<>();
+
+    private void clear(Object cpu) {
+        var active = warnings.remove(cpu);
+        if (active == null) return;
+        var player = active.player().get();
+        if (player != null && player.connection != null)
+            clearDelay.accept(player, active.issue().id());
+    }
+
+    public IssueHistory.Entry active(Object cpu) {
+        var active = warnings.get(cpu);
+        return active == null ? null : active.issue();
+    }
 
     private static void event(Object cpu, boolean opened) {
         DebugHub.emit(
@@ -76,20 +98,27 @@ public final class Incidents {
         samples.put(cpu, current);
         if (current.delayed()) {
             event(cpu, true);
-            if (requester != null
-                    && Settings.enabled(OptionFeature.SHOW_CHAT_MESSAGES)
-                    && Settings.enabled(OptionFeature.NOTIFY_ON_DELAYED)) {
-                var level = (ServerLevel) grid.getPivot().getWorld();
-                var player = level.getServer().getPlayerList().getPlayer(requester);
-                ISecurityGrid security = grid.getCache(ISecurityGrid.class);
-                if (player != null && security.hasPermission(player, SecurityPermissions.CRAFT))
-                    notifyDelay.accept(player, key.outputId());
-            }
-            ProviderCheck.poll(history(key.networkId()), cpu, key, tick, grid, patterns);
+            var history = history(key.networkId());
+            ProviderCheck.poll(history, cpu, key, tick, grid, patterns);
+            var incident = history.snapshot().get(0);
+            var level = (ServerLevel) grid.getPivot().getWorld();
+            var player =
+                    requester == null
+                            ? null
+                            : level.getServer().getPlayerList().getPlayer(requester);
+            ISecurityGrid security = grid.getCache(ISecurityGrid.class);
+            if (player != null
+                    && !player.isSpectator()
+                    && security.hasPermission(player, SecurityPermissions.CRAFT)) {
+                warnings.put(cpu, new Active(new WeakReference<>(player), incident));
+                notifyDelay.send(
+                        player, grid, incident, Settings.enabled(OptionFeature.NOTIFY_ON_DELAYED));
+            } else warnings.put(cpu, new Active(new WeakReference<>(null), incident));
             return true;
         }
         if (previous == null || !previous.delayed()) return false;
         event(cpu, false);
+        clear(cpu);
         history(key.networkId()).finish(cpu);
         return true;
     }
@@ -98,6 +127,7 @@ public final class Incidents {
         var sample = samples.remove(cpu);
         if (sample != null && sample.delayed()) {
             event(cpu, false);
+            clear(cpu);
             history(network).finish(cpu);
         }
     }
