@@ -84,5 +84,8 @@ public final class CoreMod {
         Settings.initialize(FMLPaths.CONFIGDIR.get(), ModList.get().isLoaded("ae2craftingtime"));
         MinecraftForge.EVENT_BUS.addListener(
                 (FMLServerAboutToStartEvent event) -> Settings.start(event.getServer()));
+        MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.fml.event.server.FMLServerStoppingEvent event) ->
+                        Settings.stop(event.getServer()));
     }
 }

@@ -1,10 +1,12 @@
 package com.ctux.backport.time;
 
 import com.ctux.ae2craftingtime.core.ClientConfig;
+import com.ctux.ae2craftingtime.core.ClientConfig.Color;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.TimeClientSettings;
 import com.ctux.ae2craftingtime.core.TimeEstimate;
+import com.ctux.ae2craftingtime.core.TtcColor;
 import com.ctux.ae2craftingtime.core.TtcEstimate;
 import com.ctux.ae2craftingtime.core.TtcSort;
 import com.ctux.backport.core.Settings;
@@ -15,8 +17,10 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -56,9 +60,24 @@ public final class TimeDisplay {
         order = (order + 1) % 3;
     }
 
+    private static double fastest, slowest;
+
     public static <T> List<T> sorted(
             List<T> entries, boolean plan, Function<T, ItemStack> item, ToLongFunction<T> amount) {
-        if (!sortable(plan) || order(plan) == 0 || suspended()) return entries;
+        if (!visible() || suspended()) return entries;
+        fastest = Double.POSITIVE_INFINITY;
+        slowest = 0;
+        if (config.features().enabled(OptionFeature.TTC_COLORS)) {
+            for (var entry : entries) {
+                Double rate = current.rates.get(item.apply(entry).getItem());
+                long count = amount.applyAsLong(entry);
+                if (rate == null || count <= 0) continue;
+                double ms = count * 1000.0 / rate;
+                fastest = Math.min(fastest, ms);
+                slowest = Math.max(slowest, ms);
+            }
+        }
+        if (!sortable(plan) || order(plan) == 0) return entries;
         return TtcSort.copyPrioritizedSorted(
                 entries,
                 e ->
@@ -69,7 +88,10 @@ public final class TimeDisplay {
                     long count = amount.applyAsLong(e);
                     return rate == null || count <= 0
                             ? Optional.empty()
-                            : Optional.of(new TtcEstimate(count * 1000.0 / rate, true));
+                            : Optional.of(
+                                    new TtcEstimate(
+                                            count * 1000.0 / rate,
+                                            current.reliable.contains(item.apply(e).getItem())));
                 },
                 (a, b) -> 0,
                 true,
@@ -100,6 +122,13 @@ public final class TimeDisplay {
         if (!visible() || amount <= 0 || suspended() || !current.rates.containsKey(stack.getItem()))
             return;
         hover = stack;
+        tooltip.add(
+                new TranslatableComponent(
+                        "ae2craftingtime.rate",
+                        String.format(
+                                java.util.Locale.ROOT,
+                                "%.3g",
+                                current.rates.get(stack.getItem()))));
         if (config.features().enabled(OptionFeature.CONTROL_HINTS))
             tooltip.add(new TranslatableComponent("ae2craftingtime.controls"));
     }
@@ -193,9 +222,18 @@ public final class TimeDisplay {
                                 ? new TranslatableComponent("ae2craftingtime.learning")
                                 : new TranslatableComponent(
                                         "ae2craftingtime.seconds", current.seconds);
+        if (config.badgeBackground())
+            GuiComponent.fill(
+                    pose,
+                    6,
+                    -12,
+                    10 + font.width(label),
+                    0,
+                    (config.badgeOpacity() << 24) | config.color(Color.BADGE));
+        int color = config.color(current.seconds < 0 ? Color.COLLECTING : Color.TOTAL);
         if (config.features().enabled(OptionFeature.TEXT_SHADOW))
-            font.drawShadow(pose, label, 8, -10, 0xffffff);
-        else font.draw(pose, label, 8, -10, 0xffffff);
+            font.drawShadow(pose, label, 8, -10, color);
+        else font.draw(pose, label, 8, -10, color);
     }
 
     public static void row(List<Component> lines, ItemStack stack, long amount) {
@@ -204,12 +242,34 @@ public final class TimeDisplay {
                 || suspended()
                 || amount <= 0) return;
         Double rate = current.rates.get(stack.getItem());
-        lines.add(
-                rate == null
-                        ? new TranslatableComponent("ae2craftingtime.learning")
-                        : new TextComponent(
-                                "TTC: "
-                                        + TimeEstimate.format(
-                                                new TtcEstimate(amount * 1000.0 / rate, true))));
+        if (rate == null) {
+            lines.add(
+                    new TranslatableComponent("ae2craftingtime.learning")
+                            .withStyle(
+                                    style ->
+                                            style.withColor(
+                                                    TextColor.fromRgb(
+                                                            config.color(Color.COLLECTING)))));
+            return;
+        }
+        TtcEstimate estimate =
+                new TtcEstimate(amount * 1000.0 / rate, current.reliable.contains(stack.getItem()));
+        var label =
+                estimate.instant() && config.features().enabled(OptionFeature.INSTANT_STATUS)
+                        ? new TranslatableComponent("ae2craftingtime.instant")
+                        : new TranslatableComponent(
+                                "ae2craftingtime.duration", TimeEstimate.format(estimate));
+        if (config.features().enabled(OptionFeature.TTC_COLORS) && slowest > 0) {
+            int rgb =
+                    TtcColor.forMilliseconds(
+                            estimate.durationMs(),
+                            fastest,
+                            slowest,
+                            config.color(Color.FAST),
+                            config.color(Color.MIDDLE),
+                            config.color(Color.SLOW));
+            label.withStyle(style -> style.withColor(TextColor.fromRgb(rgb)));
+        }
+        lines.add(label);
     }
 }

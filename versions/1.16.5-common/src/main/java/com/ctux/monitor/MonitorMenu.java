@@ -1,18 +1,13 @@
 package com.ctux.monitor;
 
 import appeng.api.networking.IGrid;
-import appeng.api.networking.IGridHost;
-import appeng.api.util.AEPartLocation;
+import com.ctux.ae2craftingtime.api.NetworkDiagnostics;
 import com.ctux.ae2craftingtime.core.IssueHistory;
-import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
 import java.util.Arrays;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +15,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.Item;
 
-public final class MonitorMenu extends AbstractContainerMenu {
+public final class MonitorMenu extends AbstractContainerMenu implements NetworkDiagnostics.Monitor {
+    @Override
+    public IGrid authorizedGrid(ServerPlayer viewer) {
+        return viewer.containerMenu == this && stillValid(viewer) ? grid : null;
+    }
+
     static final int STRIDE = 6, UNAVAILABLE = 4 + 10 * STRIDE;
     static final String[] REASONS = {
         "DELAYED",
@@ -69,11 +69,7 @@ public final class MonitorMenu extends AbstractContainerMenu {
     }
 
     private void refresh(int index) {
-        var page =
-                NetworkHistory.of(grid)
-                        .incidents
-                        .history(NetworkHistory.network(grid))
-                        .window(filter, index);
+        var page = NetworkDiagnostics.window((ServerPlayer) owner, filter, index);
         data.set(0, page.index());
         data.set(1, page.total());
         data.set(2, filter.ordinal());
@@ -81,13 +77,12 @@ public final class MonitorMenu extends AbstractContainerMenu {
         Arrays.fill(visible, null);
         int off = 4;
         for (var row : page.rows()) {
-            int id = Item.getId(Registry.ITEM.get(new ResourceLocation(row.fault().output())));
+            int id = Item.getId(Registry.ITEM.get(new ResourceLocation(row.output())));
             data.set(off, id & 65535);
             data.set(off + 1, id >>> 16);
-            data.set(off + 2, Arrays.asList(REASONS).indexOf(row.fault().reason()) + 1);
+            data.set(off + 2, Arrays.asList(REASONS).indexOf(row.reason()) + 1);
             visible[(off - 4) / STRIDE] = row.id();
-            data.set(
-                    off + 3, (row.active() ? 1 : 0) | (row.detail().positions().isEmpty() ? 0 : 2));
+            data.set(off + 3, (row.active() ? 1 : 0) | (!row.located() ? 0 : 2));
             long age = Math.max(0, (owner.level.getGameTime() - row.tick()) / 20);
             data.set(off + 4, (int) age & 65535);
             data.set(off + 5, (int) (age >>> 16));
@@ -106,45 +101,7 @@ public final class MonitorMenu extends AbstractContainerMenu {
                 && index < visible.length
                 && visible[index] != null
                 && player instanceof ServerPlayer viewer) {
-            var level = (ServerLevel) player.level;
-            boolean located =
-                    NetworkHistory.of(grid)
-                            .incidents
-                            .history(NetworkHistory.network(grid))
-                            .locate(
-                                    viewer,
-                                    visible[index],
-                                    level.dimension().location().toString(),
-                                    packed -> {
-                                        BlockPos target = BlockPos.of(packed);
-                                        if (!level.hasChunkAt(target)
-                                                || !(level.getBlockEntity(target)
-                                                        instanceof IGridHost host)) return false;
-                                        var node = host.getGridNode(AEPartLocation.INTERNAL);
-                                        return node != null && node.getGrid() == grid;
-                                    },
-                                    (recipient, target) -> {
-                                        for (long packed : target.positions()) {
-                                            BlockPos p = BlockPos.of(packed);
-                                            level.sendParticles(
-                                                    recipient,
-                                                    ParticleTypes.END_ROD,
-                                                    true,
-                                                    p.getX() + 0.5,
-                                                    p.getY() + 0.6,
-                                                    p.getZ() + 0.5,
-                                                    32,
-                                                    0.45,
-                                                    0.45,
-                                                    0.45,
-                                                    0.01);
-                                            recipient.displayClientMessage(
-                                                    new TextComponent(
-                                                            p.getX() + ", " + p.getY() + ", "
-                                                                    + p.getZ()),
-                                                    true);
-                                        }
-                                    });
+            boolean located = NetworkDiagnostics.highlight(viewer, visible[index]);
             data.set(UNAVAILABLE, located ? 0 : 1);
         } else if (button >= 100 && button < 103) {
             filter = IssueHistory.Filter.values()[button - 100];

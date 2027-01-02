@@ -100,7 +100,7 @@ modules.each { key, entry ->
                 include 'xyz/wagyourtail/jvmdg/exc/MissingStubError.class',
                         'xyz/wagyourtail/jvmdg/util/Utils.class', 'xyz/wagyourtail/jvmdg/util/Pair.class'
             }
-            from(sourceSets.main.output) { include 'com/ctux/ae2craftingtime/mc1201/**', 'com/ctux/split/core/internal/**' }
+            from(sourceSets.main.output) { include 'com/ctux/ae2craftingtime/api/**', 'com/ctux/ae2craftingtime/mc1201/**', 'com/ctux/split/core/internal/**' }
         }
         if (key == 'monitor') {
             from('../../ae2-crafting-issues-monitor/shared/resources') { include 'assets/ae2issuesmonitor/**' }

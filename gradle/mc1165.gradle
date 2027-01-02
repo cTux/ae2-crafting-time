@@ -21,7 +21,7 @@ sourceSets.main.java {
         (!e.isDirectory() && path.contains('/1.19.2-forge/') && !(e.name in ['MonitorScreen.java'])) ||
             (path.contains('/ae2-crafting-issues-monitor/shared/') && e.name=='MonitorMenu.java')
     }
-    include 'com/ctux/ae2craftingtime/core/**', 'com/ctux/split/guide/**', 'com/ctux/backport/**'
+    include 'com/ctux/ae2craftingtime/api/**', 'com/ctux/ae2craftingtime/core/**', 'com/ctux/split/guide/**', 'com/ctux/backport/**'
     include 'com/ctux/ae2craftingtime/mc1201/PersistedSamplesTag.java'
     include 'com/ctux/ae2craftingtime/mc1201/SampleTagAccess.java'
     include 'com/ctux/ae2craftingtime/mc1201/NetworkHistory.java'

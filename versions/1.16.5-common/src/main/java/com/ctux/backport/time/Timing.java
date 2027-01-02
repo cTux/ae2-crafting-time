@@ -69,6 +69,8 @@ public final class Timing {
     public final long seconds;
     public final Map<Item, Double> rates = new LinkedHashMap<>();
 
+    final java.util.Set<Item> reliable = new java.util.HashSet<>();
+
     private Timing(int window, long seconds) {
         this.window = window;
         this.seconds = seconds;
@@ -128,7 +130,11 @@ public final class Timing {
         for (var row : rows) {
             data.recipes
                     .stats(NetworkHistory.key(grid, row))
-                    .ifPresent(stats -> timing.rates.put(row.getItem(), stats.amountPerSecond()));
+                    .ifPresent(
+                            stats -> {
+                                timing.rates.put(row.getItem(), stats.amountPerSecond());
+                                if (stats.reliableEstimate()) timing.reliable.add(row.getItem());
+                            });
             if (timing.rates.size() >= LIMIT) break;
         }
         return timing;
@@ -144,6 +150,7 @@ public final class Timing {
                 (item, rate) -> {
                     buf.writeVarInt(Registry.ITEM.getId(item));
                     buf.writeDouble(rate);
+                    buf.writeBoolean(reliable.contains(item));
                 });
     }
 
@@ -163,6 +170,7 @@ public final class Timing {
             if (!(rate > 0 && Double.isFinite(rate)))
                 throw new IllegalArgumentException("Invalid crafting rate");
             timing.rates.put(item, rate);
+            if (buf.readBoolean()) timing.reliable.add(item);
         }
         return timing;
     }

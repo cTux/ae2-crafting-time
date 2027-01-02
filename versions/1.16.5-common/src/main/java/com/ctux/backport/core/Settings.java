@@ -15,6 +15,19 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.apache.logging.log4j.LogManager;
 
 public final class Settings {
+    private static volatile MinecraftServer active;
+
+    public static boolean onServerThread() {
+        MinecraftServer server = active;
+        return server != null && server.isSameThread();
+    }
+
+    public static void stop(MinecraftServer server) {
+        if (server != active) return;
+        com.ctux.ae2craftingtime.api.ExternalCpuProfiling.stop();
+        active = null;
+    }
+
     private static ServerConfig current = new ServerConfig();
     private static boolean time;
     private static Path config;
@@ -57,6 +70,7 @@ public final class Settings {
     }
 
     public static void start(MinecraftServer server) {
+        active = server;
         world = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig");
         revision = 0;
         current = CoreSettingsValues.server(load(world, Scope.SERVER));

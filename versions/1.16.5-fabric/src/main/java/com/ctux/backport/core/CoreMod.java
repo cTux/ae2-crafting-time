@@ -35,6 +35,7 @@ public final class CoreMod implements ModInitializer {
         var loader = FabricLoader.getInstance();
         Settings.initialize(loader.getConfigDir(), loader.isModLoaded("ae2craftingtime"));
         ServerLifecycleEvents.SERVER_STARTING.register(Settings::start);
+        ServerLifecycleEvents.SERVER_STOPPING.register(Settings::stop);
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
                 SETTINGS,
                 (server, player, handler, buf, sender) -> {

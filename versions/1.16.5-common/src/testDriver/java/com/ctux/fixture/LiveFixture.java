@@ -24,6 +24,7 @@ import appeng.me.helpers.PlayerSource;
 import appeng.tile.misc.InterfaceTileEntity;
 import appeng.tile.storage.ChestTileEntity;
 import appeng.util.item.AEItemStack;
+import com.ctux.ae2craftingtime.api.ExternalCpuProfiling;
 import com.ctux.ae2craftingtime.core.IssueHistory;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
@@ -91,6 +92,7 @@ public final class LiveFixture {
 
     static final class Client {
         private static int settingsTicks;
+        private static int waitingForSnapshot;
         private static boolean planOrder;
         private static boolean statusOrder;
 
@@ -210,13 +212,27 @@ public final class LiveFixture {
                     return;
                 }
                 if (client.screen instanceof com.ctux.backport.core.SettingsScreen settings) {
-                    if (++settingsTicks > 180) throw new AssertionError("Settings timeout");
+                    if (!settings.serverReady()) {
+                        if (++waitingForSnapshot > 200)
+                            throw new AssertionError(
+                                    "Settings snapshot did not arrive within ten seconds");
+                        return;
+                    }
+                    if (++settingsTicks > 180)
+                        throw new AssertionError("Settings save acknowledgement timeout");
                     var frame =
                             com.ctux.ae2craftingtime.core.UiPrimitives.SettingsLayout.fit(
                                     client.screen.width, client.screen.height, 0, 0);
                     if (settingsTicks == 45) {
-                        if (!settings.serverReady() || settings.serverEditable() == REMOTE)
-                            throw new AssertionError("Settings permissions");
+                        System.out.println(
+                                "FIXTURE settings response ticks="
+                                        + waitingForSnapshot
+                                        + " editable="
+                                        + settings.serverEditable());
+                        if (settings.serverEditable() == REMOTE)
+                            throw new AssertionError(
+                                    "Unexpected server permission for "
+                                            + (REMOTE ? "non-op" : "world owner"));
                         client.screen.mouseClicked(frame.frame() + 108, frame.top() + 8, 0);
                         System.out.println("FIXTURE server settings");
                     }
@@ -432,6 +448,26 @@ public final class LiveFixture {
         } else if (link == null && plan.isDone()) {
             ICraftingJob job = plan.get();
             if (job.isSimulation()) throw new AssertionError("Simulation only");
+            if (completed == 0) {
+                ICraftingCPU cpu = crafting.getCpus().iterator().next();
+                var probe = AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG));
+                var key = NetworkHistory.key(grid, probe);
+                var recipes = NetworkHistory.of(grid).recipes;
+                ExternalCpuProfiling.startJob(cpu, grid, job, source, ticks - 10);
+                ExternalCpuProfiling.expectOutput(cpu, grid, probe, 1, ticks - 10);
+                if (!recipes.hasPending(key)) throw new AssertionError("External CPU not tracked");
+                ExternalCpuProfiling.setSuspended(cpu, true, ticks - 8);
+                if (!recipes.isSuspended(cpu))
+                    throw new AssertionError("External CPU not suspended");
+                ExternalCpuProfiling.setSuspended(cpu, false, ticks - 6);
+                ExternalCpuProfiling.acceptOutput(cpu, grid, probe, 1, ticks);
+                ExternalCpuProfiling.finishJob(cpu, false, ticks);
+                if (recipes.hasPending(key)
+                        || !recipes.clearSamples(key)
+                        || ExternalCpuProfiling.remainingMillis(cpu).isPresent())
+                    throw new AssertionError("External CPU sample or cleanup missing");
+                System.out.println("FIXTURE external CPU API");
+            }
             if (completed == 1) {
                 if (confirmAt == 0) {
                     if (!ContainerOpener.openContainer(

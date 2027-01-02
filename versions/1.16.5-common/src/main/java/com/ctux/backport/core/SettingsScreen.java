@@ -30,6 +30,7 @@ public final class SettingsScreen extends Screen {
     private final Map<String, String> local = new LinkedHashMap<>(Settings.client());
     private final Map<String, String> remote = new LinkedHashMap<>();
     private Message snapshot;
+    private int waiting;
     private Scope scope = Scope.CLIENT;
     private int group, firstGroup, firstRow, grab, pending, timeout;
     private String status = "";
@@ -80,6 +81,8 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void tick() {
+        if (snapshot == null && minecraft.player != null && ++waiting % 40 == 0 && waiting <= 160)
+            CoreMod.send(new SettingsPacket(new Message(Action.REQUEST, 0, false, 0, Map.of())));
         if (pending != 0 && ++timeout >= 120) {
             status = "timeout_client_saved";
             pending = 0;
