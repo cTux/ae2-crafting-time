@@ -46,3 +46,54 @@ tasks.withType(JacocoReportBase).configureEach {
     classDirectories.from(sourceSets.time.output.classesDirs)
     sourceDirectories.from(sourceSets.time.allJava.srcDirs)
 }
+
+// Exercise the same portable logic on the Java 8 runtime used by Minecraft 1.16.5.
+configurations {
+    jvmDowngrader
+}
+dependencies {
+    jvmDowngrader('xyz.wagyourtail.jvmdowngrader:jvmdowngrader:2.0.1:all') { transitive = false }
+}
+
+def portableSuite = tasks.register('portableSuite', Jar) {
+    archiveClassifier = 'portable-tests'
+    from sourceSets.main.output, sourceSets.time.output, sourceSets.test.output
+}
+
+def java8Suite = layout.buildDirectory.file('java8/portable-tests.jar')
+def java8Api = layout.buildDirectory.file('java8/api.jar')
+def convertApi = tasks.register('convertJava8Api', JavaExec) {
+    outputs.file(java8Api)
+    classpath = configurations.jvmDowngrader
+    mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+    workingDir = layout.buildDirectory.get().asFile
+    args '-c', '52', 'debug', 'downgradeApi', java8Api.get().asFile
+}
+def convertSuite = tasks.register('convertJava8Suite', JavaExec) {
+    def suite = portableSuite.flatMap { it.archiveFile }
+    inputs.file(suite)
+    inputs.files(configurations.testRuntimeClasspath).withPropertyName('testLibraries')
+    outputs.file(java8Suite)
+    classpath = configurations.jvmDowngrader
+    mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+    workingDir = layout.buildDirectory.get().asFile
+    doFirst {
+        args '-c', '52', 'downgrade', '-t', suite.get().asFile, java8Suite.get().asFile,
+                '-cp', configurations.testRuntimeClasspath.asPath
+    }
+}
+
+def java8Classes = tasks.register('unpackJava8Suite', Sync) {
+    dependsOn convertSuite
+    from zipTree(java8Suite)
+    into layout.buildDirectory.dir('java8/classes')
+}
+
+tasks.register('java8Test', Test) {
+    group = 'verification'
+    description = 'Runs the portable Core and Time suite on Java 8 for Minecraft 1.16.5.'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+    testClassesDirs = files(java8Classes)
+    classpath = testClassesDirs + files(convertApi) + configurations.jvmDowngrader + configurations.testRuntimeClasspath
+    useJUnitPlatform()
+}
