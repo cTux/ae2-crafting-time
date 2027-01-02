@@ -22,7 +22,9 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            8
+            21
       - uses: gradle/actions/setup-gradle@v6
       - name: Check changed Java files with Spotless
         if: github.event_name == 'pull_request'
@@ -30,7 +32,7 @@ jobs:
       - run: bash ./scripts/test-discord-release-announcement.sh
       - run: pwsh ./scripts/test-smoke-output.ps1
       - run: pwsh ./scripts/test-validate-optional-integrations.ps1
-      - run: bash ./gradlew test jacocoTestReport
+      - run: bash ./gradlew test jacocoTestReport :shared:java8Test
       - name: Retain failed test reports
         if: failure()
         uses: actions/upload-artifact@v7
