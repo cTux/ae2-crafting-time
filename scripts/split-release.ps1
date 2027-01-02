@@ -358,7 +358,7 @@ if ($Mode -eq 'Compare') {
                 Write-Json $receiptPath $receipt
             } finally { Remove-Item -LiteralPath $metadataPath -Force -ErrorAction SilentlyContinue }
         }
-        foreach ($group in ($selected | Where-Object product -eq $id | Group-Object version)) {
+        foreach ($group in ($selected | Where-Object product -eq $id | Group-Object { $_.version })) {
             Write-Json (Join-Path $ReceiptDirectory "$id/$($group.Name)/completed-$digest.json") ([ordered]@{
                 product = $id; version = $group.Name; approvalDigest = $digest; targets = @($group.Group.target)
             })

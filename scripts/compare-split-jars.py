@@ -2,8 +2,31 @@
 import hashlib
 import io
 import json
+import re
 import sys
 import zipfile
+
+
+NESTED = re.compile(r"(META-INF/(?:jars|jarjar)/ae2-crafting-(time|guide))-(\d+\.\d+\.\d+)\.jar")
+
+
+def bundle_metadata(data, fabric):
+    """Ignore generated references only when they match the bundled file."""
+    meta = json.loads(data)
+    field = "file" if fabric else "path"
+    for item in meta.get("jars", []):
+        match = NESTED.fullmatch(item[field])
+        if not match:
+            continue
+        stem, product, version = match.groups()
+        item[field] = stem + ".jar"
+        if fabric:
+            key = "ae2crafting" + product
+            if meta["depends"].get(key) == "=" + version:
+                meta["depends"][key] = "=<bundled>"
+        elif item["version"] == {"artifactVersion": version, "range": f"[{version}]"}:
+            item["version"] = "<bundled>"
+    return json.dumps(meta, sort_keys=True).encode()
 
 
 def payload(path, product, version):
@@ -17,11 +40,17 @@ def payload(path, product, version):
             if name in entries:
                 raise ValueError(f"Duplicate entry {name} in {path}")
             data = jar.read(entry)
-            if product == "standalone" and name.endswith(".jar") and "/ae2-crafting-" in name:
-                # Nested ZIP timestamps can change on every build.
-                entries[name] = payload(io.BytesIO(data), "nested", version.decode())
-                continue
             if product == "standalone":
+                match = NESTED.fullmatch(name)
+                if match:
+                    stem, component, nested_version = match.groups()
+                    key = stem + ".jar"
+                    if key in entries:
+                        raise ValueError(f"Duplicate component {component} in {path}")
+                    entries[key] = payload(io.BytesIO(data), component, nested_version)
+                    continue
+                if name in ("fabric.mod.json", "META-INF/jarjar/metadata.json"):
+                    data = bundle_metadata(data, name == "fabric.mod.json")
                 if name == "META-INF/ae2-crafting-time-standalone.properties":
                     data = data.replace(b"version=" + version + b"\n", b"version=\n")
                 # Core owns the outer metadata. Its version is independent of the bundle.
