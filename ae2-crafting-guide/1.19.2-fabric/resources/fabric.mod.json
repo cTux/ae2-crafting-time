@@ -16,10 +16,10 @@
     ]
   },
   "depends": {
-    "minecraft": "1.19.2",
+    "minecraft": "${minecraft}",
     "java": ">=17",
     "fabricloader": ">=0.16.14",
-    "ae2": ">=12.9.9 <13",
+    "ae2": ">=${ae2} <${nextAe2}",
     "fabric-api": ">=0.77.0",
     "ae2craftingcore": ">=${core} <2"
   },

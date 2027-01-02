@@ -24,22 +24,4 @@ dependencies {
 
 ext.splitRemapJarTaskType = net.fabricmc.loom.task.RemapJarTask
 apply from: rootProject.file('gradle/legacy-forge.gradle')
-
-tasks.named('checkSplitArtifacts') {
-    doLast {
-        def time = zipTree(tasks.named('timeMappedJar').get().archiveFile)
-        def accessor = time.matching { include '**/ContainerTop.class' }.singleFile
-        def constants = accessor.getText('ISO-8859-1')
-        // Intermediary names for leftPos, imageWidth and topPos in 1.19.2.
-        ['field_2776', 'field_2792', 'field_2800'].each { field ->
-            if (!constants.contains(field)) throw new GradleException("Missing remapped accessor: $field")
-        }
-        def monitor = zipTree(tasks.named('monitorMappedJar').get().archiveFile)
-        def recipe = monitor.matching { include 'data/ae2issuesmonitor/recipes/monitor.json' }.singleFile
-        def json = new groovy.json.JsonSlurper().parse(recipe)
-        if (json.type != 'minecraft:crafting_shaped' || json.key.F.tag != 'c:fluix_dusts' ||
-                json.'fabric:load_conditions'[0].values != ['ae2craftingguide']) {
-            throw new GradleException('Missing Fabric monitor recipe or Guide condition')
-        }
-    }
-}
+apply from: rootProject.file('gradle/legacy-fabric.gradle')

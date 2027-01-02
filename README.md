@@ -5,7 +5,7 @@
   Applied Energistics 2.
 </p>
 
-**Forge 1.18.2 and both loaders on 1.19.2** support learned job totals in Crafting Plan and Crafting
+**Forge and Fabric on 1.18.2 and 1.19.2** support learned job totals in Crafting Plan and Crafting
 Status. Install Standalone or use Core and Crafting Time together. See the
 [requirements and limits](docs/dependencies.md#forge-1182).
 
@@ -38,7 +38,8 @@ Status. Install Standalone or use Core and Crafting Time together. See the
 ## From planning to troubleshooting
 
 The screen features below cover Minecraft 1.20.1 and newer. On Forge
-[1.18.2](docs/dependencies.md#forge-1182) and [1.19.2](docs/dependencies.md#forge-1192), or [Fabric 1.19.2](docs/dependencies.md#fabric-1192),
+[1.18.2](docs/dependencies.md#forge-1182) and [1.19.2](docs/dependencies.md#forge-1192), or Fabric
+[1.18.2](docs/dependencies.md#fabric-1182) and [1.19.2](docs/dependencies.md#fabric-1192),
 install on both sides for whole-job estimates. These builds omit per-row
 diagnostics, settings windows and suspension.
 
@@ -77,7 +78,7 @@ diagnostics, settings windows and suspension.
 ## Downloads & compatibility
 
 **AE2 Crafting Time [Standalone]** bundles Core, Time and Guide in one JAR.
-Remove those three separate files before installing it. Keep AE2 installed. Forge 1.18.2 uses Minecraft’s book screen. Minecraft 1.19.2 uses AE2’s built-in reader. Other Forge and
+Remove those three separate files before installing it. Keep AE2 installed. Minecraft 1.18.2 uses Minecraft’s book screen. Minecraft 1.19.2 uses AE2’s built-in reader. Other Forge and
 NeoForge builds need GuideME. Fabric needs Fabric API. Issues Monitor and Debug
 stay separate. The Mods screen still lists the three included mods.
 

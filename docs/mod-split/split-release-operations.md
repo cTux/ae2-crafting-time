@@ -59,7 +59,7 @@ For Minecraft 1.16.5, build with Java 8 available alongside the other toolchains
 Fabric also needs Fabric API for every file. Neither loader needs GuideME.
 Forge 36 packages Core, Time and Guide together without nested JARs.
 
-Fabric 1.19.2 uses AE2 and Fabric API. Run `./gradlew :mc_1_19_2_fabric:checkSplitArtifacts :mc_1_19_2_fabric:checkSplitDrivers` and preview with `-IncludeTarget 1.19.2-fabric`.
+Fabric 1.18.2 and 1.19.2 use AE2 and Fabric API. For 1.18.2 use the module `mc_1_18_2_fabric` and target `1.18.2-fabric`. Run `./gradlew :mc_1_19_2_fabric:checkSplitArtifacts :mc_1_19_2_fabric:checkSplitDrivers` and preview with `-IncludeTarget 1.19.2-fabric`.
 
 Forge 1.18.2 and 1.19.2 each build six distributions. For ATM7, use
 `mc_1_18_2_forge` and `1.18.2-forge` in the commands below.

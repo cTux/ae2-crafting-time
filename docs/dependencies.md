@@ -24,6 +24,15 @@ these JARs. Compatibility runs include ATM6 1.9.2 on Forge. Optional mod
 presence checks verify that the named versions load together and that
 AE2 crafting still works. They do not establish hooks in other mods’ screens.
 
+## Fabric 1.18.2
+
+Install Java 17, Fabric Loader 0.16.14 or newer, [Fabric API 0.77.0](https://modrinth.com/mod/fabric-api/version/qk28POfr)
+and [AE2 11.7.6](https://modrinth.com/mod/ae2/version/l3tOwBzj). Use Standalone
+or Core and Time on both sides for learned job totals, countdowns and terminal
+tooltips. Standalone includes Guide, which opens in Minecraft’s book screen.
+Issues Monitor and Debug are separate. [ME Requester 1.1.2](https://modrinth.com/mod/merequester/version/lZ70idk9)
+is optional and shows estimates for requests.
+
 ## Forge 1.18.2
 
 Use Java 17, Forge 40.2.17 or newer and AE2 11.7.6 or a later 11.x build.

@@ -19,10 +19,7 @@ public final class TimeDisplay {
     }
 
     public static Component label(long seconds) {
-        return seconds < 0
-                ? new net.minecraft.network.chat.TranslatableComponent("ae2craftingtime.learning")
-                : new net.minecraft.network.chat.TranslatableComponent(
-                        "ae2craftingtime.seconds", seconds);
+        return TimeLabel.label(seconds);
     }
 
     @SubscribeEvent

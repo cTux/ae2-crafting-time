@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2craftingguide",
+  "version": "${version}",
+  "name": "AE2 Crafting Guide",
+  "license": "MIT",
+  "authors": [
+    "cTux"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.ctux.split.guide.GuideMod"
+    ]
+  },
+  "depends": {
+    "minecraft": "${minecraft}",
+    "java": ">=17",
+    "fabricloader": ">=0.16.14",
+    "ae2": ">=${ae2} <${nextAe2}",
+    "fabric-api": ">=0.77.0",
+    "ae2craftingcore": ">=${core} <2"
+  }
+}
