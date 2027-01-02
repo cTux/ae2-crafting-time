@@ -1,0 +1,171 @@
+def fabric = projectDir.name.endsWith('-fabric')
+def loader = fabric ? 'fabric' : 'forge'
+def legacy = rootProject.file('versions/1.19.2-forge/src')
+def versions = new Properties()
+rootProject.file('gradle/mod-versions.properties').withInputStream { versions.load(it) }
+def destination = rootProject.layout.buildDirectory.dir("split-artifacts/$projectDir.name")
+def split = tasks.register('splitArtifacts')
+def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
+
+def chapters = new File(legacy, 'guide/resources/assets/ae2craftingguide/craftingguide')
+def languages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
+def guidePages = tasks.register('guidePages') {
+    inputs.dir(chapters)
+    inputs.dir(languages)
+    def folder = layout.buildDirectory.dir('guidePages/assets/ae2craftingguide/lang')
+    outputs.dir(folder)
+    doLast {
+        ['en_us', 'uk_ua'].each { locale ->
+            def text = new groovy.json.JsonSlurper().parse(new File(languages, locale + '.json'), 'UTF-8')
+            def source = locale == 'en_us' ? chapters : new File(chapters, '_' + locale)
+            ['core', 'time', 'monitor', 'debug'].each { name ->
+                text['guide.ae2craftingtime.' + name] = new File(source, name + '.md')
+                        .readLines('UTF-8').findAll { !it.endsWith('](index.md)') }
+                        .join('\n').replaceFirst('^# ', '').trim()
+            }
+            folder.get().file(locale + '.json').asFile.setText(groovy.json.JsonOutput.toJson(text), 'UTF-8')
+        }
+    }
+}
+
+def modules = [core: 'com.ctux.backport.core.CoreMod', time: 'com.ctux.backport.time.TimeMod', guide: 'com.ctux.split.guide.GuideMod',
+               debug: 'com.ctux.backport.debug.DebugMod', monitor: 'com.ctux.monitor.MonitorMod']
+def products = [:]
+modules.each { key, entry ->
+    def stem = key == 'monitor' ? 'ae2-crafting-issues-monitor' : 'ae2-crafting-' + key
+    def id = key == 'monitor' ? 'ae2issuesmonitor' : 'ae2crafting' + key
+    def release = versions[key + 'Version']
+    def mixin = id + '.mixins.json'
+    def name = stem + '-' + release + '-' + loader + '-1.16.5.jar'
+    def descriptor = tasks.register(key + 'Descriptor') {
+        def folder = layout.buildDirectory.dir("descriptor/$key")
+        outputs.dir(folder)
+        inputs.properties(id: id, release: release, entry: entry, core: versions.coreVersion)
+        if (fabric) {
+            doLast {
+                def dependencies = [minecraft: '1.16.5', java: '>=8', fabricloader: '>=0.16.14',
+                        fabric: '*', appliedenergistics2: '=8.4.0-alpha.3']
+                if (key != 'core') dependencies.ae2craftingcore = '>=' + versions.coreVersion
+                def data = [schemaVersion: 1, id: id, version: release, license: 'MIT',
+                        name: stem.split('-').collect { it == 'ae2' ? 'AE2' : it.capitalize() }.join(' '),
+                        entrypoints: [main: [entry]], depends: dependencies, jars: []]
+                if (key in ['core','time']) data.mixins = [mixin]
+                folder.get().file('fabric.mod.json').asFile.setText(groovy.json.JsonOutput.toJson(data), 'UTF-8')
+            }
+        } else {
+            def template = new File(legacy, "$key/resources/META-INF/mods.toml")
+            inputs.file(template)
+            doLast {
+                def file = folder.get().file('META-INF/mods.toml').asFile
+                file.parentFile.mkdirs()
+                def text = template.getText('UTF-8').replace('modId="ae2"', 'modId="appliedenergistics2"')
+                def values = [version: release, core: versions.coreVersion, minecraft: '1.16.5',
+                        forge: '36.2.42', loader: 36, nextLoader: 37, ae2: '8.4.7', nextAe2: 9]
+                values.each { k, v -> text = text.replace('$' + '{' + k + '}', v.toString()) }
+                file.setText(text, 'UTF-8')
+            }
+        }
+    }
+    def raw = tasks.register(key + 'UnmappedJar', Jar) {
+        archiveClassifier = key
+        from(descriptor)
+        from(rootProject.file('versions/1.16.5-common/JvmDowngrader-LICENSE.md')) { into 'META-INF' }
+        if (key == 'core') {
+            from({ zipTree(configurations.jvmDowngrader.singleFile) }) {
+                include 'xyz/wagyourtail/jvmdg/exc/MissingStubError.class',
+                        'xyz/wagyourtail/jvmdg/util/Utils.class', 'xyz/wagyourtail/jvmdg/util/Pair.class'
+            }
+            from(sourceSets.main.output) { include 'com/ctux/ae2craftingtime/mc1201/**', 'com/ctux/split/core/internal/**' }
+        }
+        if (key == 'monitor') {
+            from('../../ae2-crafting-issues-monitor/shared/resources') { include 'assets/ae2issuesmonitor/**' }
+            from('../../ae2-crafting-issues-monitor/1.20.1-forge/resources') { include 'data/**/loot_tables/**' }
+            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'data/ae2issuesmonitor/**' }
+        }
+        if (key == 'time') {
+            from(new File(legacy, 'time/resources')) { include 'assets/**' }
+        }
+        if (key in ['core','time']) {
+            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include mixin }
+            if (!fabric) manifest.attributes('MixinConfigs': mixin)
+        }
+        if (key == 'debug') {
+            from(sourceSets.main.output) { include 'com/ctux/split/debug/**' }
+        }
+        if (key in ['core', 'time']) {
+            def source = rootProject.file("ae2-crafting-$key/src/main/java")
+            def classes = fileTree(source).matching { include '**/*.java' }.files.collect {
+                source.toPath().relativize(it.toPath()).toString().replace('\\', '/').replace('.java', '')
+            }
+            from(sourceSets.main.output) {
+                include classes.collectMany { stemPath -> [stemPath + '.class', stemPath + '$*.class'] }
+            }
+        }
+        from(sourceSets.main.output) { include entry.substring(0, entry.lastIndexOf('.')).replace('.', '/') + '/**' }
+        from(new File(legacy, "$key/resources")) {
+            include 'pack.mcmeta'
+            filter { it.replace('"pack_format": 9', '"pack_format": 6') }
+        }
+        if (key == 'guide') {
+            from(guidePages) { into 'assets/ae2craftingguide/lang' }
+            from(new File(legacy, 'guide/resources')) {
+                include 'assets/**/models/**', 'data/**/recipes/**'
+                filter { it.replace('ae2:', 'appliedenergistics2:') }
+            }
+        }
+    }
+    def output = layout.buildDirectory.file("java8/$name")
+    def convert = tasks.register(key + 'Java8', JavaExec) {
+        def input = raw.flatMap { it.archiveFile }
+        inputs.file(input)
+        inputs.files(sourceSets.main.compileClasspath, sourceSets.main.output)
+        outputs.file(output)
+        classpath = configurations.jvmDowngrader
+        mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+        workingDir = layout.buildDirectory.get().asFile
+        doFirst {
+            args '-c', '52', 'downgrade', '-t', input.get().asFile, '-',
+                    '-cp', (sourceSets.main.compileClasspath + sourceSets.main.output).asPath,
+                    'shade', '-p', 'com/ctux/backport/java8/' + key, '-t', '-', output.get().asFile
+        }
+    }
+    def mapped = tasks.register(key + 'MappedJar', project.ext.splitRemapJarTaskType) {
+        dependsOn convert
+        inputFile = output
+        archiveFileName = name
+        destinationDirectory = destination
+        addNestedDependencies = false
+    }
+    products[key] = mapped.flatMap { it.archiveFile }
+    split.configure { dependsOn mapped }
+    verify.configure {
+        doLast {
+            def tree = zipTree(products[key])
+            tree.matching { include fabric ? 'fabric.mod.json' : 'META-INF/mods.toml' }.singleFile
+            tree.matching { include entry.replace('.', '/') + '.class' }.singleFile
+            tree.matching { include '**/*.class' }.each { file ->
+                file.withDataInputStream { stream ->
+                    stream.skipBytes(6)
+                    if (stream.readUnsignedShort() > 52) throw new GradleException("Requires newer Java: $file")
+                }
+            }
+        }
+    }
+}
+
+def bundle = destination.map { it.file('ae2-crafting-time-standalone-' + versions.timeVersion + '-' + loader + '-1.16.5.jar') }
+def components1165 = ['core','time','guide'].collect { products[it] }
+def script = rootProject.file('scripts/standalone.py')
+def standaloneArgs = { mode ->
+    ['python', script, mode, projectDir.name, bundle.get().asFile] + components1165.collect { it.get().asFile }
+}
+def standalone = tasks.register('standaloneJar', Exec) {
+    inputs.files(components1165)
+    inputs.file(script)
+    outputs.file(bundle)
+    doFirst { commandLine standaloneArgs('build') }
+}
+split.configure { dependsOn standalone }
+verify.configure {
+    doLast { providers.exec { commandLine standaloneArgs('verify') }.result.get().assertNormalExitValue() }
+}

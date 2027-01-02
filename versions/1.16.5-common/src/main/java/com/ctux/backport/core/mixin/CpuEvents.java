@@ -1,0 +1,179 @@
+package com.ctux.backport.core.mixin;
+
+import appeng.api.networking.IGrid;
+import appeng.api.networking.crafting.ICraftingJob;
+import appeng.api.networking.crafting.ICraftingLink;
+import appeng.api.networking.crafting.ICraftingRequester;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.me.cluster.implementations.CraftingCPUCluster;
+import com.ctux.ae2craftingtime.core.DebugEvent;
+import com.ctux.ae2craftingtime.core.DebugHub;
+import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.ProfileUnit;
+import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import net.minecraft.nbt.CompoundTag;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value = CraftingCPUCluster.class, remap = false)
+public abstract class CpuEvents implements com.ctux.backport.core.JobView {
+    @Shadow private IAEItemStack finalOutput;
+
+    @Shadow
+    public abstract long getElapsedTime();
+
+    @Shadow
+    private IGrid getGrid() {
+        throw new AssertionError();
+    }
+
+    @Unique private long ctuxRequested;
+
+    @Shadow
+    public abstract long getRemainingItemCount();
+
+    @Inject(method = "updateCraftingLogic", at = @At("HEAD"))
+    private void ctuxWatch(CallbackInfo ci) {
+        if (ctuxRequested <= 0 || finalOutput == null) return;
+        IGrid grid = getGrid();
+        if (grid == null) return;
+        long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
+        if (tick % 20 != 0) return;
+        NetworkHistory history = NetworkHistory.of(grid);
+        if (history.incidents.tick(
+                this, NetworkHistory.key(grid, finalOutput), getRemainingItemCount(), tick))
+            history.setDirty();
+    }
+
+    @Inject(
+            method = {"destroy", "cancel", "completeJob"},
+            at = @At("HEAD"))
+    private void ctuxFinish(CallbackInfo ci) {
+        IGrid grid = getGrid();
+        if (grid == null) return;
+        var history = NetworkHistory.of(grid);
+        history.incidents.finish(this, NetworkHistory.network(grid));
+        history.recipes.clearPending(this);
+        history.setDirty();
+    }
+
+    @Override
+    public long ctuxAmount() {
+        return ctuxRequested;
+    }
+
+    @Override
+    public IAEItemStack ctuxOutput() {
+        return finalOutput;
+    }
+
+    @Override
+    public IGrid ctuxGrid() {
+        return getGrid();
+    }
+
+    @Shadow
+    private void postCraftingStatusChange(IAEItemStack stack) {
+        throw new AssertionError();
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(
+            method = {"executeCrafting", "injectItems"},
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lappeng/me/cluster/implementations/CraftingCPUCluster;postCraftingStatusChange(Lappeng/api/storage/data/IAEItemStack;)V"))
+    private void ctuxProgress(CraftingCPUCluster cpu, IAEItemStack stack) {
+        postCraftingStatusChange(stack);
+        IGrid grid = getGrid();
+        if (grid == null) return;
+        var history = NetworkHistory.of(grid);
+        var key = NetworkHistory.key(grid, stack);
+        long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
+        long amount = stack.getStackSize();
+        if (amount > 0) {
+            history.recipes.start(key, this, amount, ProfileUnit.ITEM, tick);
+        } else if (amount < 0) {
+            history.recipes.completeDispatched(key, this, -amount, tick);
+            history.recipes.flushCompletedSamples();
+            history.setDirty();
+        }
+    }
+
+    @Inject(method = "submitJob", at = @At("RETURN"))
+    private void ctuxStarted(
+            IGrid grid,
+            ICraftingJob job,
+            IActionSource source,
+            ICraftingRequester requester,
+            CallbackInfoReturnable<ICraftingLink> result) {
+        if (result.getReturnValue() == null) return;
+        ctuxRequested = finalOutput.getStackSize();
+        DebugHub.emit(
+                DebugEvent.Side.SERVER,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.SERVER,
+                                DebugEvent.Module.CORE,
+                                DebugEvent.Kind.JOB_STARTED,
+                                DebugHub.beginJob(this),
+                                NetworkHistory.key(grid, finalOutput).outputId(),
+                                DebugEvent.Outcome.STARTED));
+    }
+
+    @Inject(method = "completeJob", at = @At("HEAD"))
+    private void ctuxCompleted(CallbackInfo ci) {
+        IGrid grid = getGrid();
+        if (grid == null || finalOutput == null || ctuxRequested <= 0) return;
+        NetworkHistory history = NetworkHistory.of(grid);
+        ProfileKey key = NetworkHistory.key(grid, finalOutput);
+        history.profiler.recordJob(key, ProfileUnit.ITEM, ctuxRequested, getElapsedTime());
+        history.recipes.clearPending(this);
+        history.setDirty();
+        ctuxRequested = 0;
+        DebugHub.emit(
+                DebugEvent.Side.SERVER,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.SERVER,
+                                DebugEvent.Module.CORE,
+                                DebugEvent.Kind.JOB_FINISHED,
+                                DebugHub.endJob(this),
+                                key.outputId(),
+                                DebugEvent.Outcome.COMPLETED));
+    }
+
+    @Inject(method = "cancel", at = @At("HEAD"))
+    private void ctuxCancelled(CallbackInfo ci) {
+        IGrid grid = getGrid();
+        if (grid != null) NetworkHistory.of(grid).recipes.clearPending(this);
+        ctuxRequested = 0;
+        DebugHub.emit(
+                DebugEvent.Side.SERVER,
+                () ->
+                        DebugEvent.of(
+                                DebugEvent.Side.SERVER,
+                                DebugEvent.Module.CORE,
+                                DebugEvent.Kind.JOB_CANCELLED,
+                                DebugHub.endJob(this),
+                                null,
+                                DebugEvent.Outcome.CANCELLED));
+    }
+
+    @Inject(method = "writeToNBT", at = @At("RETURN"))
+    private void ctuxSave(CompoundTag tag, CallbackInfo ci) {
+        tag.putLong("ae2craftingcoreRequested", ctuxRequested);
+    }
+
+    @Inject(method = "readFromNBT", at = @At("RETURN"))
+    private void ctuxLoad(CompoundTag tag, CallbackInfo ci) {
+        ctuxRequested = tag.getLong("ae2craftingcoreRequested");
+    }
+}

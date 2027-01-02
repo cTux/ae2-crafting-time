@@ -8,7 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 public final class GuideMod implements ModInitializer {
     @Override
     public void onInitialize() {
-        Registry.register(Registry.ITEM, new ResourceLocation("ae2craftingguide", "guide"),
+        Registry.register(
+                Registry.ITEM,
+                new ResourceLocation("ae2craftingguide", "guide"),
                 new GuideBook(FabricLoader.getInstance()::isModLoaded));
     }
 }

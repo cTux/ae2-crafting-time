@@ -1,16 +1,15 @@
 plugins {
-    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
-}
-
-legacyForge {
-    enable {
-        forgeVersion = '1.16.5-36.2.42'
-        disableRecompilation = false
-    }
+    id 'dev.architectury.loom' version '1.10.452'
 }
 
 apply from: rootProject.file('gradle/mc1165.gradle')
 
 dependencies {
+    minecraft 'com.mojang:minecraft:1.16.5'
+    mappings loom.officialMojangMappings()
+    forge 'net.minecraftforge:forge:1.16.5-36.2.42'
     modImplementation 'curse.maven:applied-energistics-2-223794:3608871'
 }
+
+ext.splitRemapJarTaskType = net.fabricmc.loom.task.RemapJarTask
+apply from: rootProject.file('gradle/mc1165-artifacts.gradle')
