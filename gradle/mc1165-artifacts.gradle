@@ -80,7 +80,10 @@ modules.each { key, entry ->
         if (key == 'monitor') {
             from('../../ae2-crafting-issues-monitor/shared/resources') { include 'assets/ae2issuesmonitor/**' }
             from('../../ae2-crafting-issues-monitor/1.20.1-forge/resources') { include 'data/**/loot_tables/**' }
-            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'data/ae2issuesmonitor/**' }
+            from(rootProject.file('versions/1.16.5-common/src/main/resources')) {
+                include 'data/ae2issuesmonitor/**'
+                if (fabric) into 'resourcepacks/guide_recipe'
+            }
         }
         if (key == 'time') {
             from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'assets/ae2craftingtime/**' }

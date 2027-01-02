@@ -5,6 +5,9 @@ import net.fabricmc.api.ModInitializer;
 public final class CoreMod implements ModInitializer {
     @Override
     public void onInitialize() {
-        // The server hooks are installed by the Core mixin configuration.
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        Settings.initialize(loader.getConfigDir(), loader.isModLoaded("ae2craftingtime"));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(
+                Settings::start);
     }
 }

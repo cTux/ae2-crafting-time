@@ -10,8 +10,10 @@ import appeng.core.Api;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Request;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
 import com.ctux.backport.core.JobView;
+import com.ctux.backport.core.Settings;
 import com.ctux.backport.time.mixin.PlanAccess;
 import com.ctux.backport.time.mixin.StatusAccess;
 import java.util.LinkedHashMap;
@@ -36,7 +38,9 @@ public final class Timing {
     }
 
     public static void apply(ServerPlayer player, Request request) {
-        if (player == null || request == null) return;
+        if (!Settings.enabled(OptionFeature.CRAFTING_SUSPENSION)
+                || player == null
+                || request == null) return;
         var menu = player.containerMenu;
         if (!(menu instanceof StatusAccess status)
                 || request.containerId() != menu.containerId
@@ -107,7 +111,10 @@ public final class Timing {
                         menu.containerId,
                         data.profiler.remainingSeconds(
                                 NetworkHistory.key(grid, output), amount, elapsed));
-        if (selected != null && allowed(player, grid) && !player.isSpectator()) {
+        if (Settings.enabled(OptionFeature.CRAFTING_SUSPENSION)
+                && selected != null
+                && allowed(player, grid)
+                && !player.isSpectator()) {
             timing.state =
                     new Snapshot(
                             menu.containerId,

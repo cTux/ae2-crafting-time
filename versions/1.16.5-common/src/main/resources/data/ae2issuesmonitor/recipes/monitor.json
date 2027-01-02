@@ -1,4 +1,5 @@
 {
+  "conditions": [{"type": "forge:mod_loaded", "modid": "ae2craftingguide"}],
   "type": "minecraft:crafting_shaped",
   "pattern": ["QFQ", "FBF", "QFQ"],
   "key": {

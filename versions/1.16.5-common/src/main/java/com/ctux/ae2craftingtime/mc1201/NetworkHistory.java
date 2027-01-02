@@ -3,7 +3,9 @@ package com.ctux.ae2craftingtime.mc1201;
 import appeng.api.networking.IGrid;
 import appeng.api.storage.data.IAEItemStack;
 import com.ctux.ae2craftingtime.core.CraftProfiler;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.backport.core.Settings;
 import com.ctux.backport.core.mixin.GridAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
@@ -19,10 +21,16 @@ public final class NetworkHistory extends SavedData {
 
     private NetworkHistory() {
         super(ID);
+        profiler.configure(Settings.server());
+        recipes.configure(Settings.server());
     }
 
     public static NetworkHistory of(IGrid grid) {
         ServerLevel level = (ServerLevel) grid.getPivot().getWorld();
+        return of(level);
+    }
+
+    public static NetworkHistory of(ServerLevel level) {
         return level.getServer()
                 .overworld()
                 .getDataStorage()
@@ -39,6 +47,7 @@ public final class NetworkHistory extends SavedData {
 
     @Override
     public void load(CompoundTag tag) {
+        if (!Settings.enabled(OptionFeature.SAVE_HISTORY)) return;
         incidents.load(tag.getCompound("incidents"));
         profiler.loadSamples(PersistedSamplesTag.readOutputs(tag.getList("outputs", 10)));
         recipes.loadSamples(PersistedSamplesTag.readOutputs(tag.getList("recipes", 10)));
@@ -46,6 +55,7 @@ public final class NetworkHistory extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        if (!Settings.enabled(OptionFeature.SAVE_HISTORY)) return tag;
         tag.put("incidents", incidents.save());
         tag.put("outputs", PersistedSamplesTag.writeOutputs(profiler.snapshotSamples()));
         tag.put("recipes", PersistedSamplesTag.writeOutputs(recipes.snapshotSamples()));

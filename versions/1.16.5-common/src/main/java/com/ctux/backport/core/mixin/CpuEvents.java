@@ -10,9 +10,11 @@ import appeng.me.cluster.implementations.CraftingCPUCluster;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.DebugEvent;
 import com.ctux.ae2craftingtime.core.DebugHub;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.core.ProfileUnit;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import com.ctux.backport.core.Settings;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import org.spongepowered.asm.mixin.Mixin;
@@ -79,6 +81,9 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
 
     @Inject(method = "updateCraftingLogic", at = @At("HEAD"))
     private void ctuxWatch(CallbackInfo ci) {
+        if (ctuxSuspended() && !Settings.enabled(OptionFeature.CRAFTING_SUSPENSION))
+            ctuxSuspend(false);
+        if (!Settings.enabled(OptionFeature.DELAYED_DETECTION)) return;
         if (ctuxSuspended() || ctuxRequested <= 0 || finalOutput == null) return;
         IGrid grid = getGrid();
         if (grid == null) return;
@@ -133,6 +138,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
                                     "Lappeng/me/cluster/implementations/CraftingCPUCluster;postCraftingStatusChange(Lappeng/api/storage/data/IAEItemStack;)V"))
     private void ctuxProgress(CraftingCPUCluster cpu, IAEItemStack stack) {
         postCraftingStatusChange(stack);
+        if (!Settings.enabled(OptionFeature.PROFILING)) return;
         IGrid grid = getGrid();
         if (grid == null) return;
         var history = NetworkHistory.of(grid);
@@ -178,7 +184,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
         if (grid == null || finalOutput == null || ctuxRequested <= 0) return;
         NetworkHistory history = NetworkHistory.of(grid);
         ProfileKey key = NetworkHistory.key(grid, finalOutput);
-        if (!ctuxInterrupted)
+        if (Settings.enabled(OptionFeature.PROFILING) && !ctuxInterrupted)
             history.profiler.recordJob(key, ProfileUnit.ITEM, ctuxRequested, getElapsedTime());
         history.setDirty();
         ctuxRequested = 0;

@@ -15,8 +15,10 @@ public final class FixtureMod {
                 && net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
             MinecraftForge.EVENT_BUS.addListener(
                     (TickEvent.ClientTickEvent e) -> {
-                        if (e.phase == TickEvent.Phase.END) LiveFixture.client();
+                        if (e.phase == TickEvent.Phase.END) LiveFixture.Client.tick();
                     });
+        }
+        if (Boolean.getBoolean("ae2ct.fixture")) {
             MinecraftForge.EVENT_BUS.addListener(
                     (TickEvent.ServerTickEvent e) -> {
                         if (e.phase == TickEvent.Phase.END)

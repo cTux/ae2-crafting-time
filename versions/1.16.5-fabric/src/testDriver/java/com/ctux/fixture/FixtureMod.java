@@ -7,11 +7,16 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.world.item.ItemStack;
 
-public final class FixtureMod implements ClientModInitializer {
+public final class FixtureMod implements ClientModInitializer, net.fabricmc.api.ModInitializer {
     @Override
     public void onInitializeClient() {
         if (!Boolean.getBoolean("ae2ct.fixture")) return;
-        ClientTickEvents.END_CLIENT_TICK.register(client -> LiveFixture.client());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> LiveFixture.Client.tick());
+    }
+
+    @Override
+    public void onInitialize() {
+        if (!Boolean.getBoolean("ae2ct.fixture")) return;
         ServerTickEvents.END_SERVER_TICK.register(LiveFixture::server);
     }
 
