@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2craftingdebug",
+  "version": "${version}",
+  "name": "AE2 Crafting Debug",
+  "license": "MIT",
+  "authors": [
+    "cTux"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.ctux.split.debug.DebugEntrypoint"
+    ],
+    "client": [
+      "com.ctux.split.debug.SessionEvents"
+    ]
+  },
+  "depends": {
+    "minecraft": "${minecraft}",
+    "java": ">=17",
+    "fabricloader": ">=0.16.14",
+    "ae2": ">=${ae2} <${nextAe2}",
+    "fabric-api": ">=0.77.0",
+    "ae2craftingcore": ">=${core} <2"
+  },
+  "mixins": [
+    "ae2craftingdebug.mixins.json"
+  ]
+}

@@ -4,7 +4,7 @@ def platform = fabric ? 'fabric' : 'forge'
 def older = minecraft == '1.18.2'
 def forge = older ? '40.2.17' : '43.2.14'
 def loader = forge.tokenize('.')[0].toInteger()
-def ae2 = fabric ? '12.9.9' : older ? '11.7.6' : '12.9.8'
+def ae2 = older ? '11.7.6' : fabric ? '12.9.9' : '12.9.8'
 def nextAe2 = ae2.tokenize('.')[0].toInteger() + 1
 
 def guideLanguages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
@@ -52,6 +52,8 @@ sourceSets.main.java {
     include 'com/ctux/split/**', 'com/ctux/monitor/**'
     srcDir '../../ae2-crafting-issues-monitor/shared/java'
     if (fabric) {
+        // Fabric uses the AE key ID directly on both versions.
+        if (older) srcDir '../../ae2-crafting-core/1.19.2-common/src/main/java'
         srcDir '../../ae2-crafting-issues-monitor/1.20.1-fabric/java'
         exclude { e ->
             def path = e.file.path.replace('\\', '/')
@@ -118,8 +120,10 @@ packages.each { product, paths ->
             from(older ? bookLanguages : guideLanguages) { into 'assets/ae2craftingguide/lang' }
         }
         if (fabric) {
-            from(rootProject.file("$stem/$projectDir.name/resources")) {
-                filesMatching('fabric.mod.json') { expand(version: release, core: minimumCoreVersion) }
+            from(rootProject.file("$stem/legacy-fabric/resources"))
+            from(rootProject.file("$stem/$projectDir.name/resources"))
+            filesMatching('fabric.mod.json') {
+                expand(version: release, core: minimumCoreVersion, minecraft: minecraft, ae2: ae2, nextAe2: nextAe2)
             }
         }
         from(rootProject.file("$stem/legacy-forge/resources")) {
@@ -192,8 +196,10 @@ sourceSets {
 }
 if (fabric) {
     tasks.named('processTestDriverResources') {
-        inputs.property('version', project.version)
-        filesMatching('fabric.mod.json') { expand(version: project.version) }
+        inputs.properties(version: project.version, minecraft: minecraft, ae2: ae2)
+        filesMatching('fabric.mod.json') {
+            expand(version: project.version, minecraft: minecraft, ae2: ae2, nextAe2: nextAe2)
+        }
     }
 } else {
     java.registerFeature('testDriver') { usingSourceSet(sourceSets.testDriver) }

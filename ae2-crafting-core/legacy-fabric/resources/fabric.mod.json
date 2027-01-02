@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2craftingcore",
+  "version": "${version}",
+  "name": "AE2 Crafting Core",
+  "license": "MIT",
+  "authors": [
+    "cTux"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.ctux.split.core.FabricCore"
+    ]
+  },
+  "depends": {
+    "minecraft": "${minecraft}",
+    "java": ">=17",
+    "fabricloader": ">=0.16.14",
+    "ae2": ">=${ae2} <${nextAe2}"
+  },
+  "jars": [],
+  "breaks": {
+    "ae2craftingtime": "<2.0.0",
+    "ae2issuesmonitor": "<1.1.0"
+  },
+  "mixins": [
+    "ae2craftingcore.mixins.json"
+  ]
+}

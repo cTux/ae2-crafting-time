@@ -19,9 +19,7 @@ public final class TimeDisplay {
     }
 
     public static Component label(long seconds) {
-        return seconds < 0
-                ? Component.translatable("ae2craftingtime.learning")
-                : Component.translatable("ae2craftingtime.seconds", seconds);
+        return TimeLabel.label(seconds);
     }
 
     @SubscribeEvent

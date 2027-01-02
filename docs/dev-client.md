@@ -105,6 +105,13 @@ Use Java 17 and the [ATM7 fixture](test-driver/spec.md#forge-1182-atm7-check).
 Stage the 1.18.2-forge files from build/split-artifacts and build/split-drivers.
 Set maxFps to 60 in options.txt and config/defaultoptions/options.txt.
 
+### Fabric 1.18.2
+
+Use the [Fabric 1.18.2 dependencies](dependencies.md#fabric-1182). Follow the
+Fabric 1.19.2 steps below with the `1.18.2-fabric` JAR and driver folders
+and a disposable creative world named `ttc-fabric1182`. Check the guide in
+Minecraft’s book screen.
+
 ### Fabric 1.19.2
 
 Use the [Fabric dependencies](dependencies.md#fabric-1192) and the files under
