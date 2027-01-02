@@ -21,6 +21,11 @@ public final class FixtureMod implements ClientModInitializer, ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(LiveFixture::server);
     }
 
+    static void orient(
+            net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        throw new AssertionError("Precision sawmill requires Forge");
+    }
+
     static void optional(
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.core.BlockPos position,

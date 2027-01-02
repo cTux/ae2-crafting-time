@@ -28,6 +28,32 @@ public final class FixtureMod {
         }
     }
 
+    static void orient(
+            net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        var original = level.getBlockState(pos);
+        for (var rotation : net.minecraft.world.level.block.Rotation.values()) {
+            var rotated = original.rotate(rotation);
+            level.setBlockAndUpdate(pos, rotated);
+            var handler =
+                    level.getBlockEntity(pos)
+                            .getCapability(
+                                    net.minecraftforge.items.CapabilityItemHandler
+                                            .ITEM_HANDLER_CAPABILITY,
+                                    net.minecraft.core.Direction.WEST)
+                            .orElse(null);
+            if (handler != null
+                    && net.minecraftforge.items.ItemHandlerHelper.insertItem(
+                                    handler,
+                                    new ItemStack(net.minecraft.world.item.Items.OAK_LOG),
+                                    true)
+                            .isEmpty()) {
+                System.out.println("FIXTURE sawmill accepts input " + rotated);
+                return;
+            }
+        }
+        throw new AssertionError("No sawmill input facing the interface " + original);
+    }
+
     static void optional(
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.core.BlockPos position,

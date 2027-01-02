@@ -467,6 +467,7 @@ public final class LiveFixture {
                 Settings.server()
                         .features()
                         .setEnabled(OptionFeature.CHANCE_OUTPUT_DETECTION, true);
+                FixtureMod.orient(level, base.east());
                 provider.setSide(Direction.WEST);
                 if (!provider.getTargets().equals(java.util.EnumSet.of(Direction.EAST)))
                     throw new AssertionError("Sawmill orientation");
