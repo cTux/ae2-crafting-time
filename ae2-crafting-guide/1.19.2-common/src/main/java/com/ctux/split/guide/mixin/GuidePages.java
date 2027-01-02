@@ -9,14 +9,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
+import com.ctux.split.guide.GuideMod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(targets = "appeng.client.guidebook.Guide$ReloadListener", remap = false)
 abstract class GuidePages {
-    @ModifyVariable(method = "apply", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 1)
+    @ModifyVariable(method = "apply", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
     private Map<ResourceLocation, ParsedGuidePage> craftingGuidePages(
             Map<ResourceLocation, ParsedGuidePage> pages) throws IOException {
         var home = new ResourceLocation("ae2craftingguide", "index.md");
@@ -32,7 +32,7 @@ abstract class GuidePages {
             selected.remove(translated);
             String module =
                     chapter.equals("monitor") ? "ae2issuesmonitor" : "ae2crafting" + chapter;
-            if (!ModList.get().isLoaded(module)) {
+            if (!GuideMod.loaded(module)) {
                 selected.remove(id);
                 continue;
             }

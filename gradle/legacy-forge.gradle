@@ -1,8 +1,10 @@
 def minecraft = projectDir.name.split('-')[0]
+def fabric = projectDir.name.endsWith('-fabric')
+def platform = fabric ? 'fabric' : 'forge'
 def older = minecraft == '1.18.2'
 def forge = older ? '40.2.17' : '43.2.14'
 def loader = forge.tokenize('.')[0].toInteger()
-def ae2 = older ? '11.7.6' : '12.9.8'
+def ae2 = fabric ? '12.9.9' : older ? '11.7.6' : '12.9.8'
 def nextAe2 = ae2.tokenize('.')[0].toInteger() + 1
 
 def guideLanguages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
@@ -49,7 +51,19 @@ sourceSets.main.java {
     include 'com/ctux/ae2craftingtime/mc1201/legacy/**'
     include 'com/ctux/split/**', 'com/ctux/monitor/**'
     srcDir '../../ae2-crafting-issues-monitor/shared/java'
-    srcDir '../../ae2-crafting-issues-monitor/1.20.1-forge/java'
+    if (fabric) {
+        srcDir '../../ae2-crafting-issues-monitor/1.20.1-fabric/java'
+        exclude { e ->
+            def path = e.file.path.replace('\\', '/')
+            (path.contains('/legacy-forge/') && e.name in [
+                'Bootstrap.java', 'MonitorMod.java', 'MonitorHighlightRender.java',
+                'DebugEntrypoint.java', 'GuideMod.java', 'CraftingTime.java', 'RequesterTimes.java'
+            ]) || (path.contains('/1.20.1-fabric/') &&
+                    e.name in ['MonitorScreen.java', 'MonitorMod.java', 'MonitorClient.java'])
+        }
+    } else {
+        srcDir '../../ae2-crafting-issues-monitor/1.20.1-forge/java'
+    }
     exclude { e -> e.file.path.replace('\\', '/').contains('/1.20.1-forge/') &&
             e.name in ['MonitorScreen.java', 'MonitorMod.java', 'MonitorHighlightRender.java'] }
     srcDir '../../ae2-crafting-debug/shared/java'
@@ -65,6 +79,21 @@ def minimumCoreVersion = '1.2.0'
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
 def bundleInputs = []
+def mappedJar = { key, raw, source, name, folder ->
+    def output = rootProject.layout.buildDirectory.dir("$folder/$projectDir.name")
+    if (fabric) {
+        return tasks.register(key + 'MappedJar', project.ext.splitRemapJarTaskType) {
+            inputFile = raw.flatMap { it.archiveFile }
+            archiveFileName = name
+            destinationDirectory = output
+            addNestedDependencies = false
+        }
+    }
+    obfuscation.reobfuscate(raw, source) {
+        archiveFileName = name
+        destinationDirectory = output
+    }
+}
 def packages = [core: ['com/ctux/ae2craftingtime/**', 'com/ctux/split/core/**'],
                 time: ['com/ctux/ae2craftingtime/mc1201/legacy/time/**'],
                 guide: ['com/ctux/split/guide/**'], monitor: ['com/ctux/monitor/**'],
@@ -88,7 +117,13 @@ packages.each { product, paths ->
         if (product == 'guide') {
             from(older ? bookLanguages : guideLanguages) { into 'assets/ae2craftingguide/lang' }
         }
+        if (fabric) {
+            from(rootProject.file("$stem/$projectDir.name/resources")) {
+                filesMatching('fabric.mod.json') { expand(version: release, core: minimumCoreVersion) }
+            }
+        }
         from(rootProject.file("$stem/legacy-forge/resources")) {
+            if (fabric) exclude 'META-INF/**', 'ae2craftingtime.mixins.json'
             if (older) {
                 exclude 'ae2craftingguide.mixins.json', 'assets/ae2craftingguide/craftingguide/**'
                 filesMatching('pack.mcmeta') { filter { it.replaceAll(/"pack_format": *9/, '"pack_format": 8') } }
@@ -98,18 +133,16 @@ packages.each { product, paths ->
                         forge: forge, loader: loader, nextLoader: loader + 1, ae2: ae2, nextAe2: nextAe2)
             }
         }
-        if (product != 'monitor' && !(older && product == 'guide')) manifest.attributes('MixinConfigs': "ae2crafting${product}.mixins.json")
+        if (!fabric && product != 'monitor' && !(older && product == 'guide')) manifest.attributes('MixinConfigs': "ae2crafting${product}.mixins.json")
     }
-    def production = obfuscation.reobfuscate(raw, sourceSets.main) {
-        archiveFileName = "${stem}-${release}-forge-${minecraft}.jar"
-        destinationDirectory = rootProject.layout.buildDirectory.dir("split-artifacts/${projectDir.name}")
-    }
+    def production = mappedJar(product, raw, sourceSets.main,
+            "${stem}-${release}-${platform}-${minecraft}.jar", 'split-artifacts')
     split.configure { dependsOn production }
     if (product in ['core', 'time', 'guide']) bundleInputs << production.flatMap { it.archiveFile }
     verify.configure {
         doLast {
             def tree = zipTree(production.get().archiveFile)
-            tree.matching { include 'META-INF/mods.toml' }.singleFile
+            tree.matching { include fabric ? 'fabric.mod.json' : 'META-INF/mods.toml' }.singleFile
             if (product == 'monitor') {
                 tree.matching { include '**/MonitorMod.class' }.singleFile
                 return
@@ -127,7 +160,7 @@ packages.each { product, paths ->
     }
 }
 def bundle = rootProject.layout.buildDirectory.file(
-        "split-artifacts/$projectDir.name/ae2-crafting-time-standalone-$versions.standaloneVersion-forge-${minecraft}.jar")
+        "split-artifacts/$projectDir.name/ae2-crafting-time-standalone-$versions.standaloneVersion-${platform}-${minecraft}.jar")
 def bundler = rootProject.file('scripts/standalone.py')
 def standaloneJar = tasks.register('standaloneJar', Exec) {
     inputs.files(bundleInputs)
@@ -157,21 +190,26 @@ sourceSets {
         compileClasspath += sourceSets.main.compileClasspath
     }
 }
-java.registerFeature('testDriver') { usingSourceSet(sourceSets.testDriver) }
+if (fabric) {
+    tasks.named('processTestDriverResources') {
+        inputs.property('version', project.version)
+        filesMatching('fabric.mod.json') { expand(version: project.version) }
+    }
+} else {
+    java.registerFeature('testDriver') { usingSourceSet(sourceSets.testDriver) }
+}
 def driver = tasks.register('testDriverUnmappedJar', Jar) {
     archiveClassifier = 'driver'
     from sourceSets.testDriver.output
 }
-def mappedDriver = obfuscation.reobfuscate(driver, sourceSets.testDriver) {
-    archiveFileName = "ae2-crafting-time-test-driver-${project.version}-forge-${minecraft}.jar"
-    destinationDirectory = rootProject.layout.buildDirectory.dir("split-drivers/${projectDir.name}")
-}
+def mappedDriver = mappedJar('driver', driver, sourceSets.testDriver,
+        "ae2-crafting-time-test-driver-${project.version}-${platform}-${minecraft}.jar", 'split-drivers')
 tasks.register('checkSplitDrivers') {
     dependsOn mappedDriver
     doLast {
         def jar = zipTree(mappedDriver.get().archiveFile)
-        jar.matching { include '**/AtmFixture.class' }.singleFile
-        jar.matching { include 'pack.mcmeta' }.singleFile
+        jar.matching { include fabric ? '**/FabricFixture.class' : '**/AtmFixture.class' }.singleFile
+        jar.matching { include fabric ? 'fabric.mod.json' : 'pack.mcmeta' }.singleFile
         if (!jar.matching { include '**/JobHistory.class', '**/CraftingTime.class' }.isEmpty()) {
             throw new GradleException('Production code leaked into the test driver')
         }

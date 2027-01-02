@@ -105,6 +105,14 @@ Use Java 17 and the [ATM7 fixture](test-driver/spec.md#forge-1182-atm7-check).
 Stage the 1.18.2-forge files from build/split-artifacts and build/split-drivers.
 Set maxFps to 60 in options.txt and config/defaultoptions/options.txt.
 
+### Fabric 1.19.2
+
+Use the [Fabric dependencies](dependencies.md#fabric-1192) and the files under
+`build/split-artifacts/1.19.2-fabric`. In a disposable creative singleplayer
+world named `ttc-fabric1192`, add the driver from `build/split-drivers/1.19.2-fabric`.
+Run `/ttcfixture build` in an open area and `/ttcfixture plan`. Start the job,
+open `/ttcfixture status` and repeat the plan after completion to check learning.
+
 ### Forge 1.19.2
 
 Use the [ATM8 fixture](test-driver/spec.md#forge-1192-atm8-check) on Java 17.

@@ -16,6 +16,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class GuideMod {
     static final String ID = "ae2craftingguide";
 
+    public static boolean loaded(String id) {
+        return net.minecraftforge.fml.ModList.get().isLoaded(id);
+    }
+
     public GuideMod() {
         var items = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
         items.register("guide", Book::new);

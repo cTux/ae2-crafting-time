@@ -17,6 +17,7 @@ body:
       label: Minecraft version and mod loader
       options:
         - Minecraft 1.18.2 - Forge
+        - Minecraft 1.19.2 - Fabric
         - Minecraft 1.19.2 - Forge
         - Minecraft 1.20.1 - Forge
         - Minecraft 1.20.1 - Fabric

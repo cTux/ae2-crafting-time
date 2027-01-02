@@ -6,10 +6,10 @@ import appeng.client.guidebook.screen.GuideScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
-final class GuideClient {
+public final class GuideClient {
     private static Guide pages;
 
-    static void initialize() {
+    public static void initialize() {
         pages = Guide.builder(GuideMod.ID, "craftingguide").build();
     }
 

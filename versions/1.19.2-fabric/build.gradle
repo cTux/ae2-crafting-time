@@ -1,0 +1,22 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+    id 'com.gradleup.shadow' version '8.3.8' apply false
+}
+
+apply from: rootProject.file('gradle/port-sources.gradle')
+
+repositories {
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.19.2'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.77.0+1.19.2'
+    modImplementation 'maven.modrinth:ae2:VI3B0aKr'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+ext.splitRemapJarTaskType = net.fabricmc.loom.task.RemapJarTask
+apply from: rootProject.file('gradle/legacy-forge.gradle')
