@@ -92,16 +92,16 @@
       "1.19.2-fabric": "### ADDED\n\n- Install Core, Crafting Time and Guide together in one file on Fabric 1.19.2. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
       "1.16.5-forge": "### ADDED\n\n- Install Core, Crafting Time and Guide together in one file on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
       "1.16.5-fabric": "### ADDED\n\n- Install Core, Crafting Time and Guide together in one file on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.18.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.18.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))",
-      "1.19.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.19.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))"
+      "1.18.2-forge": "### CHANGED\n\n- You can keep using one file for Core, Crafting Time and Guide on Forge 1.18.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
+      "1.19.2-forge": "### CHANGED\n\n- You can keep using one file for Core, Crafting Time and Guide on Forge 1.19.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))"
     },
     "guide": {
       "1.18.2-fabric": "### ADDED\n\n- Read the crafting guide in Minecraft’s book screen on Fabric 1.18.2. ([#1207](https://github.com/cTux/ae2-crafting-time/issues/1207))",
       "1.19.2-fabric": "### ADDED\n\n- Read the crafting guide in AE2’s built-in reader on Fabric 1.19.2. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
       "1.16.5-forge": "### ADDED\n\n- Read the crafting guide in Minecraft’s book screen on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
       "1.16.5-fabric": "### ADDED\n\n- Read the crafting guide in Minecraft’s book screen on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.18.2-forge": "### ADDED\n\n- Read the guide in Minecraft’s book screen on Forge 1.18.2. You don’t need GuideME. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
-      "1.19.2-forge": "### ADDED\n\n- Craft a guide book on Forge 1.19.2 with a book, a clock and a certus quartz crystal. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
+      "1.18.2-forge": "### CHANGED\n\n- You can still read the guide in the same book screen on Forge 1.18.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
+      "1.19.2-forge": "### CHANGED\n\n- You can still read the guide in the same book screen on Forge 1.19.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))"
     },
     "monitor": {
       "1.18.2-fabric": "### ADDED\n\n- Find stalled jobs with the Issues Monitor on Fabric 1.18.2. ([#1207](https://github.com/cTux/ae2-crafting-time/issues/1207))",
@@ -116,22 +116,24 @@
       "1.19.2-fabric": "### ADDED\n\n- Record crafting diagnostics locally on Fabric 1.19.2. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
       "1.16.5-forge": "### ADDED\n\n- Save local logs for troubleshooting AE2 crafts on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
       "1.16.5-fabric": "### ADDED\n\n- Save local logs for troubleshooting AE2 crafts on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.18.2-forge": "### ADDED\n\n- Save local crafting logs on Forge 1.18.2. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
-      "1.19.2-forge": "### ADDED\n\n- Record local crafting diagnostics on Forge 1.19.2. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
+      "1.18.2-forge": "### CHANGED\n\n- Crafting Debug still saves diagnostics locally on Forge 1.18.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
+      "1.19.2-forge": "### CHANGED\n\n- Crafting Debug still saves diagnostics locally on Forge 1.19.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))"
     },
     "core": {
       "1.18.2-fabric": "### ADDED\n\n- Core learns how long completed AE2 jobs take on Fabric 1.18.2. ([#1207](https://github.com/cTux/ae2-crafting-time/issues/1207))",
       "1.19.2-fabric": "### ADDED\n\n- Core learns how long completed AE2 jobs take on Fabric 1.19.2. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
       "1.16.5-forge": "### ADDED\n\n- Core tracks completed AE2 crafts on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
       "1.16.5-fabric": "### ADDED\n\n- Core tracks completed AE2 crafts on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.18.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.18.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))",
-      "1.19.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.19.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))"
+      "1.18.2-forge": "### CHANGED\n\n- Core keeps your existing job history on Forge 1.18.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
+      "1.19.2-forge": "### CHANGED\n\n- Core keeps your existing job history on Forge 1.19.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))"
     },
     "time": {
       "1.18.2-fabric": "### ADDED\n\n- See estimated job times in Crafting Plan and Crafting Status on Fabric 1.18.2. ([#1207](https://github.com/cTux/ae2-crafting-time/issues/1207))",
       "1.19.2-fabric": "### ADDED\n\n- See estimated job times in Crafting Plan and Crafting Status on Fabric 1.19.2. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
       "1.16.5-forge": "### ADDED\n\n- See how long your AE2 crafts will take on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.16.5-fabric": "### ADDED\n\n- See how long your AE2 crafts will take on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))"
+      "1.16.5-fabric": "### ADDED\n\n- See how long your AE2 crafts will take on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
+      "1.18.2-forge": "### CHANGED\n\n- Crafting Plan and Crafting Status still show the same estimates on Forge 1.18.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))",
+      "1.19.2-forge": "### CHANGED\n\n- Crafting Plan and Crafting Status still show the same estimates on Forge 1.19.2. No setup changes are needed. ([#1205](https://github.com/cTux/ae2-crafting-time/issues/1205))"
     }
   },
   "targetNotes": {}
