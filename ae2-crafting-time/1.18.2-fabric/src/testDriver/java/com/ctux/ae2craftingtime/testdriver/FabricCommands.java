@@ -9,6 +9,7 @@ final class FabricCommands {
     static final String WORLD = "ttc-fabric1182";
 
     static void register(Consumer<CommandDispatcher<CommandSourceStack>> register) {
-        CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> register.accept(dispatcher));
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, dedicated) -> register.accept(dispatcher));
     }
 }

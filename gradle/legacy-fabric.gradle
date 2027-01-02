@@ -7,6 +7,26 @@ tasks.named('checkSplitArtifacts') {
         ['field_2776', 'field_2792', 'field_2800'].each { field ->
             if (!constants.contains(field)) throw new GradleException("Missing remapped accessor: $field")
         }
+        def guide = zipTree(tasks.named('guideMappedJar').get().archiveFile)
+        def metadata = new groovy.json.JsonSlurper().parse(guide.matching { include 'fabric.mod.json' }.singleFile)
+        if (projectDir.name == '1.18.2-fabric') {
+            if (metadata.mixins || metadata.entrypoints.client ||
+                    !guide.matching { include 'ae2craftingguide.mixins.json' }.empty) {
+                throw new GradleException('AE2 11 has no native guide reader')
+            }
+            ['en_us', 'uk_ua'].each { locale ->
+                def lang = guide.matching { include "assets/ae2craftingguide/lang/$locale.json" }.singleFile
+                def pages = new groovy.json.JsonSlurper().parse(lang, 'UTF-8')
+                ['core', 'time', 'monitor', 'debug'].each { chapter ->
+                    if (!pages["guide.ae2craftingtime.$chapter"]) {
+                        throw new GradleException("Missing book chapter: $locale/$chapter")
+                    }
+                }
+            }
+        } else if (metadata.mixins != ['ae2craftingguide.mixins.json'] ||
+                metadata.entrypoints.client != ['com.ctux.split.guide.GuideClient::initialize']) {
+            throw new GradleException('AE2 12 needs its native guide reader')
+        }
         def monitor = zipTree(tasks.named('monitorMappedJar').get().archiveFile)
         def recipe = monitor.matching { include 'data/ae2issuesmonitor/recipes/monitor.json' }.singleFile
         def json = new groovy.json.JsonSlurper().parse(recipe)

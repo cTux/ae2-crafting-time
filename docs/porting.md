@@ -20,7 +20,7 @@ Use `gradle/port-sources.gradle` to share compatible roots. In particular,
 - Both 1.16.5 loaders use `1.16.5-common`.
 - Both 1.18.2 and 1.19.2 use `legacy-forge` and their version’s `-common` root.
   Their Fabric adapters live in `legacy-fabric`. The 1.16.5 builds also reuse
-  the monitor screen and selected resources from that root.
+  the monitor screen and selected resources from `legacy-forge`.
 - The 1.20.1 loaders share `1.20.1-common`. The two NeoForge targets share
   `neoforge-common`. Check API compatibility before adding another consumer.
 
