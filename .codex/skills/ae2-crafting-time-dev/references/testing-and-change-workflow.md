@@ -36,7 +36,7 @@ membership, dependency truth, links and paths, or release-matrix consistency.
 | --- | --- |
 | Profiling, samples, stalls, accuracy, TTC, cache, sort, color, limits, rate limits, DTOs | `<mod>/src/test/java/com/ctux/ae2craftingtime/core` |
 | 1.20.1/1.21.1 packet codecs and bounds | `shared/src/mc1201Test/java/.../StatsPacketTest.java`, included by target modules |
-| Loader SavedData formats | `versions/<target>/src/test/java/.../Ae2CraftingTimeSavedDataTest.java` |
+| Loader SavedData formats | `ae2-crafting-core/<target>/src/test/java/.../Ae2CraftingTimeSavedDataTest.java` |
 | Controller-derived network identity | `ae2-crafting-core/src/mc1201Test/java/.../GridNetworkIdsTest.java` and `ControllerlessNetworkIdTest` |
 | Release automation or matrix | `scripts/test-split-release.ps1`; also use `ae2-crafting-time-release` |
 

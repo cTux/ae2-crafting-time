@@ -28,7 +28,7 @@ if ($Scenario -cin $standardCases) {
 if ($Target -eq '1.20.1-fabric' -or ($Target -eq '1.20.1-forge' -and $VanillaMetadata)) {
     # Keep the fixture coordinates, but use native Fabric world metadata.
     # Forge's level.dat requires Blood Magic dimensions unavailable on Fabric.
-    $metadata = Join-Path (Split-Path -Parent $PSScriptRoot) 'versions/1.20.1-fabric/run/saves/ae2-crafting-time/level.dat'
+    $metadata = Join-Path (Split-Path -Parent $PSScriptRoot) 'test-fixtures/clients/1.20.1-fabric/saves/ae2-crafting-time/level.dat'
     Copy-Item -LiteralPath $metadata -Destination (Join-Path $Destination 'level.dat') -Force
     Copy-Item -LiteralPath $metadata -Destination (Join-Path $Destination 'level.dat_old') -Force
 }

@@ -44,6 +44,13 @@ jobs:
             17
             21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Keep target directories build-only
+        run: |
+          git ls-files versions > "$RUNNER_TEMP/port-files"
+          if grep -Ev '^versions/[^/]+/(build\.gradle(\.kts)?|gradle\.properties)$' "$RUNNER_TEMP/port-files"; then
+            echo 'Move sources and resources into their owning mods. See docs/porting.md.'
+            exit 1
+          fi
       - name: Build and inspect all five mods, Standalone and test drivers
         run: bash ./gradlew checkAllSplitArtifacts
       - name: Check release packaging and verification

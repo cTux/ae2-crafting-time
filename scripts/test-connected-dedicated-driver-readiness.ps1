@@ -3,18 +3,18 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $runtimes = @(
     'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
-    'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java'
+    'ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java'
 )
 $platforms = @(
-    'versions/1.20.1-forge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
-    'versions/1.20.1-fabric/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
-    'versions/1.21.1-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
-    'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java'
+    'ae2-crafting-time/1.20.1-forge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
+    'ae2-crafting-time/1.20.1-fabric/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
+    'ae2-crafting-time/1.21.1-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
+    'ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java'
 )
 $mixinConfigs = @(
     'ae2-crafting-time/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
-    'versions/1.21.1-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json',
-    'versions/26.1.2-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json'
+    'ae2-crafting-time/1.21.1-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json',
+    'ae2-crafting-time/26.1.2-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json'
 )
 $accessor = 'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/mixin/JoinMultiplayerScreenAccessor.java'
 $scenario = 'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/CpuListTtcScenario.java'

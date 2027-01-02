@@ -30,7 +30,7 @@ that the build can't verify.
   Keep display rounding out of the calculation.
 - [CraftingCpuEstimate1201Mixin](../ae2-crafting-core/src/mc1201/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingCpuEstimate1201Mixin.java)
   writes an estimate only when the CPU has a job compound. Keep the required
-  injection and preserve native and addon fields. [SavedEstimateTag1201Test](../versions/1.20.1-forge/src/test/java/com/ctux/ae2craftingtime/mc1201/SavedEstimateTag1201Test.java)
+  injection and preserve native and addon fields. [SavedEstimateTag1201Test](../ae2-crafting-core/1.20.1-forge/src/test/java/com/ctux/ae2craftingtime/mc1201/SavedEstimateTag1201Test.java)
   checks the data. For a hook change, also verify the remapped target and
   save and reload a running job on both 1.20.1 loaders.
 

@@ -11,7 +11,7 @@ Planning: [Technical design and research](technical-design.md) and
 [implementation plan](implementation-plan.md).
 
 Implementation: [PR #762](https://github.com/cTux/ae2-crafting-time/pull/762) and
-the [Forge 1.20.1 external CPU API](../../../versions/1.20.1-forge/src/main/java/com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java).
+the [Forge 1.20.1 external CPU API](../../../ae2-crafting-core/1.20.1-forge/src/main/java/com/ctux/ae2craftingtime/api/ExternalCpuProfiling.java).
 
 Verification: The [PR verification results](https://github.com/cTux/ae2-crafting-time/pull/762)
 record focused Forge 47.4.26 and AE2 15.4.10 runs against the production API

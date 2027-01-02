@@ -27,7 +27,7 @@ try {
     if (!(Get-ChildItem -LiteralPath "$runtime/saves/$($mixed.world)/region" -Filter '*.mca')) { throw 'Mixed suite must retain the legacy fixture chunks' }
     $fabric = & "$PSScriptRoot\prepare-ui-smoke-suite.ps1" -Target 1.20.1-fabric -RuntimeDirectory $runtime -OutputDirectory "$temporary\fabric-evidence" -Scenarios @('standard-ae2')
     if ($fabric.caseCount -ne 11) { throw 'Standard alias must expand to eleven cases' }
-    $fabricSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'versions/1.20.1-fabric/run/saves/ae2-crafting-time/level.dat'
+    $fabricSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'test-fixtures/clients/1.20.1-fabric/saves/ae2-crafting-time/level.dat'
     if ((Get-FileHash -LiteralPath "$runtime/saves/$($fabric.world)/level.dat").Hash -ne (Get-FileHash -LiteralPath $fabricSource).Hash) {
         throw 'Fabric retained Forge-only world metadata'
     }
@@ -62,7 +62,7 @@ try {
     $neoStandard = & "$PSScriptRoot/prepare-ui-smoke-suite.ps1" -Target 26.1.2-neoforge -RuntimeDirectory $runtime `
         -OutputDirectory "$temporary/neo26-standard-evidence" -Scenarios @('delayed-status')
     $neoWorld = "$runtime/saves/$($neoStandard.world)"
-    $generationSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'versions/26.1.2-neoforge/run/saves/ae2-crafting-time/data/minecraft/world_gen_settings.dat'
+    $generationSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'test-fixtures/clients/26.1.2-neoforge/saves/ae2-crafting-time/data/minecraft/world_gen_settings.dat'
     if ((Get-FileHash -LiteralPath "$neoWorld/data/minecraft/world_gen_settings.dat").Hash -ne (Get-FileHash -LiteralPath $generationSource).Hash) {
         throw 'Standard NeoForge lost native world-generation settings'
     }

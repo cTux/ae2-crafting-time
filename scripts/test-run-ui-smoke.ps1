@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("ae2ct ui smoke " + [guid]::NewGuid().ToString("N"))
 $scripts = Join-Path $temp "scripts"
-$source = Join-Path $temp "versions\1.20.1-forge\run\saves\ae2-crafting-time"
+$source = Join-Path $temp "test-fixtures\clients\1.20.1-forge\saves\ae2-crafting-time"
 New-Item -ItemType Directory -Path $scripts, $source -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "run-ui-smoke.ps1") -Destination (Join-Path $scripts "run-ui-smoke.ps1")
 $runnerAst = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -165,13 +165,13 @@ New-Item -ItemType Directory -Force "$temp/gradle" | Out-Null
  "terminal":{"x":1,"y":2,"z":3,"face":"SOUTH"},"outputId":"minecraft:furnace"}
 '@, [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $source "level.dat"), "fixture", [Text.UTF8Encoding]::new($false))
-$neoFixture = Join-Path $temp "versions\1.21.1-neoforge\run\saves\ae2-crafting-time"
+$neoFixture = Join-Path $temp "test-fixtures\clients\1.21.1-neoforge\saves\ae2-crafting-time"
 New-Item -ItemType Directory -Path (Split-Path $neoFixture) -Force | Out-Null
 Copy-Item $source $neoFixture -Recurse
-$newFixture = Join-Path $temp "versions\26.1.2-neoforge\run\saves\ae2-crafting-time"
+$newFixture = Join-Path $temp "test-fixtures\clients\26.1.2-neoforge\saves\ae2-crafting-time"
 New-Item -ItemType Directory -Path (Split-Path $newFixture) -Force | Out-Null
 Copy-Item $source $newFixture -Recurse
-$fabricFixture = Join-Path $temp 'versions/1.20.1-fabric/run/saves/ae2-crafting-time'
+$fabricFixture = Join-Path $temp 'test-fixtures/clients/1.20.1-fabric/saves/ae2-crafting-time'
 New-Item -ItemType Directory -Path $fabricFixture -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $fabricFixture 'level.dat') -Value 'native Fabric metadata'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'copy-ui-smoke-fixture.ps1') -Destination $scripts

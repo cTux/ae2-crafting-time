@@ -5,6 +5,15 @@ description: Develop, debug, test, or port AE2 Crafting Time code and resources.
 
 # AE2 Crafting Time Development
 
+## Supporting another Minecraft version
+
+Follow the [port checklist](../../../docs/porting.md) for each new loader.
+Keep implementation and tests under the owning mods and reuse compatible
+sources. Only build configuration belongs under `versions/`. Include CI,
+live checks, publishing metadata, release tests and a successful Preview
+by default. Report blockers before calling a port ready. Never publish on
+a support request alone.
+
 ## Start Here
 
 1. Treat the GitHub issue list as the source of truth. Find the matching issue

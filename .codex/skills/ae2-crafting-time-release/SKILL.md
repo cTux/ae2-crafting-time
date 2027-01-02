@@ -5,6 +5,15 @@ description: Build or release AE2 Crafting Time distributions. Use for release-m
 
 # AE2 Crafting Time Release
 
+## Supporting another Minecraft version
+
+Follow the [port checklist](../../../docs/porting.md) for each new loader.
+Keep implementation and tests under the owning mods and reuse compatible
+sources. Only build configuration belongs under `versions/`. Include CI,
+live checks, publishing metadata, release tests and a successful Preview
+by default. Report blockers before calling a port ready. Never publish on
+a support request alone.
+
 ## Workflow
 
 Build all production and test-driver JARs on the host, never in Ubuntu. Use

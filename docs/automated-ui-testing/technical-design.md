@@ -132,7 +132,7 @@ against the existing flow at `eebd492ba74d6f5f3a28d590e0a644a85b1c8bb0`:
 lifecycle; the driver owns world readiness, deterministic actions and assertions.
 
 Inspect the existing [interactive endpoint](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
-and its [26.1.2 implementation](../../versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
+and its [26.1.2 implementation](../../ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
 before proposing another bridge. They expose state, screen, UI snapshot,
 screenshot, logs and quit tools, not arbitrary clicks or fixture loading. Keep
 their interactive-only, authenticated loopback boundary separate from normal
@@ -417,7 +417,7 @@ applies, and ambiguity unions targets rather than choosing one.
 
 | Path/category | Target ownership | Behavior selection |
 | --- | --- | --- |
-| `versions/<target>/src/main/**`, target fixture or driver | Exact target | Reviewed behavior mapping, otherwise full target |
+| `<mod>/<target>/src/main/**`, target fixture or driver | Exact target | Reviewed behavior mapping, otherwise full target |
 | `<mod>/src/main/java/**`, `shared/src/mcCommon/**`, common resources | All four | Specific rule below or full |
 | `shared/src/mc1201/**` | Forge/Fabric 1.20.1 and NeoForge 1.21.1 | Specific rule or full |
 | `shared/src/mc2612/**` | NeoForge 26.1.2 | Specific rule or full |
