@@ -1,6 +1,7 @@
 package com.ctux.split.guide;
 
 import net.minecraft.world.item.Item;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
@@ -12,8 +13,7 @@ public final class GuideMod {
 
     public GuideMod() {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
-        items.register(
-                "guide", () -> new GuideBook(net.minecraftforge.fml.ModList.get()::isLoaded));
+        items.register("guide", () -> new GuideBook(ModList.get()::isLoaded));
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }

@@ -2,11 +2,12 @@ package com.ctux.backport.core;
 
 import appeng.api.networking.IGrid;
 import appeng.api.storage.data.IAEItemStack;
+import java.util.UUID;
 
 public interface JobView {
     long ctuxAmount();
 
-    java.util.UUID ctuxJobId();
+    UUID ctuxJobId();
 
     boolean ctuxSuspended();
 

@@ -1,5 +1,6 @@
 package com.ctux.split.guide;
 
+import java.util.function.Predicate;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -9,9 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public final class GuideBook extends Item {
-    private final java.util.function.Predicate<String> installed;
+    private final Predicate<String> installed;
 
-    public GuideBook(java.util.function.Predicate<String> installed) {
+    public GuideBook(Predicate<String> installed) {
         super(new Properties().stacksTo(1).tab(CreativeModeTab.TAB_MISC));
         this.installed = installed;
     }

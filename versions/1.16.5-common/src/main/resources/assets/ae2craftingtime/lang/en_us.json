@@ -1,4 +1,8 @@
 {
+  "ae2craftingtime.controls": "Ctrl-click for details, Ctrl-Alt-click to reset",
+  "ae2craftingtime.details": "%s · %s/%s samples · %s ms average · %s/s",
+  "ae2craftingtime.reset": "Cleared TTC stats for %s",
+  "ae2craftingtime.delay": "Crafting delayed — %s",
   "ae2craftingtime.learning": "TTC: No data yet",
   "ae2craftingtime.seconds": "TTC: %s s",
   "gui.ae2craftingtime.suspend": "Suspend",

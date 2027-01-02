@@ -13,6 +13,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = CraftingStatusTableRenderer.class, remap = false)
 public abstract class CraftingStatusRows {
     @Inject(
+            method =
+                    "getEntryTooltip(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;",
+            at = @At("RETURN"),
+            require = 0)
+    private void ctuxHover(
+            CraftingStatusEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.hover(
+                entry.getItem(),
+                entry.getActiveAmount() + entry.getPendingAmount(),
+                result.getReturnValue());
+    }
+
+    @Inject(
             method = {
                 "getEntryDescription(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;",
                 "getEntryTooltip(Lappeng/container/me/crafting/CraftingStatusEntry;)Ljava/util/List;"

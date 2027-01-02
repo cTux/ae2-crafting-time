@@ -13,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         value = {CraftConfirmScreen.class, CraftingCPUScreen.class},
         remap = false)
 public abstract class Totals {
+    @Inject(method = "drawFG", at = @At("HEAD"), require = 0)
+    private void ctuxBegin(CallbackInfo ci) {
+        TimeDisplay.beginRows();
+    }
+
     @Inject(method = "drawFG", at = @At("RETURN"), require = 0)
     private void ctuxTotal(PoseStack pose, int x, int y, int mx, int my, CallbackInfo ci) {
         TimeDisplay.total(pose);

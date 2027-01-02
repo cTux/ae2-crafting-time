@@ -2,6 +2,7 @@ package com.ctux.fixture;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.IGrid;
+import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingGrid;
 import appeng.api.networking.crafting.ICraftingJob;
 import appeng.api.networking.crafting.ICraftingLink;
@@ -10,20 +11,38 @@ import appeng.api.networking.storage.IStorageGrid;
 import appeng.api.storage.channels.IItemStorageChannel;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.util.AEPartLocation;
+import appeng.client.gui.me.crafting.CraftConfirmScreen;
+import appeng.client.gui.me.crafting.CraftingCPUScreen;
+import appeng.container.ContainerLocator;
+import appeng.container.ContainerOpener;
+import appeng.container.me.crafting.CraftConfirmContainer;
+import appeng.container.me.crafting.CraftingCPUContainer;
 import appeng.core.Api;
 import appeng.items.misc.EncodedPatternItem;
+import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.me.helpers.PlayerSource;
 import appeng.tile.misc.InterfaceTileEntity;
 import appeng.tile.storage.ChestTileEntity;
 import appeng.util.item.AEItemStack;
+import com.ctux.ae2craftingtime.core.IssueHistory;
+import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import com.ctux.backport.core.JobView;
+import com.ctux.backport.core.Settings;
+import com.ctux.backport.time.TimeDisplay;
+import com.ctux.backport.time.Timing;
+import com.ctux.monitor.MonitorScreen;
 import java.io.File;
 import java.util.Arrays;
 import java.util.concurrent.Future;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -38,13 +57,19 @@ import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class LiveFixture {
     private static final String WORLD = "ae2ct-1165-fixture";
     private static final boolean REMOTE = Boolean.getBoolean("ae2ct.loopback");
     private static volatile boolean started;
     private static int serverPaused;
+    private static int stalledAt;
+    private static boolean recovered;
     private static long pausedRemaining;
     private static volatile boolean done;
     private static volatile boolean guide;
@@ -65,24 +90,22 @@ public final class LiveFixture {
     private LiveFixture() {}
 
     static final class Client {
+        private static int settingsTicks;
         private static boolean planOrder;
         private static boolean statusOrder;
 
         static boolean sort(Minecraft client, boolean plan) {
-            if (!com.ctux.backport.time.TimeDisplay.sortable(plan)) return false;
+            if (!TimeDisplay.sortable(plan)) return false;
             for (Object element : client.screen.children()) {
-                if (!(element instanceof net.minecraft.client.gui.components.Button)) continue;
-                net.minecraft.client.gui.components.Button button =
-                        (net.minecraft.client.gui.components.Button) element;
-                int before = com.ctux.backport.time.TimeDisplay.order(plan);
+                if (!(element instanceof Button)) continue;
+                Button button = (Button) element;
+                int before = TimeDisplay.order(plan);
                 if (!button.visible
                         || !button.getMessage()
                                 .getString()
-                                .equals(
-                                        com.ctux.backport.time.TimeDisplay.sortLabel(plan)
-                                                .getString())) continue;
+                                .equals(TimeDisplay.sortLabel(plan).getString())) continue;
                 button.onPress();
-                if (com.ctux.backport.time.TimeDisplay.order(plan) != (before + 1) % 3)
+                if (TimeDisplay.order(plan) != (before + 1) % 3)
                     throw new AssertionError("Sort mode did not change");
                 System.out.println("FIXTURE sorted " + (plan ? "plan" : "status"));
                 return true;
@@ -92,28 +115,24 @@ public final class LiveFixture {
 
         static void tick() {
             Minecraft client = Minecraft.getInstance();
-            if (!planOrder
-                    && client.screen instanceof appeng.client.gui.me.crafting.CraftConfirmScreen)
+            if (!planOrder && client.screen instanceof CraftConfirmScreen)
                 planOrder = sort(client, true);
-            if (!statusOrder
-                    && client.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen)
+            if (!statusOrder && client.screen instanceof CraftingCPUScreen)
                 statusOrder = sort(client, false);
-            if (REMOTE && client.screen instanceof appeng.client.gui.me.crafting.CraftConfirmScreen)
-                completed = 1;
+            if (REMOTE && client.screen instanceof CraftConfirmScreen) completed = 1;
             if (completed == 1
-                    && client.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen
-                    && com.ctux.backport.time.TimeDisplay.canSuspend()) {
-                boolean paused = com.ctux.backport.time.TimeDisplay.suspended();
+                    && client.screen instanceof CraftingCPUScreen
+                    && TimeDisplay.canSuspend()) {
+                boolean paused = TimeDisplay.suspended();
                 if (pauseStep == 0 && !paused || pauseStep == 1 && paused && ++pausedTicks >= 60) {
                     String label =
-                            net.minecraft.client.resources.language.I18n.get(
+                            I18n.get(
                                     paused
                                             ? "gui.ae2craftingtime.resume"
                                             : "gui.ae2craftingtime.suspend");
                     for (Object child : client.screen.children()) {
-                        if (child instanceof net.minecraft.client.gui.components.Button) {
-                            net.minecraft.client.gui.components.Button button =
-                                    (net.minecraft.client.gui.components.Button) child;
+                        if (child instanceof Button) {
+                            Button button = (Button) child;
                             if (button.visible
                                     && button.active
                                     && button.getMessage().getString().equals(label)) {
@@ -132,21 +151,17 @@ public final class LiveFixture {
             if (!started && client.screen instanceof TitleScreen && client.getOverlay() == null) {
                 started = true;
                 if (REMOTE) {
-                    client.setScreen(
-                            new net.minecraft.client.gui.screens.ConnectScreen(
-                                    client.screen, client, "127.0.0.1", 25587));
+                    client.setScreen(new ConnectScreen(client.screen, client, "127.0.0.1", 25587));
                     return;
                 }
                 if (new File(client.gameDirectory, "saves/" + WORLD).exists())
                     throw new IllegalStateException("Expected a new disposable world");
                 RegistryAccess.RegistryHolder registries = RegistryAccess.builtin();
                 WorldGenSettings defaults = WorldGenSettings.demoSettings(registries);
-                net.minecraft.world.level.levelgen.FlatLevelSource flat =
-                        new net.minecraft.world.level.levelgen.FlatLevelSource(
-                                net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings
-                                        .getDefault(
-                                                registries.registryOrThrow(
-                                                        Registry.BIOME_REGISTRY)));
+                FlatLevelSource flat =
+                        new FlatLevelSource(
+                                FlatLevelGeneratorSettings.getDefault(
+                                        registries.registryOrThrow(Registry.BIOME_REGISTRY)));
                 client.createLevel(
                         WORLD,
                         new LevelSettings(
@@ -176,7 +191,11 @@ public final class LiveFixture {
                 client.stop();
                 return;
             }
-            if (client.screen instanceof com.ctux.monitor.MonitorScreen) {
+            if (client.screen instanceof MonitorScreen) {
+                if (monitorTicks == 15 && !((MonitorScreen) client.screen).press(110, 8))
+                    throw new AssertionError("Resolved tab unavailable");
+                if (monitorTicks == 35 && !((MonitorScreen) client.screen).press(15, 42))
+                    throw new AssertionError("Cannot locate resolved fault");
                 if (++monitorTicks == 1) System.out.println("FIXTURE monitor open");
                 if (monitorTicks == 65) {
                     client.player.closeContainer();
@@ -184,7 +203,53 @@ public final class LiveFixture {
                 }
             }
             if (guide && client.player != null && client.level != null) {
+                if (settingsTicks == 0 && client.screen == null) {
+                    client.setScreen(new com.ctux.backport.core.SettingsScreen());
+                    System.out.println("FIXTURE settings open");
+                    settingsTicks++;
+                    return;
+                }
+                if (client.screen instanceof com.ctux.backport.core.SettingsScreen settings) {
+                    if (++settingsTicks > 180) throw new AssertionError("Settings timeout");
+                    var frame =
+                            com.ctux.ae2craftingtime.core.UiPrimitives.SettingsLayout.fit(
+                                    client.screen.width, client.screen.height, 0, 0);
+                    if (settingsTicks == 45) {
+                        if (!settings.serverReady() || settings.serverEditable() == REMOTE)
+                            throw new AssertionError("Settings permissions");
+                        client.screen.mouseClicked(frame.frame() + 108, frame.top() + 8, 0);
+                        System.out.println("FIXTURE server settings");
+                    }
+                    if (settingsTicks == 89 && !REMOTE) {
+                        var registry = com.ctux.ae2craftingtime.core.CoreSettingsValues.REGISTRY;
+                        var scope =
+                                com.ctux.ae2craftingtime.core.SplitSettingsRegistry.Scope.SERVER;
+                        var groups = registry.categories(Settings.owners(), scope);
+                        var entry =
+                                registry.visible(Settings.owners(), scope).stream()
+                                        .filter(e -> e.key().equals("craftingSuspension"))
+                                        .findFirst()
+                                        .get();
+                        int index = groups.indexOf(entry.category());
+                        var rows =
+                                registry.visible(Settings.owners(), scope).stream()
+                                        .filter(e -> e.category().equals(entry.category()))
+                                        .toList();
+                        client.screen.mouseClicked(
+                                frame.groups().x() + 4, frame.groups().rowY(0, index) + 6, 0);
+                        client.screen.mouseClicked(
+                                frame.rows().x() + 4,
+                                frame.rows().rowY(0, rows.indexOf(entry)) + 6,
+                                0);
+                    }
+                    if (settingsTicks == 90)
+                        client.screen.mouseClicked(
+                                frame.frame() + frame.width() - 45, frame.footer() + 8, 0);
+                    return;
+                }
                 if (bookTicks == 0 && client.screen == null) {
+                    if (!REMOTE && Settings.enabled(OptionFeature.CRAFTING_SUSPENSION))
+                        throw new AssertionError("Settings update did not reach server");
                     ItemStack book = item("ae2craftingguide:guide");
                     book.getItem().use(client.level, client.player, InteractionHand.MAIN_HAND);
                     if (!(client.screen instanceof BookViewScreen))
@@ -223,9 +288,10 @@ public final class LiveFixture {
                     || history.recipes.snapshotSamples().isEmpty())
                 throw new AssertionError("Missing persisted crafting history");
             boolean guideInstalled =
-                    Registry.ITEM.containsKey(new ResourceLocation("ae2craftingguide:guide"));
+                    Registry.ITEM.get(new ResourceLocation("ae2craftingguide:guide")) != Items.AIR;
             boolean monitorInstalled =
-                    Registry.ITEM.containsKey(new ResourceLocation("ae2issuesmonitor:monitor"));
+                    Registry.ITEM.get(new ResourceLocation("ae2issuesmonitor:monitor"))
+                            != Items.AIR;
             if (server.getRecipeManager()
                                     .byKey(new ResourceLocation("ae2craftingguide:guide"))
                                     .isPresent()
@@ -272,10 +338,7 @@ public final class LiveFixture {
     private static void run(ServerLevel level, ServerPlayer player) throws Exception {
         ++ticks;
         if (ticks == 40) {
-            com.ctux.backport.core.Settings.server()
-                    .features()
-                    .setEnabled(
-                            com.ctux.ae2craftingtime.core.OptionFeature.CRAFTING_SUSPENSION, true);
+            Settings.server().features().setEnabled(OptionFeature.CRAFTING_SUSPENSION, true);
             for (String recipe :
                     new String[] {"ae2craftingguide:guide", "ae2issuesmonitor:monitor"}) {
                 if (!level.getRecipeManager().byKey(new ResourceLocation(recipe)).isPresent())
@@ -331,11 +394,8 @@ public final class LiveFixture {
                                     level,
                                     player,
                                     InteractionHand.MAIN_HAND,
-                                    new net.minecraft.world.phys.BlockHitResult(
-                                            net.minecraft.world.phys.Vec3.atCenterOf(pos),
-                                            net.minecraft.core.Direction.NORTH,
-                                            pos,
-                                            false));
+                                    new BlockHitResult(
+                                            Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
                 } else if (REMOTE
                         ? player.containerMenu == player.inventoryMenu
                         : monitorTicks >= 65) {
@@ -345,13 +405,23 @@ public final class LiveFixture {
             }
             return;
         }
+        if (link != null && completed == 1 && !recovered && serverPaused >= 20) {
+            IssueHistory history =
+                    NetworkHistory.of(grid).incidents.history(NetworkHistory.network(grid));
+            if (!history.snapshot().isEmpty()) {
+                if (!history.snapshot().get(0).active())
+                    throw new AssertionError("Missing active incident");
+                if (history.snapshot().get(0).detail().positions().isEmpty())
+                    throw new AssertionError("Missing provider");
+                System.out.println("FIXTURE delayed " + history.snapshot().get(0).fault().reason());
+                block(level, base.east(), "appliedenergistics2:molecular_assembler");
+                recovered = true;
+            } else if (ticks - stalledAt > 460) throw new AssertionError("No delay recorded");
+        }
         if (link != null && completed == 1) {
-            for (appeng.api.networking.crafting.ICraftingCPU cpu : crafting.getCpus()) {
-                if (!cpu.isBusy() || !((com.ctux.backport.core.JobView) cpu).ctuxSuspended())
-                    continue;
-                long remaining =
-                        ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu)
-                                .getRemainingItemCount();
+            for (ICraftingCPU cpu : crafting.getCpus()) {
+                if (!cpu.isBusy() || !((JobView) cpu).ctuxSuspended()) continue;
+                long remaining = ((CraftingCPUCluster) cpu).getRemainingItemCount();
                 if (++serverPaused == 25) pausedRemaining = remaining;
                 if (serverPaused > 25 && remaining != pausedRemaining)
                     throw new AssertionError("Dispatched while suspended");
@@ -364,15 +434,13 @@ public final class LiveFixture {
             if (job.isSimulation()) throw new AssertionError("Simulation only");
             if (completed == 1) {
                 if (confirmAt == 0) {
-                    if (!appeng.container.ContainerOpener.openContainer(
-                            appeng.container.me.crafting.CraftConfirmContainer.TYPE,
+                    if (!ContainerOpener.openContainer(
+                            CraftConfirmContainer.TYPE,
                             player,
-                            appeng.container.ContainerLocator.forTileEntity(
+                            ContainerLocator.forTileEntity(
                                     level.getBlockEntity(base.above().west()))))
                         throw new AssertionError("Plan did not open");
-                    appeng.container.me.crafting.CraftConfirmContainer confirm =
-                            (appeng.container.me.crafting.CraftConfirmContainer)
-                                    player.containerMenu;
+                    CraftConfirmContainer confirm = (CraftConfirmContainer) player.containerMenu;
                     confirm.setItemToCreate(output);
                     confirm.setJob(plan);
                     confirmAt = ticks;
@@ -380,21 +448,23 @@ public final class LiveFixture {
                     return;
                 }
                 if (ticks - confirmAt < 100) return;
-                com.ctux.backport.time.Timing timing =
-                        com.ctux.backport.time.Timing.capture(player);
+                Timing timing = Timing.capture(player);
                 if (timing == null
                         || timing.seconds <= 0
                         || !timing.rates.containsKey(Items.OAK_PLANKS))
                     throw new AssertionError("Missing plan total or recipe");
                 player.closeContainer();
             }
+            if (completed == 1) {
+                level.removeBlock(base.east(), false);
+                stalledAt = ticks;
+            }
             link = crafting.submitJob(job, null, null, false, source);
             if (link == null) throw new AssertionError("No CPU accepted job");
-            if (!appeng.container.ContainerOpener.openContainer(
-                    appeng.container.me.crafting.CraftingCPUContainer.TYPE,
+            if (!ContainerOpener.openContainer(
+                    CraftingCPUContainer.TYPE,
                     player,
-                    appeng.container.ContainerLocator.forTileEntity(
-                            level.getBlockEntity(base.south()))))
+                    ContainerLocator.forTileEntity(level.getBlockEntity(base.south()))))
                 throw new AssertionError("Status did not open");
             System.out.println("FIXTURE job submitted");
         } else if (link != null && crafting.getCpus().stream().noneMatch(c -> c.isBusy())) {
@@ -412,6 +482,12 @@ public final class LiveFixture {
             link = null;
             plan = null;
             if (completed == 2) {
+                if (!recovered
+                        || data.incidents
+                                .history(NetworkHistory.network(grid))
+                                .snapshot()
+                                .get(0)
+                                .active()) throw new AssertionError("Incident did not resolve");
                 if (REMOTE ? serverPaused < 20 : pauseStep != 3)
                     throw new AssertionError("Suspension round trip missing");
                 IAEItemStack stored =

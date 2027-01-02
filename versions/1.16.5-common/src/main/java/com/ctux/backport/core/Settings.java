@@ -12,11 +12,34 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
+import org.apache.logging.log4j.LogManager;
 
 public final class Settings {
     private static ServerConfig current = new ServerConfig();
     private static boolean time;
     private static Path config;
+    private static Path world;
+    private static int revision, clientVersion;
+
+    public static int clientVersion() {
+        return clientVersion;
+    }
+
+    public static java.util.Set<String> owners() {
+        return paths(config, Scope.CLIENT).keySet();
+    }
+
+    public static int revision() {
+        return revision;
+    }
+
+    public static synchronized void update(Map<String, String> values) throws IOException {
+        ServerConfig candidate = CoreSettingsValues.server(values);
+        SplitSettingsStore.saveAll(
+                paths(world, Scope.SERVER), values, Scope.SERVER, CoreSettingsValues.REGISTRY);
+        current = candidate;
+        revision++;
+    }
 
     private Settings() {}
 
@@ -34,11 +57,9 @@ public final class Settings {
     }
 
     public static void start(MinecraftServer server) {
-        current =
-                CoreSettingsValues.server(
-                        load(
-                                server.getWorldPath(LevelResource.ROOT).resolve("serverconfig"),
-                                Scope.SERVER));
+        world = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig");
+        revision = 0;
+        current = CoreSettingsValues.server(load(world, Scope.SERVER));
     }
 
     public static Map<String, String> client() {
@@ -70,7 +91,7 @@ public final class Settings {
                                 CoreSettingsValues.REGISTRY);
                 values.putAll(result.values());
                 if (!result.invalidKeys().isEmpty())
-                    org.apache.logging.log4j.LogManager.getLogger("ae2craftingcore")
+                    LogManager.getLogger("ae2craftingcore")
                             .warn(
                                     "Invalid settings in {}: {}",
                                     entry.getValue(),
@@ -85,5 +106,6 @@ public final class Settings {
     public static void saveClient(Map<String, String> values) throws IOException {
         SplitSettingsStore.saveAll(
                 paths(config, Scope.CLIENT), values, Scope.CLIENT, CoreSettingsValues.REGISTRY);
+        clientVersion++;
     }
 }

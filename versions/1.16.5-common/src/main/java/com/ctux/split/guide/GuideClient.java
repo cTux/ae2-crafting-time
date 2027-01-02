@@ -1,10 +1,12 @@
 package com.ctux.split.guide;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TranslatableComponent;
 
 final class GuideClient {
@@ -17,10 +19,8 @@ final class GuideClient {
             if (!installed.test(mod)) continue;
             TranslatableComponent text =
                     new TranslatableComponent("guide.ae2craftingtime." + chapter);
-            java.util.List<FormattedText> lines =
-                    client.font
-                            .getSplitter()
-                            .splitLines(text, 114, net.minecraft.network.chat.Style.EMPTY);
+            List<FormattedText> lines =
+                    client.font.getSplitter().splitLines(text, 114, Style.EMPTY);
             for (int start = 0; start < lines.size(); start += 14) {
                 ArrayList<FormattedText> page = new ArrayList<FormattedText>();
                 for (FormattedText line :

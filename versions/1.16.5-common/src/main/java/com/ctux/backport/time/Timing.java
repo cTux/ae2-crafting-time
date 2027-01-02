@@ -28,7 +28,7 @@ public final class Timing {
     public final int window;
     Snapshot state;
 
-    private static boolean allowed(ServerPlayer player, IGrid grid) {
+    static boolean allowed(ServerPlayer player, IGrid grid) {
         ISecurityGrid security = grid.getCache(ISecurityGrid.class);
         return security.hasPermission(player, SecurityPermissions.CRAFT);
     }
@@ -104,7 +104,7 @@ public final class Timing {
             cpu.getListOfItem(rows, CraftingItemList.ACTIVE);
             cpu.getListOfItem(rows, CraftingItemList.PENDING);
         }
-        if (grid == null || output == null || amount <= 0) return null;
+        if (grid == null || output == null || amount <= 0 || !allowed(player, grid)) return null;
         NetworkHistory data = NetworkHistory.of(grid);
         var timing =
                 new Timing(

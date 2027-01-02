@@ -30,6 +30,30 @@ def guidePages = tasks.register('guidePages') {
 
 def modules = [core: 'com.ctux.backport.core.CoreMod', time: 'com.ctux.backport.time.TimeMod', guide: 'com.ctux.split.guide.GuideMod',
                debug: 'com.ctux.backport.debug.DebugMod', monitor: 'com.ctux.monitor.MonitorMod']
+def java8Jar = { key, raw, output ->
+    tasks.register(key + 'Java8', JavaExec) {
+        def input = raw.flatMap { it.archiveFile }
+        inputs.file(input)
+        inputs.files(sourceSets.main.compileClasspath, sourceSets.main.output)
+        outputs.file(output)
+        classpath = configurations.jvmDowngrader
+        mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+        workingDir = layout.buildDirectory.get().asFile
+        doFirst {
+            args '-c', '52', 'downgrade', '-t', input.get().asFile, '-',
+                    '-cp', (sourceSets.main.compileClasspath + sourceSets.main.output).asPath,
+                    'shade', '-p', 'com/ctux/backport/java8/' + key, '-t', '-', output.get().asFile
+        }
+    }
+}
+def checkJava8 = { tree ->
+    tree.matching { include '**/*.class' }.each { file ->
+        file.withDataInputStream { stream ->
+            stream.skipBytes(6)
+            if (stream.readUnsignedShort() > 52) throw new GradleException("Requires newer Java: $file")
+        }
+    }
+}
 def products = [:]
 modules.each { key, entry ->
     def stem = key == 'monitor' ? 'ae2-crafting-issues-monitor' : 'ae2-crafting-' + key
@@ -71,6 +95,7 @@ modules.each { key, entry ->
         from(descriptor)
         from(rootProject.file('versions/1.16.5-common/JvmDowngrader-LICENSE.md')) { into 'META-INF' }
         if (key == 'core') {
+            from(rootProject.file('ae2-crafting-core/resources')) { include 'assets/ae2craftingcore/lang/**' }
             from({ zipTree(configurations.jvmDowngrader.singleFile) }) {
                 include 'xyz/wagyourtail/jvmdg/exc/MissingStubError.class',
                         'xyz/wagyourtail/jvmdg/util/Utils.class', 'xyz/wagyourtail/jvmdg/util/Pair.class'
@@ -118,20 +143,7 @@ modules.each { key, entry ->
         }
     }
     def output = layout.buildDirectory.file("java8/$name")
-    def convert = tasks.register(key + 'Java8', JavaExec) {
-        def input = raw.flatMap { it.archiveFile }
-        inputs.file(input)
-        inputs.files(sourceSets.main.compileClasspath, sourceSets.main.output)
-        outputs.file(output)
-        classpath = configurations.jvmDowngrader
-        mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
-        workingDir = layout.buildDirectory.get().asFile
-        doFirst {
-            args '-c', '52', 'downgrade', '-t', input.get().asFile, '-',
-                    '-cp', (sourceSets.main.compileClasspath + sourceSets.main.output).asPath,
-                    'shade', '-p', 'com/ctux/backport/java8/' + key, '-t', '-', output.get().asFile
-        }
-    }
+    def convert = java8Jar(key, raw, output)
     def mapped = tasks.register(key + 'MappedJar', project.ext.splitRemapJarTaskType) {
         dependsOn convert
         inputFile = output
@@ -146,12 +158,7 @@ modules.each { key, entry ->
             def tree = zipTree(products[key])
             tree.matching { include fabric ? 'fabric.mod.json' : 'META-INF/mods.toml' }.singleFile
             tree.matching { include entry.replace('.', '/') + '.class' }.singleFile
-            tree.matching { include '**/*.class' }.each { file ->
-                file.withDataInputStream { stream ->
-                    stream.skipBytes(6)
-                    if (stream.readUnsignedShort() > 52) throw new GradleException("Requires newer Java: $file")
-                }
-            }
+            checkJava8(tree)
         }
     }
 }
@@ -191,15 +198,18 @@ sourceSets {
     }
 }
 tasks.named('compileTestDriverJava', JavaCompile) {
-    options.release = 8
+    options.release = 17
     options.compilerArgs.add('-proc:none')
 }
 def driver = tasks.register('driverUnmappedJar',Jar) {
     archiveClassifier = 'driver'
     from sourceSets.testDriver.output
 }
+def driverOutput = layout.buildDirectory.file("java8/driver.jar")
+def convertDriver = java8Jar('driver', driver, driverOutput)
 def driverJar = tasks.register('driverMappedJar',project.ext.splitRemapJarTaskType) {
-    inputFile = driver.flatMap { it.archiveFile }
+    dependsOn convertDriver
+    inputFile = driverOutput
     archiveFileName = "ae2-crafting-time-test-driver-$loader-1.16.5.jar"
     destinationDirectory = rootProject.layout.buildDirectory.dir("split-drivers/$projectDir.name")
     addNestedDependencies = false
@@ -207,6 +217,8 @@ def driverJar = tasks.register('driverMappedJar',project.ext.splitRemapJarTaskTy
 tasks.register('checkSplitDrivers') {
     dependsOn driverJar
     doLast {
-        zipTree(driverJar.get().archiveFile).matching { include '**/LiveFixture.class' }.singleFile
+        def tree = zipTree(driverJar.get().archiveFile)
+        tree.matching { include '**/LiveFixture.class' }.singleFile
+        checkJava8(tree)
     }
 }

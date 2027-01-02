@@ -8,6 +8,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 @Mod("ae2craftingdebug")
@@ -16,7 +17,7 @@ public final class DebugMod {
         MinecraftForge.EVENT_BUS.addListener((FMLServerStartedEvent event) -> open(Side.SERVER));
         MinecraftForge.EVENT_BUS.addListener(
                 (FMLServerStoppedEvent event) -> SessionLog.close(Side.SERVER));
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) Client.register();
+        if (FMLEnvironment.dist.isClient()) Client.register();
     }
 
     private static void open(Side side) {

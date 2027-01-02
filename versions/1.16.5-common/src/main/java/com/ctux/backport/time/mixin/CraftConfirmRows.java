@@ -13,6 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = CraftConfirmTableRenderer.class, remap = false)
 public abstract class CraftConfirmRows {
     @Inject(
+            method =
+                    "getEntryTooltip(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;",
+            at = @At("RETURN"),
+            require = 0)
+    private void ctuxHover(
+            CraftingPlanSummaryEntry entry, CallbackInfoReturnable<List<Component>> result) {
+        TimeDisplay.hover(entry.getItem(), entry.getCraftAmount(), result.getReturnValue());
+    }
+
+    @Inject(
             method = {
                 "getEntryDescription(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;",
                 "getEntryTooltip(Lappeng/container/me/crafting/CraftingPlanSummaryEntry;)Ljava/util/List;"

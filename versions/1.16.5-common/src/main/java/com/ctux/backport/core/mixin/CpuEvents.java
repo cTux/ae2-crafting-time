@@ -3,6 +3,7 @@ package com.ctux.backport.core.mixin;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.crafting.ICraftingJob;
 import appeng.api.networking.crafting.ICraftingLink;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.data.IAEItemStack;
@@ -14,20 +15,26 @@ import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.core.ProfileUnit;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import com.ctux.backport.core.JobView;
 import com.ctux.backport.core.Settings;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = CraftingCPUCluster.class, remap = false)
-public abstract class CpuEvents implements com.ctux.backport.core.JobView {
+public abstract class CpuEvents implements JobView {
     @Shadow private IAEItemStack finalOutput;
+
+    @Shadow @Final private Map<ICraftingPatternDetails, ?> tasks;
 
     @Shadow
     public abstract long getElapsedTime();
@@ -41,6 +48,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
     @Unique private UUID ctuxIdentity = CraftingSuspension.NO_JOB;
     @Unique private final CraftingSuspension ctuxPause = new CraftingSuspension();
     @Unique private boolean ctuxInterrupted;
+    @Unique private UUID ctuxRequester;
 
     @Shadow
     private void markDirty() {
@@ -91,8 +99,13 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
         if (tick % 20 != 0) return;
         NetworkHistory history = NetworkHistory.of(grid);
         if (history.incidents.tick(
-                this, NetworkHistory.key(grid, finalOutput), getRemainingItemCount(), tick))
-            history.setDirty();
+                this,
+                NetworkHistory.key(grid, finalOutput),
+                getRemainingItemCount(),
+                tick,
+                grid,
+                tasks.keySet(),
+                ctuxRequester)) history.setDirty();
     }
 
     @Inject(
@@ -129,7 +142,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
         throw new AssertionError();
     }
 
-    @org.spongepowered.asm.mixin.injection.Redirect(
+    @Redirect(
             method = {"executeCrafting", "injectItems"},
             at =
                     @At(
@@ -164,6 +177,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
         if (result.getReturnValue() == null) return;
         ctuxRequested = finalOutput.getStackSize();
         ctuxIdentity = UUID.randomUUID();
+        ctuxRequester = source.player().map(player -> player.getUUID()).orElse(null);
         ctuxInterrupted = false;
         ctuxPause.read(false, false);
         DebugHub.emit(
@@ -219,6 +233,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
     private void ctuxSave(CompoundTag tag, CallbackInfo ci) {
         tag.putLong("ae2craftingcoreRequested", ctuxRequested);
         tag.putUUID("ctuxJob", ctuxIdentity);
+        if (ctuxRequester != null && ctuxRequested > 0) tag.putUUID("ctuxRequester", ctuxRequester);
         tag.putBoolean("ctuxPaused", ctuxSuspended());
         tag.putBoolean("ctuxInterrupted", ctuxInterrupted);
     }
@@ -226,6 +241,7 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
     @Inject(method = "readFromNBT", at = @At("RETURN"))
     private void ctuxLoad(CompoundTag tag, CallbackInfo ci) {
         ctuxRequested = tag.getLong("ae2craftingcoreRequested");
+        ctuxRequester = tag.hasUUID("ctuxRequester") ? tag.getUUID("ctuxRequester") : null;
         boolean busy = ctuxRequested > 0 && finalOutput != null;
         ctuxIdentity =
                 !busy

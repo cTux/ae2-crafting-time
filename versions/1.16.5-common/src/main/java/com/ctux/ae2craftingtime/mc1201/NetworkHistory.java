@@ -7,6 +7,7 @@ import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.backport.core.Settings;
 import com.ctux.backport.core.mixin.GridAccess;
+import com.ctux.split.core.internal.Incidents;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -16,8 +17,7 @@ public final class NetworkHistory extends SavedData {
     private static final String ID = "ae2craftingcore_jobs";
     public final CraftProfiler profiler = new CraftProfiler(32);
     public final CraftProfiler recipes = new CraftProfiler(32);
-    public final com.ctux.split.core.internal.Incidents incidents =
-            new com.ctux.split.core.internal.Incidents();
+    public final Incidents incidents = new Incidents();
 
     private NetworkHistory() {
         super(ID);

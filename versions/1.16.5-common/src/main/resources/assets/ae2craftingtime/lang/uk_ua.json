@@ -1,4 +1,8 @@
 {
+  "ae2craftingtime.controls": "Ctrl + клік — деталі, Ctrl + Alt + клік — скинути",
+  "ae2craftingtime.details": "%s · зразки %s/%s · середнє %s мс · %s/с",
+  "ae2craftingtime.reset": "Історію для %s очищено",
+  "ae2craftingtime.delay": "Виготовлення затримується — %s",
   "ae2craftingtime.learning": "Час: Ще немає даних",
   "ae2craftingtime.seconds": "Час: %s с",
   "gui.ae2craftingtime.suspend": "Пауза",

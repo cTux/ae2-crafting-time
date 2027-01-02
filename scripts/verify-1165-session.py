@@ -1,0 +1,62 @@
+"""Check a disposable 1.16.5 driver run after the game exits."""
+
+import argparse
+import json
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def events(runtime, side):
+    directory = runtime / "logs" / "ae2-crafting"
+    logs = sorted(directory.glob(f"debug-*-{side}-*.jsonl"), key=lambda path: path.stat().st_mtime_ns)
+    require(logs, f"Missing {side} debug session in {directory}")
+    session = logs[-1].name.rsplit("-", 1)[0]
+    records = [
+        json.loads(line)
+        for log in sorted(directory.glob(session + "-*.jsonl"))
+        for line in log.read_text(encoding="utf-8").splitlines()
+    ]
+    require(records and records[-1]["event"] == "session_closed", f"Unfinished {side} session")
+    require(all(r["side"] == side and r["schema"] == 1 for r in records), "Mixed debug sessions")
+    require(not any(r["event"] in {"exception", "dropped", "writer_disabled"} for r in records),
+            f"Unexpected {side} diagnostics")
+    return records
+
+
+def verify(client, server, console):
+    client_events = events(client, "client")
+    server_events = events(server or client, "server")
+    for records in (client_events, server_events):
+        installed = {r["resource"].split("/")[1] for r in records
+                     if r["event"] == "startup" and r["outcome"] == "available"}
+        expected = {"ae2craftingcore", "ae2craftingtime", "ae2craftingguide",
+                    "ae2issuesmonitor", "ae2craftingdebug", "appliedenergistics2"}
+        require(expected <= installed, f"Missing startup records for {sorted(expected - installed)}")
+    jobs = {}
+    for record in server_events:
+        if record["event"] in {"job_started", "incident_opened", "incident_resolved", "job_finished"}:
+            jobs.setdefault(record["correlation"], []).append(record["event"])
+    require(list(jobs.values()) == [
+        ["job_started", "job_finished"],
+        ["job_started", "incident_opened", "incident_resolved", "job_finished"],
+    ], f"Incorrect incident or job transitions {jobs}")
+    text = console.read_text(encoding="utf-8", errors="replace")
+    for marker in ("sorted status", "sorted plan", "resumed", "settings open", "server settings",
+                   "guide open", "monitor open", "PASS client" if server else "PASS"):
+        require("FIXTURE " + marker in text, f"Missing fixture check {marker}")
+    require("AssertionError" not in text and "Unreported exception" not in text,
+            "Exception in client session")
+    print(f"Verified {client.name}, two completed jobs and one recovered incident")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("client", type=Path)
+    parser.add_argument("--server", type=Path, help="Dedicated server runtime for a loopback run")
+    parser.add_argument("--console", type=Path, help="Client console log, defaults to CLIENT/console.log")
+    args = parser.parse_args()
+    verify(args.client, args.server, args.console or args.client / "console.log")

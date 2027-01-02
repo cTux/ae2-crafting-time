@@ -1,15 +1,20 @@
 package com.ctux.backport.time.mixin;
 
 import appeng.client.gui.me.crafting.CraftConfirmScreen;
+import appeng.container.me.crafting.CraftingPlanSummary;
+import appeng.container.me.crafting.CraftingPlanSummaryEntry;
 import com.ctux.backport.time.TimeDisplay;
+import java.util.List;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = CraftConfirmScreen.class, remap = false)
@@ -20,9 +25,9 @@ public abstract class PlanOrder extends Screen {
         super(title);
     }
 
-    @org.spongepowered.asm.mixin.Unique private Button ctuxOrder;
+    @Unique private Button ctuxOrder;
 
-    @org.spongepowered.asm.mixin.injection.Redirect(
+    @Redirect(
             method = "drawFG",
             at =
                     @At(
@@ -30,8 +35,7 @@ public abstract class PlanOrder extends Screen {
                             target =
                                     "Lappeng/container/me/crafting/CraftingPlanSummary;getEntries()Ljava/util/List;"),
             require = 0)
-    private java.util.List<appeng.container.me.crafting.CraftingPlanSummaryEntry> ctuxEntries(
-            appeng.container.me.crafting.CraftingPlanSummary table) {
+    private List<CraftingPlanSummaryEntry> ctuxEntries(CraftingPlanSummary table) {
         return TimeDisplay.sorted(
                 table.getEntries(), true, e -> e.getItem(), e -> e.getCraftAmount());
     }

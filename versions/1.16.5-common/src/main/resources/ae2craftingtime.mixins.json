@@ -4,6 +4,6 @@
   "package": "com.ctux.backport.time.mixin",
   "compatibilityLevel": "JAVA_8",
   "mixins": ["PlanAccess", "StatusAccess"],
-  "client": ["Totals", "SuspensionButton", "PlanOrder", "CraftConfirmRows", "CraftingStatusRows"],
+  "client": ["Totals", "SuspensionButton", "PlanOrder", "RowClicks", "CraftConfirmRows", "CraftingStatusRows"],
   "injectors": {"defaultRequire": 1}
 }

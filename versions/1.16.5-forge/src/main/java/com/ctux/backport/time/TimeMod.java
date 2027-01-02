@@ -2,6 +2,7 @@ package com.ctux.backport.time;
 
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Request;
+import com.ctux.split.core.internal.Incidents;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,14 +12,19 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.network.NetworkDirection;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.PacketDistributor;
+import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 @Mod("ae2craftingtime")
 public final class TimeMod {
+    static void send(RowAction action) {
+        channel.sendToServer(action);
+    }
+
     static void send(Request request) {
         channel.sendToServer(request);
     }
 
-    private static final net.minecraftforge.fml.network.simple.SimpleChannel channel =
+    private static final SimpleChannel channel =
             NetworkRegistry.newSimpleChannel(
                     new ResourceLocation("ae2craftingtime", "timing"),
                     () -> "1",
@@ -26,6 +32,31 @@ public final class TimeMod {
                     "1"::equals);
 
     public TimeMod() {
+        channel.registerMessage(
+                3,
+                RowAction.class,
+                RowAction::encode,
+                RowAction::new,
+                (action, context) -> {
+                    var player = context.get().getSender();
+                    context.get().enqueueWork(() -> action.apply(player));
+                    context.get().setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        Incidents.notifyDelay =
+                (player, id) ->
+                        channel.send(
+                                PacketDistributor.PLAYER.with(() -> player), new DelayNotice(id));
+        channel.registerMessage(
+                2,
+                DelayNotice.class,
+                DelayNotice::encode,
+                DelayNotice::new,
+                (notice, ctx) -> {
+                    ctx.get().enqueueWork(() -> TimeDisplay.delayed(notice));
+                    ctx.get().setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(
                 1,
                 Request.class,
