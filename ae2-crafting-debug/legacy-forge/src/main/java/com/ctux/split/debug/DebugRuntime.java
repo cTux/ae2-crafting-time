@@ -5,57 +5,19 @@ import com.ctux.ae2craftingtime.core.DebugEvent.Side;
 import com.ctux.ae2craftingtime.core.DebugHub;
 import java.io.IOException;
 import java.util.UUID;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.LoggerFactory;
 
-@Mod("ae2craftingdebug")
 public final class DebugRuntime {
     private static final String PROCESS = UUID.randomUUID().toString().replace("-", "");
-    private static volatile DebugWriter client;
-    private static volatile DebugWriter server;
+    static volatile DebugWriter client;
+    static volatile DebugWriter server;
 
-    public DebugRuntime() {
-        MinecraftForge.EVENT_BUS.addListener(
-                (ServerStartedEvent event) -> server = start(Side.SERVER));
-        MinecraftForge.EVENT_BUS.addListener(
-                (ServerStoppedEvent event) -> {
-                    stop(Side.SERVER, server);
-                    server = null;
-                });
-        if (FMLEnvironment.dist.isClient()) Client.register();
-    }
-
-    private static final class Client {
-        static void register() {
-            SessionEvents.register(
-                    () -> {
-                        stop(Side.CLIENT, client);
-                        client = start(Side.CLIENT);
-                    },
-                    () -> {
-                        stop(Side.CLIENT, client);
-                        client = null;
-                    });
-            MinecraftForge.EVENT_BUS.addListener(
-                    (net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
-                        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
-                            com.ctux.split.debug.client.CraftingScreens.observe();
-                    });
-        }
-    }
-
-    private static DebugWriter start(Side side) {
+    static DebugWriter start(Side side) {
         var log = LoggerFactory.getLogger("ae2craftingdebug");
         try {
             var writer =
                     new DebugWriter(
-                            FMLPaths.GAMEDIR.get().resolve("logs/ae2-crafting"),
+                            DebugEntrypoint.gameDir().resolve("logs/ae2-crafting"),
                             DebugLimits.DEFAULT,
                             side,
                             PROCESS,
@@ -71,10 +33,8 @@ public final class DebugRuntime {
                         "ae2",
                         "minecraft"
                     }) {
-                var mod = ModList.get().getModContainerById(id);
-                var version =
-                        mod.map(container -> container.getModInfo().getVersion().toString())
-                                .orElse("missing");
+                var mod = DebugEntrypoint.version(id);
+                var version = mod.orElse("missing");
                 writer.submit(
                         DebugEvent.of(
                                 side,
@@ -94,7 +54,7 @@ public final class DebugRuntime {
         }
     }
 
-    private static void stop(Side side, DebugWriter writer) {
+    static void stop(Side side, DebugWriter writer) {
         if (writer == null) return;
         DebugHub.close(side);
         writer.submit(
@@ -126,7 +86,9 @@ public final class DebugRuntime {
                         cause,
                         frame -> {
                             String id = frame.getModuleName();
-                            return id != null && ModList.get().isLoaded(id) ? id : null;
+                            return id != null && DebugEntrypoint.version(id).isPresent()
+                                    ? id
+                                    : null;
                         }));
     }
 }

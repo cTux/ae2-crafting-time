@@ -53,6 +53,16 @@ passed the crafting and repeat estimate checks in separate instances.
 With the beta, the second 64-plank job showed an eight-second estimate.
 Both jobs finished with 128 planks in storage and an idle CPU.
 
+## Fabric 1.19.2
+
+Use Java 17, Fabric Loader 0.16.14 or newer, [Fabric API 0.77.0](https://modrinth.com/mod/fabric-api/versions?g=1.19.2)
+and [AE2 12.9.9](https://modrinth.com/mod/ae2/version/VI3B0aKr). Install Standalone
+or Core and Time on both sides. Standalone includes the native AE2 guide.
+Issues Monitor and Debug are separate. You get learned whole-job times in
+Crafting Plan and Crafting Status and estimates in terminal tooltips.
+[ME Requester 1.1.4](https://modrinth.com/mod/merequester/version/GogaQgNr) is optional.
+The Forge addon list below doesn't apply to Fabric.
+
 ## Forge 1.19.2
 
 Install Standalone or the separate Core and Crafting Time files on the client

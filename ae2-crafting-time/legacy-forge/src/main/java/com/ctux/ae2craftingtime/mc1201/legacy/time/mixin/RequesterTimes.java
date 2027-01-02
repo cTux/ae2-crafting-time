@@ -47,7 +47,11 @@ abstract class RequesterTimes {
         if (total > 0 || !known) {
             var label = TimeDisplay.label(known ? total : -1);
             font.drawShadow(
-                    pose, label, (screen.getXSize() - font.width(label)) / 2f, -11, 0xFFFFFF);
+                    pose,
+                    label,
+                    (TimeDisplay.width(screen) - font.width(label)) / 2f,
+                    -11,
+                    0xFFFFFF);
         }
         int first = scrollbar.getCurrentScroll();
         for (int row = 0; row < rowAmount && first + row < lines.size(); row++) {
@@ -58,7 +62,7 @@ abstract class RequesterTimes {
                                 menu.outputRates()
                                         .seconds(RequesterKey.of(request), request.getAmount()));
                 int left = -font.width(label) - 3;
-                if (screen.getGuiLeft() + left >= 0)
+                if (TimeDisplay.left(screen) + left >= 0)
                     font.drawShadow(pose, label, left, 24 + row * 19, 0xFFFFFF);
             }
         }

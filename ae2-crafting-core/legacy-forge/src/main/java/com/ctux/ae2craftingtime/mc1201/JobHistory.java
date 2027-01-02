@@ -10,18 +10,8 @@ import com.ctux.ae2craftingtime.mc1201.legacy.core.mixin.GridStorageAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraftforge.fml.common.Mod;
 
 public final class JobHistory extends SavedData {
-    @Mod("ae2craftingcore")
-    public static final class Bootstrap {
-        public Bootstrap() {
-            appeng.api.networking.GridServices.register(
-                    com.ctux.split.core.internal.GridIssues.class,
-                    com.ctux.split.core.internal.GridIssues.class);
-        }
-    }
-
     private final CraftProfiler profiler = new CraftProfiler(32);
 
     private CompoundTag incidents = new CompoundTag();

@@ -1,0 +1,45 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+    id 'com.gradleup.shadow' version '8.3.8' apply false
+}
+
+apply from: rootProject.file('gradle/port-sources.gradle')
+
+// Remap the container accessors directly in the split Time JAR.
+loom.mixin.useLegacyMixinAp = false
+
+repositories {
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.19.2'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.77.0+1.19.2'
+    modImplementation 'maven.modrinth:ae2:VI3B0aKr'
+    modCompileOnly 'maven.modrinth:merequester:GogaQgNr'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+ext.splitRemapJarTaskType = net.fabricmc.loom.task.RemapJarTask
+apply from: rootProject.file('gradle/legacy-forge.gradle')
+
+tasks.named('checkSplitArtifacts') {
+    doLast {
+        def time = zipTree(tasks.named('timeMappedJar').get().archiveFile)
+        def accessor = time.matching { include '**/ContainerTop.class' }.singleFile
+        def constants = accessor.getText('ISO-8859-1')
+        // Intermediary names for leftPos, imageWidth and topPos in 1.19.2.
+        ['field_2776', 'field_2792', 'field_2800'].each { field ->
+            if (!constants.contains(field)) throw new GradleException("Missing remapped accessor: $field")
+        }
+        def monitor = zipTree(tasks.named('monitorMappedJar').get().archiveFile)
+        def recipe = monitor.matching { include 'data/ae2issuesmonitor/recipes/monitor.json' }.singleFile
+        def json = new groovy.json.JsonSlurper().parse(recipe)
+        if (json.type != 'minecraft:crafting_shaped' || json.key.F.tag != 'c:fluix_dusts' ||
+                json.'fabric:load_conditions'[0].values != ['ae2craftingguide']) {
+            throw new GradleException('Missing Fabric monitor recipe or Guide condition')
+        }
+    }
+}

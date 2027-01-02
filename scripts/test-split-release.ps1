@@ -59,7 +59,7 @@ $priorAssets = $mockReleases[1].assets
 $mockReleases[1].assets = @($priorAssets | Where-Object name -notmatch '-(forge|fabric)-1[.](16[.]5|1[89][.]2)[.]jar$')
 $firstPort = & $script -Mode Preview 6>&1
 $newFiles = ($firstPort[0] | ConvertFrom-Json).files
-if ($newFiles.Count -ne 4 -or ($newFiles.target | Sort-Object) -join ',' -ne '1.16.5-fabric,1.16.5-forge,1.18.2-forge,1.19.2-forge' -or
+if ($newFiles.Count -ne 5 -or ($newFiles.target | Sort-Object) -join ',' -ne '1.16.5-fabric,1.16.5-forge,1.18.2-forge,1.19.2-fabric,1.19.2-forge' -or
         @($newFiles | Where-Object product -ne 'core').Count) {
     throw 'The new port must be selected without a previous release'
 }
@@ -75,7 +75,7 @@ if ($plan.releaseTags.core -notmatch '^core-release-patch-[0-9a-f]{12}$') { thro
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 48) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 54) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $partialHistory = $mockReleases
@@ -91,7 +91,7 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 48) { throw 'Expected all enabled products' }
+if ($files.Count -ne 54) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
@@ -116,6 +116,17 @@ foreach ($file in $files) {
         if (($file.uploadMetadata.relations.projects.slug -join ',') -ne ($required -join ',') -or
             ($file.modrinthRelations.slug -join ',') -ne ($required -join ',') -or
             'appliedenergistics2' -notin $file.archiveDependencies.id) { throw "Invalid dependencies for $($file.fileName)" }
+    }
+    if ($file.target -eq '1.19.2-fabric') {
+        $requester = $file.product -eq 'time'
+        if (('merequester' -in $file.curseRelations.slug) -ne $requester -or
+            ('merequester' -in $file.modrinthRelations.slug) -ne $requester -or
+            'merequester' -in $file.archiveDependencies.id) { throw 'Incorrect Fabric ME Requester relation' }
+        $needsApi = $file.product -ne 'core'
+        if (('fabric-api' -in $file.archiveDependencies.id) -ne $needsApi -or
+            ('fabric-api' -in $file.curseRelations.slug) -ne $needsApi -or
+            ('fabric-api' -in $file.modrinthRelations.slug) -ne $needsApi -or
+            'ae2' -notin $file.archiveDependencies.id) { throw "Invalid Fabric dependencies for $($file.fileName)" }
     }
     $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
     if ($file.target -in '1.18.2-forge','1.19.2-forge') {
