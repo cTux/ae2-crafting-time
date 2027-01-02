@@ -4,15 +4,6 @@ plugins {
 
 apply from: rootProject.file('gradle/mc1165.gradle')
 
-// Resolve the legacy mapping ZIP from NeoForge's mirror. Forge Maven
-// intermittently reports it missing on clean CI runners.
-repositories {
-    exclusiveContent {
-        forRepository { maven { url = 'https://maven.neoforged.net/releases' } }
-        filter { includeModule 'de.oceanlabs.mcp', 'mcp_config' }
-    }
-}
-
 dependencies {
     minecraft 'com.mojang:minecraft:1.16.5'
     mappings loom.officialMojangMappings()
