@@ -1,5 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.10.5'
+    // Match Fabric 1.20.1's plugin classpath so Loom can inspect both projects.
+    id 'com.gradleup.shadow' version '8.3.8' apply false
 }
 
 apply from: rootProject.file('gradle/mc1165.gradle')

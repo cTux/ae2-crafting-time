@@ -46,12 +46,3 @@ targets.each { target ->
     project(":$module").projectDir = file(target.projectDir)
 }
 if (ids.empty) throw new GradleException('The release matrix has no targets')
-
-// Keep unqualified ports out of release discovery.
-if (providers.gradleProperty('mc1165').isPresent()) {
-    ['forge', 'fabric'].each { loader ->
-        def module = ":${loader}_1_16_5"
-        include module
-        project(module).projectDir = file("versions/1.16.5-$loader")
-    }
-}

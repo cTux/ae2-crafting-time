@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Check both loaders without publishing
         run: >-
-          bash ./gradlew -Pmc1165 --configure-on-demand
+          bash ./gradlew --configure-on-demand
           :forge_1_16_5:checkSplitArtifacts :forge_1_16_5:checkSplitDrivers
           :fabric_1_16_5:checkSplitArtifacts :fabric_1_16_5:checkSplitDrivers
       - name: Check 1.16.5 metadata and dependencies
@@ -39,7 +39,10 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            8
+            17
+            21
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and inspect all five mods, Standalone and test drivers
         run: bash ./gradlew checkAllSplitArtifacts

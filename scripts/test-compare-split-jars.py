@@ -59,6 +59,13 @@ for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
     with zipfile.ZipFile(folder / (names["standalone"] + suffix)) as archive:
         assert archive.read("META-INF/ae2-crafting-time-standalone.properties") == (
             f'version={products["standalone"]["version"]}\n'.encode())
+        if row["id"] == "1.16.5-forge":
+            descriptor = archive.read("META-INF/mods.toml").decode()
+            assert descriptor.count("[[mods]]") == 3
+            for key in ("core", "time", "guide"):
+                assert f'modId="{products[key]["modId"]}"' in descriptor
+            assert not any(name.endswith(".jar") for name in archive.namelist())
+            continue
         fabric = row["loader"] == "fabric"
         meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
         paths = [j["file" if fabric else "path"] for j in meta["jars"]]

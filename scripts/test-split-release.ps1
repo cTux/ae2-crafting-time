@@ -56,10 +56,10 @@ function script:gh {
 $empty = & $script -Mode Preview 6>&1
 if (($empty[0] | ConvertFrom-Json).files.Count -ne 0) { throw 'Unchanged artifacts were selected' }
 $priorAssets = $mockReleases[1].assets
-$mockReleases[1].assets = @($priorAssets | Where-Object name -notlike '*-forge-1.1[89].2.jar')
+$mockReleases[1].assets = @($priorAssets | Where-Object name -notmatch '-(forge|fabric)-1[.](16[.]5|1[89][.]2)[.]jar$')
 $firstPort = & $script -Mode Preview 6>&1
 $newFiles = ($firstPort[0] | ConvertFrom-Json).files
-if ($newFiles.Count -ne 2 -or ($newFiles.target | Sort-Object) -join ',' -ne '1.18.2-forge,1.19.2-forge' -or
+if ($newFiles.Count -ne 4 -or ($newFiles.target | Sort-Object) -join ',' -ne '1.16.5-fabric,1.16.5-forge,1.18.2-forge,1.19.2-forge' -or
         @($newFiles | Where-Object product -ne 'core').Count) {
     throw 'The new port must be selected without a previous release'
 }
@@ -75,7 +75,7 @@ if ($plan.releaseTags.core -notmatch '^core-release-patch-[0-9a-f]{12}$') { thro
 
 $compare = & $script -Mode Compare 2>&1
 if ($LASTEXITCODE) { throw 'Split comparison failed' }
-if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 36) {
+if (@($compare | Where-Object { $_ -match '^\{"product":"(core|time|guide|monitor|debug|standalone)"' }).Count -ne 48) {
     throw 'Split comparison must cover all product/target pairs'
 }
 $partialHistory = $mockReleases
@@ -91,7 +91,7 @@ if ($LASTEXITCODE -or -not @($preview | Where-Object { $_ -match '^Approval dige
     throw 'Split preview lacks an approval digest'
 }
 $files = ($preview[0] | ConvertFrom-Json).files
-if ($files.Count -ne 36) { throw 'Expected all enabled products' }
+if ($files.Count -ne 48) { throw 'Expected all enabled products' }
 $notesConfig = Get-Content "$PSScriptRoot/split-release.json" -Raw | ConvertFrom-Json
 foreach ($file in $files) {
     $expectedJect = $file.product -eq 'time' -and $file.target -in @(
@@ -108,6 +108,14 @@ foreach ($file in $files) {
         if ($ject.Count -ne [int]$expectedJect -or ($expectedJect -and $ject[0].type -ne 'optionalDependency')) {
             throw "Incorrect JECT discovery relation for $($file.fileName)"
         }
+    }
+    if ($file.target -like '1.16.5-*') {
+        $required = @('applied-energistics-2')
+        if ($file.product -notin 'core','standalone') { $required += 'ae2-crafting-core' }
+        if ($file.target -eq '1.16.5-fabric') { $required += 'fabric-api' }
+        if (($file.uploadMetadata.relations.projects.slug -join ',') -ne ($required -join ',') -or
+            ($file.modrinthRelations.slug -join ',') -ne ($required -join ',') -or
+            'appliedenergistics2' -notin $file.archiveDependencies.id) { throw "Invalid dependencies for $($file.fileName)" }
     }
     $notes = $notesConfig.targetChangelogs.($file.product).($file.target)
     if ($file.target -in '1.18.2-forge','1.19.2-forge') {
@@ -255,7 +263,7 @@ try {
     $mockReleases[0].assets[0].digest = $priorCore[0].digest
     $initial = & $verifyScript -Mode Preview 6>&1
     $initialFiles = ($initial[0] | ConvertFrom-Json).files
-    if ($initialFiles.Count -ne 6 -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
+    if ($initialFiles.Count -ne $matrix.Count -or @($initialFiles | Where-Object product -ne 'standalone').Count) {
         throw 'Only Standalone should lack a baseline'
     }
     $mockReleases[0].assets[0].digest = $priorCore[1].digest
@@ -269,8 +277,9 @@ try {
     $bundleArgs.ApprovalDigest = "$($bundlePreview[1])" -replace '^Approval digest: ',''
     $originalFiles = $files
     $files = ($bundlePreview[0] | ConvertFrom-Json).files
-    if ($files.Count -ne 6) { throw 'Expected six Standalone JARs' }
+    if ($files.Count -ne $matrix.Count) { throw 'Expected Standalone on every target' }
     foreach ($row in $files) {
+        if ($row.target -like '1.16.5-*') { continue }
         if ($row.target -in '1.18.2-forge','1.19.2-forge') {
             if ($row.product -ne 'standalone' -or $row.version -ne (Read-Version standalone $row.target) -or $row.curseProjectId -ne 1906288 -or
                 ($row.curseRelations.slug -join ',') -ne 'applied-energistics-2' -or
