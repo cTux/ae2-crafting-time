@@ -94,8 +94,8 @@
       "1.19.2-forge": "### CHANGED\n\n- Crafting time estimates on Forge 1.19.2 work the same as before. ([#1185](https://github.com/cTux/ae2-crafting-time/issues/1185))"
     },
     "guide": {
-      "1.16.5-forge": "### ADDED\n\n- Read the crafting guide in Minecraft�s book screen on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
-      "1.16.5-fabric": "### ADDED\n\n- Read the crafting guide in Minecraft�s book screen on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
+      "1.16.5-forge": "### ADDED\n\n- Read the crafting guide in Minecraft’s book screen on Forge 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
+      "1.16.5-fabric": "### ADDED\n\n- Read the crafting guide in Minecraft’s book screen on Fabric 1.16.5. ([#1194](https://github.com/cTux/ae2-crafting-time/issues/1194))",
       "1.18.2-forge": "### ADDED\n\n- Read the guide in Minecraft’s book screen on Forge 1.18.2. You don’t need GuideME. ([#1028](https://github.com/cTux/ae2-crafting-time/issues/1028))",
       "1.19.2-forge": "### ADDED\n\n- Craft a guide book on Forge 1.19.2 with a book, a clock and a certus quartz crystal. ([#1026](https://github.com/cTux/ae2-crafting-time/issues/1026))"
     },
