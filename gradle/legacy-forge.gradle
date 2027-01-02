@@ -1,4 +1,3 @@
-def legacy = rootProject.file('versions/1.19.2-forge/src')
 def minecraft = projectDir.name.split('-')[0]
 def older = minecraft == '1.18.2'
 def forge = older ? '40.2.17' : '43.2.14'
@@ -7,7 +6,7 @@ def ae2 = older ? '11.7.6' : '12.9.8'
 def nextAe2 = ae2.tokenize('.')[0].toInteger() + 1
 
 def guideLanguages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
-def chapters = new File(legacy, 'guide/resources/assets/ae2craftingguide/craftingguide')
+def chapters = rootProject.file('ae2-crafting-guide/legacy-forge/resources/assets/ae2craftingguide/craftingguide')
 // AE2 11 has no Markdown reader. Use the same chapter text in vanilla book pages.
 def bookLanguages = older ? tasks.register('bookLanguages') {
     inputs.dir(guideLanguages)
@@ -28,16 +27,6 @@ def bookLanguages = older ? tasks.register('bookLanguages') {
         }
     }
 } : null
-
-if (older) {
-    ['main', 'test'].each { name ->
-        sourceSets[name].java {
-            srcDir new File(legacy, "$name/java")
-            exclude { e -> e.file.toPath().startsWith(legacy.toPath()) &&
-                    (e.name == 'GuidePages.java' || file("src/$name/java/$e.path").isFile()) }
-        }
-    }
-}
 
 test { useJUnitPlatform() }
 
@@ -99,7 +88,7 @@ packages.each { product, paths ->
         if (product == 'guide') {
             from(older ? bookLanguages : guideLanguages) { into 'assets/ae2craftingguide/lang' }
         }
-        from(new File(legacy, "${product}/resources")) {
+        from(rootProject.file("$stem/legacy-forge/resources")) {
             if (older) {
                 exclude 'ae2craftingguide.mixins.json', 'assets/ae2craftingguide/craftingguide/**'
                 filesMatching('pack.mcmeta') { filter { it.replaceAll(/"pack_format": *9/, '"pack_format": 8') } }
@@ -165,10 +154,6 @@ tasks.named('check') { dependsOn verify }
 
 sourceSets {
     testDriver {
-        if (older) {
-            java.srcDir new File(legacy, 'testDriver/java')
-            java.exclude { e -> e.file.toPath().startsWith(legacy.toPath()) && e.name == 'AtmPlatform.java' }
-        }
         compileClasspath += sourceSets.main.compileClasspath
     }
 }

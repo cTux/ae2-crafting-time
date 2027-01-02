@@ -154,8 +154,8 @@ AE2 API because Modrinth can publish a runtime before Maven Central.
 The launcher prints both versions. The client and its profile use the
 resolved Modrinth release.
 
-The tracked `versions/*/run` tree is the read-only UI-smoke fixture source;
-ordinary dev clients run in `run-dev`, so loading a client never dirties git.
+The read-only UI smoke fixtures live in `test-fixtures/clients/<target>`.
+Ordinary dev clients run in `run-dev`, so loading a client never dirties git.
 
 Update every client in one place: `scripts/run-client-versions.json`. Change
 `projects` when the candidate set changes. Change `compatible` and its exact

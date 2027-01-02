@@ -51,7 +51,7 @@ qualification. Neither cost is justified by an observed coordination saving.
 
 The repository also already has an authenticated, interactive-only MCP endpoint
 for [1.20.1 through 1.21.1](../../ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java)
-and [26.1.2](../../versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java).
+and [26.1.2](../../ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/InteractiveMcpServer.java).
 It exposes state, screen, UI snapshot, screenshot, logs and quit over streamable
 HTTP. It uses a generated bearer token, loopback ephemeral port, request/response
 limits, an allowlist and bounded scheduling. It deliberately does not launch a

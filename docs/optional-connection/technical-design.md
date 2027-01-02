@@ -5,7 +5,7 @@ See the [scope and status](spec.md). Investigation base:
 
 ## Current failure paths
 
-Each target owns `versions/<target>/src/main/java/com/ctux/ae2craftingtime/mc1201/StatsNetwork.java`.
+Each target owns `ae2-crafting-time/<target>/src/main/java/com/ctux/ae2craftingtime/mc1201/StatsNetwork.java`.
 Forge uses protocol `23` with strict equality predicates. Both NeoForge targets
 use required registrar `22` and directional play registrations. Fabric registers
 twelve named channels; only three server sends and the CPU-request caller check

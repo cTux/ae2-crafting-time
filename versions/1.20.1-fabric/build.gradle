@@ -3,6 +3,8 @@ plugins {
     id 'com.gradleup.shadow' version '8.3.8'
 }
 
+apply from: rootProject.file('gradle/port-sources.gradle')
+
 base {
     archivesName = 'ae2-crafting-time-1.20.1-Fabric'
 }

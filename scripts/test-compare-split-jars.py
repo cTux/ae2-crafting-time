@@ -2,10 +2,41 @@
 import io
 import json
 import runpy
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
-payload = runpy.run_path(str(Path(__file__).with_name("compare-split-jars.py")))["payload"]
+comparison = runpy.run_path(str(Path(__file__).with_name("compare-split-jars.py")))
+payload = comparison["payload"]
+
+
+with tempfile.TemporaryDirectory() as directory:
+    source = Path(directory) / "Example.java"
+
+    def compile_example(value, padding):
+        source.write_text("\n" * padding + "class Example { int value() { return %d; } }" % value)
+        subprocess.run(["javac", "-g", str(source)], check=True)
+        return source.with_suffix(".class").read_bytes()
+
+    original = compile_example(1, 0)
+    moved = compile_example(1, 3)
+    edited = compile_example(2, 3)
+    assert original != moved
+
+    def standalone(data):
+        nested = io.BytesIO()
+        with zipfile.ZipFile(nested, "w") as jar:
+            jar.writestr("Example.class", data)
+        bundle = io.BytesIO()
+        with zipfile.ZipFile(bundle, "w") as jar:
+            jar.writestr("META-INF/jars/ae2-crafting-time-1.0.0.jar", nested.getvalue())
+        return bundle
+
+    pairs = [{"file": name, "product": "standalone", "local": standalone(data),
+              "published": standalone(original), "version": "1.0.0", "previous": "1.0.0"}
+             for name, data in [("moved.jar", moved), ("edited.jar", edited)]]
+    assert comparison["changed_files"](pairs) == ["edited.jar"]
 
 
 def sample(version, dependency="1.0", resource=b"guide"):

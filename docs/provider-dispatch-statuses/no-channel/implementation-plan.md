@@ -83,7 +83,7 @@ Delivers AC-04/05/06 transport and static translation evidence.
 
 Ownership: existing `DispatchStatusFixture` and dispatch scenario support in
 `ae2-crafting-time/src/testDriver1201` and
-`versions/26.1.2-neoforge/src/testDriver`, addon fixtures in
+`ae2-crafting-time/26.1.2-neoforge/src/testDriver`, addon fixtures in
 `ae2-crafting-time/src/testDriverAddons`, both driver runtimes, `SuitePlan`, and the
 smoke selection/evidence files under `scripts`.
 

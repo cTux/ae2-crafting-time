@@ -2,6 +2,8 @@ plugins {
     id 'dev.architectury.loom' version '1.10.452'
 }
 
+apply from: rootProject.file('gradle/port-sources.gradle')
+
 apply from: rootProject.file('gradle/mc1165.gradle')
 
 dependencies {

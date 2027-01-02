@@ -1,0 +1,19 @@
+// Each target compiles its own adapters and only its compatible shared roots.
+def target = projectDir.name
+def roots = [target]
+if (target.startsWith('1.16.5-')) roots += '1.16.5-common'
+if (target in ['1.18.2-forge', '1.19.2-forge']) roots += 'legacy-forge'
+if (target.startsWith('1.20.1-')) roots += '1.20.1-common'
+if (target in ['1.21.1-neoforge', '26.1.2-neoforge']) roots += 'neoforge-common'
+
+def owners = ['core', 'time', 'guide', 'issues-monitor', 'debug']
+sourceSets.configureEach { source ->
+    if (source.name in ['main', 'test', 'testDriver']) {
+        def directories = roots.collectMany { root ->
+            owners.collect { owner -> rootProject.file("ae2-crafting-$owner/$root/src/$source.name") }
+        }
+        source.java.setSrcDirs(directories.collect { new File(it, 'java') })
+        // Production metadata is assembled per mod by the packaging tasks.
+        source.resources.setSrcDirs(source.name == 'main' ? [] : directories.collect { new File(it, 'resources') })
+    }
+}

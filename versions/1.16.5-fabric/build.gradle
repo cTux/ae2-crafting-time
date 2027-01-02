@@ -4,6 +4,8 @@ plugins {
     id 'com.gradleup.shadow' version '8.3.8' apply false
 }
 
+apply from: rootProject.file('gradle/port-sources.gradle')
+
 apply from: rootProject.file('gradle/mc1165.gradle')
 
 repositories {

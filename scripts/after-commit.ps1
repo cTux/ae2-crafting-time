@@ -36,6 +36,10 @@ if (-not $dryRun) {
 $title = git log --reverse --format=%s "origin/$base..HEAD" | Select-Object -First 1
 $commits = (git log --reverse '--format=- %s (`%h`)' "origin/$base..HEAD") -join "`n"
 $files = (git diff --name-only "origin/$base...HEAD" | ForEach-Object { "- ``$_``: Changed by this branch." }) -join "`n"
+# Large migrations can exceed GitHub's PR body limit before the review summary is ready.
+if ($files.Length -gt 60000) {
+    $files = (git diff --shortstat "origin/$base...HEAD") -join ""
+}
 $body = @(
     "## Why?",
     "",

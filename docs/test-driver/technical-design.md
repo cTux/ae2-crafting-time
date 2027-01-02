@@ -872,8 +872,8 @@ Add `testDriver` Java and resource source sets in
 `versions/1.20.1-forge/build.gradle`:
 
 ```text
-versions/1.20.1-forge/src/testDriver/java/
-versions/1.20.1-forge/src/testDriver/resources/
+ae2-crafting-time/1.20.1-forge/src/testDriver/java/
+ae2-crafting-time/1.20.1-forge/src/testDriver/resources/
 ```
 
 The source set compiles against `sourceSets.main.output` and the Forge/AE2
@@ -940,7 +940,7 @@ explicit scenario option.
 Track the source fixture at:
 
 ```text
-versions/1.20.1-forge/run/saves/ae2-crafting-time/
+test-fixtures/clients/1.20.1-forge/saves/ae2-crafting-time/
 ```
 
 The saved player faces a known AE2 terminal. The world contains retained
@@ -1258,7 +1258,7 @@ driver, and log reads are fixed to the current runtime's `latest.log` with a
 
 Both `InteractiveMcpServer.createTomcat` implementations call `Tomcat.addContext`
 without assigning a parent loader: one in `ae2-crafting-time/src/testDriver1201`, the other
-in `versions/26.1.2-neoforge/src/testDriver`. Their construction callers are the
+in `ae2-crafting-time/26.1.2-neoforge/src/testDriver`. Their construction callers are the
 corresponding `TestDriverRuntime` constructors, gated by `options.interactive()`.
 `scripts/test-driver.gradle` shades Tomcat 11.0.10 and MCP 2.0.1 into the driver.
 

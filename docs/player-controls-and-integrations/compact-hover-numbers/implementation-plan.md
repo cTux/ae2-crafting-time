@@ -117,7 +117,7 @@ No new throughput tooltip is added to Tree. Record Tree
 coverage in `docs/dependencies.md` alongside the standard-suite change.
 
 Own a parameterized seed operation beside `StandardCraftFixture.seed` in both
-the shared driver and `versions/26.1.2-neoforge/src/testDriver` adapter. Reuse
+the shared driver and `ae2-crafting-time/26.1.2-neoforge/src/testDriver` adapter. Reuse
 the real grid, stone processing pattern and held-output job. On the integrated
 server thread, clear only the fixture output's retained stats, then call
 `ProfilerBridge.start` and `complete` with one positive amount/duration pair,
@@ -153,7 +153,7 @@ finalizing the result. Wire this idempotent close operation through the scenario
 and `CraftPlanScenario.cleanup` lifecycle; `SuiteFixture.restore` does not restore
 client options. Observe the restored value before setting `fixture-restored`.
 The 26.1.2 driver owns separate `CraftPlanScenario` and `TestDriverRuntime`
-classes under `versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/`.
+classes under `ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/`.
 Add the corresponding idempotent scenario cleanup entrypoint there, and call it
 from that runtime before result finalization, before advancing to another leaf,
 and on exception/cancellation/shutdown paths. Its existing between-leaf

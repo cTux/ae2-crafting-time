@@ -1,12 +1,11 @@
 def fabric = projectDir.name.endsWith('-fabric')
 def loader = fabric ? 'fabric' : 'forge'
-def legacy = rootProject.file('versions/1.19.2-forge/src')
 def versions = rootProject.versionsForTarget(projectDir.name)
 def destination = rootProject.layout.buildDirectory.dir("split-artifacts/$projectDir.name")
 def split = tasks.register('splitArtifacts')
 def verify = tasks.register('checkSplitArtifacts') { dependsOn split }
 
-def chapters = rootProject.file('versions/1.16.5-common/src/main/guide')
+def chapters = rootProject.file('ae2-crafting-guide/1.16.5-common/src/main/guide')
 def languages = rootProject.file('ae2-crafting-guide/resources/assets/ae2craftingtime/lang')
 def guidePages = tasks.register('guidePages') {
     inputs.dir(chapters)
@@ -77,7 +76,7 @@ modules.each { key, entry ->
                 folder.get().file('fabric.mod.json').asFile.setText(groovy.json.JsonOutput.toJson(data), 'UTF-8')
             }
         } else {
-            def template = new File(legacy, "$key/resources/META-INF/mods.toml")
+            def template = rootProject.file("$stem/legacy-forge/resources/META-INF/mods.toml")
             inputs.file(template)
             doLast {
                 def file = folder.get().file('META-INF/mods.toml').asFile
@@ -93,7 +92,7 @@ modules.each { key, entry ->
     def raw = tasks.register(key + 'UnmappedJar', Jar) {
         archiveClassifier = key
         from(descriptor)
-        from(rootProject.file('versions/1.16.5-common/JvmDowngrader-LICENSE.md')) { into 'META-INF' }
+        from(rootProject.file('ae2-crafting-core/1.16.5-common/JvmDowngrader-LICENSE.md')) { into 'META-INF' }
         if (key == 'core') {
             from(rootProject.file('ae2-crafting-core/resources')) { include 'assets/ae2craftingcore/lang/**' }
             from({ zipTree(configurations.jvmDowngrader.singleFile) }) {
@@ -105,16 +104,16 @@ modules.each { key, entry ->
         if (key == 'monitor') {
             from('../../ae2-crafting-issues-monitor/shared/resources') { include 'assets/ae2issuesmonitor/**' }
             from('../../ae2-crafting-issues-monitor/1.20.1-forge/resources') { include 'data/**/loot_tables/**' }
-            from(rootProject.file('versions/1.16.5-common/src/main/resources')) {
+            from(rootProject.file("$stem/1.16.5-common/src/main/resources")) {
                 include 'data/ae2issuesmonitor/**'
                 if (fabric) into 'resourcepacks/guide_recipe'
             }
         }
         if (key == 'time') {
-            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'assets/ae2craftingtime/**' }
+            from(rootProject.file("$stem/1.16.5-common/src/main/resources")) { include 'assets/ae2craftingtime/**' }
         }
         if (key in ['core','time','debug']) {
-            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include mixin }
+            from(rootProject.file("$stem/1.16.5-common/src/main/resources")) { include mixin }
             if (!fabric) manifest.attributes('MixinConfigs': mixin)
         }
         if (key == 'debug') {
@@ -130,13 +129,13 @@ modules.each { key, entry ->
             }
         }
         from(sourceSets.main.output) { include entry.substring(0, entry.lastIndexOf('.')).replace('.', '/') + '/**' }
-        from(new File(legacy, "$key/resources")) {
+        from(rootProject.file("$stem/legacy-forge/resources")) {
             include 'pack.mcmeta'
             filter { it.replace('"pack_format": 9', '"pack_format": 6') }
         }
         if (key == 'guide') {
             from(guidePages) { into 'assets/ae2craftingguide/lang' }
-            from(new File(legacy, 'guide/resources')) {
+            from(rootProject.file('ae2-crafting-guide/legacy-forge/resources')) {
                 include 'assets/**/models/**', 'data/**/recipes/**'
                 filter { it.replace('ae2:', 'appliedenergistics2:') }
             }
@@ -193,7 +192,6 @@ verify.configure {
 
 sourceSets {
     testDriver {
-        java.srcDir '../../versions/1.16.5-common/src/testDriver/java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
 }

@@ -7,10 +7,10 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ("ae2ct-consistency-" + [guid]::New
 try {
     foreach ($path in @(
         "scripts\release-matrix.json", "scripts\run-client-versions.json", "docs/dependencies.md",
-        "versions\1.20.1-forge\compatibility\mods.toml",
-        "versions\1.20.1-fabric\compatibility\fabric.mod.json",
-        "versions\1.21.1-neoforge\compatibility\neoforge.mods.toml",
-        "versions\26.1.2-neoforge\compatibility\neoforge.mods.toml"
+        "ae2-crafting-core\1.20.1-forge\compatibility\mods.toml",
+        "ae2-crafting-core\1.20.1-fabric\compatibility\fabric.mod.json",
+        "ae2-crafting-core\1.21.1-neoforge\compatibility\neoforge.mods.toml",
+        "ae2-crafting-core\26.1.2-neoforge\compatibility\neoforge.mods.toml"
     )) {
         $destination = Join-Path $temp $path
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
@@ -18,9 +18,9 @@ try {
     }
     $coveragePath = Join-Path $temp "docs\dependencies.md"
     foreach ($case in @(
-        @{ Path = 'versions\1.20.1-forge\compatibility\mods.toml'; Before = '[20.3.0,)'; After = '[20.3.0,20.4.0]'; Target = '1.20.1-forge'; Mod = 'neoecoae' },
-        @{ Path = 'versions\1.20.1-forge\compatibility\mods.toml'; Before = '[20.3.0,)'; After = '[20.3.0]'; Target = '1.20.1-forge'; Mod = 'neoecoae' },
-        @{ Path = 'versions\1.20.1-fabric\compatibility\fabric.mod.json'; Before = '>=1.5.0'; After = '>=1.5.0 <1.6.0'; Target = '1.20.1-fabric'; Mod = 'appbot' }
+        @{ Path = 'ae2-crafting-core\1.20.1-forge\compatibility\mods.toml'; Before = '[20.3.0,)'; After = '[20.3.0,20.4.0]'; Target = '1.20.1-forge'; Mod = 'neoecoae' },
+        @{ Path = 'ae2-crafting-core\1.20.1-forge\compatibility\mods.toml'; Before = '[20.3.0,)'; After = '[20.3.0]'; Target = '1.20.1-forge'; Mod = 'neoecoae' },
+        @{ Path = 'ae2-crafting-core\1.20.1-fabric\compatibility\fabric.mod.json'; Before = '>=1.5.0'; After = '>=1.5.0 <1.6.0'; Target = '1.20.1-fabric'; Mod = 'appbot' }
     )) {
         $path = Join-Path $temp $case.Path
         $original = Get-Content -LiteralPath $path -Raw

@@ -140,7 +140,7 @@ foreach ($targetEntry in $targets) {
         $reports += $live
         if ($status.phase -ne 'passed') { $result = 'FAIL'; throw $status.message }
         $fixtureTarget = if ($row.target -like '*-neoforge') { $row.target } else { '1.20.1-forge' }
-        & (Join-Path $PSScriptRoot 'get-ui-smoke-environment.ps1') -Target $row.target -ArtifactHashes (Join-Path $report 'artifact-hashes.json') -Evidence (Join-Path $report 'run/evidence') -FixtureDirectory (Join-Path $root "versions/$fixtureTarget/run/saves/ae2-crafting-time") |
+        & (Join-Path $PSScriptRoot 'get-ui-smoke-environment.ps1') -Target $row.target -ArtifactHashes (Join-Path $report 'artifact-hashes.json') -Evidence (Join-Path $report 'run/evidence') -FixtureDirectory (Join-Path $root "test-fixtures/clients/$fixtureTarget/saves/ae2-crafting-time") |
             ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'environment.json') -Encoding UTF8
 
         $result = 'PASS'

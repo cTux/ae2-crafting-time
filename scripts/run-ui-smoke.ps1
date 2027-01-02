@@ -129,7 +129,7 @@ if ($Scenario -eq "suite" -and ($Interactive -or ($ProjectId -and !$CasesBase64)
 }
 $root = Split-Path -Parent $PSScriptRoot
 $fixtureTarget = if ($Target -like "*-neoforge") { $Target } else { "1.20.1-forge" }
-$source = Join-Path $root "versions\$fixtureTarget\run\saves\ae2-crafting-time"
+$source = Join-Path $root "test-fixtures\clients\$fixtureTarget\saves\ae2-crafting-time"
 $game, $loader = $Target.Split("-", 2)
 $modsDirectory = if ($Target -eq "1.20.1-forge" -and -not $PreparedLaunch) { "resolved-mods" } else { "mods" }
 $profile = if ($Latest) { "latest" } else { "compatible" }
@@ -239,7 +239,7 @@ if ($sourceMarker.schema -ne 1 -or $sourceMarker.scenario -ne "craft-plan" -or
 }
 $sourceHash = Get-TreeHash $source
 Write-Status 'preparing' 'validating fixture metadata'
-$metadata = Join-Path $root "versions/$Target/run/saves/ae2-crafting-time/level.dat"
+$metadata = Join-Path $root "test-fixtures/clients/$Target/saves/ae2-crafting-time/level.dat"
 $metadataHash = (Get-FileHash -LiteralPath $metadata).Hash
 $buildRoot = [IO.Path]::GetFullPath((Join-Path $root "build\ui-smoke"))
 $resolvedBase = [IO.Path]::GetFullPath($base)

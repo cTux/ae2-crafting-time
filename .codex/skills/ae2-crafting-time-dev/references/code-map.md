@@ -15,14 +15,15 @@ portable test harness. Guide, Monitor and Debug own their separate resources.
 | `<mod>/src/mc1201/java` | AE2 15/19 and Minecraft 1.20.1/1.21.1 API adapters, UI mixins, input, and NBT access. |
 | `<mod>/src/mc2612/java` | AE2 26 and Minecraft 26.1.2 ports of the API-sensitive adapters. |
 | `ae2-crafting-core/src/neoforge/java` | Config and integrations shared by NeoForge targets; Forge also includes the optional CPU mixin directory for AdvancedAE. |
-| `versions/<target>` | Loader entrypoints, networking registration and packet records, SavedData glue, metadata, target tests, and Gradle packaging. |
+| `versions/<target>` | Gradle configuration and dependency pins only. |
+| `<mod>/<target>/src` | Loader adapters, network and SavedData glue, tests and drivers. See [porting](../../../../docs/porting.md). |
 | `ae2-crafting-time/resources` | English and Ukrainian translations. |
-| `<mod>/<target>/resources`, `versions/*/src/main/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
+| `<mod>/<target>/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
 | `scripts` | Git hook setup, development-client dependency resolution, multi-target builds, and release automation. |
 
-Run `./gradlew projects` for `:shared` and the six modules registered from
-`scripts/release-matrix.json`. Use Java 17 through 1.20.1, 21 for 1.21.1 and
-25 for 26.1.2. Forge 1.18.2 shares 1.19.2 sources with overrides. Check
+Run `./gradlew projects` for `:shared` and the eight modules registered from
+`scripts/release-matrix.json`. Use Java 8 for 1.16.5, 17 for 1.18.2 through 1.20.1, 21 for 1.21.1 and
+25 for 26.1.2. Forge 1.18.2 and 1.19.2 share the `legacy-forge` roots. Check
 `gradle/legacy-forge.gradle` and the Prism fixtures for those two ports.
 
 The flow below applies to the four prepared clients. Core's `mcCommon`

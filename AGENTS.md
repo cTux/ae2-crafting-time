@@ -24,6 +24,15 @@
 - Let the discovered repository skills own development, writing, release, issue,
   and Prism workflows. Do not duplicate their detailed rules here.
 
+## Minecraft ports
+
+- Keep only build configuration in `versions/<target>`. Put code, metadata,
+  translations, tests and drivers in the owning mod. Share compatible code
+  across targets. Keep reusable client seeds in `test-fixtures/clients`.
+- A request to support a Minecraft version includes release readiness unless
+  explicitly scoped to development. Follow [porting](docs/porting.md) and the
+  development and release skills. Publishing needs separate authorization.
+
 ## Live checks
 
 Run every Minecraft client, dedicated test server, Prism check and screenshot

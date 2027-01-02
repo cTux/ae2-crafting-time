@@ -44,7 +44,7 @@ the current menu, grid, dimension and provider checks. Record the exposed
 Use the existing [prepared client workflow](../dev-client.md) and its source-only
 markers. The runner selects the Forge source world for both 1.20.1 targets and
 the matching source world for each NeoForge target. Fabric's
-`versions/1.20.1-fabric/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/FabricBaseFixture.java`
+`ae2-crafting-time/1.20.1-fabric/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/FabricBaseFixture.java`
 provides its native setup; the absence of a separate Fabric source marker is not
 a reason to invent another source world. Check that setup against M1 content
 before capture, and extend only development fixtures where it is insufficient.

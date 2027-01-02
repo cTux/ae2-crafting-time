@@ -803,7 +803,7 @@ Build the 1.20.1 modules with Java 17, 1.21.1 NeoForge with Java 21, and
 Declared support comes from [the release matrix](../scripts/release-matrix.json)
 and loader metadata. Client pins come from
 [run-client-versions.json](../scripts/run-client-versions.json); scenarios live in
-[the Forge test driver](../versions/1.20.1-forge/src/testDriver).
+[the Forge test driver](../ae2-crafting-time/1.20.1-forge/src/testDriver).
 
 [advancedae-cf]: https://www.curseforge.com/minecraft/mc-mods/advancedae
 [advancedae-mr]: https://modrinth.com/mod/advancedae

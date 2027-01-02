@@ -4,21 +4,20 @@ repositories {
         content { includeGroup 'curse.maven' }
     }
 }
-sourceSets.main.java.srcDir rootProject.file('versions/1.16.5-common/src/main/java')
 sourceSets.main.java {
     srcDir '../../ae2-crafting-core/src/main/java'
     srcDir '../../ae2-crafting-time/src/main/java'
     srcDir '../../ae2-crafting-core/src/mcCommon/java'
     srcDir '../../ae2-crafting-debug/shared/java'
     srcDir '../../ae2-crafting-issues-monitor/shared/java'
-    srcDir '../../versions/1.19.2-forge/src/main/java'
+    srcDir '../../ae2-crafting-issues-monitor/legacy-forge/src/main/java'
     include 'com/ctux/split/core/internal/**'
     include 'com/ctux/monitor/MonitorLayout.java', 'com/ctux/monitor/MonitorIcons.java', 'com/ctux/monitor/MonitorView.java'
     include 'com/ctux/monitor/MonitorMenu.java', 'com/ctux/monitor/MonitorBlock.java', 'com/ctux/monitor/MonitorMod.java',
             'com/ctux/monitor/MonitorAccess.java', 'com/ctux/monitor/MonitorScreen.java'
     exclude { e ->
         def path=e.file.path.replace('\\','/')
-        (!e.isDirectory() && path.contains('/1.19.2-forge/') && !(e.name in ['MonitorScreen.java'])) ||
+        (!e.isDirectory() && path.contains('/legacy-forge/') && !(e.name in ['MonitorScreen.java'])) ||
             (path.contains('/ae2-crafting-issues-monitor/shared/') && e.name=='MonitorMenu.java')
     }
     include 'com/ctux/ae2craftingtime/api/**', 'com/ctux/ae2craftingtime/core/**', 'com/ctux/split/guide/**', 'com/ctux/backport/**'

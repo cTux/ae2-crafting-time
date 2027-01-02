@@ -375,7 +375,7 @@ silently add infrastructure.
    `versions/1.20.1-forge/build.gradle`, compiling against but not packaging
    production output.
 2. Add driver-only Forge metadata, mixin config, refmap, and bootstrap under
-   `versions/1.20.1-forge/src/testDriver` with mod ID
+   `ae2-crafting-time/1.20.1-forge/src/testDriver` with mod ID
    `ae2craftingtime_test_driver` and an exact production-version dependency.
 3. Add the reobfuscated `splitDrivers` output under the root project's
    `build/split-drivers/<target>` directory. Keep `jar`, `reobfJar`, `splitArtifacts`, the release
@@ -421,7 +421,7 @@ client, while a normal run remains inert.
 ## Phase 3: Add the disposable fixture and runner
 
 1. Create the smallest Forge 1.20.1 fixture at
-   `versions/1.20.1-forge/run/saves/ae2-crafting-time`: player facing a known
+   `test-fixtures/clients/1.20.1-forge/saves/ae2-crafting-time`: player facing a known
    AE2 terminal, one craftable target, retained TTC samples, and the fixed-schema
    fixture marker.
 2. Add `scripts/run-ui-smoke.ps1` for the fixed `craft-plan` target, with only

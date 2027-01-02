@@ -4,22 +4,8 @@ build/
 **/build/
 run/
 **/run/
-!versions/*/run/
-versions/*/run/*
-!versions/*/run/options.txt
-!versions/*/run/saves/
-versions/*/run/saves/*
-!versions/*/run/saves/ae2-crafting-time/
-versions/*/run/saves/**/session.lock
-versions/*/run/saves/**/*.dat_old
-versions/*/run/saves/**/*.bak
-versions/*/run/saves/**/stats/
-versions/*/run/saves/**/advancements/
-versions/*/run/saves/**/icon.png
+# Tracked client seeds live under test-fixtures/clients. Runtime copies stay local.
 scripts-run/
-# Disposable dev-client sandboxes. The tracked versions/*/run tree holds the
-# read-only UI-smoke fixtures, so ordinary and latest client launches use
-# these untracked directories and never dirty git.
 versions/*/run-dev/
 versions/*/run-latest/
 dist/

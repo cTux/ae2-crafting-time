@@ -32,7 +32,7 @@ try {
     Put 'README.md' 'baseline'
     $lang = 'ae2-crafting-time/resources/assets/ae2craftingtime/lang/en_us.json'
     Put $lang '{"text.ae2craftingtime.ttc_delayed":"DELAYED","other":"value"}'
-    Put 'versions/1.20.1-forge/src/main/Old.java' 'old'
+    Put 'ae2-crafting-time/1.20.1-forge/src/main/Old.java' 'old'
     Invoke-FixtureGit @('add','.')
     Invoke-FixtureGit @('commit','-m','fixture')
     Invoke-FixtureGit @('tag','baseline')
@@ -56,7 +56,9 @@ try {
     Assert ((Plan).result -eq 'NOT_REQUIRED') 'Smoke selection policy requires planner checks, not runtime'
     Clean
     foreach ($pair in @(
-        @('versions/1.20.1-forge/src/main/New.java',1),
+        @('ae2-crafting-time/1.20.1-forge/src/main/New.java',1),
+        @('ae2-crafting-core/1.20.1-common/src/main/java/Packet.java',2),
+        @('ae2-crafting-time/neoforge-common/src/main/java/Packet.java',2),
         @('ae2-crafting-time/src/mc1201/java/Packet.java',3),
         @('ae2-crafting-time/src/mc2612/java/Packet.java',1),
         @('ae2-crafting-core/src/neoforge/java/Packet.java',2),
@@ -74,7 +76,7 @@ try {
     $sharedFixture = Plan
     Assert ($sharedFixture.targets.Count -eq 3 -and '26.1.2-neoforge' -notin $sharedFixture.targets.target) 'Replaced fixture must exclude 26.1.2'
     Clean
-    Put 'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/NoSpaceScenario.java' 'native fixture'
+    Put 'ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/NoSpaceScenario.java' 'native fixture'
     $nativeFixture = Plan
     Assert ($nativeFixture.targets.Count -eq 1 -and $nativeFixture.targets[0].target -eq '26.1.2-neoforge') 'Native replacement must select only 26.1.2'
     Clean
@@ -84,7 +86,7 @@ try {
     Assert ($suspensionCore.targets[0].mode -eq 'focused' -and $suspensionCore.targets[0].cases.Count -eq 1 -and
             $suspensionCore.targets[0].cases[0] -eq 'crafting-suspension') 'Suspension core must select the focused case'
     Clean
-    Put 'versions/1.20.1-forge/src/main/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingSuspensionLogicMixin.java' 'native hook'
+    Put 'ae2-crafting-core/1.20.1-forge/src/main/java/com/ctux/ae2craftingtime/mc1201/mixin/CraftingSuspensionLogicMixin.java' 'native hook'
     $suspensionHook = Plan
     Assert ($suspensionHook.targets.Count -eq 1 -and $suspensionHook.targets[0].cases.Count -eq 1 -and
             $suspensionHook.targets[0].cases[0] -eq 'crafting-suspension') 'Forge suspension hook must select the focused case'
@@ -109,7 +111,7 @@ try {
     Assert ($plan.targets.Count -eq 4) 'Dedicated delayed file must reach all targets'
     Assert (@($plan.targets | Where-Object { $_.graphs.Count -ne 1 }).Count -eq 0) 'Focused core cases must keep one compatible graph'
     Assert (@($plan.targets | Where-Object { $_.cases.Count -ne 1 -or $_.cases[0] -ne 'delayed-status' }).Count -eq 0) 'Dedicated file must narrow'
-    Put 'versions/1.20.1-forge/src/main/Packet.java' 'packet'
+    Put 'ae2-crafting-time/1.20.1-forge/src/main/Packet.java' 'packet'
     $plan = Plan
     Assert (($plan.targets | Where-Object target -eq '1.20.1-forge').mode -eq 'full') 'Broad rule must dominate only its target'
     Assert (@($plan.targets | Where-Object mode -eq 'focused').Count -eq 3) 'Mixed changes must union'
@@ -119,10 +121,10 @@ try {
             'ae2-crafting-time/src/mcCommon/java/com/ctux/ae2craftingtime/mc1201/ClientStats.java',
             'ae2-crafting-time/src/testDriver1201/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
             'ae2-crafting-time/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
-            'versions/1.20.1-fabric/src/main/java/com/ctux/ae2craftingtime/mc1201/Ae2CraftingTimeClient.java',
-            'versions/1.20.1-forge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
+            'ae2-crafting-time/1.20.1-fabric/src/main/java/com/ctux/ae2craftingtime/mc1201/Ae2CraftingTimeClient.java',
+            'ae2-crafting-time/1.20.1-forge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/DriverPlatform.java',
             'versions/1.21.1-neoforge/build.gradle',
-            'versions/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
+            'ae2-crafting-time/26.1.2-neoforge/src/testDriver/java/com/ctux/ae2craftingtime/testdriver/TestDriverRuntime.java',
             'scripts/run-client.ps1',
             'scripts/ui-smoke-scheduled-java.ps1')) {
         Put $path 'cpu-list implementation boundary'
@@ -200,11 +202,11 @@ try {
     Put $lang "{`n  `"other`": `"value`", `"text.ae2craftingtime.ttc_delayed`": `"DELAYED`"`n}"
     Assert ((Plan).result -eq 'NOT_REQUIRED') 'Language formatting must not select UI'
     Clean
-    New-Item -ItemType Directory -Path (Join-Path $temp 'versions/1.20.1-fabric/src/main') -Force | Out-Null
-    Invoke-FixtureGit @('mv','versions/1.20.1-forge/src/main/Old.java','versions/1.20.1-fabric/src/main/Renamed.java')
+    New-Item -ItemType Directory -Path (Join-Path $temp 'ae2-crafting-time/1.20.1-fabric/src/main') -Force | Out-Null
+    Invoke-FixtureGit @('mv','ae2-crafting-time/1.20.1-forge/src/main/Old.java','ae2-crafting-time/1.20.1-fabric/src/main/Renamed.java')
     Assert ((Plan).targets.Count -eq 2) 'Cross-target rename must retain both owners'
     Clean
-    Invoke-FixtureGit @('rm','versions/1.20.1-forge/src/main/Old.java')
+    Invoke-FixtureGit @('rm','ae2-crafting-time/1.20.1-forge/src/main/Old.java')
     Assert ((Plan).targets[0].target -eq '1.20.1-forge') 'Deleted path must retain ownership'
     Clean
     Put 'ae2-crafting-core/src/main/java/com/ctux/ae2craftingtime/core/StallDiagnostic.java' 'committed'

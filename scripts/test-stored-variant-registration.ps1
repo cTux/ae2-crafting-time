@@ -12,7 +12,7 @@ foreach ($relative in $configs) {
     }
 }
 foreach ($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-neoforge')) {
-    $path = Join-Path $root "versions/$target/src/main/java/com/ctux/ae2craftingtime/mc1201/StatsNetwork.java"
+    $path = Join-Path $root "ae2-crafting-time/$target/src/main/java/com/ctux/ae2craftingtime/mc1201/StatsNetwork.java"
     $source = Get-Content -LiteralPath $path -Raw
     if ($source -notmatch 'PlanStoredVariantsS2C' -or $source -notmatch 'sendTo\(ServerPlayer player, PlanStoredVariantsS2C') {
         throw "$target does not register or send stored-variant packets"
@@ -21,8 +21,8 @@ foreach ($target in @('1.20.1-forge','1.20.1-fabric','1.21.1-neoforge','26.1.2-n
 Write-Host 'Stored-variant mixin and packet registration is present on all four targets.'
 
 foreach ($relative in @('ae2-crafting-time/src/testDriver1201/resources/ae2craftingtime_test_driver.mixins.json',
-        'versions/1.21.1-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json',
-        'versions/26.1.2-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json')) {
+        'ae2-crafting-time/1.21.1-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json',
+        'ae2-crafting-time/26.1.2-neoforge/src/testDriver/resources/ae2craftingtime_test_driver.mixins.json')) {
     $driverConfig = Get-Content (Join-Path $root $relative) -Raw | ConvertFrom-Json
     if ('StoredVariantServerObservationMixin' -notin $driverConfig.mixins -or
             'StoredVariantPacketObservationMixin' -notin $driverConfig.client -or
