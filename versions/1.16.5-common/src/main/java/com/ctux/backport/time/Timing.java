@@ -73,6 +73,7 @@ public final class Timing {
     String correlation;
     java.util.UUID selectedJob;
     Item blocked;
+    public boolean noSpace;
     String reason;
     java.util.UUID incident;
     public final long seconds;
@@ -193,8 +194,16 @@ public final class Timing {
             job.populatePlan(rows);
         } else {
             var cpu = ((StatusAccess) menu).ctuxCpu();
-            if (cpu == null || !cpu.isBusy()) return null;
+            if (cpu == null) return null;
             JobView job = (JobView) (Object) cpu;
+            if (!cpu.isBusy()) {
+                var network = job.ctuxGrid();
+                if (network == null || !allowed(player, network)) return null;
+                var idle = new Timing(menu.containerId, -1);
+                idle.noSpace =
+                        Settings.enabled(OptionFeature.NO_SPACE_DETECTION) && job.ctuxNoSpace();
+                return idle;
+            }
             selected = job;
             grid = job.ctuxGrid();
             output = job.ctuxOutput();
@@ -274,6 +283,7 @@ public final class Timing {
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(window);
         buf.writeLong(seconds);
+        buf.writeBoolean(noSpace);
         buf.writeBoolean(correlation != null);
         if (correlation != null) buf.writeUtf(correlation, 32);
         buf.writeBoolean(selectedJob != null);
@@ -312,6 +322,7 @@ public final class Timing {
 
     public static Timing decode(FriendlyByteBuf buf) {
         Timing timing = new Timing(buf.readVarInt(), buf.readLong());
+        timing.noSpace = buf.readBoolean();
         if (buf.readBoolean()) {
             String token = buf.readUtf(32);
             if (token.matches("[a-f0-9]{32}")) timing.correlation = token;

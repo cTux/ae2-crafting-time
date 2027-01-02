@@ -23,6 +23,7 @@ public abstract class CraftingStatusRows {
                 result.getReturnValue(),
                 entry.getItem(),
                 entry.getActiveAmount() + entry.getPendingAmount());
+        TimeDisplay.storage(result.getReturnValue(), entry, true);
         TimeDisplay.hover(
                 entry.getItem(),
                 entry.getActiveAmount() + entry.getPendingAmount(),
@@ -42,6 +43,7 @@ public abstract class CraftingStatusRows {
                 entry.getActiveAmount(),
                 entry.getPendingAmount(),
                 false);
+        TimeDisplay.storage(result.getReturnValue(), entry, false);
         TimeDisplay.row(
                 result.getReturnValue(),
                 entry.getItem(),

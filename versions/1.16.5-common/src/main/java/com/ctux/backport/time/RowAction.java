@@ -3,6 +3,8 @@ package com.ctux.backport.time;
 import appeng.api.networking.IGrid;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.ThroughputNumbers;
+import com.ctux.ae2craftingtime.core.TimeEstimate;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
 import com.ctux.backport.core.JobView;
 import com.ctux.backport.core.Settings;
@@ -92,8 +94,11 @@ public final class RowAction {
                             name,
                             stats.usedSampleCount(),
                             stats.sampleCount(),
-                            stats.averageDurationTicks() * 50,
-                            stats.amountPerSecond());
+                            TimeEstimate.formatSampleTicks(stats.averageTicksPerUnit().orElse(0))
+                                    .orElse("?"),
+                            TimeEstimate.formatSampleTicks(stats.latestTicksPerUnit().orElse(0))
+                                    .orElse("?"),
+                            ThroughputNumbers.full(stats.amountPerSecond()));
             player.getServer()
                     .getPlayerList()
                     .broadcastMessage(message, ChatType.SYSTEM, player.getUUID());

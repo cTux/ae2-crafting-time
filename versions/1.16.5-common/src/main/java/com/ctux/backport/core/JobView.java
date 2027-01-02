@@ -10,6 +10,8 @@ public interface JobView {
 
     long ctuxAmount();
 
+    boolean ctuxNoSpace();
+
     boolean ctuxWaiting(IAEItemStack stack);
 
     UUID ctuxJobId();

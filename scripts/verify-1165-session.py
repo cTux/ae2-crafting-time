@@ -59,11 +59,17 @@ def verify(client, server, console, server_console=None, optional=None):
     text = console.read_text(encoding="utf-8", errors="replace")
     require("FIXTURE crash context" in server_text, "Missing crash report context")
     require("FIXTURE first dispatch" in server_text, "Waiting did not clear")
+    if optional == "forge":
+        require("FIXTURE ME Bridge queried network" in server_text and
+                "FIXTURE wireless card filter" in server_text, "Missing Forge addon actions")
+    if optional == "fabric":
+        require("FIXTURE saved wireless booster" in server_text, "Missing wireless booster check")
     if "FIXTURE reset plan" in server_text:
         require("FIXTURE reset confirmed" in server_text, "History reset was not confirmed")
     else:
         require("FIXTURE exact match suppressed variant" in server_text, "Missing exact-match check")
         require("FIXTURE recurrent ingredient" in server_text, "Missing recipe loop check")
+        require("FIXTURE storage recovered" in server_text, "Missing CPU return check")
         require("FIXTURE terminal estimate " in text, "Missing learned terminal estimate")
     for kind in ("display", "control"):
         require(any(r["event"] == kind and r.get("correlation") in jobs for r in client_events),

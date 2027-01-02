@@ -76,6 +76,7 @@ public final class LiveFixture {
     private static long pausedRemaining;
     private static volatile boolean done;
     private static boolean dispatched;
+    private static int storageTicks;
     private static int loopTicks;
     private static int variantTicks;
     private static int terminalTicks;
@@ -388,13 +389,13 @@ public final class LiveFixture {
         }
     }
 
-    private static ItemStack item(String id) {
+    static ItemStack item(String id) {
         ItemStack result = new ItemStack(Registry.ITEM.get(new ResourceLocation(id)));
         if (result.isEmpty()) throw new AssertionError(id);
         return result;
     }
 
-    private static void block(ServerLevel level, BlockPos pos, String name) {
+    static void block(ServerLevel level, BlockPos pos, String name) {
         if (!level.setBlockAndUpdate(
                 pos, Registry.BLOCK.get(new ResourceLocation(name)).defaultBlockState()))
             throw new AssertionError("Cannot place " + name);
@@ -432,6 +433,8 @@ public final class LiveFixture {
                                     player,
                                     InteractionHand.MAIN_HAND)
                             == null) throw new AssertionError("Cannot attach ME terminal");
+            if (Boolean.getBoolean("ae2ct.optional"))
+                FixtureMod.optional(level, base.above().south(), player, false);
             System.out.println("FIXTURE network placed " + base);
         }
         if (ticks == 65) {
@@ -450,10 +453,15 @@ public final class LiveFixture {
             FixtureMod.fill(chest, provider, item("appliedenergistics2:1k_storage_cell"), pattern);
             for (int i = 1; i <= 2; i++) {
                 var loop = item("appliedenergistics2:encoded_pattern");
+                in[0] = new ItemStack(i == 1 ? Items.DIAMOND : Items.EMERALD);
                 EncodedPatternItem.encodeProcessingPattern(
                         loop,
-                        new ItemStack[] {new ItemStack(i == 1 ? Items.DIAMOND : Items.EMERALD)},
-                        new ItemStack[] {new ItemStack(i == 1 ? Items.EMERALD : Items.DIAMOND)});
+                        in,
+                        new ItemStack[] {
+                            new ItemStack(i == 1 ? Items.EMERALD : Items.DIAMOND),
+                            ItemStack.EMPTY,
+                            ItemStack.EMPTY
+                        });
                 FixtureMod.setPattern(provider, i, loop);
             }
             source = new PlayerSource(player, provider);
@@ -468,6 +476,8 @@ public final class LiveFixture {
                 Api.instance().storage().getStorageChannel(IItemStorageChannel.class);
         IAEItemStack output = AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 64));
         if (ticks == 120) {
+            if (Boolean.getBoolean("ae2ct.optional"))
+                FixtureMod.optional(level, base.above().south(), player, true);
             System.out.println("FIXTURE CPUs " + crafting.getCpus().size());
             IAEItemStack logs =
                     AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG, TWO_CPUS ? 56 : 48));
@@ -613,8 +623,45 @@ public final class LiveFixture {
                         throw new AssertionError("Loop not detected");
                     System.out.println("FIXTURE recurrent ingredient");
                     player.closeContainer();
-                    guide = true;
                 }
+                return;
+            }
+            if (!CHECK_CLICKS && storageTicks < 125) {
+                var chest = (ChestTileEntity) level.getBlockEntity(base.above().west());
+                var cpu =
+                        ((appeng.tile.crafting.CraftingTileEntity)
+                                        level.getBlockEntity(base.south()))
+                                .getCluster();
+                if (++storageTicks == 1) FixtureMod.cell(chest, ItemStack.EMPTY);
+                if (storageTicks == 20) {
+                    cpu.addStorage(AEItemStack.fromItemStack(new ItemStack(Items.COBBLESTONE)));
+                    if (!ContainerOpener.openContainer(
+                            CraftingCPUContainer.TYPE,
+                            player,
+                            ContainerLocator.forTileEntity(level.getBlockEntity(base.south()))))
+                        throw new AssertionError("Storage status unavailable");
+                }
+                if (storageTicks == 35 || storageTicks == 125) {
+                    var timing = Timing.capture(player);
+                    if (timing == null || timing.noSpace != (storageTicks == 35))
+                        throw new AssertionError("Incorrect rejected return at " + storageTicks);
+                    if (storageTicks == 35) System.out.println("FIXTURE no space");
+                    else {
+                        var stored =
+                                storage.getInventory(channel)
+                                        .getStorageList()
+                                        .findPrecise(
+                                                AEItemStack.fromItemStack(
+                                                        new ItemStack(Items.COBBLESTONE)));
+                        if (stored == null || stored.getStackSize() != 1)
+                            throw new AssertionError("CPU did not return item");
+                        System.out.println("FIXTURE storage recovered");
+                        player.closeContainer();
+                        guide = true;
+                    }
+                }
+                if (storageTicks == 85)
+                    FixtureMod.cell(chest, item("appliedenergistics2:1k_storage_cell"));
                 return;
             }
             if (REMOTE || !guide && bookTicks >= 80) {

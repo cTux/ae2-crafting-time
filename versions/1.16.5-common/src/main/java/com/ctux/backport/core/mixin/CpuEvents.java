@@ -61,6 +61,25 @@ public abstract class CpuEvents implements JobView {
         return ctuxDispatched != null && !ctuxDispatched.contains(stack.getItem());
     }
 
+    @Shadow private appeng.crafting.MECraftingInventory inventory;
+    @Unique private boolean ctuxRejectedStorage;
+
+    @Inject(
+            method = "storeItems",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lappeng/me/cluster/implementations/CraftingCPUCluster;markDirty()V"))
+    private void ctuxCheckStorage(CallbackInfo ci) {
+        ctuxRejectedStorage = !inventory.getItemList().isEmpty();
+    }
+
+    @Override
+    public boolean ctuxNoSpace() {
+        return ctuxRejectedStorage && !inventory.getItemList().isEmpty();
+    }
+
     @Unique private long ctuxRequested;
     @Unique private UUID ctuxIdentity = CraftingSuspension.NO_JOB;
     @Unique private final CraftingSuspension ctuxPause = new CraftingSuspension();
@@ -213,6 +232,7 @@ public abstract class CpuEvents implements JobView {
         if (result.getReturnValue() == null) return;
         ctuxDispatched =
                 Settings.enabled(OptionFeature.WAITING_TRACKING) ? new java.util.HashSet<>() : null;
+        ctuxRejectedStorage = false;
         ctuxRequested = finalOutput.getStackSize();
         ctuxIdentity = UUID.randomUUID();
         ctuxRequester = source.player().map(player -> player.getUUID()).orElse(null);

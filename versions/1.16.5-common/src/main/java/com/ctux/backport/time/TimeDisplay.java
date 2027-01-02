@@ -16,6 +16,7 @@ import com.ctux.ae2craftingtime.core.TtcEstimate;
 import com.ctux.ae2craftingtime.core.TtcSort;
 import com.ctux.backport.core.Settings;
 import com.ctux.backport.time.mixin.PlanAccess;
+import com.ctux.backport.time.mixin.StatusAccess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import java.util.Optional;
@@ -363,7 +364,27 @@ public final class TimeDisplay {
                                 : 2_000_000_000L);
     }
 
+    public static void storage(
+            List<Component> lines,
+            appeng.container.me.crafting.CraftingStatusEntry entry,
+            boolean tooltip) {
+        if (!visible()
+                || !current.noSpace
+                || !config.features().enabled(OptionFeature.NO_SPACE_STATUS)
+                || entry.getStoredAmount() <= 0
+                || entry.getActiveAmount() > 0
+                || entry.getPendingAmount() > 0) return;
+        if (tooltip) {
+            lines.add(new TranslatableComponent("ae2craftingtime.space.detail"));
+            lines.add(new TranslatableComponent("ae2craftingtime.space.action"));
+        } else
+            lines.add(
+                    new TranslatableComponent("ae2craftingtime.issue.NO_SPACE")
+                            .withStyle(net.minecraft.ChatFormatting.RED));
+    }
+
     public static void total(PoseStack pose) {
+        if (menu instanceof StatusAccess && current != null && current.selectedJob == null) return;
         if (!visible() || !enabled(OptionFeature.PLAN_TOTAL, OptionFeature.STATUS_TOTAL)) return;
         var font = Minecraft.getInstance().font;
         Component label =
