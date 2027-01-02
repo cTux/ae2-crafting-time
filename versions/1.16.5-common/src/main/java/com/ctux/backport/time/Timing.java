@@ -11,7 +11,9 @@ import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Request;
 import com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot;
 import com.ctux.ae2craftingtime.core.OptionFeature;
+import com.ctux.ae2craftingtime.core.TtcEstimate;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import com.ctux.backport.core.JobPrediction;
 import com.ctux.backport.core.JobView;
 import com.ctux.backport.core.Settings;
 import com.ctux.backport.time.mixin.PlanAccess;
@@ -67,6 +69,7 @@ public final class Timing {
     }
 
     public final long seconds;
+    TtcEstimate remaining;
     public final Map<Item, Double> rates = new LinkedHashMap<>();
 
     final java.util.Set<Item> reliable = new java.util.HashSet<>();
@@ -113,6 +116,9 @@ public final class Timing {
                         menu.containerId,
                         data.profiler.remainingSeconds(
                                 NetworkHistory.key(grid, output), amount, elapsed));
+        if (selected != null)
+            timing.remaining =
+                    JobPrediction.remaining(selected.ctuxPrediction(), data).orElse(null);
         if (Settings.enabled(OptionFeature.CRAFTING_SUSPENSION)
                 && selected != null
                 && allowed(player, grid)
@@ -143,6 +149,11 @@ public final class Timing {
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(window);
         buf.writeLong(seconds);
+        buf.writeBoolean(remaining != null);
+        if (remaining != null) {
+            buf.writeDouble(remaining.durationMs());
+            buf.writeBoolean(remaining.reliable());
+        }
         buf.writeBoolean(state != null);
         if (state != null) buf.writeBytes(CraftingSuspension.encode(state));
         buf.writeVarInt(rates.size());
@@ -156,6 +167,8 @@ public final class Timing {
 
     public static Timing decode(FriendlyByteBuf buf) {
         Timing timing = new Timing(buf.readVarInt(), buf.readLong());
+        if (buf.readBoolean())
+            timing.remaining = new TtcEstimate(buf.readDouble(), buf.readBoolean());
         if (buf.readBoolean()) {
             byte[] raw = new byte[CraftingSuspension.LENGTH];
             buf.readBytes(raw);

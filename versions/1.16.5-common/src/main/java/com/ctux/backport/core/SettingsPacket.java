@@ -40,8 +40,11 @@ public final class SettingsPacket {
                 || player.getServer().getPlayerList().getPlayer(player.getUUID()) != player)
             return null;
         boolean editable =
-                player.hasPermissions(2)
-                        || player.getServer().isSingleplayerOwner(player.getGameProfile());
+                player.hasPermissions(4)
+                        || player.getServer().isSingleplayerOwner(player.getGameProfile())
+                        // A local integrated host can have a different profile in offline packs.
+                        || (!player.getServer().isDedicatedServer()
+                                && player.connection.connection.isMemoryConnection());
         int request = 0;
         try {
             Action action =
@@ -61,6 +64,7 @@ public final class SettingsPacket {
                 NetworkHistory history = NetworkHistory.of(player.getServer().overworld());
                 history.profiler.configure(Settings.server());
                 history.recipes.configure(Settings.server());
+                history.accuracy.configure(Settings.server().maxSamples());
                 history.setDirty();
                 request = input.requestId();
             }

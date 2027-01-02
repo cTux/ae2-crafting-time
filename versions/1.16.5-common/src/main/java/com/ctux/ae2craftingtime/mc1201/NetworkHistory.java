@@ -5,6 +5,7 @@ import appeng.api.storage.data.IAEItemStack;
 import com.ctux.ae2craftingtime.core.CraftProfiler;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.core.ProfileKey;
+import com.ctux.ae2craftingtime.core.TtcAccuracyTracker;
 import com.ctux.backport.core.Settings;
 import com.ctux.backport.core.mixin.GridAccess;
 import com.ctux.split.core.internal.Incidents;
@@ -17,6 +18,8 @@ public final class NetworkHistory extends SavedData {
     private static final String ID = "ae2craftingcore_jobs";
     public final CraftProfiler profiler = new CraftProfiler(32);
     public final CraftProfiler recipes = new CraftProfiler(32);
+    public final TtcAccuracyTracker accuracy =
+            new TtcAccuracyTracker(Settings.server().maxSamples());
     public final Incidents incidents = new Incidents();
 
     private NetworkHistory() {

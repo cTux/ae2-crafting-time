@@ -46,6 +46,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -396,11 +397,11 @@ public final class LiveFixture {
         IAEItemStack output = AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 64));
         if (ticks == 120) {
             System.out.println("FIXTURE CPUs " + crafting.getCpus().size());
-            IAEItemStack logs = AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG, 32));
+            IAEItemStack logs = AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG, 48));
             if (storage.getInventory(channel).injectItems(logs, Actionable.MODULATE, source)
                     != null) throw new AssertionError("Logs rejected");
         }
-        if (completed == 2) {
+        if (completed == 3) {
             if (REMOTE || !guide && bookTicks >= 80) {
                 if (!opened) {
                     opened = true;
@@ -497,6 +498,22 @@ public final class LiveFixture {
             }
             link = crafting.submitJob(job, null, null, false, source);
             if (link == null) throw new AssertionError("No CPU accepted job");
+            if (completed == 2) {
+                var selected = (JobView) crafting.getCpus().iterator().next();
+                var graph = selected.ctuxPrediction();
+                if (graph == null
+                        || com.ctux.backport.core.JobPrediction.remaining(
+                                        graph, NetworkHistory.of(grid))
+                                .isEmpty()) throw new AssertionError("Missing dependency estimate");
+                CompoundTag snapshot = new CompoundTag();
+                ((CraftingCPUCluster) (Object) selected).writeToNBT(snapshot);
+                var saved =
+                        com.ctux.ae2craftingtime.core.CraftingJobEstimateCodec.decode(
+                                        snapshot.getByteArray("ctuxGraph"))
+                                .orElseThrow(() -> new AssertionError("Missing saved graph"));
+                if (!saved.jobId().equals(selected.ctuxJobId()))
+                    throw new AssertionError("Saved graph identity mismatch");
+            }
             if (!ContainerOpener.openContainer(
                     CraftingCPUContainer.TYPE,
                     player,
@@ -530,6 +547,27 @@ public final class LiveFixture {
                         storage.getInventory(channel).getStorageList().findPrecise(output);
                 if (stored == null || stored.getStackSize() != 128)
                     throw new AssertionError("Expected 128 planks");
+                if (data.accuracy.stats(NetworkHistory.key(grid, output)).isPresent())
+                    throw new AssertionError("Suspended job recorded as accuracy sample");
+            }
+            if (completed == 3) {
+                var stats =
+                        data.accuracy
+                                .stats(NetworkHistory.key(grid, output))
+                                .orElseThrow(
+                                        () -> new AssertionError("Missing prediction accuracy"));
+                if (stats.sampleCount() != 1
+                        || stats.lastActualTickSeconds() <= 0
+                        || stats.lastPredictedSeconds() <= 0)
+                    throw new AssertionError("Incorrect accuracy history");
+                var stored = storage.getInventory(channel).getStorageList().findPrecise(output);
+                if (stored == null || stored.getStackSize() != 192)
+                    throw new AssertionError("Expected 192 planks");
+                System.out.println(
+                        "FIXTURE accuracy predicted="
+                                + stats.lastPredictedSeconds()
+                                + " actual="
+                                + stats.lastActualTickSeconds());
                 guide = true;
             }
         }

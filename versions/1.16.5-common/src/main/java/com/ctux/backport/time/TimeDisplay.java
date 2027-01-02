@@ -218,10 +218,14 @@ public final class TimeDisplay {
         Component label =
                 suspended()
                         ? new TranslatableComponent("gui.ae2craftingtime.suspended")
-                        : current.seconds < 0
-                                ? new TranslatableComponent("ae2craftingtime.learning")
-                                : new TranslatableComponent(
-                                        "ae2craftingtime.seconds", current.seconds);
+                        : current.remaining != null
+                                ? new TranslatableComponent(
+                                        "ae2craftingtime.duration",
+                                        TimeEstimate.format(current.remaining))
+                                : current.seconds < 0
+                                        ? new TranslatableComponent("ae2craftingtime.learning")
+                                        : new TranslatableComponent(
+                                                "ae2craftingtime.seconds", current.seconds);
         if (config.badgeBackground())
             GuiComponent.fill(
                     pose,
@@ -230,7 +234,11 @@ public final class TimeDisplay {
                     10 + font.width(label),
                     0,
                     (config.badgeOpacity() << 24) | config.color(Color.BADGE));
-        int color = config.color(current.seconds < 0 ? Color.COLLECTING : Color.TOTAL);
+        int color =
+                config.color(
+                        current.remaining == null && current.seconds < 0
+                                ? Color.COLLECTING
+                                : Color.TOTAL);
         if (config.features().enabled(OptionFeature.TEXT_SHADOW))
             font.drawShadow(pose, label, 8, -10, color);
         else font.draw(pose, label, 8, -10, color);

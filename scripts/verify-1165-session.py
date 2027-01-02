@@ -43,14 +43,20 @@ def verify(client, server, console):
     require(list(jobs.values()) == [
         ["job_started", "job_finished"],
         ["job_started", "incident_opened", "incident_resolved", "job_finished"],
+        ["job_started", "job_finished"],
     ], f"Incorrect incident or job transitions {jobs}")
+    server_log = (server / ("bundle-mp.log" if "bundle" in client.name else "split-mp.log")) if server else console
+    if server and not server_log.exists():
+        server_log = server / "logs" / "latest.log"
+    require("FIXTURE accuracy predicted=" in server_log.read_text(encoding="utf-8", errors="replace"),
+            "Missing accuracy measurement")
     text = console.read_text(encoding="utf-8", errors="replace")
     for marker in ("sorted status", "sorted plan", "resumed", "settings open", "server settings",
                    "guide open", "monitor open", "PASS client" if server else "PASS"):
         require("FIXTURE " + marker in text, f"Missing fixture check {marker}")
     require("AssertionError" not in text and "Unreported exception" not in text,
             "Exception in client session")
-    print(f"Verified {client.name}, two completed jobs and one recovered incident")
+    print(f"Verified {client.name}, three completed jobs and one recovered incident")
 
 
 if __name__ == "__main__":

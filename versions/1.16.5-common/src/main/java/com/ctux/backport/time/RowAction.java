@@ -64,6 +64,7 @@ public final class RowAction {
         if (reset) {
             if (!history.recipes.clearSamples(key)) return;
             history.profiler.clearSamples(key);
+            history.accuracy.clear(key);
             history.setDirty();
             if (chat)
                 player.displayClientMessage(
