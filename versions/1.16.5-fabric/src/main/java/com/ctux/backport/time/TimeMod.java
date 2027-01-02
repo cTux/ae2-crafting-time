@@ -27,6 +27,14 @@ public final class TimeMod implements ModInitializer {
         ServerPlayNetworking.send(player, DELAY, buf);
     }
 
+    private static final ResourceLocation CPU = new ResourceLocation("ae2craftingtime", "cpu");
+
+    static void send(CpuCycle cycle) {
+        var buf = PacketByteBufs.create();
+        cycle.encode(buf);
+        ClientPlayNetworking.send(CPU, buf);
+    }
+
     static void send(RowAction action) {
         var buf = PacketByteBufs.create();
         action.encode(buf);
@@ -41,6 +49,12 @@ public final class TimeMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ServerPlayNetworking.registerGlobalReceiver(
+                CPU,
+                (server, player, handler, buf, sender) -> {
+                    var cycle = new CpuCycle(buf);
+                    server.execute(() -> cycle.apply(player));
+                });
         ServerPlayNetworking.registerGlobalReceiver(
                 ROW,
                 (server, player, handler, buf, sender) -> {

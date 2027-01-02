@@ -43,7 +43,22 @@ public final class TimeMod {
         }
     }
 
+    static void send(CpuCycle cycle) {
+        channel.sendToServer(cycle);
+    }
+
     public TimeMod() {
+        channel.registerMessage(
+                4,
+                CpuCycle.class,
+                CpuCycle::encode,
+                CpuCycle::new,
+                (cycle, ctx) -> {
+                    var player = ctx.get().getSender();
+                    ctx.get().enqueueWork(() -> cycle.apply(player));
+                    ctx.get().setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         channel.registerMessage(
                 3,
                 RowAction.class,

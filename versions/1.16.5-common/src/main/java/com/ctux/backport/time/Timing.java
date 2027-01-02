@@ -68,6 +68,7 @@ public final class Timing {
         }
     }
 
+    java.util.UUID selectedJob;
     Item blocked;
     String reason;
     java.util.UUID incident;
@@ -123,6 +124,7 @@ public final class Timing {
                         menu.containerId,
                         data.profiler.remainingSeconds(
                                 NetworkHistory.key(grid, output), amount, elapsed));
+        if (selected != null) timing.selectedJob = selected.ctuxJobId();
         if (selected != null)
             timing.remaining =
                     JobPrediction.remaining(selected.ctuxPrediction(), data).orElse(null);
@@ -177,6 +179,8 @@ public final class Timing {
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(window);
         buf.writeLong(seconds);
+        buf.writeBoolean(selectedJob != null);
+        if (selectedJob != null) buf.writeUUID(selectedJob);
         buf.writeBoolean(remaining != null);
         if (remaining != null) {
             buf.writeDouble(remaining.durationMs());
@@ -207,6 +211,7 @@ public final class Timing {
 
     public static Timing decode(FriendlyByteBuf buf) {
         Timing timing = new Timing(buf.readVarInt(), buf.readLong());
+        if (buf.readBoolean()) timing.selectedJob = buf.readUUID();
         if (buf.readBoolean())
             timing.remaining = new TtcEstimate(buf.readDouble(), buf.readBoolean());
         if (buf.readBoolean()) {

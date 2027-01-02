@@ -85,6 +85,12 @@ public final class LiveFixture {
     private static final boolean CHECK_CLICKS = Boolean.getBoolean("ae2ct.clicks") && !REMOTE;
     private static BlockPos base;
     private static Future<ICraftingJob> plan;
+    private static final boolean TWO_CPUS = Boolean.getBoolean("ae2ct.cpus") && !REMOTE;
+    private static Future<ICraftingJob> parallel;
+    private static volatile boolean secondStarted;
+    private static boolean switched;
+    private static java.util.UUID firstJob;
+    private static volatile int selecting;
     private static ICraftingLink link;
     private static volatile int completed;
     private static int pausedTicks;
@@ -121,6 +127,23 @@ public final class LiveFixture {
 
         static void tick() {
             Minecraft client = Minecraft.getInstance();
+            if (TWO_CPUS
+                    && secondStarted
+                    && client.screen instanceof appeng.client.gui.me.crafting.CraftingStatusScreen
+                    && TimeDisplay.cpuSortable()
+                    && ++selecting == 27) {
+                for (Object child : client.screen.children()) {
+                    if (child instanceof Button button
+                            && button.visible
+                            && button.getMessage().getString().equals("CPU: AE2")) {
+                        button.onPress();
+                        if (!TimeDisplay.chooseCpu(false))
+                            throw new AssertionError("No sorted CPU request");
+                        System.out.println("FIXTURE CPU sort clicked");
+                        break;
+                    }
+                }
+            }
             if (!planOrder && client.screen instanceof CraftConfirmScreen)
                 planOrder = sort(client, true);
             if (!statusOrder && client.screen instanceof CraftingCPUScreen)
@@ -370,6 +393,7 @@ public final class LiveFixture {
             block(level, base.east(), "appliedenergistics2:molecular_assembler");
             block(level, base.above().west(), "appliedenergistics2:chest");
             block(level, base.south(), "appliedenergistics2:1k_crafting_storage");
+            if (TWO_CPUS) block(level, base.west(), "appliedenergistics2:1k_crafting_storage");
             block(level, base.north(), "ae2issuesmonitor:monitor");
             System.out.println("FIXTURE network placed " + base);
         }
@@ -400,7 +424,8 @@ public final class LiveFixture {
         IAEItemStack output = AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 64));
         if (ticks == 120) {
             System.out.println("FIXTURE CPUs " + crafting.getCpus().size());
-            IAEItemStack logs = AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG, 48));
+            IAEItemStack logs =
+                    AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG, TWO_CPUS ? 56 : 48));
             if (storage.getInventory(channel).injectItems(logs, Actionable.MODULATE, source)
                     != null) throw new AssertionError("Logs rejected");
         }
@@ -453,6 +478,36 @@ public final class LiveFixture {
                 }
             }
             return;
+        }
+        if (TWO_CPUS && link != null && completed == 2 && !switched) {
+            if (parallel == null) {
+                var other = AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 32));
+                parallel = crafting.beginCraftingJob(level, grid, source, other, null);
+            } else if (parallel.isDone() && !secondStarted) {
+                var extra = parallel.get();
+                if (extra.isSimulation()
+                        || crafting.submitJob(extra, null, null, false, source) == null)
+                    throw new AssertionError("Parallel job rejected");
+                secondStarted = true;
+            }
+            if (secondStarted
+                    && player.containerMenu
+                            instanceof com.ctux.backport.time.mixin.StatusAccess status
+                    && status.ctuxCpu() != null) {
+                var id = ((JobView) (Object) status.ctuxCpu()).ctuxJobId();
+                // The cycler can reorder its entries when the second CPU becomes busy.
+                if (selecting < 27) {
+                    firstJob = id;
+                    if (selecting == 25) System.out.println("FIXTURE selected before click " + id);
+                } else if (firstJob == null)
+                    throw new AssertionError("No selected CPU before sort");
+                else if (!id.equals(firstJob)
+                        && crafting.getCpus().stream().filter(ICraftingCPU::isBusy).count() == 2
+                        && selecting >= 27) {
+                    switched = true;
+                    System.out.println("FIXTURE changed busy CPU " + id);
+                }
+            }
         }
         if (link != null && completed == 1 && !recovered && serverPaused >= 20) {
             IssueHistory history =
@@ -551,10 +606,18 @@ public final class LiveFixture {
                 level.removeBlock(base.east(), false);
                 stalledAt = ticks;
             }
-            link = crafting.submitJob(job, null, null, false, source);
+            var primary =
+                    ((appeng.tile.crafting.CraftingTileEntity) level.getBlockEntity(base.south()))
+                            .getCluster();
+            link = crafting.submitJob(job, null, TWO_CPUS ? primary : null, false, source);
             if (link == null) throw new AssertionError("No CPU accepted job");
             if (completed == 2) {
-                var selected = (JobView) crafting.getCpus().iterator().next();
+                var selected =
+                        (JobView)
+                                crafting.getCpus().stream()
+                                        .filter(ICraftingCPU::isBusy)
+                                        .findFirst()
+                                        .get();
                 var graph = selected.ctuxPrediction();
                 if (graph == null
                         || com.ctux.backport.core.JobPrediction.remaining(
@@ -569,7 +632,14 @@ public final class LiveFixture {
                 if (!saved.jobId().equals(selected.ctuxJobId()))
                     throw new AssertionError("Saved graph identity mismatch");
             }
-            if (!ContainerOpener.openContainer(
+            if (completed == 2) {
+                if (!ContainerOpener.openContainer(
+                        appeng.container.me.crafting.CraftingStatusContainer.TYPE,
+                        player,
+                        ContainerLocator.forTileEntity(level.getBlockEntity(base.above().west()))))
+                    throw new AssertionError("Terminal status did not open");
+                System.out.println("FIXTURE terminal status");
+            } else if (!ContainerOpener.openContainer(
                     CraftingCPUContainer.TYPE,
                     player,
                     ContainerLocator.forTileEntity(level.getBlockEntity(base.south()))))
@@ -611,13 +681,15 @@ public final class LiveFixture {
                                 .stats(NetworkHistory.key(grid, output))
                                 .orElseThrow(
                                         () -> new AssertionError("Missing prediction accuracy"));
-                if (stats.sampleCount() != 1
+                if (TWO_CPUS && !switched)
+                    throw new AssertionError("Sorted CPU selection did not change");
+                if (stats.sampleCount() != (TWO_CPUS ? 2 : 1)
                         || stats.lastActualTickSeconds() <= 0
                         || stats.lastPredictedSeconds() <= 0)
                     throw new AssertionError("Incorrect accuracy history");
                 var stored = storage.getInventory(channel).getStorageList().findPrecise(output);
-                if (stored == null || stored.getStackSize() != 192)
-                    throw new AssertionError("Expected 192 planks");
+                if (stored == null || stored.getStackSize() != (TWO_CPUS ? 224 : 192))
+                    throw new AssertionError("Incorrect final plank count");
                 System.out.println(
                         "FIXTURE accuracy predicted="
                                 + stats.lastPredictedSeconds()

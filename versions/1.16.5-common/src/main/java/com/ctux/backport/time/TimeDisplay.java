@@ -32,6 +32,36 @@ import net.minecraft.world.item.ItemStack;
 public final class TimeDisplay {
     private static ClientConfig config = TimeClientSettings.read(Settings.client());
     private static int order;
+    private static int cpuOrder;
+
+    public static boolean cpuSortable() {
+        return visible()
+                && current.selectedJob != null
+                && config.features().enabled(OptionFeature.CPU_SORT_CONTROL);
+    }
+
+    public static Component cpuLabel() {
+        return new TextComponent(cpuOrder == 0 ? "CPU: AE2" : cpuOrder == 1 ? "CPU ↑" : "CPU ↓");
+    }
+
+    public static void cycleCpuOrder() {
+        cpuOrder = (cpuOrder + 1) % 3;
+    }
+
+    public static String cpuTotal() {
+        if (!visible()
+                || suspended()
+                || current.remaining == null
+                || !config.features().enabled(OptionFeature.CPU_CARD_TOTAL)) return null;
+        return TimeEstimate.format(current.remaining);
+    }
+
+    public static boolean chooseCpu(boolean reverse) {
+        if (!cpuSortable() || cpuOrder == 0) return false;
+        TimeMod.send(new CpuCycle(menu.containerId, current.selectedJob, cpuOrder == 2, reverse));
+        return true;
+    }
+
     private static int configVersion = Settings.clientVersion();
 
     private static void refresh() {

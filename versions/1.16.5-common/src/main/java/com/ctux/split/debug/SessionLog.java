@@ -37,17 +37,30 @@ public final class SessionLog {
                         "ae2issuesmonitor",
                         "ae2craftingdebug",
                         "appliedenergistics2",
-                        "minecraft"
+                        "minecraft",
+                        "fabric",
+                        "forge",
+                        "ae2wtlib",
+                        "cloth-config2",
+                        "jei",
+                        "aeinfinitybooster",
+                        "advancedperipherals",
+                        "computercraft"
                     }) {
                 String found = version.apply(id);
+                String label =
+                        found == null
+                                ? "missing"
+                                : found.toLowerCase(java.util.Locale.ROOT).replace('+', '_');
+                String resource = "ae2craftingdebug:version/" + id + "/";
+                if (DebugEvent.safeResource(resource + label) == null) label = "unknown";
                 writer.submit(
                         DebugEvent.of(
                                 side,
                                 DebugEvent.Module.DEBUG,
                                 DebugEvent.Kind.STARTUP,
                                 null,
-                                DebugEvent.safeResource(
-                                        "ae2craftingdebug:version/" + id + "/" + found),
+                                resource + label,
                                 found == null
                                         ? DebugEvent.Outcome.MISSING
                                         : DebugEvent.Outcome.AVAILABLE));

@@ -21,6 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = CraftingCPUScreen.class, remap = false)
 public abstract class SuspensionButton extends Screen {
     @Shadow @Final private Button cancel;
+
+    @Unique
+    private int ctuxY() {
+        return (Object) this instanceof appeng.client.gui.me.crafting.CraftingStatusScreen
+                ? cancel.y + 26
+                : cancel.y;
+    }
+
     @Unique private Button ctuxButton;
     @Unique private Button ctuxOrder;
 
@@ -52,8 +60,8 @@ public abstract class SuspensionButton extends Screen {
                                     20,
                                     TimeDisplay.sortLabel(false),
                                     b -> TimeDisplay.cycle(false)));
-        ctuxOrder.x = cancel.x - 111;
-        ctuxOrder.y = cancel.y;
+        ctuxOrder.x = ctuxY() == cancel.y ? cancel.x - 111 : cancel.x - 68;
+        ctuxOrder.y = ctuxY();
         ctuxOrder.visible = cancel.visible && TimeDisplay.sortable(false);
         ctuxOrder.setMessage(TimeDisplay.sortLabel(false));
     }
@@ -75,8 +83,8 @@ public abstract class SuspensionButton extends Screen {
                                     new TranslatableComponent("gui.ae2craftingtime.suspend"),
                                     b -> TimeDisplay.toggle()));
         }
-        ctuxButton.x = cancel.x - 57;
-        ctuxButton.y = cancel.y;
+        ctuxButton.x = ctuxY() == cancel.y ? cancel.x - 57 : cancel.x - 4;
+        ctuxButton.y = ctuxY();
         ctuxButton.visible = cancel.visible && cancel.active && TimeDisplay.canSuspend();
         ctuxButton.setMessage(
                 new TranslatableComponent(
