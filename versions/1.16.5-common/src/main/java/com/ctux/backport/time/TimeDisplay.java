@@ -199,6 +199,16 @@ public final class TimeDisplay {
 
     public static void hover(ItemStack stack, long amount, List<Component> tooltip) {
         if (!visible() || amount <= 0 || suspended()) return;
+        if (current.chance(stack.getItem()) > 0
+                && config.features().enabled(OptionFeature.CHANCE_OUTPUT_STATUS)) {
+            String percent =
+                    java.math.BigDecimal.valueOf(current.chance(stack.getItem()), 2)
+                                    .stripTrailingZeros()
+                                    .toPlainString()
+                            + "%";
+            tooltip.add(new TranslatableComponent("ae2craftingtime.chance.detail", percent));
+            tooltip.add(new TranslatableComponent("ae2craftingtime.chance.action"));
+        }
         if (warning(stack) && config.features().enabled(OptionFeature.PROVIDER_LOCATE_CLICK)) {
             hover = stack;
             if (config.features().enabled(OptionFeature.CONTROL_HINTS))
@@ -296,6 +306,12 @@ public final class TimeDisplay {
         if (menu != player.containerMenu
                 || current == null
                 || !java.util.Objects.equals(update.correlation, current.correlation)) {
+            String screen =
+                    player.containerMenu instanceof PlanAccess
+                            ? "ae2craftingtime:plan"
+                            : player.containerMenu instanceof StatusAccess
+                                    ? "ae2craftingtime:status"
+                                    : "ae2craftingtime:terminal";
             DebugHub.emit(
                     DebugEvent.Side.CLIENT,
                     () ->
@@ -304,15 +320,7 @@ public final class TimeDisplay {
                                     DebugEvent.Module.TIME,
                                     DebugEvent.Kind.DISPLAY,
                                     update.correlation,
-                                    player.containerMenu
-                                                    instanceof
-                                                    appeng.container.me.common
-                                                                    .MEMonitorableContainer<
-                                                            ?>
-                                            ? "ae2craftingtime:terminal"
-                                            : update.selectedJob == null
-                                                    ? "ae2craftingtime:plan"
-                                                    : "ae2craftingtime:status",
+                                    screen,
                                     DebugEvent.Outcome.OBSERVED));
         }
         menu = player.containerMenu;
@@ -454,6 +462,14 @@ public final class TimeDisplay {
                 || !enabled(OptionFeature.PLAN_ROWS, OptionFeature.STATUS_ROWS)
                 || suspended()
                 || amount <= 0) return;
+        if (current.chance(stack.getItem()) > 0
+                && config.features().enabled(OptionFeature.CHANCE_OUTPUT_STATUS)
+                && (!warning(stack) || "DELAYED".equals(current.reason))) {
+            lines.add(
+                    new TranslatableComponent("ae2craftingtime.chance")
+                            .withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
         if (warning(stack)) {
             lines.add(
                     new TranslatableComponent("ae2craftingtime.issue." + current.reason)

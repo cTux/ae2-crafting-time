@@ -73,6 +73,12 @@ public final class Timing {
     String correlation;
     java.util.UUID selectedJob;
     Item blocked;
+    private final Map<Item, Integer> chances = new LinkedHashMap<>();
+
+    public int chance(Item item) {
+        return chances.getOrDefault(item, 0);
+    }
+
     public boolean noSpace;
     String reason;
     java.util.UUID incident;
@@ -252,6 +258,12 @@ public final class Timing {
         }
         for (var row : rows) {
             if (selected != null
+                    && Settings.enabled(OptionFeature.CHANCE_OUTPUT_DETECTION)
+                    && timing.chances.size() < LIMIT) {
+                int odds = selected.ctuxChance(row);
+                if (odds > 0 && odds < 10000) timing.chances.put(row.getItem(), odds);
+            }
+            if (selected != null
                     && Settings.enabled(OptionFeature.WAITING_TRACKING)
                     && selected.ctuxWaiting(row)
                     && timing.waiting.size() < LIMIT) timing.waiting.add(row.getItem());
@@ -303,6 +315,12 @@ public final class Timing {
         }
         buf.writeByteArray(recurrent.toByteArray());
         buf.writeByteArray(variants.toByteArray());
+        buf.writeVarInt(chances.size());
+        chances.forEach(
+                (item, chance) -> {
+                    buf.writeVarInt(Registry.ITEM.getId(item));
+                    buf.writeVarInt(chance);
+                });
         buf.writeVarInt(waiting.size());
         for (var item : waiting) buf.writeVarInt(Registry.ITEM.getId(item));
         buf.writeVarInt(rates.size());
@@ -342,6 +360,14 @@ public final class Timing {
         }
         timing.recurrent.or(java.util.BitSet.valueOf(buf.readByteArray(LIMIT / 8)));
         timing.variants.or(java.util.BitSet.valueOf(buf.readByteArray(LIMIT / 8)));
+        int probabilistic = buf.readVarInt();
+        if (probabilistic < 0 || probabilistic > LIMIT)
+            throw new IllegalArgumentException("Invalid chance count");
+        for (int i = 0; i < probabilistic; i++) {
+            var item = Registry.ITEM.byId(buf.readVarInt());
+            int chance = buf.readVarInt();
+            if (chance > 0 && chance < 10000) timing.chances.put(item, chance);
+        }
         int pending = buf.readVarInt();
         if (pending < 0 || pending > LIMIT)
             throw new IllegalArgumentException("Invalid waiting row count");

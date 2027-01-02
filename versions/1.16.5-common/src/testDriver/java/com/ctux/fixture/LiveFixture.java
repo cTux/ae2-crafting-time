@@ -77,6 +77,8 @@ public final class LiveFixture {
     private static volatile boolean done;
     private static boolean dispatched;
     private static int storageTicks;
+    private static final boolean MINIMAL = Boolean.getBoolean("ae2ct.minimal") && !REMOTE;
+    private static final boolean SAWMILL = Boolean.getBoolean("ae2ct.sawmill") && !REMOTE;
     private static int loopTicks;
     private static int variantTicks;
     private static int terminalTicks;
@@ -133,71 +135,75 @@ public final class LiveFixture {
 
         static void tick() {
             Minecraft client = Minecraft.getInstance();
-            if (TWO_CPUS
-                    && secondStarted
-                    && client.screen instanceof appeng.client.gui.me.crafting.CraftingStatusScreen
-                    && TimeDisplay.cpuSortable()
-                    && ++selecting == 27) {
-                for (Object child : client.screen.children()) {
-                    if (child instanceof Button button
-                            && button.visible
-                            && button.getMessage().getString().equals("CPU: AE2")) {
-                        button.onPress();
-                        if (!TimeDisplay.chooseCpu(false))
-                            throw new AssertionError("No sorted CPU request");
-                        System.out.println("FIXTURE CPU sort clicked");
-                        break;
-                    }
-                }
-            }
-            if (!terminalVerified
-                    && client.player != null
-                    && client.player.containerMenu
-                            instanceof appeng.container.me.items.ItemTerminalContainer) {
-                var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
-                TimeDisplay.row(lines, new ItemStack(Items.OAK_PLANKS), 1);
-                if (!lines.isEmpty()
-                        && !lines.get(0)
-                                .getString()
-                                .equals(
-                                        new net.minecraft.network.chat.TranslatableComponent(
-                                                        "ae2craftingtime.learning")
-                                                .getString())) {
-                    terminalVerified = true;
-                    System.out.println("FIXTURE terminal estimate " + lines.get(0).getString());
-                }
-            }
-            if (!planOrder && client.screen instanceof CraftConfirmScreen)
-                planOrder = sort(client, true);
-            if (!statusOrder && client.screen instanceof CraftingCPUScreen)
-                statusOrder = sort(client, false);
-            if (REMOTE && client.screen instanceof CraftConfirmScreen) completed = 1;
-            if (completed == 1
-                    && client.screen instanceof CraftingCPUScreen
-                    && TimeDisplay.canSuspend()) {
-                boolean paused = TimeDisplay.suspended();
-                if (pauseStep == 0 && !paused || pauseStep == 1 && paused && ++pausedTicks >= 60) {
-                    String label =
-                            I18n.get(
-                                    paused
-                                            ? "gui.ae2craftingtime.resume"
-                                            : "gui.ae2craftingtime.suspend");
+            if (!MINIMAL) {
+                if (TWO_CPUS
+                        && secondStarted
+                        && client.screen
+                                instanceof appeng.client.gui.me.crafting.CraftingStatusScreen
+                        && TimeDisplay.cpuSortable()
+                        && ++selecting == 27) {
                     for (Object child : client.screen.children()) {
-                        if (child instanceof Button) {
-                            Button button = (Button) child;
-                            if (button.visible
-                                    && button.active
-                                    && button.getMessage().getString().equals(label)) {
-                                button.onPress();
-                                pauseStep++;
-                                System.out.println("FIXTURE pressed " + label);
-                                break;
-                            }
+                        if (child instanceof Button button
+                                && button.visible
+                                && button.getMessage().getString().equals("CPU: AE2")) {
+                            button.onPress();
+                            if (!TimeDisplay.chooseCpu(false))
+                                throw new AssertionError("No sorted CPU request");
+                            System.out.println("FIXTURE CPU sort clicked");
+                            break;
                         }
                     }
-                } else if (pauseStep == 2 && !paused) {
-                    pauseStep = 3;
-                    System.out.println("FIXTURE resumed");
+                }
+                if (!terminalVerified
+                        && client.player != null
+                        && client.player.containerMenu
+                                instanceof appeng.container.me.items.ItemTerminalContainer) {
+                    var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+                    TimeDisplay.row(lines, new ItemStack(Items.OAK_PLANKS), 1);
+                    if (!lines.isEmpty()
+                            && !lines.get(0)
+                                    .getString()
+                                    .equals(
+                                            new net.minecraft.network.chat.TranslatableComponent(
+                                                            "ae2craftingtime.learning")
+                                                    .getString())) {
+                        terminalVerified = true;
+                        System.out.println("FIXTURE terminal estimate " + lines.get(0).getString());
+                    }
+                }
+                if (!planOrder && client.screen instanceof CraftConfirmScreen)
+                    planOrder = sort(client, true);
+                if (!statusOrder && client.screen instanceof CraftingCPUScreen)
+                    statusOrder = sort(client, false);
+                if (REMOTE && client.screen instanceof CraftConfirmScreen) completed = 1;
+                if (completed == 1
+                        && client.screen instanceof CraftingCPUScreen
+                        && TimeDisplay.canSuspend()) {
+                    boolean paused = TimeDisplay.suspended();
+                    if (pauseStep == 0 && !paused
+                            || pauseStep == 1 && paused && ++pausedTicks >= 60) {
+                        String label =
+                                I18n.get(
+                                        paused
+                                                ? "gui.ae2craftingtime.resume"
+                                                : "gui.ae2craftingtime.suspend");
+                        for (Object child : client.screen.children()) {
+                            if (child instanceof Button) {
+                                Button button = (Button) child;
+                                if (button.visible
+                                        && button.active
+                                        && button.getMessage().getString().equals(label)) {
+                                    button.onPress();
+                                    pauseStep++;
+                                    System.out.println("FIXTURE pressed " + label);
+                                    break;
+                                }
+                            }
+                        }
+                    } else if (pauseStep == 2 && !paused) {
+                        pauseStep = 3;
+                        System.out.println("FIXTURE resumed");
+                    }
                 }
             }
             if (!started && client.screen instanceof TitleScreen && client.getOverlay() == null) {
@@ -243,6 +249,7 @@ public final class LiveFixture {
                 client.stop();
                 return;
             }
+            if (MINIMAL) return;
             if (client.screen instanceof MonitorScreen) {
                 if (monitorTicks == 15 && !((MonitorScreen) client.screen).press(110, 8))
                     throw new AssertionError("Resolved tab unavailable");
@@ -405,19 +412,25 @@ public final class LiveFixture {
         ++ticks;
         if (ticks == 40) {
             Settings.server().features().setEnabled(OptionFeature.CRAFTING_SUSPENSION, true);
-            for (String recipe :
-                    new String[] {"ae2craftingguide:guide", "ae2issuesmonitor:monitor"}) {
-                if (!level.getRecipeManager().byKey(new ResourceLocation(recipe)).isPresent())
-                    throw new AssertionError("Missing recipe " + recipe);
-            }
+            if (!MINIMAL)
+                for (String recipe :
+                        new String[] {"ae2craftingguide:guide", "ae2issuesmonitor:monitor"}) {
+                    if (!level.getRecipeManager().byKey(new ResourceLocation(recipe)).isPresent())
+                        throw new AssertionError("Missing recipe " + recipe);
+                }
             base = player.blockPosition().offset(0, 1, 3);
             block(level, base, "appliedenergistics2:interface");
             block(level, base.above(), "appliedenergistics2:creative_energy_cell");
-            block(level, base.east(), "appliedenergistics2:molecular_assembler");
+            block(
+                    level,
+                    base.east(),
+                    SAWMILL
+                            ? "mekanism:precision_sawmill"
+                            : "appliedenergistics2:molecular_assembler");
             block(level, base.above().west(), "appliedenergistics2:chest");
             block(level, base.south(), "appliedenergistics2:1k_crafting_storage");
             if (TWO_CPUS) block(level, base.west(), "appliedenergistics2:1k_crafting_storage");
-            block(level, base.north(), "ae2issuesmonitor:monitor");
+            if (!MINIMAL) block(level, base.north(), "ae2issuesmonitor:monitor");
             var terminal = base.above().above();
             block(level, terminal, "appliedenergistics2:cable_bus");
             var bus = (appeng.api.parts.IPartHost) level.getBlockEntity(terminal);
@@ -450,6 +463,23 @@ public final class LiveFixture {
                     new ItemStack[] {new ItemStack(Items.OAK_PLANKS, 4)},
                     new ResourceLocation("minecraft:oak_planks"),
                     false);
+            if (SAWMILL) {
+                Settings.server()
+                        .features()
+                        .setEnabled(OptionFeature.CHANCE_OUTPUT_DETECTION, true);
+                provider.setSide(Direction.WEST);
+                if (!provider.getTargets().equals(java.util.EnumSet.of(Direction.EAST)))
+                    throw new AssertionError("Sawmill orientation");
+                pattern = item("appliedenergistics2:encoded_pattern");
+                EncodedPatternItem.encodeProcessingPattern(
+                        pattern,
+                        in,
+                        new ItemStack[] {
+                            new ItemStack(Items.OAK_PLANKS, 6),
+                            item("mekanism:sawdust"),
+                            ItemStack.EMPTY
+                        });
+            }
             FixtureMod.fill(chest, provider, item("appliedenergistics2:1k_storage_cell"), pattern);
             for (int i = 1; i <= 2; i++) {
                 var loop = item("appliedenergistics2:encoded_pattern");
@@ -475,6 +505,45 @@ public final class LiveFixture {
         IItemStorageChannel channel =
                 Api.instance().storage().getStorageChannel(IItemStorageChannel.class);
         IAEItemStack output = AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 64));
+        if (SAWMILL) {
+            var dust = item("mekanism:sawdust");
+            if (ticks == 120) {
+                storage.getInventory(channel)
+                        .injectItems(
+                                AEItemStack.fromItemStack(new ItemStack(Items.OAK_LOG)),
+                                Actionable.MODULATE,
+                                source);
+                plan =
+                        crafting.beginCraftingJob(
+                                level,
+                                grid,
+                                source,
+                                AEItemStack.fromItemStack(new ItemStack(Items.OAK_PLANKS, 6)),
+                                null);
+            } else if (link == null && plan.isDone()) {
+                if (plan.get().isSimulation()) throw new AssertionError("Sawmill simulation");
+                link = crafting.submitJob(plan.get(), null, null, false, source);
+                if (link == null
+                        || !ContainerOpener.openContainer(
+                                CraftingCPUContainer.TYPE,
+                                player,
+                                ContainerLocator.forTileEntity(level.getBlockEntity(base.south()))))
+                    throw new AssertionError("No sawmill status");
+                System.out.println("FIXTURE sawmill status");
+            } else if (ticks == 240) {
+                var timing = Timing.capture(player);
+                if (timing == null
+                        || timing.chance(dust.getItem()) != 2500
+                        || timing.chance(Items.OAK_PLANKS) != 0)
+                    throw new AssertionError(
+                            "Unexpected sawdust chance "
+                                    + (timing == null ? -1 : timing.chance(dust.getItem())));
+                System.out.println("FIXTURE PASS sawdust 25% guaranteed planks excluded");
+                link.cancel();
+                done = true;
+            }
+            return;
+        }
         if (ticks == 120) {
             if (Boolean.getBoolean("ae2ct.optional"))
                 FixtureMod.optional(level, base.above().south(), player, true);
@@ -875,6 +944,16 @@ public final class LiveFixture {
                             + data.recipes.snapshotSamples().size());
             link = null;
             plan = null;
+            if (MINIMAL) {
+                var stored = storage.getInventory(channel).getStorageList().findPrecise(output);
+                if (stored == null
+                        || stored.getStackSize() != 64
+                        || data.recipes.snapshotSamples().isEmpty())
+                    throw new AssertionError("Missing minimal craft");
+                System.out.println("FIXTURE PASS minimal craft");
+                done = true;
+                return;
+            }
             if (completed == 2) {
                 if (!recovered
                         || data.incidents

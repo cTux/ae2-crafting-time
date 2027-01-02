@@ -62,6 +62,13 @@ public abstract class CpuEvents implements JobView {
     }
 
     @Shadow private appeng.crafting.MECraftingInventory inventory;
+    @Unique private com.ctux.backport.core.Sawmill ctuxSawmill;
+
+    @Override
+    public int ctuxChance(IAEItemStack stack) {
+        return ctuxSawmill == null ? 0 : ctuxSawmill.chance(stack);
+    }
+
     @Unique private boolean ctuxRejectedStorage;
 
     @Inject(
@@ -163,6 +170,7 @@ public abstract class CpuEvents implements JobView {
             method = {"destroy", "cancel", "completeJob"},
             at = @At("HEAD"))
     private void ctuxFinish(CallbackInfo ci) {
+        ctuxSawmill = null;
         ctuxDispatched = null;
         ctuxGraph = null;
         ctuxPause.read(false, false);
@@ -212,6 +220,7 @@ public abstract class CpuEvents implements JobView {
         long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
         long amount = stack.getStackSize();
         if (amount > 0) {
+            if (ctuxSawmill != null) ctuxSawmill.dispatch(grid, stack);
             if (ctuxDispatched != null) ctuxDispatched.add(stack.getItem());
             history.recipes.start(key, this, amount, ProfileUnit.ITEM, tick);
         } else if (amount < 0) {
@@ -232,6 +241,10 @@ public abstract class CpuEvents implements JobView {
         if (result.getReturnValue() == null) return;
         ctuxDispatched =
                 Settings.enabled(OptionFeature.WAITING_TRACKING) ? new java.util.HashSet<>() : null;
+        ctuxSawmill =
+                Settings.enabled(OptionFeature.CHANCE_OUTPUT_DETECTION)
+                        ? new com.ctux.backport.core.Sawmill(tasks.keySet())
+                        : null;
         ctuxRejectedStorage = false;
         ctuxRequested = finalOutput.getStackSize();
         ctuxIdentity = UUID.randomUUID();

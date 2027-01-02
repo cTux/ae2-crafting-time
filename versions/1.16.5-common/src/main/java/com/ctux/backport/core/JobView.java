@@ -12,6 +12,8 @@ public interface JobView {
 
     boolean ctuxNoSpace();
 
+    int ctuxChance(IAEItemStack stack);
+
     boolean ctuxWaiting(IAEItemStack stack);
 
     UUID ctuxJobId();
