@@ -1,0 +1,15 @@
+{
+  "guide.ae2craftingtime.index": "Crafting guide",
+  "guide.ae2craftingtime.core.title": "First estimate",
+  "guide.ae2craftingtime.core": "Use the same ME network for both requests. Craft a batch of planks, wait for it to finish and request another batch. The network learns from completed work.\n\nTo make this guide, combine a book, clock and certus quartz crystal in any order.",
+  "guide.ae2craftingtime.time.title": "Reading estimates",
+  "guide.ae2craftingtime.time": "The plan shows the estimated time. Crafting Status shows work left. Independent steps can run together. Two CPUs sharing a machine may take longer than predicted.\n\nA question mark means the estimate is uncertain. Instant means a reliable estimate of 5 ms or less. Hover over a row for the rate and last prediction.",
+  "guide.ae2craftingtime.controls.title": "Controls",
+  "guide.ae2craftingtime.controls": "Use TTC to sort rows by time. The CPU control sorts the order in which the terminal cycles through busy CPUs.\n\nCtrl-click a measured row to share its details in chat. Ctrl-Alt-click clears that output’s history on this network.\n\nIf enabled, Suspend stops new work. Outputs already in flight can still arrive.",
+  "guide.ae2craftingtime.warnings.title": "Delays",
+  "guide.ae2craftingtime.warnings": "A delay means the job has stopped making progress. A slow machine may still be working. Check power, channels, ingredients and output space.\n\nDouble-click the delayed row to outline the provider. Click the warning in chat to add a red beam for 15 seconds.",
+  "guide.ae2craftingtime.monitor.title": "Issues Monitor",
+  "guide.ae2craftingtime.monitor": "Put this guide in the center of a crafting grid. Place certus quartz crystals in the corners and fluix dust on the four sides.\n\nConnect the monitor to a powered ME network. Choose active or resolved issues and select a marked row to locate its provider.",
+  "guide.ae2craftingtime.debug.title": "Debug logs",
+  "guide.ae2craftingtime.debug": "Reproduce a crafting issue, close the world and check the JSONL files in logs/ae2-crafting. Compare the client and server logs using the job ID. Review them before sharing. Debug keeps these files on your computer."
+}

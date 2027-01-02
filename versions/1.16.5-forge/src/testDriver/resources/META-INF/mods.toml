@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[36,37)"
+license="MIT"
+[[mods]]
+modId="ae2ctfixture"
+version="1.0.0"
+displayName="Crafting test fixture"

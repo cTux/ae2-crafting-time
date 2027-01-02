@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.ctux.backport.debug.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["CrashContext"]
+}

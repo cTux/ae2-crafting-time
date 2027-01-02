@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ctux.backport.time.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["PlanAccess", "PlanLoops", "ProcessAccess", "RejectedPattern", "StatusAccess", "TerminalAccess"],
+  "client": ["Totals", "CpuSelector", "TerminalTooltip", "SuspensionButton", "PlanOrder", "RowClicks", "CraftConfirmRows", "CraftingStatusRows"],
+  "injectors": {"defaultRequire": 1}
+}

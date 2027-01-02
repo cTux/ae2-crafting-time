@@ -5,7 +5,35 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
+def forge1165(core, time, guide):
+    # Forge 36 discovers multiple @Mod entries in one archive but predates JarJar.
+    entries = {}
+    descriptors = []
+    for jar in (core, time, guide):
+        with ZipFile(jar) as source:
+            descriptor = source.read("META-INF/mods.toml").decode()
+            descriptors.append(descriptor[descriptor.index("[[mods]]"):] if descriptors else descriptor)
+            for item in source.infolist():
+                name = item.filename
+                if item.is_dir() or name in ("META-INF/mods.toml", "META-INF/MANIFEST.MF"):
+                    continue
+                data = source.read(item)
+                if name == "pack.mcmeta" and name in entries:
+                    continue
+                if entries.setdefault(name, data) != data:
+                    raise ValueError(f"Conflicting Standalone entry: {name}")
+    entries["META-INF/mods.toml"] = "\n".join(descriptors).encode()
+    entries["META-INF/MANIFEST.MF"] = (
+        b"Manifest-Version: 1.0\r\nMixinConfigs: ae2craftingcore.mixins.json,ae2craftingtime.mixins.json\r\n\r\n"
+    )
+    version = time.name.removeprefix("ae2-crafting-time-").split("-")[0]
+    entries["META-INF/ae2-crafting-time-standalone.properties"] = f"version={version}\n".encode()
+    return entries
+
+
 def contents(target, core, time, guide):
+    if target == "1.16.5-forge":
+        return forge1165(core, time, guide)
     fabric = target.endswith("-fabric")
     folder = "META-INF/jars" if fabric else "META-INF/jarjar"
     metadata = "fabric.mod.json" if fabric else folder + "/metadata.json"
