@@ -8,8 +8,11 @@ back through partial releases and checks downloaded files against GitHub's
 SHA-256 digests. Missing history or a bad download stops the comparison.
 
 ZIP timestamps, compression, entry order and the mod's own generated version
-numbers don't trigger a release. Changes to classes, resources or dependencies
-do. Run these commands in PowerShell 7.3+ after building the production JARs.
+numbers don't trigger a release. Compare also ignores line numbers and source
+offsets in compiler-generated pattern variable names. It uses the host JDK
+and ASM from the Gradle build in `build/release-tools`. It compares classes
+without loading them and never rewrites the JARs. Changes to instructions,
+resources or dependencies still trigger a release. Run these commands in PowerShell 7.3+ after building the production JARs.
 
 ```powershell
 ./scripts/split-release.ps1 -Mode Compare

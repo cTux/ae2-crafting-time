@@ -7,6 +7,17 @@ apply from: 'gradle/formatting.gradle'
 
 def targetProjects = subprojects.findAll { it.name != 'shared' }
 
+// The release comparator reads class files as data, without loading mod code.
+configurations { releaseAsm }
+dependencies { releaseAsm 'org.ow2.asm:asm:9.9.1' }
+def releaseTools = tasks.register('releaseTools', Sync) {
+    from configurations.releaseAsm
+    into layout.buildDirectory.dir('release-tools')
+}
+subprojects {
+    tasks.matching { it.name == 'splitArtifacts' }.configureEach { dependsOn releaseTools }
+}
+
 tasks.register('checkAllSplitArtifacts') {
     group = 'verification'
     description = 'Builds and inspects production and driver JARs for every release target.'

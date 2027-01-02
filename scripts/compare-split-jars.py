@@ -3,7 +3,10 @@ import hashlib
 import io
 import json
 import re
+import struct
+import subprocess
 import sys
+from pathlib import Path
 import zipfile
 
 
@@ -54,7 +57,7 @@ def payload(path, product, version):
                 if name == "META-INF/ae2-crafting-time-standalone.properties":
                     data = data.replace(b"version=" + version + b"\n", b"version=\n")
                 # Core owns the outer metadata. Its version is independent of the bundle.
-                entries[name] = hashlib.sha256(data).digest()
+                entries[name] = data if name.endswith(".class") else hashlib.sha256(data).digest()
                 continue
             if name == "fabric.mod.json":
                 metadata = json.loads(data)
@@ -70,14 +73,65 @@ def payload(path, product, version):
                 for prefix in (b"", b"AE2 split bootstrap: ae2craftingcore ",
                                b"AE2 split bootstrap: ae2craftingdebug "):
                     value = prefix + version
+                    marker = prefix + b"<version>"
                     data = data.replace(b"\x01" + len(value).to_bytes(2, "big") + value,
-                                        b"\x01" + prefix + b"<version>")
-            entries[name] = hashlib.sha256(data).digest()
+                                        b"\x01" + len(marker).to_bytes(2, "big") + marker)
+            entries[name] = data if name.endswith(".class") else hashlib.sha256(data).digest()
     return entries
 
 
+def same_classes(pairs):
+    """Batch only differing classes in one JVM. A missing tool must stop the comparison."""
+    if not pairs:
+        return b""
+    source = Path(__file__).with_name("CompareClasses.java")
+    tools = source.parent.parent / "build/release-tools/*"
+    data = bytearray(struct.pack(">I", len(pairs)))
+    for pair in pairs:
+        for entry in pair:
+            data.extend(struct.pack(">I", len(entry)))
+            data.extend(entry)
+    result = subprocess.run(["java", "-cp", str(tools), str(source)],
+                            input=data, stdout=subprocess.PIPE, check=True).stdout
+    if len(result) != len(pairs) or any(value > 1 for value in result):
+        raise ValueError("Invalid class comparison result")
+    return result
+
+
+def differences(local, published, classes):
+    if local.keys() != published.keys():
+        return True
+    for name, data in local.items():
+        old = published[name]
+        if data == old:
+            continue
+        if isinstance(data, dict):
+            if differences(data, old, classes):
+                return True
+        elif name.endswith(".class"):
+            classes.append((data, old))
+        else:
+            return True
+    return False
+
+
+def changed_files(pairs):
+    changed = set()
+    owners, classes = [], []
+    for pair in pairs:
+        local = payload(pair["local"], pair["product"], pair["version"])
+        published = payload(pair["published"], pair["product"], pair["previous"])
+        pending = []
+        if differences(local, published, pending):
+            changed.add(pair["file"])
+        else:
+            classes.extend(pending)
+            owners.extend([pair["file"]] * len(pending))
+    for name, same in zip(owners, same_classes(classes)):
+        if not same:
+            changed.add(name)
+    return [p["file"] for p in pairs if p["file"] in changed]
+
+
 if __name__ == "__main__":
-    pairs = json.load(sys.stdin.buffer)
-    print(json.dumps([p["file"] for p in pairs
-                      if payload(p["local"], p["product"], p["version"]) !=
-                      payload(p["published"], p["product"], p["previous"])]))
+    print(json.dumps(changed_files(json.load(sys.stdin.buffer))))
