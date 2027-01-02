@@ -1,21 +1,28 @@
 package com.ctux.ae2craftingtime.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigInteger;
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class TrinityJobAccountingTest {
-    @Test void committedBatchAndCancellationAreJobOwned() {
+    @Test
+    void committedBatchAndCancellationAreJobOwned() {
         var ledger = new TrinityJobAccounting<String>();
         var first = UUID.randomUUID();
         var second = UUID.randomUUID();
         ledger.begin(first);
-        assertEquals(Map.of("glass", 12L, "bucket", 2L), ledger.start(first,
-                Map.of("glass", BigInteger.valueOf(12), "bucket", BigInteger.TWO)));
+        assertEquals(
+                Map.of("glass", 12L, "bucket", 2L),
+                ledger.start(
+                        first,
+                        Map.of("glass", BigInteger.valueOf(12), "bucket", BigInteger.valueOf(2))));
         assertEquals(5, ledger.complete(first, "glass", BigInteger.valueOf(5)));
         assertEquals(3, ledger.withdraw(first, "glass", BigInteger.valueOf(3)));
         assertEquals(4, ledger.complete(first, "glass", BigInteger.valueOf(10)));
@@ -28,12 +35,20 @@ class TrinityJobAccountingTest {
         assertFalse(ledger.matches(second));
     }
 
-    @Test void unrepresentableBatchFailsClosedWithoutPartialStarts() {
+    @Test
+    void unrepresentableBatchFailsClosedWithoutPartialStarts() {
         var ledger = new TrinityJobAccounting<String>();
         var job = UUID.randomUUID();
         ledger.begin(job);
-        assertTrue(ledger.start(job, Map.of("a", BigInteger.ONE,
-                "b", BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE))).isEmpty());
+        assertTrue(
+                ledger.start(
+                                job,
+                                Map.of(
+                                        "a",
+                                        BigInteger.ONE,
+                                        "b",
+                                        BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE)))
+                        .isEmpty());
         assertTrue(ledger.unsupported());
         assertFalse(ledger.reject(job));
         assertEquals(0, ledger.complete(job, "a", BigInteger.ONE));
@@ -41,7 +56,8 @@ class TrinityJobAccountingTest {
         assertFalse(ledger.unsupported());
     }
 
-    @Test void aggregateOverflowAndInvalidAmountsRejectTheJob() {
+    @Test
+    void aggregateOverflowAndInvalidAmountsRejectTheJob() {
         var ledger = new TrinityJobAccounting<String>();
         var job = UUID.randomUUID();
         ledger.begin(job);
@@ -53,20 +69,36 @@ class TrinityJobAccountingTest {
         assertTrue(ledger.start(job, Map.of()).isEmpty());
     }
 
-    @Test void rejectsCrossVariantPendingBeforePublishingAnotherStart() {
+    @Test
+    void rejectsCrossVariantPendingBeforePublishingAnotherStart() {
         var ledger = new TrinityJobAccounting<String>();
         var job = UUID.randomUUID();
         ledger.begin(job);
-        assertEquals(Map.of("variant-a", Long.MAX_VALUE), ledger.start(job,
-                Map.of("variant-a", BigInteger.valueOf(Long.MAX_VALUE)), ignored -> true));
-        assertTrue(ledger.start(job, Map.of("variant-b", BigInteger.ONE), pending ->
-                BigInteger.valueOf(pending.getOrDefault("variant-a", 0L))
-                        .add(BigInteger.valueOf(pending.getOrDefault("variant-b", 0L)))
-                        .compareTo(BigInteger.valueOf(Long.MAX_VALUE)) <= 0).isEmpty());
+        assertEquals(
+                Map.of("variant-a", Long.MAX_VALUE),
+                ledger.start(
+                        job,
+                        Map.of("variant-a", BigInteger.valueOf(Long.MAX_VALUE)),
+                        ignored -> true));
+        assertTrue(
+                ledger.start(
+                                job,
+                                Map.of("variant-b", BigInteger.ONE),
+                                pending ->
+                                        BigInteger.valueOf(pending.getOrDefault("variant-a", 0L))
+                                                        .add(
+                                                                BigInteger.valueOf(
+                                                                        pending.getOrDefault(
+                                                                                "variant-b", 0L)))
+                                                        .compareTo(
+                                                                BigInteger.valueOf(Long.MAX_VALUE))
+                                                <= 0)
+                        .isEmpty());
         assertTrue(ledger.unsupported());
     }
 
-    @Test void invalidNativeAmountsAndIdentityCannotPublishTiming() {
+    @Test
+    void invalidNativeAmountsAndIdentityCannotPublishTiming() {
         var ledger = new TrinityJobAccounting<String>();
         var job = UUID.randomUUID();
         assertThrows(IllegalArgumentException.class, () -> ledger.begin(null));
@@ -89,7 +121,8 @@ class TrinityJobAccountingTest {
         }
     }
 
-    @Test void invalidAcceptedOutputAndWithdrawalNeverCreateCompletion() {
+    @Test
+    void invalidAcceptedOutputAndWithdrawalNeverCreateCompletion() {
         var ledger = new TrinityJobAccounting<String>();
         var job = UUID.randomUUID();
         ledger.begin(job);
@@ -111,7 +144,10 @@ class TrinityJobAccountingTest {
         ledger.start(job, Map.of("glass", BigInteger.ONE));
         ledger.begin(job);
         ledger.start(job, Map.of("glass", BigInteger.ONE));
-        assertEquals(0, ledger.complete(job, "glass", BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE)));
+        assertEquals(
+                0,
+                ledger.complete(
+                        job, "glass", BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE)));
         assertTrue(ledger.unsupported());
     }
 }

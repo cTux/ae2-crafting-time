@@ -61,6 +61,14 @@ def portableSuite = tasks.register('portableSuite', Jar) {
 }
 
 def java8Suite = layout.buildDirectory.file('java8/portable-tests.jar')
+def java8Api = layout.buildDirectory.file('java8/api.jar')
+def convertApi = tasks.register('convertJava8Api', JavaExec) {
+    outputs.file(java8Api)
+    classpath = configurations.jvmDowngrader
+    mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+    workingDir = layout.buildDirectory.get().asFile
+    args '-c', '52', 'debug', 'downgradeApi', java8Api.get().asFile
+}
 def convertSuite = tasks.register('convertJava8Suite', JavaExec) {
     def suite = portableSuite.flatMap { it.archiveFile }
     inputs.file(suite)
@@ -70,9 +78,8 @@ def convertSuite = tasks.register('convertJava8Suite', JavaExec) {
     mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
     workingDir = layout.buildDirectory.get().asFile
     doFirst {
-        args '-c', '52', 'downgrade', '-t', suite.get().asFile, '-',
-                '-cp', configurations.testRuntimeClasspath.asPath,
-                'shade', '-p', 'com/ctux/ae2craftingtime/java8', '-t', '-', java8Suite.get().asFile
+        args '-c', '52', 'downgrade', '-t', suite.get().asFile, java8Suite.get().asFile,
+                '-cp', configurations.testRuntimeClasspath.asPath
     }
 }
 
@@ -87,6 +94,6 @@ tasks.register('java8Test', Test) {
     description = 'Runs the portable Core and Time suite on Java 8 for Minecraft 1.16.5.'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
     testClassesDirs = files(java8Classes)
-    classpath = testClassesDirs + configurations.testRuntimeClasspath
+    classpath = testClassesDirs + files(convertApi) + configurations.jvmDowngrader + configurations.testRuntimeClasspath
     useJUnitPlatform()
 }
