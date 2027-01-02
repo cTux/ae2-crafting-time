@@ -17,7 +17,7 @@
       "curseDiscovery": [
         { "slug": "applied-botanics-addon", "files": { "1.18.2-forge": 4489732, "1.19.2-forge": 4856395 } },
         { "slug": "applied-mekanistics", "files": { "1.18.2-forge": 3968835, "1.19.2-forge": 4734608 } },
-        { "slug": "merequester", "files": { "1.18.2-forge": 4502641, "1.19.2-forge": 4720764 } },
+        { "slug": "merequester", "files": { "1.18.2-forge": 4502641, "1.19.2-fabric": 4720765, "1.19.2-forge": 4720764 } },
         { "slug": "mega-cells", "files": { "1.18.2-forge": 4027408, "1.19.2-forge": 4780808 } },
         { "slug": "applied-energistics-2-wireless-terminals", "files": { "1.18.2-forge": 4071160, "1.19.2-forge": 4655495 } },
         { "slug": "aeinfinitybooster", "files": { "1.18.2-forge": 3787188, "1.19.2-forge": 3940200 } },

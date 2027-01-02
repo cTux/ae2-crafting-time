@@ -9,10 +9,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 public final class SessionEvents implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            close();
-            DebugRuntime.client = DebugRuntime.start(Side.CLIENT);
-        });
+        ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> {
+                    close();
+                    DebugRuntime.client = DebugRuntime.start(Side.CLIENT);
+                });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> close());
         ClientTickEvents.END_CLIENT_TICK.register(client -> CraftingScreens.observe());
     }

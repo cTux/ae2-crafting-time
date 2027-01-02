@@ -86,7 +86,9 @@ public final class DebugRuntime {
                         cause,
                         frame -> {
                             String id = frame.getModuleName();
-                            return id != null && DebugEntrypoint.version(id).isPresent() ? id : null;
+                            return id != null && DebugEntrypoint.version(id).isPresent()
+                                    ? id
+                                    : null;
                         }));
     }
 }

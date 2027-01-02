@@ -17,11 +17,25 @@ public final class MonitorMod implements ModInitializer {
     private static MenuType<MonitorMenu> type;
     private static BlockEntityType<MonitorEntity> entity;
 
-    @Override public void onInitialize() {
+    @Override
+    public void onInitialize() {
         var id = new ResourceLocation(ID, "monitor");
-        var block = Registry.register(Registry.BLOCK, id, new MonitorBlock(BlockBehaviour.Properties.of(Material.METAL)));
-        Registry.register(Registry.ITEM, id, new BlockItem(block, new Item.Properties().tab(CreativeModeTab.TAB_REDSTONE)));
-        entity = Registry.register(Registry.BLOCK_ENTITY_TYPE, id, net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MonitorEntity::new, block).build());
+        var block =
+                Registry.register(
+                        Registry.BLOCK,
+                        id,
+                        new MonitorBlock(BlockBehaviour.Properties.of(Material.METAL)));
+        Registry.register(
+                Registry.ITEM,
+                id,
+                new BlockItem(block, new Item.Properties().tab(CreativeModeTab.TAB_REDSTONE)));
+        entity =
+                Registry.register(
+                        Registry.BLOCK_ENTITY_TYPE,
+                        id,
+                        net.fabricmc.fabric.api.object.builder.v1.block.entity
+                                .FabricBlockEntityTypeBuilder.create(MonitorEntity::new, block)
+                                .build());
         type = Registry.register(Registry.MENU, id, new MenuType<>(MonitorMenu::new));
         com.ctux.ae2craftingtime.core.GuideChapterRegistry.register(
                 new com.ctux.ae2craftingtime.core.GuideChapterRegistry.Chapter(
@@ -29,8 +43,14 @@ public final class MonitorMod implements ModInitializer {
         com.ctux.ae2craftingtime.core.SplitCapabilities.functional(ID);
     }
 
-    public static MenuType<MonitorMenu> menu() { return type; }
-    static BlockEntityType<MonitorEntity> entity() { return entity; }
+    public static MenuType<MonitorMenu> menu() {
+        return type;
+    }
+
+    static BlockEntityType<MonitorEntity> entity() {
+        return entity;
+    }
+
     public static Item item(String output) {
         var id = ResourceLocation.tryParse(output);
         return id == null ? Items.AIR : Registry.ITEM.get(id);

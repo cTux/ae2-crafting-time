@@ -1,5 +1,10 @@
 package com.ctux.split.debug;
 
+import static com.ctux.split.debug.DebugRuntime.client;
+import static com.ctux.split.debug.DebugRuntime.server;
+import static com.ctux.split.debug.DebugRuntime.start;
+import static com.ctux.split.debug.DebugRuntime.stop;
+
 import com.ctux.ae2craftingtime.core.DebugEvent.Side;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -8,10 +13,6 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
-import static com.ctux.split.debug.DebugRuntime.start;
-import static com.ctux.split.debug.DebugRuntime.stop;
-import static com.ctux.split.debug.DebugRuntime.client;
-import static com.ctux.split.debug.DebugRuntime.server;
 
 @Mod("ae2craftingdebug")
 public final class DebugEntrypoint {
@@ -50,7 +51,8 @@ public final class DebugEntrypoint {
     }
 
     static java.util.Optional<String> version(String id) {
-        return ModList.get().getModContainerById(id)
+        return ModList.get()
+                .getModContainerById(id)
                 .map(container -> container.getModInfo().getVersion().toString());
     }
 }

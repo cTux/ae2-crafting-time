@@ -118,6 +118,10 @@ foreach ($file in $files) {
             'appliedenergistics2' -notin $file.archiveDependencies.id) { throw "Invalid dependencies for $($file.fileName)" }
     }
     if ($file.target -eq '1.19.2-fabric') {
+        $requester = $file.product -eq 'time'
+        if (('merequester' -in $file.curseRelations.slug) -ne $requester -or
+            ('merequester' -in $file.modrinthRelations.slug) -ne $requester -or
+            'merequester' -in $file.archiveDependencies.id) { throw 'Incorrect Fabric ME Requester relation' }
         $needsApi = $file.product -ne 'core'
         if (('fabric-api' -in $file.archiveDependencies.id) -ne $needsApi -or
             ('fabric-api' -in $file.curseRelations.slug) -ne $needsApi -or

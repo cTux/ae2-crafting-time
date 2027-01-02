@@ -4,20 +4,26 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.AABB;
+
 public final class MonitorClient implements net.fabricmc.api.ClientModInitializer {
-    @Override public void onInitializeClient() {
-        net.minecraft.client.gui.screens.MenuScreens.register(MonitorMod.menu(), MonitorScreen::new);
+    @Override
+    public void onInitializeClient() {
+        net.minecraft.client.gui.screens.MenuScreens.register(
+                MonitorMod.menu(), MonitorScreen::new);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
-                MonitorHighlightNetwork.ID, (client, handler, buffer, sender) -> {
+                MonitorHighlightNetwork.ID,
+                (client, handler, buffer, sender) -> {
                     var packet = MonitorHighlightPacket.read(buffer);
                     client.execute(() -> MonitorHighlightClient.accept(packet));
                 });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> MonitorHighlightClient.clear());
-        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_TRANSLUCENT.register(MonitorClient::render);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_TRANSLUCENT.register(
+                MonitorClient::render);
     }
 
-    private static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
+    private static void render(
+            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         if (level == null || MonitorHighlightClient.liveEdges().isEmpty()) return;

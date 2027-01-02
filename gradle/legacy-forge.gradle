@@ -57,7 +57,7 @@ sourceSets.main.java {
             def path = e.file.path.replace('\\', '/')
             (path.contains('/legacy-forge/') && e.name in [
                 'Bootstrap.java', 'MonitorMod.java', 'MonitorHighlightRender.java',
-                'DebugEntrypoint.java', 'GuideMod.java', 'CraftingTime.java', 'RequesterTimes.java'
+                'DebugEntrypoint.java', 'GuideMod.java', 'CraftingTime.java'
             ]) || (path.contains('/1.20.1-fabric/') &&
                     e.name in ['MonitorScreen.java', 'MonitorMod.java', 'MonitorClient.java'])
         }
@@ -123,7 +123,7 @@ packages.each { product, paths ->
             }
         }
         from(rootProject.file("$stem/legacy-forge/resources")) {
-            if (fabric) exclude 'META-INF/**', 'ae2craftingtime.mixins.json'
+            if (fabric) exclude 'META-INF/**', 'ae2craftingtime.mixins.json', 'data/ae2issuesmonitor/recipes/monitor.json'
             if (older) {
                 exclude 'ae2craftingguide.mixins.json', 'assets/ae2craftingguide/craftingguide/**'
                 filesMatching('pack.mcmeta') { filter { it.replaceAll(/"pack_format": *9/, '"pack_format": 8') } }

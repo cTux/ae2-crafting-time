@@ -1,19 +1,13 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import appeng.api.config.Actionable;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.crafting.CalculationStrategy;
-import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
-import appeng.api.stacks.GenericStack;
-import appeng.blockentity.misc.SecurityStationBlockEntity;
 import appeng.blockentity.networking.CableBusBlockEntity;
 import appeng.core.definitions.AEBlocks;
-import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
 import appeng.helpers.iface.PatternProviderLogicHost;
-import appeng.items.tools.powered.WirelessTerminalItem;
 import appeng.menu.AutoCraftingMenu;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
@@ -22,9 +16,8 @@ import appeng.menu.me.crafting.CraftingCPUMenu;
 import appeng.parts.AEBasePart;
 import appeng.server.testworld.Plot;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,23 +27,52 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.Blocks;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 
 public final class FabricFixture implements ModInitializer {
     private BlockPos origin;
 
     @Override
     public void onInitialize() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
-            dispatcher.register(Commands.literal("ttcfixture")
-                .requires(source -> source.getServer().isSingleplayer()
-                        && source.getServer().getWorldData().getLevelName().equals("ttc-fabric1192")
-                        && source.getEntity() instanceof ServerPlayer player && player.isCreative())
-                .then(Commands.literal("build").executes(ctx -> build(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("plan").executes(ctx -> plan(ctx.getSource().getPlayerOrException(), AEItemKey.of(Items.OAK_PLANKS), 64)))
-                .then(Commands.literal("status").executes(ctx -> status(ctx.getSource().getPlayerOrException())))));
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registries, environment) ->
+                        dispatcher.register(
+                                Commands.literal("ttcfixture")
+                                        .requires(
+                                                source ->
+                                                        source.getServer().isSingleplayer()
+                                                                && source.getServer()
+                                                                        .getWorldData()
+                                                                        .getLevelName()
+                                                                        .equals("ttc-fabric1192")
+                                                                && source.getEntity()
+                                                                        instanceof
+                                                                        ServerPlayer player
+                                                                && player.isCreative())
+                                        .then(
+                                                Commands.literal("build")
+                                                        .executes(
+                                                                ctx ->
+                                                                        build(
+                                                                                ctx.getSource()
+                                                                                        .getPlayerOrException())))
+                                        .then(
+                                                Commands.literal("plan")
+                                                        .executes(
+                                                                ctx ->
+                                                                        plan(
+                                                                                ctx.getSource()
+                                                                                        .getPlayerOrException(),
+                                                                                AEItemKey.of(
+                                                                                        Items
+                                                                                                .OAK_PLANKS),
+                                                                                64)))
+                                        .then(
+                                                Commands.literal("status")
+                                                        .executes(
+                                                                ctx ->
+                                                                        status(
+                                                                                ctx.getSource()
+                                                                                        .getPlayerOrException())))));
     }
 
     private int build(ServerPlayer player) {

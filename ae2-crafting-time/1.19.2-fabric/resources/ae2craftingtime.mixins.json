@@ -8,7 +8,7 @@
     "PlanTime",
     "StatusTime"
   ],
-  "client": ["TerminalTooltip", "ContainerTop"],
+  "client": ["TerminalTooltip", "ContainerTop", "RequesterTimes"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -10,6 +10,14 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "ae2craftingtime", value = Dist.CLIENT)
 public final class TimeDisplay {
+    public static int width(AbstractContainerScreen<?> screen) {
+        return screen.getXSize();
+    }
+
+    public static int left(AbstractContainerScreen<?> screen) {
+        return screen.getGuiLeft();
+    }
+
     public static Component label(long seconds) {
         return seconds < 0
                 ? Component.translatable("ae2craftingtime.learning")
