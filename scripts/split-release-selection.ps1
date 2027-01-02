@@ -8,18 +8,23 @@ function Get-PublishedTargets {
         $releases = @($response | ConvertFrom-Json)
         foreach ($release in $releases) {
             if ($release.draft -or $release.prerelease) { continue }
-            if ($release.tag_name -cnotmatch '^(?:(core|guide|monitor|debug|standalone)-)?release-(\d+\.\d+\.\d+)$') { continue }
+            if ($release.tag_name -cnotmatch '^(?:(core|guide|monitor|debug|standalone)-)?release-(\d+\.\d+\.\d+|patch-[0-9a-f]{12})$') { continue }
             $id = if ($Matches[1]) { $Matches[1] } else { 'time' }
-            $version = $Matches[2]
-            if (!$latest[$id]) { $latest[$id] = $version }
+            $tagVersion = $Matches[2]
             $item = $config.products | Where-Object id -eq $id
             foreach ($target in $targets) {
                 if ($target.products -and $id -notin $target.products) { continue }
                 $key = "$id/$($target.id)"
                 if ($published.ContainsKey($key)) { continue }
-                $name = "$($item.stem)-$version-$($target.loader)-$($target.minecraftVersion).jar"
-                $assets = @($release.assets | Where-Object name -ceq $name)
+                $stem = [regex]::Escape($item.stem)
+                $suffix = [regex]::Escape("-$($target.loader)-$($target.minecraftVersion).jar")
+                $pattern = "^$stem-(\d+\.\d+\.\d+)$suffix$"
+                $assets = @($release.assets | Where-Object name -cmatch $pattern)
                 if (!$assets.Count) { continue }
+                $name = $assets[0].name
+                $version = [regex]::Match($name, $pattern).Groups[1].Value
+                if ($tagVersion -notlike 'patch-*' -and $tagVersion -ne $version) { throw "Unexpected version for $name" }
+                if (!$latest[$id] -or [version]$version -gt [version]$latest[$id]) { $latest[$id] = $version }
                 if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '^sha256:[0-9a-f]{64}$') {
                     throw "Missing or ambiguous published digest for $name"
                 }
@@ -64,4 +69,45 @@ function Get-ChangedFiles($history) {
         if ($LASTEXITCODE -or !$result) { throw 'Split JAR comparison failed' }
         $result | ConvertFrom-Json
     }
+}
+
+function Get-NextVersion($row, $history, $features) {
+    $id = $row.product
+    if ($id -in $features) {
+        $latest = [version]$history.latest[$id]
+        if (!$latest) { throw "Missing feature baseline for $id" }
+        return "$($latest.Major).$($latest.Minor + 1).0"
+    }
+    $old = $history.assets["$id/$($row.target)"]
+    if (!$old) { return $row.version }
+    $v = [version]$old.version
+    return "$($v.Major).$($v.Minor).$($v.Build + 1)"
+}
+
+function Set-PlannedVersions($selected, $history, $features) {
+    foreach ($row in $selected) {
+        $key = "$($row.product)Version"
+        $next = Get-NextVersion $row $history $features
+        if ($row.product -in $features) { $versions[$key] = $next }
+        $override = "$key.$($row.target)"
+        if ($next -eq $versions[$key]) { $versions.Remove($override) }
+        else { $versions[$override] = $next }
+        Write-Host "$($row.product)/$($row.target) -> $next"
+    }
+    if ($selected.Count) {
+        $lines = foreach ($key in ($versions.Keys | Sort-Object)) { "$key=$($versions[$key])" }
+        [IO.File]::WriteAllText($versionPath, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+    }
+}
+
+function Get-ReleaseTag($id, $files) {
+    $prefix = if ($id -eq 'time') { 'release' } else { "$id-release" }
+    $unique = @($files.version | Sort-Object -Unique)
+    if ($unique.Count -eq 1 -and $files.Count -eq @($rows | Where-Object product -eq $id).Count) {
+        return "$prefix-$($unique[0])"
+    }
+    # A later patch on another loader can legitimately reuse the same version.
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($files.fileName | Sort-Object) -join ',')
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    return "$prefix-patch-$($hash.Substring(0,12))"
 }

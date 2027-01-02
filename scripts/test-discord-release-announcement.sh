@@ -70,6 +70,7 @@ check_route() {
   route="$(bash scripts/discord-release-route.sh "$1")"
   [[ "$route" == "product=$2"$'\n'"webhook=$3" ]]
 }
+check_route release-patch-123456789abc time DISCORD_RELEASE_WEBHOOK_URL
 check_route release-1.1.1 time DISCORD_RELEASE_WEBHOOK_URL
 check_route monitor-release-1.0.0 monitor DISCORD_MONITOR_RELEASE_WEBHOOK_URL
 check_route core-release-1.0.0 core DISCORD_CORE_RELEASE_WEBHOOK_URL
@@ -299,4 +300,10 @@ for product in core guide debug; do
       (split("/mc-mods/ae2-crafting-"+$mod+"/files/all") | length == 2) and
       (contains("modrinth.com") | not))' "$test_dir/payloads.jsonl"
 done
+export RELEASE_TAG=debug-release-patch-123456789abc
+jq --arg tag "$RELEASE_TAG" '.tag_name=$tag | .assets[0].name |= sub("1.0.0";"1.0.2")' "$test_dir/release.json" >"$test_dir/mixed.json"
+mv "$test_dir/mixed.json" "$test_dir/release.json"
+: >"$test_dir/payloads.jsonl"
+(source "$root/scripts/announce-discord-release.sh")
+jq -e '.embeds[0].description | contains("v1.0.2") and contains("v1.0.0")' "$test_dir/payloads.jsonl"
 echo "Discord release announcement tests passed."

@@ -44,16 +44,17 @@ assert bundle(1, "book") != bundle(1, "different")
 # Inspect the actual loader declarations independently of the packaging code.
 root = Path(__file__).resolve().parents[1]
 products = {p["id"]: p for p in json.loads((root / "scripts/split-release.json").read_bytes())["products"]}
-assert "version" not in products["standalone"]
-products["standalone"]["version"] = products["time"]["version"]
+versions = dict(line.split("=") for line in (root / "gradle/mod-versions.properties").read_text().splitlines())
 for row in json.loads((root / "scripts/release-matrix.json").read_bytes()):
     assert "standalone" in row.get("products", products)
     folder = root / "build/split-artifacts" / row["id"]
     suffix = f'-{row["loader"]}-{row["minecraftVersion"]}.jar'
+    for key, product in products.items():
+        product["version"] = versions.get(key + "Version." + row["id"], versions[key + "Version"])
     names = {k: f'{p["stem"]}-{p["version"]}' for k, p in products.items()}
     with zipfile.ZipFile(folder / (names["standalone"] + suffix)) as archive:
         assert archive.read("META-INF/ae2-crafting-time-standalone.properties") == (
-            f'version={products["time"]["version"]}\n'.encode())
+            f'version={products["standalone"]["version"]}\n'.encode())
         fabric = row["loader"] == "fabric"
         meta = json.loads(archive.read("fabric.mod.json" if fabric else "META-INF/jarjar/metadata.json"))
         paths = [j["file" if fabric else "path"] for j in meta["jars"]]

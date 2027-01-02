@@ -46,6 +46,9 @@ $split = $core.Count -eq 1
 if ($split) {
     $suffix = "$($Target.Split('-')[-1])-$($Target.Substring(0,$Target.LastIndexOf('-')))"
     $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath "$PSScriptRoot/../gradle/mod-versions.properties")
+    foreach ($key in @($versions.Keys)) {
+        if ($versions["$key.$Target"]) { $versions[$key] = $versions["$key.$Target"] }
+    }
     if ($core[0].Name -cne "ae2-crafting-core-$($versions.coreVersion)-$suffix.jar") {
         throw 'Adapter preflight requires the exact current Core artifact'
     }

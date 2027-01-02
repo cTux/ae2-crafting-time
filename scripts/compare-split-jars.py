@@ -22,6 +22,8 @@ def payload(path, product, version):
                 entries[name] = payload(io.BytesIO(data), "nested", version.decode())
                 continue
             if product == "standalone":
+                if name == "META-INF/ae2-crafting-time-standalone.properties":
+                    data = data.replace(b"version=" + version + b"\n", b"version=\n")
                 # Core owns the outer metadata. Its version is independent of the bundle.
                 entries[name] = hashlib.sha256(data).digest()
                 continue

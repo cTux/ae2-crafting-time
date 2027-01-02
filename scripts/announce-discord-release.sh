@@ -78,6 +78,7 @@ def match_entry(asset_name):
 
 product = os.environ["RELEASE_PRODUCT"]
 tag_version = release["tag_name"].rsplit("-", 1)[-1]
+patch = bool(re.search(r"-patch-[0-9a-f]{12}$", release["tag_name"]))
 targets = set()
 downloads = {}
 body = release.get("body") or ""
@@ -99,18 +100,19 @@ for asset in release["assets"]:
     if not asset_name.endswith(".jar"):
         continue
     entry, version, loader, mc = match_entry(asset_name)
-    if not entry or entry["id"] in targets or (product != "time" and version != tag_version):
+    if not entry or entry["id"] in targets or (not patch and product != "time" and version != tag_version):
         raise SystemExit("Unexpected or duplicate JAR: " + asset_name + "; announcement not sent.")
     targets.add(entry["id"])
     label = entry.get("loaderName") or loader.title()
-    downloads.setdefault(label, []).append((mc, asset["browser_download_url"]))
+    downloads.setdefault(label, []).append((mc, version, asset["browser_download_url"]))
 
 if targets != expected:
     raise SystemExit("Release assets do not match the approved targets")
 rows = []
 for loader, versions in sorted(downloads.items()):
     versions.sort(key=lambda item: tuple(map(int, item[0].split("."))), reverse=True)
-    links = " Â· ".join(f"[{mc}]({url})" for mc, url in versions)
+    links = " · ".join(f"[{mc} · v{version}]({url})" if patch else f"[{mc}]({url})"
+                       for mc, version, url in versions)
     rows.append(f"**{loader}** Â· {links}")
 slug = matrix[0].get("curseSlug", matrix[0]["modName"])
 rows.append(f"[CurseForge](https://www.curseforge.com/minecraft/mc-mods/{slug}/files/all)")
@@ -120,7 +122,7 @@ if len(embed["description"].encode("utf-16-le")) // 2 > 4096:
 
 name = release.get("name") or release["tag_name"]
 label = "Issues Monitor" if product == "monitor" else product.title()
-heading = "AE2 Crafting " + label + " " + (name if product == "time" else tag_version)
+heading = "AE2 Crafting " + label + " " + ("patches" if patch else name if product == "time" else tag_version)
 content = "**" + heading + "**\n<" + release["html_url"] + ">"
 image_line = re.compile(r"(?m)^!\[[^\]\r\n]*\]\((https?://[^\s)\r\n]+)\)[ \t]*(?:\r?\n|$)")
 images = image_line.findall(body)

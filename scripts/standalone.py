@@ -26,8 +26,6 @@ def forge1165(core, time, guide):
     entries["META-INF/MANIFEST.MF"] = (
         b"Manifest-Version: 1.0\r\nMixinConfigs: ae2craftingcore.mixins.json,ae2craftingtime.mixins.json\r\n\r\n"
     )
-    version = time.name.removeprefix("ae2-crafting-time-").split("-")[0]
-    entries["META-INF/ae2-crafting-time-standalone.properties"] = f"version={version}\n".encode()
     return entries
 
 
@@ -44,8 +42,6 @@ def contents(target, core, time, guide):
     for key, jar in (("time", time), ("guide", guide)):
         stem = "ae2-crafting-" + key
         version = jar.name.removeprefix(stem + "-").split("-")[0]
-        if key == "time":
-            entries["META-INF/ae2-crafting-time-standalone.properties"] = f"version={version}\n".encode()
         path = f"{folder}/{stem}-{version}.jar"
         entries[path] = jar.read_bytes()
         if fabric:
@@ -64,6 +60,8 @@ def contents(target, core, time, guide):
 
 def main(mode, target, output, core, time, guide):
     entries = contents(target, core, time, guide)
+    version = output.name.removeprefix("ae2-crafting-time-standalone-").split("-")[0]
+    entries["META-INF/ae2-crafting-time-standalone.properties"] = f"version={version}\n".encode()
     if mode == "build":
         from zipfile import ZipInfo
         with ZipFile(output, "w") as jar:

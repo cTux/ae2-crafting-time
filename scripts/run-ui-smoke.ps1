@@ -706,6 +706,9 @@ try {
             throw "UI-smoke driver failed: step=$($result.failure.step) code=$($result.failure.code) expected=$($result.failure.expected) observed=$($result.failure.observed)"
         }
         $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath (Join-Path $root 'gradle/mod-versions.properties'))
+        foreach ($key in @($versions.Keys)) {
+            if ($versions["$key.$Target"]) { $versions[$key] = $versions["$key.$Target"] }
+        }
         $modVersion = $versions.timeVersion
         if ($caseScenario -eq "neoeco-baseline-cpu") { $modVersion = "1.3.1" }
         $managedPath = Join-Path $runtime "$modsDirectory\.ae2-crafting-time-run-mods.json"

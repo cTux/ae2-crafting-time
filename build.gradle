@@ -37,9 +37,17 @@ tasks.named('test') {
 def modVersions = new Properties()
 file('gradle/mod-versions.properties').withInputStream { modVersions.load(it) }
 
+ext.versionsForTarget = { String target ->
+    def resolved = new Properties()
+    modVersions.stringPropertyNames().findAll { it.endsWith('Version') }.each { key ->
+        resolved.setProperty(key, modVersions.getProperty(key + '.' + target, modVersions.getProperty(key)))
+    }
+    resolved
+}
+
 allprojects {
     group = 'com.ctux.ae2craftingtime'
-    version = modVersions.timeVersion
+    version = rootProject.versionsForTarget(projectDir.name).timeVersion
 
     repositories {
         mavenCentral()
