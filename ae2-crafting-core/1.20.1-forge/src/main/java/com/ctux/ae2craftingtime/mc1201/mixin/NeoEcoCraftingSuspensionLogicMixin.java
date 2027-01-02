@@ -12,13 +12,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic", remap = false, priority = 2100)
+@Mixin(
+        targets = "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic",
+        remap = false,
+        priority = 2100)
 public abstract class NeoEcoCraftingSuspensionLogicMixin implements NativePlayerPause {
-    @Shadow public abstract boolean isJobUserPaused();
-    @Shadow public abstract void setJobUserPaused(boolean paused);
+    @Shadow
+    public abstract boolean isJobUserPaused();
 
-    @Override public boolean ae2craftingtime$suspended() { return isJobUserPaused(); }
-    @Override public void ae2craftingtime$pausePlayer(boolean paused) { setJobUserPaused(paused); }
+    @Shadow
+    public abstract void setJobUserPaused(boolean paused);
+
+    @Override
+    public boolean ae2craftingtime$suspended() {
+        return isJobUserPaused();
+    }
+
+    @Override
+    public void ae2craftingtime$pausePlayer(boolean paused) {
+        setJobUserPaused(paused);
+    }
 
     @Inject(method = "setJobUserPaused", at = @At("HEAD"), cancellable = true)
     private void ae2craftingtime$gateNativePause(boolean paused, CallbackInfo ci) {
@@ -30,9 +43,13 @@ public abstract class NeoEcoCraftingSuspensionLogicMixin implements NativePlayer
         ae2craftingtime$syncPause();
     }
 
-    @Inject(method = "tickCraftingLogic(Lappeng/api/networking/energy/IEnergyService;Lappeng/me/service/CraftingService;)V",
+    @Inject(
+            method =
+                    "tickCraftingLogic(Lappeng/api/networking/energy/IEnergyService;Lappeng/me/service/CraftingService;)V",
             at = @At("HEAD"))
-    private void ae2craftingtime$refreshPause(CallbackInfo ci) { ae2craftingtime$syncPause(); }
+    private void ae2craftingtime$refreshPause(CallbackInfo ci) {
+        ae2craftingtime$syncPause();
+    }
 
     @Inject(method = "executeCrafting", at = @At("HEAD"), cancellable = true)
     private void ae2craftingtime$guardDispatch(CallbackInfoReturnable<Integer> cir) {

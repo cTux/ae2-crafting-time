@@ -1,13 +1,23 @@
 package com.ctux.split.core.internal;
 
-import appeng.api.networking.*;
-import com.ctux.ae2craftingtime.mc1201.JobHistory;
-import com.ctux.ae2craftingtime.mc1201.LegacyOutput;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridService;
+import appeng.api.networking.IGridServiceProvider;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.AEKey;
-import com.ctux.ae2craftingtime.core.*;
-import java.util.*;
+import com.ctux.ae2craftingtime.core.DebugEvent;
+import com.ctux.ae2craftingtime.core.DebugHub;
+import com.ctux.ae2craftingtime.core.IssueHistory;
+import com.ctux.ae2craftingtime.core.PacketLimits;
+import com.ctux.ae2craftingtime.mc1201.JobHistory;
+import com.ctux.ae2craftingtime.mc1201.LegacyOutput;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** AE2 12 exposes whole-job progress. Sample it once per second, never per menu viewer. */
@@ -23,6 +33,7 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
         }
         return history;
     }
+
     private final Map<ICraftingCPU, Watch> jobs = new IdentityHashMap<>();
     private int ticks;
 
@@ -32,7 +43,8 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
         this.grid = grid;
     }
 
-    @Override public void onServerEndTick() {
+    @Override
+    public void onServerEndTick() {
         if (++ticks < 20 || grid.isEmpty()) return;
         ticks = 0;
         var cpus = grid.getCraftingService().getCpus();
@@ -70,16 +82,20 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
         var positions = new LinkedHashSet<Long>();
         var level = grid.getPivot().getLevel();
         for (var node : grid.getNodes()) {
-            if (node.getLevel() != level || !(node.getOwner() instanceof BlockEntity host)) continue;
+            if (node.getLevel() != level || !(node.getOwner() instanceof BlockEntity host))
+                continue;
             var provider = node.getService(ICraftingProvider.class);
-            if (provider != null && provider.getAvailablePatterns().stream()
-                    .anyMatch(pattern -> pattern.getPrimaryOutput().what().equals(key))) {
+            if (provider != null
+                    && provider.getAvailablePatterns().stream()
+                            .anyMatch(pattern -> pattern.getPrimaryOutput().what().equals(key))) {
                 positions.add(host.getBlockPos().asLong());
                 if (positions.size() == PacketLimits.MAX_HIGHLIGHT_POSITIONS) break;
             }
         }
-        return new IssueHistory.Detail(key.getDisplayName().getString(),
-                level.dimension().location().toString(), List.copyOf(positions));
+        return new IssueHistory.Detail(
+                key.getDisplayName().getString(),
+                level.dimension().location().toString(),
+                List.copyOf(positions));
     }
 
     private void resolve(ICraftingCPU cpu, AEKey key) {
@@ -91,15 +107,28 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
         var watch = jobs.remove(cpu);
         if (watch == null) return;
         if (watch.progress.delayed()) resolve(cpu, watch.output);
-        report(cpu, watch.output, completed ? DebugEvent.Kind.JOB_FINISHED : DebugEvent.Kind.JOB_CANCELLED,
+        report(
+                cpu,
+                watch.output,
+                completed ? DebugEvent.Kind.JOB_FINISHED : DebugEvent.Kind.JOB_CANCELLED,
                 completed ? DebugEvent.Outcome.COMPLETED : DebugEvent.Outcome.CANCELLED);
         DebugHub.endJob(cpu);
     }
 
-    private static void report(ICraftingCPU cpu, AEKey key, DebugEvent.Kind kind, DebugEvent.Outcome outcome) {
+    private static void report(
+            ICraftingCPU cpu, AEKey key, DebugEvent.Kind kind, DebugEvent.Outcome outcome) {
         var token = DebugHub.job(cpu);
-        if (token != null) DebugHub.emit(DebugEvent.Side.SERVER, () -> DebugEvent.of(DebugEvent.Side.SERVER,
-                DebugEvent.Module.CORE, kind, token, DebugEvent.safeResource(LegacyOutput.id(key)), outcome));
+        if (token != null)
+            DebugHub.emit(
+                    DebugEvent.Side.SERVER,
+                    () ->
+                            DebugEvent.of(
+                                    DebugEvent.Side.SERVER,
+                                    DebugEvent.Module.CORE,
+                                    kind,
+                                    token,
+                                    DebugEvent.safeResource(LegacyOutput.id(key)),
+                                    outcome));
     }
 
     private void save() {
@@ -122,12 +151,21 @@ public final class GridIssues implements IGridService, IGridServiceProvider {
         for (int i = 0; i < Math.min(tag.size(), IssueHistory.LIMIT); i++) {
             var t = tag.getCompound(i);
             String output = t.getString("output");
-            if (!t.hasUUID("id") || net.minecraft.resources.ResourceLocation.tryParse(output) == null) continue;
-            var positions = Arrays.stream(t.getLongArray("providers")).limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS)
-                    .boxed().toList();
-            saved.add(new IssueHistory.Entry(t.getUUID("id"), t.getLong("tick"),
-                    new IssueHistory.Fault(output, "DELAYED"),
-                    new IssueHistory.Detail(t.getString("name"), t.getString("dimension"), positions), false));
+            if (!t.hasUUID("id")
+                    || net.minecraft.resources.ResourceLocation.tryParse(output) == null) continue;
+            var positions =
+                    Arrays.stream(t.getLongArray("providers"))
+                            .limit(PacketLimits.MAX_HIGHLIGHT_POSITIONS)
+                            .boxed()
+                            .toList();
+            saved.add(
+                    new IssueHistory.Entry(
+                            t.getUUID("id"),
+                            t.getLong("tick"),
+                            new IssueHistory.Fault(output, "DELAYED"),
+                            new IssueHistory.Detail(
+                                    t.getString("name"), t.getString("dimension"), positions),
+                            false));
         }
         history.restore(saved);
     }

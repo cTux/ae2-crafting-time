@@ -16,10 +16,10 @@ public record ProviderLocateC2S(String outputId) implements CustomPacketPayload 
         outputId = PacketLimits.checkedOutputId(outputId);
     }
 
-    public static final Type<ProviderLocateC2S> TYPE = new Type<>(
-            Identifier.fromNamespaceAndPath("ae2craftingtime", "provider_locate"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, ProviderLocateC2S> STREAM_CODEC = StreamCodec.ofMember(
-            ProviderLocateC2S::encode, ProviderLocateC2S::decode);
+    public static final Type<ProviderLocateC2S> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath("ae2craftingtime", "provider_locate"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ProviderLocateC2S> STREAM_CODEC =
+            StreamCodec.ofMember(ProviderLocateC2S::encode, ProviderLocateC2S::decode);
 
     @Override
     public Type<ProviderLocateC2S> type() {
@@ -35,13 +35,24 @@ public record ProviderLocateC2S(String outputId) implements CustomPacketPayload 
     }
 
     public static void handle(ProviderLocateC2S packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) {
-                ProviderLocateServer.locate(player, packet.outputId,
-                        (target, highlight) -> StatsNetwork.sendTo(target, new ProviderHighlightS2C(
-                                highlight.networkId(), highlight.dimensionId(), highlight.positions(),
-                                highlight.outputId(), highlight.durationSeconds(), highlight.plateOnly(), highlight.displayKey())));
-            }
-        });
+        context.enqueueWork(
+                () -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ProviderLocateServer.locate(
+                                player,
+                                packet.outputId,
+                                (target, highlight) ->
+                                        StatsNetwork.sendTo(
+                                                target,
+                                                new ProviderHighlightS2C(
+                                                        highlight.networkId(),
+                                                        highlight.dimensionId(),
+                                                        highlight.positions(),
+                                                        highlight.outputId(),
+                                                        highlight.durationSeconds(),
+                                                        highlight.plateOnly(),
+                                                        highlight.displayKey())));
+                    }
+                });
     }
 }

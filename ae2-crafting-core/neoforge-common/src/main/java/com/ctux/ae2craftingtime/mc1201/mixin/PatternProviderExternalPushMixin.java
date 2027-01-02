@@ -9,8 +9,14 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(PatternProviderLogic.class)
 public abstract class PatternProviderExternalPushMixin {
-    @Redirect(method = "pushPattern", at = @At(value = "INVOKE",
-            target = "Lappeng/api/crafting/IPatternDetails;supportsPushInputsToExternalInventory()Z"), remap = false)
+    @Redirect(
+            method = "pushPattern",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lappeng/api/crafting/IPatternDetails;supportsPushInputsToExternalInventory()Z"),
+            remap = false)
     private boolean ae2craftingtime$observeExternalPush(IPatternDetails pattern) {
         var supported = pattern.supportsPushInputsToExternalInventory();
         ProviderDispatchContext.externalPush(this, supported);

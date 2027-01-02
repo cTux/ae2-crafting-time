@@ -1,10 +1,15 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
 class RecurrentCampaignTest {
-    @Test void connectedAddonRouteRequiresTheExactPairAndReportedQuantity() {
+    @Test
+    void connectedAddonRouteRequiresTheExactPairAndReportedQuantity() {
         assertFalse(RecurrentCampaign.addonRoute(false, false));
         assertTrue(RecurrentCampaign.addonRoute(true, true));
         assertFalse(RecurrentCampaign.addonRoute(true, false));
@@ -14,16 +19,22 @@ class RecurrentCampaignTest {
         assertEquals(100, RecurrentCampaign.REQUESTED_AMOUNT);
     }
 
-    @Test void onlyTheExactLiveGridCanAcknowledgeTheObservedPlan() {
+    @Test
+    void onlyTheExactLiveGridCanAcknowledgeTheObservedPlan() {
         var grid = new Object();
         assertTrue(RecurrentCampaign.sameGrid(grid, grid));
         assertFalse(RecurrentCampaign.sameGrid(grid, new Object()));
         assertFalse(RecurrentCampaign.sameGrid(grid, null));
         assertFalse(RecurrentCampaign.sameGrid(null, null));
     }
-    @Test void oneClientCampaignSerializesEveryPhase() {
+
+    @Test
+    void oneClientCampaignSerializesEveryPhase() {
         for (var phase : java.util.List.of("initial", "grid", "swap", "complete")) {
-            var action = phase.equals("swap") ? "swapped" : phase.equals("complete") ? "captured" : phase;
+            var action =
+                    phase.equals("swap")
+                            ? "swapped"
+                            : phase.equals("complete") ? "captured" : phase;
             assertEquals("alpha", RecurrentCampaign.turn("", phase));
             assertTrue(RecurrentCampaign.allows(action, phase, false));
             assertFalse(RecurrentCampaign.allows("rejoined", phase, true));
@@ -32,7 +43,8 @@ class RecurrentCampaignTest {
         assertEquals("alpha", RecurrentCampaign.turn("swapped", "reconnect"));
     }
 
-    @Test void reconnectRequiresARealDisconnectAndNoOldPhaseActionIsAccepted() {
+    @Test
+    void reconnectRequiresARealDisconnectAndNoOldPhaseActionIsAccepted() {
         assertEquals("initial", RecurrentCampaign.phase(false, false, false, false));
         assertEquals("grid", RecurrentCampaign.phase(true, false, false, false));
         assertEquals("swap", RecurrentCampaign.phase(true, true, false, false));
@@ -48,11 +60,14 @@ class RecurrentCampaignTest {
         assertThrows(IllegalArgumentException.class, () -> RecurrentCampaign.turn("", "unknown"));
     }
 
-    @Test void capturedRoleStillReceivesAcknowledgementUntilItDisconnects() {
+    @Test
+    void capturedRoleStillReceivesAcknowledgementUntilItDisconnects() {
         assertTrue(RecurrentCampaign.publish(true, false, false));
         assertTrue(RecurrentCampaign.publish(true, true, true));
         assertFalse(RecurrentCampaign.publish(false, true, true));
-        assertThrows(IllegalStateException.class, () -> RecurrentCampaign.publish(false, true, false));
-        assertThrows(IllegalStateException.class, () -> RecurrentCampaign.publish(false, false, true));
+        assertThrows(
+                IllegalStateException.class, () -> RecurrentCampaign.publish(false, true, false));
+        assertThrows(
+                IllegalStateException.class, () -> RecurrentCampaign.publish(false, false, true));
     }
 }

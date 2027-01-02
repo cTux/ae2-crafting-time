@@ -16,15 +16,21 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.grid.crafting.execution.output.ECOCraftingOutputDelivery", remap = false)
+@Mixin(
+        targets =
+                "cn.dancingsnow.neoecoae.grid.crafting.execution.output.ECOCraftingOutputDelivery",
+        remap = false)
 public abstract class NeoEcoExactDeliveryMixin {
     @Shadow @Final private ECOCraftingCPULogic host;
-    @Unique private static final String AE2CT_COMPLETED =
+
+    @Unique
+    private static final String AE2CT_COMPLETED =
             "Lcn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic;"
                     + "recordCompletedCraftingWork(JLappeng/api/stacks/AEKeyType;)V";
 
     @ModifyArgs(method = "insertExactForJob", at = @At(value = "INVOKE", target = AE2CT_COMPLETED))
-    private void ae2craftingtime$exact(Args args, UUID id, AEKey key, BigInteger requested, Actionable mode) {
+    private void ae2craftingtime$exact(
+            Args args, UUID id, AEKey key, BigInteger requested, Actionable mode) {
         ((NeoEcoGridObserver) host).ae2craftingtime$accepted(key, args.get(0));
     }
 }

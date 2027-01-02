@@ -1,10 +1,15 @@
 package com.ctux.split.core.internal;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class JobProgressTest {
-    @Test void aDelayOpensOnceAndProgressRestartsTheClock() {
+    @Test
+    void aDelayOpensOnceAndProgressRestartsTheClock() {
         var initial = JobProgress.sample(null, 0, 100);
         assertFalse(initial.delayed());
         assertSame(initial, JobProgress.sample(initial, 0, 699));

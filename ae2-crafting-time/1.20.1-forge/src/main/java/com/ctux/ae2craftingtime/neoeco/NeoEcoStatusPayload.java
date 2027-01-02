@@ -19,7 +19,8 @@ public final class NeoEcoStatusPayload {
 
     public static TtcEstimate read(CompoundTag row) {
         var tag = row.getCompound(TTC);
-        if (!tag.contains("millis", Tag.TAG_DOUBLE) || !tag.contains("reliable", Tag.TAG_BYTE)) return null;
+        if (!tag.contains("millis", Tag.TAG_DOUBLE) || !tag.contains("reliable", Tag.TAG_BYTE))
+            return null;
         return NeoEcoStatusRows.decode(tag.getDouble("millis"), tag.getBoolean("reliable"));
     }
 }

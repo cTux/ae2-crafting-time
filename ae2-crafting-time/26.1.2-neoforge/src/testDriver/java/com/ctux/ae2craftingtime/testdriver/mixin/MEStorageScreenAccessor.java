@@ -16,5 +16,6 @@ public interface MEStorageScreenAccessor {
     Repo ae2craftingtime_test_driver$repo();
 
     @Invoker(value = "handleGridInventoryEntryMouseClick", remap = false)
-    void ae2craftingtime_test_driver$click(GridInventoryEntry entry, int button, ContainerInput clickType);
+    void ae2craftingtime_test_driver$click(
+            GridInventoryEntry entry, int button, ContainerInput clickType);
 }

@@ -16,15 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class NeoEcoLifecycleMixin {
     // Both ordinary and exact batches publish accepted crafts here.
     @Inject(method = "firePatternDispatched", at = @At("HEAD"))
-    private static void ae2craftingtime$dispatchEvent(ECOCraftingDispatchEvent event, CallbackInfo ci) {
+    private static void ae2craftingtime$dispatchEvent(
+            ECOCraftingDispatchEvent event, CallbackInfo ci) {
         if (!(event.job().cpu() instanceof ECOCraftingCPU cpu)) return;
         var observer = (NeoEcoGridObserver) cpu.getLogic();
         observer.ae2craftingtime$dispatchBatch(event.pattern(), event.dispatchedCrafts());
     }
 
     @Inject(method = "fireJobFinished", at = @At("HEAD"))
-    private static void ae2craftingtime$finishEvent(ECOCraftingJobContext job, ECOCraftingJobResult result,
-            CallbackInfo ci) {
+    private static void ae2craftingtime$finishEvent(
+            ECOCraftingJobContext job, ECOCraftingJobResult result, CallbackInfo ci) {
         if (job.cpu() instanceof ECOCraftingCPU cpu)
             ((NeoEcoGridObserver) cpu.getLogic()).ae2craftingtime$finished(result.successful());
     }

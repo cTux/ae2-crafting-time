@@ -25,10 +25,10 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.WritableLevelData;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.AfterAll;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import sun.misc.Unsafe;
 
 class TrinityCpuClockBoundaryTest {
@@ -48,7 +48,8 @@ class TrinityCpuClockBoundaryTest {
         }
         var loadedType = Class.forName("net.neoforged.fml.config.LoadedConfig");
         var modConfigType = Class.forName("net.neoforged.fml.config.ModConfig");
-        var constructor = loadedType.getDeclaredConstructor(CommentedConfig.class, Path.class, modConfigType);
+        var constructor =
+                loadedType.getDeclaredConstructor(CommentedConfig.class, Path.class, modConfigType);
         constructor.setAccessible(true);
         var loaded = constructor.newInstance(CommentedConfig.inMemory(), null, null);
         var field = Ae2CraftingTimeConfig.SPEC.getClass().getDeclaredField("loadedConfig");
@@ -64,10 +65,14 @@ class TrinityCpuClockBoundaryTest {
         sessionField().set(null, previousSession);
         var cache = ModConfigSpec.ConfigValue.class.getDeclaredField("cachedValue");
         cache.setAccessible(true);
-        previousConfigCache.forEach((value, old) -> {
-            try { cache.set(value, old); }
-            catch (IllegalAccessException failure) { throw new AssertionError(failure); }
-        });
+        previousConfigCache.forEach(
+                (value, old) -> {
+                    try {
+                        cache.set(value, old);
+                    } catch (IllegalAccessException failure) {
+                        throw new AssertionError(failure);
+                    }
+                });
         var field = Ae2CraftingTimeConfig.SPEC.getClass().getDeclaredField("loadedConfig");
         field.setAccessible(true);
         field.set(Ae2CraftingTimeConfig.SPEC, previousConfig);
@@ -77,12 +82,17 @@ class TrinityCpuClockBoundaryTest {
     void trinityCallbackClockReadsOwningWorldAgeRatherThanProcessTicks() throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        var levelData = (WritableLevelData) Proxy.newProxyInstance(
-                WritableLevelData.class.getClassLoader(), new Class<?>[] { WritableLevelData.class },
-                (proxy, method, args) -> {
-                    if (method.getName().equals("getGameTime")) return OLD_WORLD_TIME;
-                    throw new AssertionError("Unexpected level-data access: " + method.getName());
-                });
+        var levelData =
+                (WritableLevelData)
+                        Proxy.newProxyInstance(
+                                WritableLevelData.class.getClassLoader(),
+                                new Class<?>[] {WritableLevelData.class},
+                                (proxy, method, args) -> {
+                                    if (method.getName().equals("getGameTime"))
+                                        return OLD_WORLD_TIME;
+                                    throw new AssertionError(
+                                            "Unexpected level-data access: " + method.getName());
+                                });
         var level = (ServerLevel) unsafe().allocateInstance(ServerLevel.class);
         var dataField = Level.class.getDeclaredField("levelData");
         dataField.setAccessible(true);
@@ -93,17 +103,24 @@ class TrinityCpuClockBoundaryTest {
 
     @Test
     void missingOwnerFailsClosedInsideExistingObserver() throws Exception {
-        var observe = TrinityCpuLogicMixin.class.getDeclaredMethod("ae2craftingtime$observe", Runnable.class);
+        var observe =
+                TrinityCpuLogicMixin.class.getDeclaredMethod(
+                        "ae2craftingtime$observe", Runnable.class);
         observe.setAccessible(true);
-        for (var cpu : new FakeCpu[] { new FakeCpu(null), new FakeCpu(grid(null)),
-                new FakeCpu(grid(node(null))) }) {
+        for (var cpu :
+                new FakeCpu[] {
+                    new FakeCpu(null), new FakeCpu(grid(null)), new FakeCpu(grid(node(null)))
+                }) {
             var failure = assertThrows(InvocationTargetException.class, () -> callbackTick(cpu));
             assertInstanceOf(IllegalStateException.class, failure.getCause());
 
             var observer = (ProbeObserver) unsafe().allocateInstance(ProbeObserver.class);
             observer.cpu = cpu;
             var profiler = profiler();
-            var key = new ProfileKey("trinity-clock-boundary-" + System.identityHashCode(cpu), "minecraft:glass");
+            var key =
+                    new ProfileKey(
+                            "trinity-clock-boundary-" + System.identityHashCode(cpu),
+                            "minecraft:glass");
             profiler.start(key, cpu, 1, ProfileUnit.ITEM, OLD_WORLD_TIME - 100);
             profiler.complete(key, cpu, 1, OLD_WORLD_TIME - 80);
             profiler.flushCompletedSamples();
@@ -113,11 +130,18 @@ class TrinityCpuClockBoundaryTest {
             assertEquals(key, ProfilerBridge.activeJobGraph(cpu).orElseThrow().root());
             assertEquals(1, profiler.stats(key).orElseThrow().sampleCount());
             assertFalse(warned(observer));
-            observe.invoke(observer, (Runnable) () -> {
-                try { callbackTick(cpu); }
-                catch (InvocationTargetException error) { throw (IllegalStateException) error.getCause(); }
-                catch (ReflectiveOperationException error) { throw new AssertionError(error); }
-            });
+            observe.invoke(
+                    observer,
+                    (Runnable)
+                            () -> {
+                                try {
+                                    callbackTick(cpu);
+                                } catch (InvocationTargetException error) {
+                                    throw (IllegalStateException) error.getCause();
+                                } catch (ReflectiveOperationException error) {
+                                    throw new AssertionError(error);
+                                }
+                            });
             assertTrue(warned(observer));
             assertFalse(profiler.hasPending(key));
             assertTrue(profiler.jobEstimate(cpu).isEmpty());
@@ -211,22 +235,28 @@ class TrinityCpuClockBoundaryTest {
     }
 
     private static IGrid grid(IGridNode pivot) {
-        return (IGrid) Proxy.newProxyInstance(IGrid.class.getClassLoader(), new Class<?>[] { IGrid.class },
-                (proxy, method, args) -> {
-                    if (method.getName().equals("getPivot")) return pivot;
-                    throw new AssertionError("Unexpected grid access: " + method.getName());
-                });
+        return (IGrid)
+                Proxy.newProxyInstance(
+                        IGrid.class.getClassLoader(),
+                        new Class<?>[] {IGrid.class},
+                        (proxy, method, args) -> {
+                            if (method.getName().equals("getPivot")) return pivot;
+                            throw new AssertionError("Unexpected grid access: " + method.getName());
+                        });
     }
 
     private static IGridNode node(ServerLevel level) {
-        return (IGridNode) Proxy.newProxyInstance(IGridNode.class.getClassLoader(),
-                new Class<?>[] { IGridNode.class }, (proxy, method, args) -> {
-                    if (method.getName().equals("getLevel")) return level;
-                    throw new AssertionError("Unexpected node access: " + method.getName());
-                });
+        return (IGridNode)
+                Proxy.newProxyInstance(
+                        IGridNode.class.getClassLoader(),
+                        new Class<?>[] {IGridNode.class},
+                        (proxy, method, args) -> {
+                            if (method.getName().equals("getLevel")) return level;
+                            throw new AssertionError("Unexpected node access: " + method.getName());
+                        });
     }
 
-    public record FakeCpu(IGrid grid) { }
+    public record FakeCpu(IGrid grid) {}
 
     private static final class ProbeObserver extends TrinityCpuLogicMixin {
         private Object cpu;

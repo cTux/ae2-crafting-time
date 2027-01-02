@@ -15,16 +15,20 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Only a direct, single-target sawmill with one matching live recipe is authoritative. */
 public final class MekanismSawmillChanceDetector {
-    public static Map<AEKey, Integer> detect(ICraftingProvider provider, IPatternDetails pattern, KeyCounter[] inputs) {
+    public static Map<AEKey, Integer> detect(
+            ICraftingProvider provider, IPatternDetails pattern, KeyCounter[] inputs) {
         if (!(provider instanceof PatternProviderLogic logic) || inputs == null) return Map.of();
-        if (logic.getGrid() == null || !(logic.getGrid().getCraftingService() instanceof CraftingService crafting))
+        if (logic.getGrid() == null
+                || !(logic.getGrid().getCraftingService() instanceof CraftingService crafting))
             return Map.of();
         var providers = crafting.getProviders(pattern).iterator();
-        if (!providers.hasNext() || providers.next() != provider || providers.hasNext()) return Map.of();
+        if (!providers.hasNext() || providers.next() != provider || providers.hasNext())
+            return Map.of();
         var host = ((PatternProviderLogicHostAccessor) logic).ae2craftingtime$getHost();
         if (host == null || host.getTargets().size() != 1) return Map.of();
         var providerBlock = host.getBlockEntity();
-        if (providerBlock == null || !(providerBlock.getLevel() instanceof ServerLevel level)) return Map.of();
+        if (providerBlock == null || !(providerBlock.getLevel() instanceof ServerLevel level))
+            return Map.of();
         var target = providerBlock.getBlockPos().relative(host.getTargets().iterator().next());
         if (!(level.getBlockEntity(target) instanceof TileEntityPrecisionSawmill)) return Map.of();
 
@@ -32,7 +36,9 @@ public final class MekanismSawmillChanceDetector {
         long inputAmount = 0;
         for (var slot : inputs) {
             if (slot == null || slot.isEmpty()) continue;
-            if (slot.size() != 1 || !(slot.getFirstKey() instanceof AEItemKey item) || inputKey != null) return Map.of();
+            if (slot.size() != 1
+                    || !(slot.getFirstKey() instanceof AEItemKey item)
+                    || inputKey != null) return Map.of();
             inputKey = item;
             inputAmount = slot.get(item);
         }
@@ -45,14 +51,16 @@ public final class MekanismSawmillChanceDetector {
         var recipe = matching.get(0);
         if (recipe.getInput().getNeededAmount(stack) != inputAmount) return Map.of();
         var chance = recipe.getSecondaryChance();
-        if (!(chance > 0 && chance < 1) || recipe.getSecondaryOutputDefinition().size() != 1) return Map.of();
+        if (!(chance > 0 && chance < 1) || recipe.getSecondaryOutputDefinition().size() != 1)
+            return Map.of();
         var secondary = recipe.getSecondaryOutputDefinition().get(0);
         var outputKey = AEItemKey.of(secondary);
-        if (outputKey == null || recipe.getMainOutputDefinition().stream()
-                .anyMatch(main -> AEItemKey.matches(outputKey, main))) return Map.of();
+        if (outputKey == null
+                || recipe.getMainOutputDefinition().stream()
+                        .anyMatch(main -> AEItemKey.matches(outputKey, main))) return Map.of();
         for (var expected : pattern.getOutputs()) {
-            if (outputKey.getId().equals(expected.what().getId()) && !outputKey.equals(expected.what()))
-                return Map.of();
+            if (outputKey.getId().equals(expected.what().getId())
+                    && !outputKey.equals(expected.what())) return Map.of();
             if (outputKey.equals(expected.what()) && expected.amount() == secondary.getCount()) {
                 return Map.of(outputKey, (int) Math.round(chance * 10000));
             }
@@ -60,5 +68,5 @@ public final class MekanismSawmillChanceDetector {
         return Map.of();
     }
 
-    private MekanismSawmillChanceDetector() { }
+    private MekanismSawmillChanceDetector() {}
 }

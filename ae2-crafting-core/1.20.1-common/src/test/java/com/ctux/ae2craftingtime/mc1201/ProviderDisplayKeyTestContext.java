@@ -9,6 +9,4 @@ final class ProviderDisplayKeyTestContext {
     static Object persistence() {
         return null;
     }
-
-
 }

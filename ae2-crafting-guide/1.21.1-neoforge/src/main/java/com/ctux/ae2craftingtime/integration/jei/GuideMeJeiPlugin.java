@@ -20,7 +20,8 @@ public final class GuideMeJeiPlugin implements IModPlugin {
             ResourceLocation.fromNamespaceAndPath("ae2craftingtime", "guide");
     private static final ResourceLocation PLUGIN_ID =
             ResourceLocation.fromNamespaceAndPath("ae2craftingtime", "guideme");
-    private static final DefaultArtifactVersion LAST_GUIDEME_WITHOUT_JEI = new DefaultArtifactVersion("21.1.17");
+    private static final DefaultArtifactVersion LAST_GUIDEME_WITHOUT_JEI =
+            new DefaultArtifactVersion("21.1.17");
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -42,7 +43,8 @@ public final class GuideMeJeiPlugin implements IModPlugin {
                         }
 
                         @Override
-                        public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+                        public String getLegacyStringSubtypeInfo(
+                                ItemStack stack, UidContext context) {
                             return stack.getComponentsPatch().toString();
                         }
                     });
@@ -61,7 +63,8 @@ public final class GuideMeJeiPlugin implements IModPlugin {
     }
 
     private static boolean needsLocalFallback() {
-        return ModList.get().getModContainerById("guideme")
+        return ModList.get()
+                .getModContainerById("guideme")
                 .map(mod -> mod.getModInfo().getVersion().compareTo(LAST_GUIDEME_WITHOUT_JEI) <= 0)
                 .orElse(false);
     }

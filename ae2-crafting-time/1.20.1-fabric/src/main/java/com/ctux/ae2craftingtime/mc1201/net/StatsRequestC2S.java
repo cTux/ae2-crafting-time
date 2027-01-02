@@ -4,10 +4,9 @@ import com.ctux.ae2craftingtime.core.PacketLimits;
 import com.ctux.ae2craftingtime.core.RowStatsRequestId;
 import com.ctux.ae2craftingtime.mc1201.StatsNetwork;
 import com.ctux.ae2craftingtime.mc1201.StatsRequestHandler;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.List;
 
 public record StatsRequestC2S(List<String> keys, RowStatsRequestId requestId) {
     public StatsRequestC2S {
@@ -20,16 +19,25 @@ public record StatsRequestC2S(List<String> keys, RowStatsRequestId requestId) {
     }
 
     public static StatsRequestC2S decode(FriendlyByteBuf buffer) {
-        return new StatsRequestC2S(StatsPacketCodec.readKeys(buffer, "keys"), StatsPacketCodec.readRequestId(buffer));
+        return new StatsRequestC2S(
+                StatsPacketCodec.readKeys(buffer, "keys"), StatsPacketCodec.readRequestId(buffer));
     }
 
     public void handle(ServerPlayer player) {
         var response = StatsRequestHandler.collect(player, keys, requestId);
         if (response != null) {
-            StatsNetwork.sendTo(player, new StatsSnapshotS2C(keys, response.entries(), response.networkAmounts(),
-                    response.waitingTicks(), response.blockReasons(), response.chanceOutputs(), response.totalTtcEstimate(),
-                    response.cpuContext(), requestId));
+            StatsNetwork.sendTo(
+                    player,
+                    new StatsSnapshotS2C(
+                            keys,
+                            response.entries(),
+                            response.networkAmounts(),
+                            response.waitingTicks(),
+                            response.blockReasons(),
+                            response.chanceOutputs(),
+                            response.totalTtcEstimate(),
+                            response.cpuContext(),
+                            requestId));
         }
     }
-
 }

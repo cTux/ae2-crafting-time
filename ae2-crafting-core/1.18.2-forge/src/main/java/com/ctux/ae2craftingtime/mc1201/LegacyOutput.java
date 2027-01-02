@@ -8,7 +8,9 @@ public final class LegacyOutput {
     public static String id(AEKey key) {
         // AE2 11 defaults to minecraft:unknown for keys such as Applied Mekanistics gases.
         var id = key.getId();
-        if (id.equals(UNKNOWN) && key.getPrimaryKey() instanceof net.minecraftforge.registries.IForgeRegistryEntry<?> entry
+        if (id.equals(UNKNOWN)
+                && key.getPrimaryKey()
+                        instanceof net.minecraftforge.registries.IForgeRegistryEntry<?> entry
                 && entry.getRegistryName() != null) {
             return entry.getRegistryName().toString();
         }

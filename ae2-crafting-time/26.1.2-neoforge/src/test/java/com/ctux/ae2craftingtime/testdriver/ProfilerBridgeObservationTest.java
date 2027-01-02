@@ -16,15 +16,19 @@ class ProfilerBridgeObservationTest {
         var targets = new HashSet<String>();
         for (var method : ProfilerBridge.class.getDeclaredMethods()) {
             targets.add(method.getName());
-            targets.add(method.getName() + MethodType.methodType(method.getReturnType(), method.getParameterTypes())
-                    .descriptorString());
+            targets.add(
+                    method.getName()
+                            + MethodType.methodType(
+                                            method.getReturnType(), method.getParameterTypes())
+                                    .descriptorString());
         }
         var checked = new HashSet<String>();
         for (var handler : ProfilerBridgeObservationMixin.class.getDeclaredMethods()) {
             var inject = handler.getAnnotation(Inject.class);
             if (inject == null || inject.require() == 0) continue;
             checked.add(handler.getName());
-            assertTrue(Arrays.stream(inject.method()).anyMatch(targets::contains), handler::getName);
+            assertTrue(
+                    Arrays.stream(inject.method()).anyMatch(targets::contains), handler::getName);
         }
         assertTrue(checked.contains("accepted"));
     }

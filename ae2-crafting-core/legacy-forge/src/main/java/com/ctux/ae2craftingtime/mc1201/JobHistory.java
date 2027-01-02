@@ -16,7 +16,8 @@ public final class JobHistory extends SavedData {
     @Mod("ae2craftingcore")
     public static final class Bootstrap {
         public Bootstrap() {
-            appeng.api.networking.GridServices.register(com.ctux.split.core.internal.GridIssues.class,
+            appeng.api.networking.GridServices.register(
+                    com.ctux.split.core.internal.GridIssues.class,
                     com.ctux.split.core.internal.GridIssues.class);
         }
     }
@@ -41,7 +42,11 @@ public final class JobHistory extends SavedData {
     }
 
     private static JobHistory history(IGrid grid) {
-        return grid.getPivot().getLevel().getServer().overworld().getDataStorage()
+        return grid.getPivot()
+                .getLevel()
+                .getServer()
+                .overworld()
+                .getDataStorage()
                 .computeIfAbsent(JobHistory::load, JobHistory::new, "ae2craftingcore_jobs");
     }
 
@@ -50,8 +55,8 @@ public final class JobHistory extends SavedData {
     }
 
     private static long amount(GenericStack output) {
-        return ProfileAmounts.normalize(LegacyOutput.id(output.what()),
-                output.what().getAmountPerUnit(), output.amount());
+        return ProfileAmounts.normalize(
+                LegacyOutput.id(output.what()), output.what().getAmountPerUnit(), output.amount());
     }
 
     public static void record(IGrid grid, CraftingJobStatus job) {
@@ -59,14 +64,20 @@ public final class JobHistory extends SavedData {
         var data = history(grid);
         var output = job.crafting();
         var key = key(grid, output);
-        data.profiler.recordJob(key, ProfileAmounts.unit(key.outputId(), output.what().getAmountPerUnit()),
-                amount(output), job.elapsedTimeNanos());
+        data.profiler.recordJob(
+                key,
+                ProfileAmounts.unit(key.outputId(), output.what().getAmountPerUnit()),
+                amount(output),
+                job.elapsedTimeNanos());
         data.setDirty();
     }
 
     public static double rate(IGrid grid, GenericStack output) {
-        return history(grid).profiler.stats(key(grid, output))
-                .map(stats -> stats.amountPerSecond() / amount(output)).orElse(0d);
+        return history(grid)
+                .profiler
+                .stats(key(grid, output))
+                .map(stats -> stats.amountPerSecond() / amount(output))
+                .orElse(0d);
     }
 
     public static long estimate(IGrid grid, GenericStack output, long elapsed) {
@@ -76,7 +87,8 @@ public final class JobHistory extends SavedData {
     private static JobHistory load(CompoundTag tag) {
         var data = new JobHistory();
         data.incidents = tag.getCompound("incidents");
-        data.profiler.loadSamples(PersistedSamplesTag.readOutputs(tag.getList("outputs", Tag.TAG_COMPOUND)));
+        data.profiler.loadSamples(
+                PersistedSamplesTag.readOutputs(tag.getList("outputs", Tag.TAG_COMPOUND)));
         return data;
     }
 

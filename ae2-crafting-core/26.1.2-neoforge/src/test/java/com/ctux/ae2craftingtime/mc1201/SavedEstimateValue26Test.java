@@ -1,6 +1,10 @@
 package com.ctux.ae2craftingtime.mc1201;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ctux.ae2craftingtime.core.CraftingJobEstimate;
 import com.ctux.ae2craftingtime.core.CraftingJobEstimateCodec;
@@ -19,7 +23,7 @@ class SavedEstimateValue26Test {
     @Test
     void neoEcoKeepsTheEstimateInsideAnExistingJobOnly() {
         var root = new CompoundTag();
-        var bytes = new byte[]{1, 2, 3};
+        var bytes = new byte[] {1, 2, 3};
         SavedEstimateTag.write(root, Optional.of(bytes));
         assertFalse(root.contains("job"));
         assertNull(SavedEstimateTag.read(root));
@@ -40,14 +44,18 @@ class SavedEstimateValue26Test {
     }
 
     private static byte[] read(CompoundTag tag) {
-        return SavedEstimateValue.read(TagValueInput.create(ProblemReporter.DISCARDING, RegistryAccess.EMPTY, tag));
+        return SavedEstimateValue.read(
+                TagValueInput.create(ProblemReporter.DISCARDING, RegistryAccess.EMPTY, tag));
     }
 
     @Test
     void valueJobBoundaryPreservesUnrelatedFieldsAndRejectsLegacyOrMalformedData() {
         var root = new ProfileKey("network", "minecraft:stone");
-        var bytes = CraftingJobEstimateCodec.encode(UUID.randomUUID(),
-                new CraftingJobEstimate(root, Map.of(root, 3L), Map.of())).orElseThrow();
+        var bytes =
+                CraftingJobEstimateCodec.encode(
+                                UUID.randomUUID(),
+                                new CraftingJobEstimate(root, Map.of(root, 3L), Map.of()))
+                        .orElseThrow();
         var writer = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
         writer.putString("cpuName", "Saved CPU");
         var job = writer.child("job");
@@ -56,8 +64,13 @@ class SavedEstimateValue26Test {
         var tag = writer.buildResult();
         assertEquals("Saved CPU", tag.getStringOr("cpuName", ""));
         assertEquals(3, tag.getCompoundOrEmpty("job").getLongOr("remainingAmount", 0));
-        assertEquals(3L, CraftingJobEstimateCodec.decode(read(tag)).orElseThrow()
-                .graph().remainingAmounts().get(root));
+        assertEquals(
+                3L,
+                CraftingJobEstimateCodec.decode(read(tag))
+                        .orElseThrow()
+                        .graph()
+                        .remainingAmounts()
+                        .get(root));
 
         var legacy = new CompoundTag();
         legacy.putString("cpuName", "Legacy CPU");
@@ -81,8 +94,10 @@ class SavedEstimateValue26Test {
         var tag = writer.buildResult();
         assertFalse(tag.getCompoundOrEmpty("job").contains("ae2craftingtime:estimate"));
         assertEquals(7, tag.getCompoundOrEmpty("job").getIntOr("unrelated", 0));
-        tag.getCompoundOrEmpty("job").putByteArray("ae2craftingtime:estimate",
-                new byte[CraftingJobEstimateCodec.MAX_BYTES + 1]);
+        tag.getCompoundOrEmpty("job")
+                .putByteArray(
+                        "ae2craftingtime:estimate",
+                        new byte[CraftingJobEstimateCodec.MAX_BYTES + 1]);
         assertNull(read(tag));
         assertEquals(7, tag.getCompoundOrEmpty("job").getIntOr("unrelated", 0));
     }

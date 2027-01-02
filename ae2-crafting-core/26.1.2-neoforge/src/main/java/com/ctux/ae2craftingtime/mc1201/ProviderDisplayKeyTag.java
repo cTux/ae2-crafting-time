@@ -8,7 +8,9 @@ import net.minecraft.nbt.Tag;
 /** AE2's typed key persistence boundary. Unknown optional key types lose only the icon. */
 public final class ProviderDisplayKeyTag {
     public static CompoundTag write(AEKey key, Object registries) {
-        if (key == null || !(registries instanceof DynamicOps<?> ops) || !(ops.empty() instanceof Tag)) {
+        if (key == null
+                || !(registries instanceof DynamicOps<?> ops)
+                || !(ops.empty() instanceof Tag)) {
             return null;
         }
         try {
@@ -20,7 +22,9 @@ public final class ProviderDisplayKeyTag {
     }
 
     public static AEKey read(CompoundTag tag, Object registries) {
-        if (tag == null || !(registries instanceof DynamicOps<?> ops) || !(ops.empty() instanceof Tag)) {
+        if (tag == null
+                || !(registries instanceof DynamicOps<?> ops)
+                || !(ops.empty() instanceof Tag)) {
             return null;
         }
         try {
@@ -35,6 +39,5 @@ public final class ProviderDisplayKeyTag {
         return (DynamicOps<Tag>) ops;
     }
 
-    private ProviderDisplayKeyTag() {
-    }
+    private ProviderDisplayKeyTag() {}
 }

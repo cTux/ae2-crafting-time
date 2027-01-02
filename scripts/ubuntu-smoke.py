@@ -66,7 +66,7 @@ def stage_fixtures(root, stage, target):
     # Reduced Forge graphs and Fabric both need the dimension-free level.dat.
     fixtures = ("1.20.1-forge", "1.20.1-fabric") if target.startswith("1.20.1-") else (target,)
     for fixture in fixtures:
-        saves = Path("versions") / fixture / "run/saves/ae2-crafting-time"
+        saves = Path("test-fixtures/clients") / fixture / "saves/ae2-crafting-time"
         shutil.copytree(root / saves, stage / saves)
 
 

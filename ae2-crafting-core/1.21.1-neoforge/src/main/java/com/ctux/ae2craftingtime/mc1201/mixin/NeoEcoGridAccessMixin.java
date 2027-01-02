@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic", remap = false)
+@Mixin(
+        targets = "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic",
+        remap = false)
 public abstract class NeoEcoGridAccessMixin implements NeoEcoAccess {
     @Shadow @Final public ECOCraftingCPU cpu;
 

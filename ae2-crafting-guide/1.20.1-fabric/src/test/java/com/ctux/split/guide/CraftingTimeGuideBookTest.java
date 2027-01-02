@@ -13,10 +13,14 @@ import org.junit.jupiter.api.Test;
 class CraftingTimeGuideBookTest {
     @Test
     void onlyGuideRecipeMarksVanillaBook() {
-        try (var resource = getClass().getResourceAsStream("/data/ae2craftingtime/recipes/guide_book.json")) {
+        try (var resource =
+                getClass().getResourceAsStream("/data/ae2craftingtime/recipes/guide_book.json")) {
             assertNotNull(resource);
-            var recipe = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8)).getAsJsonObject();
-            assertEquals("minecraft:book", recipe.getAsJsonObject("result").get("item").getAsString());
+            var recipe =
+                    JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8))
+                            .getAsJsonObject();
+            assertEquals(
+                    "minecraft:book", recipe.getAsJsonObject("result").get("item").getAsString());
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }

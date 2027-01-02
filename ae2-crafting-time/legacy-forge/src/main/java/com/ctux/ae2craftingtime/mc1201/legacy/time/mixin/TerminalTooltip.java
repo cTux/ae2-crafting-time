@@ -13,12 +13,20 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(value = MEStorageScreen.class, remap = false)
 abstract class TerminalTooltip {
-    @ModifyVariable(method = "renderGridInventoryEntryTooltip", at = @At("STORE"), ordinal = 0, require = 0)
-    private List<Component> craftingTimeTooltip(List<Component> lines, PoseStack pose, GridInventoryEntry entry,
-            int x, int y) {
-        if (entry.isCraftable() && ((MEStorageScreen<?>) (Object) this).getMenu() instanceof RateMenu menu
+    @ModifyVariable(
+            method = "renderGridInventoryEntryTooltip",
+            at = @At("STORE"),
+            ordinal = 0,
+            require = 0)
+    private List<Component> craftingTimeTooltip(
+            List<Component> lines, PoseStack pose, GridInventoryEntry entry, int x, int y) {
+        if (entry.isCraftable()
+                && ((MEStorageScreen<?>) (Object) this).getMenu() instanceof RateMenu menu
                 && menu.outputRates() != null) {
-            lines.add(TimeDisplay.label(menu.outputRates().seconds(entry.getWhat(), entry.getWhat().getAmountPerUnit())));
+            lines.add(
+                    TimeDisplay.label(
+                            menu.outputRates()
+                                    .seconds(entry.getWhat(), entry.getWhat().getAmountPerUnit())));
         }
         return lines;
     }

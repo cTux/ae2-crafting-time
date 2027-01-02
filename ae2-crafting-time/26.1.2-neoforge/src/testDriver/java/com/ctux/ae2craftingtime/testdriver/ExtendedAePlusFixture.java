@@ -21,14 +21,21 @@ final class ExtendedAePlusFixture extends AddonCpuFixture<BlockPos> {
     @Override
     protected BlockPos place(ServerPlayer player, FixtureMarker marker) {
         var level = player.level();
-        var pos = new BlockPos(marker.terminal().x() + 2, marker.terminal().y(), marker.terminal().z());
-        var block = BuiltInRegistries.BLOCK.getOptional(
-                Identifier.fromNamespaceAndPath("extendedae_plus", "mirror_pattern_provider")).orElseThrow();
+        var pos =
+                new BlockPos(
+                        marker.terminal().x() + 2, marker.terminal().y(), marker.terminal().z());
+        var block =
+                BuiltInRegistries.BLOCK
+                        .getOptional(
+                                Identifier.fromNamespaceAndPath(
+                                        "extendedae_plus", "mirror_pattern_provider"))
+                        .orElseThrow();
         var original = (PatternProviderBlockEntity) level.getBlockEntity(pos);
         var patterns = original.getLogic().getPatternInv();
         var pattern = patterns.getStackInSlot(0).copy();
         patterns.setItemDirect(0, ItemStack.EMPTY);
-        level.setBlockAndUpdate(pos.south(2), AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        level.setBlockAndUpdate(
+                pos.south(2), AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
         var master = (PatternProviderBlockEntity) level.getBlockEntity(pos.south(2));
         master.getLogic().getPatternInv().setItemDirect(0, pattern);
         master.getLogic().updatePatterns();
@@ -46,8 +53,12 @@ final class ExtendedAePlusFixture extends AddonCpuFixture<BlockPos> {
         try {
             var type = mirror.getClass();
             if (!(boolean) type.getMethod("hasMasterBinding").invoke(mirror)
-                    && !(boolean) type.getMethod("bindToMaster", GlobalPos.class).invoke(mirror,
-                            GlobalPos.of(level.dimension(), master.getBlockPos()))) {
+                    && !(boolean)
+                            type.getMethod("bindToMaster", GlobalPos.class)
+                                    .invoke(
+                                            mirror,
+                                            GlobalPos.of(
+                                                    level.dimension(), master.getBlockPos()))) {
                 throw new IllegalStateException("Plus mirror rejected the master");
             }
             if (type.getMethod("getMaster").invoke(mirror) != master) {
@@ -59,12 +70,20 @@ final class ExtendedAePlusFixture extends AddonCpuFixture<BlockPos> {
         var terminal = (IInWorldGridNodeHost) level.getBlockEntity(pos.west(2));
         var source = terminal.getGridNode(Direction.NORTH);
         if (node.getGrid() != source.getGrid()) GridHelper.createConnection(source, node);
-        return node.isActive() && !master.getMainNode().isActive()
-                && source.getGrid().getCraftingService().getCraftingFor(AEItemKey.of(Items.FURNACE)).size() == 1;
+        return node.isActive()
+                && !master.getMainNode().isActive()
+                && source.getGrid()
+                                .getCraftingService()
+                                .getCraftingFor(AEItemKey.of(Items.FURNACE))
+                                .size()
+                        == 1;
     }
 
     @Override
     protected ICraftingCPU cpu(ServerPlayer player, BlockPos pos, IGrid grid) {
-        return grid.getCraftingService().getCpus().stream().filter(cpu -> !cpu.isBusy()).findFirst().orElse(null);
+        return grid.getCraftingService().getCpus().stream()
+                .filter(cpu -> !cpu.isBusy())
+                .findFirst()
+                .orElse(null);
     }
 }

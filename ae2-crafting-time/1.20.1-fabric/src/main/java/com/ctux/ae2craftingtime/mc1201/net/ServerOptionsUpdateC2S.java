@@ -13,5 +13,7 @@ public record ServerOptionsUpdateC2S(byte[] bytes) {
         return new ServerOptionsUpdateC2S(buffer.readByteArray(64));
     }
 
-    public void handle(ServerPlayer sender) { ServerOptionsRuntime.accept(sender, bytes); }
+    public void handle(ServerPlayer sender) {
+        ServerOptionsRuntime.accept(sender, bytes);
+    }
 }

@@ -3,6 +3,8 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 
+apply from: rootProject.file('gradle/port-sources.gradle')
+
 base {
     archivesName = 'ae2-crafting-time-1.21.1-NeoForge'
 }

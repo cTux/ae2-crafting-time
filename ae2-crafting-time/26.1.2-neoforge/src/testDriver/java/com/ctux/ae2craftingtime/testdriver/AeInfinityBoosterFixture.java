@@ -7,12 +7,11 @@ import appeng.blockentity.networking.WirelessAccessPointBlockEntity;
 import appeng.core.definitions.AEItems;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
+import java.util.Objects;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
-
-import java.util.Objects;
 
 final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
     @Override
@@ -44,23 +43,37 @@ final class AeInfinityBoosterFixture extends WirelessTerminalFixture {
     }
 
     @Override
-    ItemStack finishSetup(ServerPlayer player, FixtureMarker marker, IGrid grid,
-            WirelessAccessPointBlockEntity accessPoint, ItemStack stack) {
-        var card = BuiltInRegistries.ITEM.getOptional(
-                Objects.requireNonNull(Identifier.tryBuild(modId(), "infinity_card"))).orElse(null);
+    ItemStack finishSetup(
+            ServerPlayer player,
+            FixtureMarker marker,
+            IGrid grid,
+            WirelessAccessPointBlockEntity accessPoint,
+            ItemStack stack) {
+        var card =
+                BuiltInRegistries.ITEM
+                        .getOptional(
+                                Objects.requireNonNull(
+                                        Identifier.tryBuild(modId(), "infinity_card")))
+                        .orElse(null);
         var normalRange = accessPoint.getRange();
-        if (card == null || !accessPoint.getInternalInventory().addItems(new ItemStack(card)).isEmpty()) {
-            throw new IllegalStateException("AEInfinityBooster Infinity Card could not be installed");
+        if (card == null
+                || !accessPoint.getInternalInventory().addItems(new ItemStack(card)).isEmpty()) {
+            throw new IllegalStateException(
+                    "AEInfinityBooster Infinity Card could not be installed");
         }
         var position = accessPoint.getBlockPos();
         var level = player.level();
         level.setChunkForced(position.getX() >> 4, position.getZ() >> 4, true);
         player.teleportTo(position.getX() + normalRange + 64, position.getY() + 1, position.getZ());
-        if (player.distanceToSqr(position.getX(), position.getY(), position.getZ()) <= normalRange * normalRange) {
-            throw new IllegalStateException("wireless range fixture did not move beyond normal range");
+        if (player.distanceToSqr(position.getX(), position.getY(), position.getZ())
+                <= normalRange * normalRange) {
+            throw new IllegalStateException(
+                    "wireless range fixture did not move beyond normal range");
         }
-        var output = BuiltInRegistries.ITEM.getOptional(
-                Objects.requireNonNull(Identifier.tryParse(marker.outputId()))).orElse(null);
+        var output =
+                BuiltInRegistries.ITEM
+                        .getOptional(Objects.requireNonNull(Identifier.tryParse(marker.outputId())))
+                        .orElse(null);
         if (output == null) {
             throw new IllegalStateException("fixture output is unavailable");
         }

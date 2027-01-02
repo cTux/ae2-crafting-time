@@ -14,11 +14,16 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCards", remap = false)
 public abstract class NeoEcoStatusCardMixin {
-    @ModifyVariable(method = "item(Ljava/util/List;Lcn/dancingsnow/neoecoae/gui/computation/ComputationCpuItemEntry;Z)"
-            + "Lcn/dancingsnow/neoecoae/platform/ui/runtime/gui/ui/utils/ModularUITooltipComponent;",
-            at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
-    private static List<Component> ae2craftingtime$cardTime(List<Component> tooltip, List<Component> ignored,
-            @Coerce Object entry, boolean exact) {
+    @ModifyVariable(
+            method =
+                    "item(Ljava/util/List;Lcn/dancingsnow/neoecoae/gui/computation/ComputationCpuItemEntry;Z)"
+                            + "Lcn/dancingsnow/neoecoae/platform/ui/runtime/gui/ui/utils/ModularUITooltipComponent;",
+            at = @At("HEAD"),
+            argsOnly = true,
+            ordinal = 0,
+            require = 0)
+    private static List<Component> ae2craftingtime$cardTime(
+            List<Component> tooltip, List<Component> ignored, @Coerce Object entry, boolean exact) {
         if (!(entry instanceof NeoEcoStatusEntry row)) return tooltip;
         var estimate = NeoEcoStatusText.estimate(row);
         if (estimate == null) return tooltip;

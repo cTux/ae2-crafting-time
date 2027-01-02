@@ -9,7 +9,8 @@ public final class TrinityGraphObservation {
     private static ProfileKey root;
     private static long remaining = -1;
 
-    public static synchronized void capture(Object observedScope, CraftingJobEstimate.Snapshot snapshot) {
+    public static synchronized void capture(
+            Object observedScope, CraftingJobEstimate.Snapshot snapshot) {
         scope = observedScope;
         root = snapshot.root();
         remaining = snapshot.remainingAmounts().getOrDefault(root, -1L);

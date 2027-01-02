@@ -6,23 +6,22 @@ import appeng.api.networking.IGrid;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.security.IActionSource;
+import com.breakinblocks.neovitae.api.recipe.AraVitaeRecipe;
 import com.edgemq.bmaddon.ae2.BloodAltarPatternDetails;
 import com.edgemq.bmaddon.blockentity.BloodAltarAssemblerBlockEntity;
 import com.edgemq.bmaddon.item.BloodAltarPatternItem;
 import com.edgemq.bmaddon.registry.BMAddonItems;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
-import com.breakinblocks.neovitae.api.recipe.AraVitaeRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.Objects;
 
 final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
     @Override
@@ -31,9 +30,12 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
             throw new IllegalStateException("fixture player is unavailable");
         }
         var level = player.level();
-        var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
-        var assemblerBlock = BuiltInRegistries.BLOCK.getValue(
-                Objects.requireNonNull(Identifier.tryBuild("bmaddon", "blood_altar_assembler")));
+        var terminal =
+                new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
+        var assemblerBlock =
+                BuiltInRegistries.BLOCK.getValue(
+                        Objects.requireNonNull(
+                                Identifier.tryBuild("bmaddon", "blood_altar_assembler")));
         if (assemblerBlock == null) {
             throw new IllegalStateException("BM Addon Blood Assembler is unavailable");
         }
@@ -53,18 +55,26 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
             throw new IllegalStateException("fixture player is unavailable");
         }
         var level = player.level();
-        if (!(level.getBlockEntity(placement.assembler) instanceof BloodAltarAssemblerBlockEntity assembler)) {
+        if (!(level.getBlockEntity(placement.assembler)
+                instanceof BloodAltarAssemblerBlockEntity assembler)) {
             throw new IllegalStateException("BM Addon Blood Assembler was not placed");
         }
         if (!assembler.getMainNode().isReady()) {
             return false;
         }
-        if (!(level.getBlockEntity(placement.terminal) instanceof IInWorldGridNodeHost terminalHost)) {
+        if (!(level.getBlockEntity(placement.terminal)
+                instanceof IInWorldGridNodeHost terminalHost)) {
             throw new IllegalStateException("BM Addon fixture terminal is unavailable");
         }
-        var terminalNode = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("BM Addon fixture terminal node is unavailable"));
+        var terminalNode =
+                Arrays.stream(Direction.values())
+                        .map(terminalHost::getGridNode)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "BM Addon fixture terminal node is unavailable"));
         var assemblerNode = assembler.getMainNode().getNode();
         if (assemblerNode == null) {
             throw new IllegalStateException("BM Addon Blood Assembler node is unavailable");
@@ -90,38 +100,68 @@ final class BmAddonFixture extends AddonCpuFixture<BmAddonFixture.Placement> {
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
         return grid.getCraftingService().getCpus().stream()
                 .filter(candidate -> !candidate.isBusy())
-                .findFirst().orElse(null);
+                .findFirst()
+                .orElse(null);
     }
 
-    private static void installPattern(IGrid grid, ServerLevel level, BloodAltarAssemblerBlockEntity assembler,
+    private static void installPattern(
+            IGrid grid,
+            ServerLevel level,
+            BloodAltarAssemblerBlockEntity assembler,
             Placement placement) {
         var recipe = recipe(level, assembler);
-        var input = BuiltInRegistries.ITEM.stream().map(ItemStack::new)
-                .filter(((AraVitaeRecipe) recipe.value()).getInput()::test).findFirst().orElseThrow();
+        var input =
+                BuiltInRegistries.ITEM.stream()
+                        .map(ItemStack::new)
+                        .filter(((AraVitaeRecipe) recipe.value()).getInput()::test)
+                        .findFirst()
+                        .orElseThrow();
         input.setCount(1);
         var pattern = new ItemStack(BMAddonItems.BLOOD_ALTAR_PATTERN.get());
-        BloodAltarPatternItem.encode(pattern, recipe.id().identifier(), (AraVitaeRecipe) recipe.value(), input);
-        var details = BloodAltarPatternDetails.create(level, pattern, recipe.id().identifier(), (AraVitaeRecipe) recipe.value())
-                .orElseThrow(() -> new IllegalStateException("BM Addon pattern could not be decoded"));
+        BloodAltarPatternItem.encode(
+                pattern, recipe.id().identifier(), (AraVitaeRecipe) recipe.value(), input);
+        var details =
+                BloodAltarPatternDetails.create(
+                                level,
+                                pattern,
+                                recipe.id().identifier(),
+                                (AraVitaeRecipe) recipe.value())
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "BM Addon pattern could not be decoded"));
         assembler.getPatternInventory().setItemDirect(0, pattern);
         var storage = grid.getStorageService().getInventory();
         for (var requirement : details.getInputs()) {
             var stack = requirement.getPossibleInputs()[0];
             var amount = stack.amount() * requirement.getMultiplier();
-            if (storage.insert(stack.what(), amount, Actionable.MODULATE, IActionSource.empty()) != amount) {
-                throw new IllegalStateException("BM Addon fixture input could not be inserted: " + stack.what() + " x " + amount);
+            if (storage.insert(stack.what(), amount, Actionable.MODULATE, IActionSource.empty())
+                    != amount) {
+                throw new IllegalStateException(
+                        "BM Addon fixture input could not be inserted: "
+                                + stack.what()
+                                + " x "
+                                + amount);
             }
         }
         placement.outputId = details.getPrimaryOutput().what().getId().toString();
     }
 
-    private static RecipeHolder<?> recipe(ServerLevel level, BloodAltarAssemblerBlockEntity assembler) {
+    private static RecipeHolder<?> recipe(
+            ServerLevel level, BloodAltarAssemblerBlockEntity assembler) {
         return level.getServer().getRecipeManager().getRecipes().stream()
-                .filter(holder -> holder.value() instanceof AraVitaeRecipe recipe
-                        && recipe.getMinTier() <= assembler.getBloodMagicRecipeTierLimit()
-                        && !recipe.getInput().isEmpty() && !recipe.getResult().isEmpty())
+                .filter(
+                        holder ->
+                                holder.value() instanceof AraVitaeRecipe recipe
+                                        && recipe.getMinTier()
+                                                <= assembler.getBloodMagicRecipeTierLimit()
+                                        && !recipe.getInput().isEmpty()
+                                        && !recipe.getResult().isEmpty())
                 .min(Comparator.comparing(holder -> holder.id().toString()))
-                .orElseThrow(() -> new IllegalStateException("BM Addon has no usable tier-1 NeoVitae recipe"));
+                .orElseThrow(
+                        () ->
+                                new IllegalStateException(
+                                        "BM Addon has no usable tier-1 NeoVitae recipe"));
     }
 
     static final class Placement {

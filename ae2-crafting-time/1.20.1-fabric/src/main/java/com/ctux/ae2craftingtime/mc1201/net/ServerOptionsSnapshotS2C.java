@@ -1,7 +1,7 @@
 package com.ctux.ae2craftingtime.mc1201.net;
 
-import com.ctux.ae2craftingtime.mc1201.ClientServerOptions;
 import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
+import com.ctux.ae2craftingtime.mc1201.ClientServerOptions;
 import net.minecraft.network.FriendlyByteBuf;
 
 public record ServerOptionsSnapshotS2C(byte[] bytes) {

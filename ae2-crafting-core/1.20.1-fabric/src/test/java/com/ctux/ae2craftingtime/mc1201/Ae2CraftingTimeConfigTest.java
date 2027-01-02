@@ -11,8 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class Ae2CraftingTimeConfigTest {
-    @TempDir
-    Path directory;
+    @TempDir Path directory;
 
     private Path config;
 

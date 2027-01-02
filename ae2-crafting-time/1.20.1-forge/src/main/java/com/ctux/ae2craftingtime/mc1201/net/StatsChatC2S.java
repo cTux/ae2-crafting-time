@@ -23,18 +23,22 @@ public record StatsChatC2S(String outputId, long amount, StatsChatAction action)
     }
 
     public static StatsChatC2S decode(FriendlyByteBuf buffer) {
-        return new StatsChatC2S(buffer.readUtf(PacketLimits.MAX_OUTPUT_ID_LENGTH), buffer.readVarLong(),
+        return new StatsChatC2S(
+                buffer.readUtf(PacketLimits.MAX_OUTPUT_ID_LENGTH),
+                buffer.readVarLong(),
                 buffer.readEnum(StatsChatAction.class));
     }
 
     public static void handle(StatsChatC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                StatsChatServer.handle(player, packet.outputId, packet.amount, packet.action);
-            }
-        });
+        context.enqueueWork(
+                () -> {
+                    ServerPlayer player = context.getSender();
+                    if (player != null) {
+                        StatsChatServer.handle(
+                                player, packet.outputId, packet.amount, packet.action);
+                    }
+                });
         context.setPacketHandled(true);
     }
 }

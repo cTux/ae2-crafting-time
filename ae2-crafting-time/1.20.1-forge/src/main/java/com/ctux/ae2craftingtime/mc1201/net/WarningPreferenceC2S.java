@@ -14,12 +14,14 @@ public record WarningPreferenceC2S(boolean receive) {
         return new WarningPreferenceC2S(buffer.readBoolean());
     }
 
-    public static void handle(WarningPreferenceC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
+    public static void handle(
+            WarningPreferenceC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() -> {
-            var sender = context.getSender();
-            if (sender != null) WarningPreferenceServer.set(sender, packet.receive);
-        });
+        context.enqueueWork(
+                () -> {
+                    var sender = context.getSender();
+                    if (sender != null) WarningPreferenceServer.set(sender, packet.receive);
+                });
         context.setPacketHandled(true);
     }
 }

@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
     @Inject(method = "render", at = @At("TAIL"))
-    private void ae2craftingtime_test_driver$afterFrame(float delta, long nanos, boolean tick, CallbackInfo ci) {
+    private void ae2craftingtime_test_driver$afterFrame(
+            float delta, long nanos, boolean tick, CallbackInfo ci) {
         TestDriverMod.afterFrame();
     }
 }

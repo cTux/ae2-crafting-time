@@ -123,7 +123,7 @@ class StagingTest(unittest.TestCase):
             root = Path(tmp)
             targets = ("1.20.1-forge", "1.20.1-fabric")
             for target in targets:
-                saves = root / "versions" / target / "run/saves/ae2-crafting-time"
+                saves = root / "test-fixtures/clients" / target / "saves/ae2-crafting-time"
                 saves.mkdir(parents=True)
                 (saves / "level.dat").write_text(target)
             for target in targets:

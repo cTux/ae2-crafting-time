@@ -23,8 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCpuStatusPanel", remap = false)
 public abstract class NeoEcoStatusGridMixin {
     @Inject(method = "itemDescription", at = @At("RETURN"), cancellable = true, require = 0)
-    private static void ae2craftingtime$itemTime(@Coerce Object entry, boolean full,
-            CallbackInfoReturnable<List<Component>> callback) {
+    private static void ae2craftingtime$itemTime(
+            @Coerce Object entry, boolean full, CallbackInfoReturnable<List<Component>> callback) {
         if (full || !(entry instanceof NeoEcoStatusEntry row)) return;
         var estimate = NeoEcoStatusText.estimate(row);
         if (estimate == null) return;
@@ -37,14 +37,31 @@ public abstract class NeoEcoStatusGridMixin {
     }
 
     // The optional add-on's published Forge JAR calls the SRG name directly.
-    @WrapOperation(method = "drawItemDescription", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphics;m_280614_"
-                    + "(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"),
+    @WrapOperation(
+            method = "drawItemDescription",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/GuiGraphics;m_280614_"
+                                            + "(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"),
             require = 0)
-    private static int ae2craftingtime$badge(GuiGraphics graphics, Font font, Component text, int x, int y,
-            int color, boolean shadow, Operation<Integer> original) {
+    private static int ae2craftingtime$badge(
+            GuiGraphics graphics,
+            Font font,
+            Component text,
+            int x,
+            int y,
+            int color,
+            boolean shadow,
+            Operation<Integer> original) {
         if (NeoEcoStatusText.isEstimate(text)) {
-            TtcBadge.fillRoundedRect(graphics, x - 2, y, x + font.width(text) + 2, y + font.lineHeight,
+            TtcBadge.fillRoundedRect(
+                    graphics,
+                    x - 2,
+                    y,
+                    x + font.width(text) + 2,
+                    y + font.lineHeight,
                     TtcBadge.BACKGROUND);
         }
         return original.call(graphics, font, text, x, y, color, shadow);

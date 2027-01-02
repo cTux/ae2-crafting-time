@@ -1,11 +1,16 @@
 package com.ctux.ae2craftingtime.mc1201;
 
-import appeng.api.networking.*;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.IGridServiceProvider;
+import appeng.api.networking.IGridStorage;
 import net.minecraft.nbt.CompoundTag;
 
 abstract class IssueStorage implements IGridServiceProvider {
     static final String PREFIX = "ae2craftingtime:issues_v1_";
+
     abstract void read(CompoundTag tag);
+
     abstract void write(CompoundTag tag);
 
     static byte[] bytes(CompoundTag tag, String key) {
@@ -13,6 +18,7 @@ abstract class IssueStorage implements IGridServiceProvider {
     }
 
     private final IGrid grid;
+
     IssueStorage(IGrid grid) {
         this.grid = grid;
     }
@@ -28,12 +34,14 @@ abstract class IssueStorage implements IGridServiceProvider {
     }
 
     @SuppressWarnings("removal")
-    @Override public void onJoin(IGridStorage storage) {
+    @Override
+    public void onJoin(IGridStorage storage) {
         read(storage.dataObject());
     }
 
     @SuppressWarnings("removal")
-    @Override public void populateGridStorage(IGridStorage storage) {
+    @Override
+    public void populateGridStorage(IGridStorage storage) {
         write(storage.dataObject());
     }
 }

@@ -5,14 +5,17 @@ final class ProviderDisplayKeyTestContext {
     static boolean nativeKeysAvailable() {
         try {
             net.minecraft.server.Bootstrap.bootStrap();
-            return appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER) != null;
+            return appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)
+                    != null;
         } catch (Throwable unavailable) {
             return false;
         }
     }
 
     static net.minecraft.network.FriendlyByteBuf buffer() {
-        return new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), registries(),
+        return new net.minecraft.network.RegistryFriendlyByteBuf(
+                io.netty.buffer.Unpooled.buffer(),
+                registries(),
                 net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
     }
 

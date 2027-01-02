@@ -11,8 +11,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class NeoForgeBaseScreenClickMixin {
     // NeoForge uses the official mouseClicked name. See AEBaseScreenClickMixin on 1.20.1.
     @Inject(method = "mouseClicked(DDI)Z", at = @At("HEAD"), cancellable = true, require = 0)
-    private void ae2craftingtime$onScreenClick(double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof StatsClickHandler handler && handler.ae2craftingtime$handleScreenClick(x, y, button)) {
+    private void ae2craftingtime$onScreenClick(
+            double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this instanceof StatsClickHandler handler
+                && handler.ae2craftingtime$handleScreenClick(x, y, button)) {
             cir.setReturnValue(true);
         }
     }

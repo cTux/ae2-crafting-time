@@ -28,7 +28,9 @@ public abstract class NeoEcoStatusEntryMixin implements NeoEcoStatusEntry {
     }
 
     @Inject(method = "read", at = @At("RETURN"), require = 0)
-    private static void ae2craftingtime$read(CompoundTag tag, HolderLookup.Provider registries,
+    private static void ae2craftingtime$read(
+            CompoundTag tag,
+            HolderLookup.Provider registries,
             CallbackInfoReturnable<Object> callback) {
         if (callback.getReturnValue() instanceof NeoEcoStatusEntry row) {
             row.ae2craftingtime$estimate(NeoEcoStatusPayload.read(tag));

@@ -21,9 +21,9 @@ portable test harness. Guide, Monitor and Debug own their separate resources.
 | `<mod>/<target>/resources` | Mixin registration, pack metadata, and loader dependency metadata. |
 | `scripts` | Git hook setup, development-client dependency resolution, multi-target builds, and release automation. |
 
-Run `./gradlew projects` for `:shared` and the six modules registered from
-`scripts/release-matrix.json`. Use Java 17 through 1.20.1, 21 for 1.21.1 and
-25 for 26.1.2. Forge 1.18.2 shares 1.19.2 sources with overrides. Check
+Run `./gradlew projects` for `:shared` and the eight modules registered from
+`scripts/release-matrix.json`. Use Java 8 for 1.16.5, 17 for 1.18.2 through 1.20.1, 21 for 1.21.1 and
+25 for 26.1.2. Forge 1.18.2 and 1.19.2 share the `legacy-forge` roots. Check
 `gradle/legacy-forge.gradle` and the Prism fixtures for those two ports.
 
 The flow below applies to the four prepared clients. Core's `mcCommon`

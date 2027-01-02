@@ -1,5 +1,9 @@
 package com.ctux.ae2craftingtime.forge;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import appeng.api.stacks.AEKey;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.core.ProviderPlateState;
@@ -13,7 +17,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class SuspensionScopeTest {
     @Test
@@ -40,13 +43,23 @@ class SuspensionScopeTest {
             var field = DelayedNotificationServer.class.getDeclaredField("PLATES");
             field.setAccessible(true);
             var plates = (ProviderPlateState<BlockPos, AEKey>) field.get(null);
-            var recipient = new ProviderPlateState.Recipient(UUID.randomUUID(), key, "minecraft:overworld");
+            var recipient =
+                    new ProviderPlateState.Recipient(UUID.randomUUID(), key, "minecraft:overworld");
             var shared = new BlockPos(4, 80, 0);
             var exclusive = new BlockPos(8, 80, 0);
             accuracy.start(key, paused, 10, 1, 1, 0, 0);
             accuracy.start(key, other, 5, 1, 1, 0, 0);
-            plates.update(paused, Map.of(recipient, new ProviderPlateState.Contribution<>(List.of(exclusive, shared), null)));
-            plates.update(other, Map.of(recipient, new ProviderPlateState.Contribution<>(List.of(shared), null)));
+            plates.update(
+                    paused,
+                    Map.of(
+                            recipient,
+                            new ProviderPlateState.Contribution<>(
+                                    List.of(exclusive, shared), null)));
+            plates.update(
+                    other,
+                    Map.of(
+                            recipient,
+                            new ProviderPlateState.Contribution<>(List.of(shared), null)));
             var both = plates.pending().get(0);
             assertEquals(2, both.plate().positions().size());
             plates.delivered(both);

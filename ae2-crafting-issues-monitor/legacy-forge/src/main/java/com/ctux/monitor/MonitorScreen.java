@@ -5,7 +5,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> implements MonitorView.Canvas {
+public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu>
+        implements MonitorView.Canvas {
     private com.mojang.blaze3d.vertex.PoseStack graphics;
 
     private final MonitorView view;
@@ -17,7 +18,8 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         imageHeight = MonitorView.HEIGHT;
     }
 
-    @Override public void render(com.mojang.blaze3d.vertex.PoseStack g, int x, int y, float delta) {
+    @Override
+    public void render(com.mojang.blaze3d.vertex.PoseStack g, int x, int y, float delta) {
         graphics = g;
         fill(g, 0, 0, width, height, com.ctux.ae2craftingtime.core.UiPrimitives.WINDOW_OVERLAY);
         MonitorView.draw(this, menu, x - leftPos, y - topPos);
@@ -25,21 +27,27 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         if (!tooltip.isEmpty()) renderTooltip(g, tooltip, x, y);
         graphics = null;
     }
-    @Override protected void renderBg(com.mojang.blaze3d.vertex.PoseStack g, float delta, int x, int y) {}
 
-    @Override public void box(int x, int y, int w, int h, int color) {
+    @Override
+    protected void renderBg(com.mojang.blaze3d.vertex.PoseStack g, float delta, int x, int y) {}
+
+    @Override
+    public void box(int x, int y, int w, int h, int color) {
         fill(graphics, leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, color);
     }
 
-    @Override public void text(String value, int x, int y, int color, int max) {
+    @Override
+    public void text(String value, int x, int y, int color, int max) {
         font.draw(graphics, font.plainSubstrByWidth(value, max), leftPos + x, topPos + y, color);
     }
 
-    @Override public void icon(ItemStack item, int x, int y) {
+    @Override
+    public void icon(ItemStack item, int x, int y) {
         itemRenderer.renderAndDecorateItem(item, leftPos + x, topPos + y);
     }
 
-    @Override public void dimIcon(int x, int y) {
+    @Override
+    public void dimIcon(int x, int y) {
         // Legacy item rendering writes depth above ordinary GUI fills.
         graphics.pushPose();
         graphics.translate(0, 0, 250);
@@ -47,7 +55,8 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         graphics.popPose();
     }
 
-    @Override public boolean mouseClicked(double x, double y, int button) {
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
 
         return button == 0 && press((int) x - leftPos, (int) y - topPos);
     }
@@ -56,15 +65,18 @@ public final class MonitorScreen extends AbstractContainerScreen<MonitorMenu> im
         return view.press(x, y);
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double delta) {
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
         return view.wheel((int) x - leftPos, (int) y - topPos, delta);
     }
 
-    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         return button == 0 && view.drag((int) y - topPos);
     }
 
-    @Override public boolean mouseReleased(double x, double y, int button) {
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
         return button == 0 && view.release();
     }
 }

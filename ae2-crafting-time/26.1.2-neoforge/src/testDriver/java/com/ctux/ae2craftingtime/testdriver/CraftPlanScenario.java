@@ -4,24 +4,14 @@ import appeng.client.gui.me.common.MEStorageScreen;
 import appeng.client.gui.me.common.RepoSlot;
 import appeng.client.gui.me.crafting.CraftAmountScreen;
 import appeng.client.gui.me.crafting.CraftConfirmScreen;
-import com.ctux.ae2craftingtime.mc1201.TtcSortButton;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
 import com.ctux.ae2craftingtime.mc1201.StatsRequestContext;
+import com.ctux.ae2craftingtime.mc1201.TtcSortButton;
 import com.ctux.ae2craftingtime.testdriver.mixin.CraftAmountScreenAccessor;
 import com.ctux.ae2craftingtime.testdriver.mixin.CraftConfirmMenuAccessor;
 import com.ctux.ae2craftingtime.testdriver.mixin.MEStorageScreenAccessor;
 import com.ctux.ae2craftingtime.testdriver.mixin.MouseHandlerAccessor;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.registries.BuiltInRegistries;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
@@ -29,6 +19,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class CraftPlanScenario {
     private static final Duration STEP_TIMEOUT = Duration.ofSeconds(30);
@@ -78,59 +77,109 @@ public final class CraftPlanScenario {
     private com.ctux.ae2craftingtime.core.ProfileStats beforeReload;
     private CompletableFuture<com.ctux.ae2craftingtime.core.ProfileStats> retained;
 
-    public static boolean keepNativeNeoEcoConfirmation() { return nativeConfirmation; }
+    public static boolean keepNativeNeoEcoConfirmation() {
+        return nativeConfirmation;
+    }
 
     public CraftPlanScenario(Minecraft minecraft, DriverOptions options, String driverFile) {
         DispatchObservation.watch(null, null);
         nativeConfirmation = options.scenario().startsWith("neoeco-");
         this.minecraft = minecraft;
-        standard = StandardAe2Scenario.supports(options.scenario())
-                ? new StandardAe2Scenario(options.scenario(), options.world(), options.output(),
-                        options.connectedDedicated(), screenshots) : null;
-        noSpace = NoSpaceScenario.SCENARIO.equals(options.scenario()) ? new NoSpaceScenario() : null;
-        noPower = NoPowerScenario.SCENARIO.equals(options.scenario()) ? new NoPowerScenario() : null;
-        noProvider = NoProviderScenario.SCENARIO.equals(options.scenario()) ? new NoProviderScenario() : null;
-        providerDispatchStatus = ProviderDispatchStatusScenario.supports(options.scenario())
-                ? new ProviderDispatchStatusScenario(options.scenario()) : null;
+        standard =
+                StandardAe2Scenario.supports(options.scenario())
+                        ? new StandardAe2Scenario(
+                                options.scenario(),
+                                options.world(),
+                                options.output(),
+                                options.connectedDedicated(),
+                                screenshots)
+                        : null;
+        noSpace =
+                NoSpaceScenario.SCENARIO.equals(options.scenario()) ? new NoSpaceScenario() : null;
+        noPower =
+                NoPowerScenario.SCENARIO.equals(options.scenario()) ? new NoPowerScenario() : null;
+        noProvider =
+                NoProviderScenario.SCENARIO.equals(options.scenario())
+                        ? new NoProviderScenario()
+                        : null;
+        providerDispatchStatus =
+                ProviderDispatchStatusScenario.supports(options.scenario())
+                        ? new ProviderDispatchStatusScenario(options.scenario())
+                        : null;
         this.options = options;
         this.driverFile = driverFile;
-        resourceFixture = DriverOptions.isResourceScenario(options.scenario()) ? new ResourceFixtureClient(minecraft, options, driverFile) : null;
-        baseFixture = resourceFixture == null && standard == null && noSpace == null && noProvider == null && noPower == null
-                && providerDispatchStatus == null ? DriverPlatform.baseFixture(options.scenario()) : null;
+        resourceFixture =
+                DriverOptions.isResourceScenario(options.scenario())
+                        ? new ResourceFixtureClient(minecraft, options, driverFile)
+                        : null;
+        baseFixture =
+                resourceFixture == null
+                                && standard == null
+                                && noSpace == null
+                                && noProvider == null
+                                && noPower == null
+                                && providerDispatchStatus == null
+                        ? DriverPlatform.baseFixture(options.scenario())
+                        : null;
         addonFixture = resourceFixture == null ? AddonCpuFixture.create(options.scenario()) : null;
         wirelessFixture = WirelessTerminalFixture.create(options.scenario());
-        requesterFixture = RequesterFixture.supports(options.scenario()) ? RequesterFixture.create() : null;
-        networkAnalyserFixture = Ae2NetworkAnalyserFixture.SCENARIO.equals(options.scenario())
-                ? new Ae2NetworkAnalyserFixture() : null;
+        requesterFixture =
+                RequesterFixture.supports(options.scenario()) ? RequesterFixture.create() : null;
+        networkAnalyserFixture =
+                Ae2NetworkAnalyserFixture.SCENARIO.equals(options.scenario())
+                        ? new Ae2NetworkAnalyserFixture()
+                        : null;
         DriverResult.requiredChecks(options.scenario()).forEach(key -> checks.put(key, false));
     }
 
     public void tick() {
-        if (resourceFixture != null) { resourceFixture.tick(); state = resourceFixture.state(); return; }
+        if (resourceFixture != null) {
+            resourceFixture.tick();
+            state = resourceFixture.state();
+            return;
+        }
         if (!screenshotWrite.isDone()) return;
         screenshotWrite.join();
         if (pendingPass) {
-            try { writePass(); } catch (IOException error) { fail("result_write", "atomic result", ReportText.failure(error)); }
+            try {
+                writePass();
+            } catch (IOException error) {
+                fail("result_write", "atomic result", ReportText.failure(error));
+            }
             return;
         }
         if (state == ScenarioState.FAILED && !options.interactive()) minecraft.stop();
         if (state == ScenarioState.FAILED || state == ScenarioState.QUIT_REQUESTED) {
             return;
         }
-        var timeout = options.scenario().equals("standard-status-controls") ? Duration.ofMinutes(30)
-                : state == ScenarioState.STARTING || standard != null || noSpace != null || noProvider != null
-                || noPower != null || providerDispatchStatus != null ? START_TIMEOUT : STEP_TIMEOUT;
+        var timeout =
+                options.scenario().equals("standard-status-controls")
+                        ? Duration.ofMinutes(30)
+                        : state == ScenarioState.STARTING
+                                        || standard != null
+                                        || noSpace != null
+                                        || noProvider != null
+                                        || noPower != null
+                                        || providerDispatchStatus != null
+                                ? START_TIMEOUT
+                                : STEP_TIMEOUT;
         if (elapsed().compareTo(timeout) > 0) {
             fail("timeout", state.name(), currentScreen());
             return;
         }
         try {
-            if ("ae2wcwt-terminal".equals(options.scenario()) && minecraft.screen != null
-                    && minecraft.screen.getClass().getName().equals("com.lhy.wcwt.client.gui.WcwtPracticeGuideScreen")) {
+            if ("ae2wcwt-terminal".equals(options.scenario())
+                    && minecraft.screen != null
+                    && minecraft
+                            .screen
+                            .getClass()
+                            .getName()
+                            .equals("com.lhy.wcwt.client.gui.WcwtPracticeGuideScreen")) {
                 minecraft.screen.onClose();
                 return;
             }
-            // Reload futures can complete while the loading overlay still covers the rendered screen.
+            // Reload futures can complete while the loading overlay still covers the rendered
+            // screen.
             if (minecraft.getOverlay() != null) return;
             switch (state) {
                 case STARTING -> start();
@@ -145,9 +194,14 @@ public final class CraftPlanScenario {
                         if (!retained.isDone()) return;
                         var after = retained.join();
                         if (!beforeReload.sampleAmounts().equals(after.sampleAmounts())
-                                || !beforeReload.sampleDurationTicks().equals(after.sampleDurationTicks()))
-                            throw new IllegalStateException("Craft timing changed after world reload: "
-                                    + beforeReload + " -> " + after);
+                                || !beforeReload
+                                        .sampleDurationTicks()
+                                        .equals(after.sampleDurationTicks()))
+                            throw new IllegalStateException(
+                                    "Craft timing changed after world reload: "
+                                            + beforeReload
+                                            + " -> "
+                                            + after);
                         System.out.println("AE2CT retained timing " + after);
                         retained = null;
                     }
@@ -159,8 +213,7 @@ public final class CraftPlanScenario {
                 case SORTS_CHECKED -> checkTooltip();
                 case TOOLTIP_CHECKED -> writePass();
                 case RESULT_WRITTEN -> requestQuit();
-                default -> {
-                }
+                default -> {}
             }
         } catch (Exception | LinkageError error) {
             error.printStackTrace();
@@ -178,7 +231,9 @@ public final class CraftPlanScenario {
 
     boolean reconnectRequested() {
         if (addonFixture != null) return addonFixture.reconnectRequested();
-        return resourceFixture != null ? resourceFixture.reconnectRequested() : standard != null && standard.reconnectRequested();
+        return resourceFixture != null
+                ? resourceFixture.reconnectRequested()
+                : standard != null && standard.reconnectRequested();
     }
 
     void reconnected() {
@@ -187,8 +242,14 @@ public final class CraftPlanScenario {
             terminalOpenRequested = false;
             lastFrame = -1;
             stateStarted = System.nanoTime();
-            retained = minecraft.getSingleplayerServer().submit(() ->
-                    ProfilerBridge.stats(new ProfileKey(networkId, outputId)).orElseThrow());
+            retained =
+                    minecraft
+                            .getSingleplayerServer()
+                            .submit(
+                                    () ->
+                                            ProfilerBridge.stats(
+                                                            new ProfileKey(networkId, outputId))
+                                                    .orElseThrow());
         } else if (resourceFixture != null) resourceFixture.reconnected();
         else standard.reconnected();
     }
@@ -204,46 +265,97 @@ public final class CraftPlanScenario {
             minecraft.reloadResourcePacks();
             return;
         }
-        if (minecraft.screen != null || minecraft.level == null || minecraft.player == null || minecraft.gameMode == null
-                || (!options.connectedDedicated() && (minecraft.getSingleplayerServer() == null || minecraft.getCurrentServer() != null))
-                || (options.connectedDedicated() && (minecraft.getSingleplayerServer() != null || minecraft.getCurrentServer() == null))) {
+        if (minecraft.screen != null
+                || minecraft.level == null
+                || minecraft.player == null
+                || minecraft.gameMode == null
+                || (!options.connectedDedicated()
+                        && (minecraft.getSingleplayerServer() == null
+                                || minecraft.getCurrentServer() != null))
+                || (options.connectedDedicated()
+                        && (minecraft.getSingleplayerServer() != null
+                                || minecraft.getCurrentServer() == null))) {
             return;
         }
         if (options.connectedDedicated()) {
-            AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+            AdapterSmokePolicy.verifyRuntime(
+                    DriverPlatform.TARGET,
+                    options.scenario(),
                     minecraft.getLanguageManager().getSelected());
             var recurrence = options.scenario().equals("recurrent-plan");
             var variant = options.scenario().equals("stored-variant-plan");
             var recurrentState = recurrence ? RecurrentPlanControl.state() : null;
             var variantState = variant ? StoredVariantControl.state() : null;
-            var state = recurrence ? new CpuListTtcControl.State(recurrentState.ready(), recurrentState.epoch(),
-                    recurrentState.ack(), recurrentState.action(), recurrentState.phase(), recurrentState.x(),
-                    recurrentState.y(), recurrentState.z(), "", "") : variant
-                    ? new CpuListTtcControl.State(variantState.ready(), variantState.epoch(), variantState.ack(),
-                            variantState.action(), "", variantState.x(), variantState.y(), variantState.z(), "", "")
-                    : CpuListTtcControl.state();
+            var state =
+                    recurrence
+                            ? new CpuListTtcControl.State(
+                                    recurrentState.ready(),
+                                    recurrentState.epoch(),
+                                    recurrentState.ack(),
+                                    recurrentState.action(),
+                                    recurrentState.phase(),
+                                    recurrentState.x(),
+                                    recurrentState.y(),
+                                    recurrentState.z(),
+                                    "",
+                                    "")
+                            : variant
+                                    ? new CpuListTtcControl.State(
+                                            variantState.ready(),
+                                            variantState.epoch(),
+                                            variantState.ack(),
+                                            variantState.action(),
+                                            "",
+                                            variantState.x(),
+                                            variantState.y(),
+                                            variantState.z(),
+                                            "",
+                                            "")
+                                    : CpuListTtcControl.state();
             if (!state.ready()) return;
-            marker = new FixtureMarker(1, "craft-plan", "ae2-crafting-time", options.world(),
-                    new FixtureMarker.Position(state.x(), state.y(), state.z(), "NORTH"), "minecraft:smooth_stone");
+            marker =
+                    new FixtureMarker(
+                            1,
+                            "craft-plan",
+                            "ae2-crafting-time",
+                            options.world(),
+                            new FixtureMarker.Position(state.x(), state.y(), state.z(), "NORTH"),
+                            "minecraft:smooth_stone");
             advance(ScenarioState.WORLD_READY);
             return;
         }
-        var world = minecraft.gameDirectory.toPath().resolve("saves").resolve(options.world()).normalize();
+        var world =
+                minecraft
+                        .gameDirectory
+                        .toPath()
+                        .resolve("saves")
+                        .resolve(options.world())
+                        .normalize();
         var saves = minecraft.gameDirectory.toPath().resolve("saves").normalize();
         if (!world.getParent().equals(saves)) {
             throw new IllegalArgumentException("world escapes saves directory");
         }
-        if (!minecraft.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
-                .toRealPath().equals(world.toRealPath())) {
-            throw new IllegalArgumentException("running world is not the requested disposable fixture");
+        if (!minecraft
+                .getSingleplayerServer()
+                .getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .toRealPath()
+                .equals(world.toRealPath())) {
+            throw new IllegalArgumentException(
+                    "running world is not the requested disposable fixture");
         }
-        AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+        AdapterSmokePolicy.verifyRuntime(
+                DriverPlatform.TARGET,
+                options.scenario(),
                 minecraft.getLanguageManager().getSelected());
         marker = FixtureMarker.read(world);
         if (!marker.disposableWorldId().equals(options.world())) {
             throw new IllegalArgumentException("fixture world ID mismatch");
         }
-        if (standard != null || noSpace != null || noProvider != null || noPower != null || providerDispatchStatus != null) {
+        if (standard != null
+                || noSpace != null
+                || noProvider != null
+                || noPower != null
+                || providerDispatchStatus != null) {
             advance(ScenarioState.WORLD_READY);
             return;
         }
@@ -259,8 +371,13 @@ public final class CraftPlanScenario {
         if (networkAnalyserFixture != null && !setupNetworkAnalyser()) {
             return;
         }
-        if (requesterFixture != null && !requesterFixture.setup(
-                minecraft.getSingleplayerServer().getPlayerList().getPlayer(minecraft.player.getUUID()), marker)) {
+        if (requesterFixture != null
+                && !requesterFixture.setup(
+                        minecraft
+                                .getSingleplayerServer()
+                                .getPlayerList()
+                                .getPlayer(minecraft.player.getUUID()),
+                        marker)) {
             return;
         }
         outputId = addonFixture == null ? marker.outputId() : addonFixture.outputId(marker);
@@ -270,36 +387,43 @@ public final class CraftPlanScenario {
     private void openTerminal() throws IOException {
         if (standard != null) {
             try {
-                if (standard.tick(minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
+                if (standard.tick(
+                        minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
                     advance(ScenarioState.TERMINAL_OPEN);
                     writePass();
                 }
-            } catch (Exception error) { throw new IllegalStateException("standard AE2 flow failed", error); }
+            } catch (Exception error) {
+                throw new IllegalStateException("standard AE2 flow failed", error);
+            }
             return;
         }
         if (noPower != null) {
-            if (noPower.tick(minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
+            if (noPower.tick(
+                    minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
                 advance(ScenarioState.TERMINAL_OPEN);
                 writePass();
             }
             return;
         }
         if (noProvider != null) {
-            if (noProvider.tick(minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
+            if (noProvider.tick(
+                    minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
                 advance(ScenarioState.TERMINAL_OPEN);
                 writePass();
             }
             return;
         }
         if (noSpace != null) {
-            if (noSpace.tick(minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
+            if (noSpace.tick(
+                    minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
                 advance(ScenarioState.TERMINAL_OPEN);
                 writePass();
             }
             return;
         }
         if (providerDispatchStatus != null) {
-            if (providerDispatchStatus.tick(minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
+            if (providerDispatchStatus.tick(
+                    minecraft, marker, checks, this::screenshotUnchecked, this::moveMouse)) {
                 advance(ScenarioState.TERMINAL_OPEN);
                 writePass();
             }
@@ -307,12 +431,18 @@ public final class CraftPlanScenario {
         }
         if (networkAnalyserFixture != null) {
             if (minecraft.screen != null) {
-                if (minecraft.screen.getClass().getName().equals(Ae2NetworkAnalyserFixture.SCREEN)) {
+                if (minecraft
+                        .screen
+                        .getClass()
+                        .getName()
+                        .equals(Ae2NetworkAnalyserFixture.SCREEN)) {
                     advance(ScenarioState.TERMINAL_OPEN);
                 }
                 return;
             }
-            if (BuiltInRegistries.ITEM.getKey(minecraft.player.getMainHandItem().getItem()).toString()
+            if (BuiltInRegistries.ITEM
+                    .getKey(minecraft.player.getMainHandItem().getItem())
+                    .toString()
                     .equals(Ae2NetworkAnalyserFixture.ITEM)) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
             }
@@ -326,7 +456,9 @@ public final class CraftPlanScenario {
                 return;
             }
             var position = requesterFixture.position();
-            minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
+            minecraft.gameMode.useItemOn(
+                    minecraft.player,
+                    InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(position), Direction.UP, position, false));
             return;
         }
@@ -338,8 +470,11 @@ public final class CraftPlanScenario {
                 }
                 return;
             }
-            if (!wirelessOpenRequested && BuiltInRegistries.ITEM.getKey(minecraft.player.getMainHandItem().getItem())
-                    .toString().equals(wirelessFixture.itemId())) {
+            if (!wirelessOpenRequested
+                    && BuiltInRegistries.ITEM
+                            .getKey(minecraft.player.getMainHandItem().getItem())
+                            .toString()
+                            .equals(wirelessFixture.itemId())) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
                 wirelessOpenRequested = true;
             }
@@ -356,11 +491,17 @@ public final class CraftPlanScenario {
     }
 
     private void useTerminal() {
-        var position = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
+        var position =
+                new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
         var face = Direction.valueOf(marker.terminal().face());
         if (terminalOpenRequested) return;
-        var hit = new BlockHitResult(Vec3.atCenterOf(position).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5)),
-                face, position, false);
+        var hit =
+                new BlockHitResult(
+                        Vec3.atCenterOf(position)
+                                .add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5)),
+                        face,
+                        position,
+                        false);
         terminalOpenRequested = true;
         minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND, hit);
     }
@@ -382,16 +523,25 @@ public final class CraftPlanScenario {
             return;
         }
         var repo = ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$repo();
-        var entry = repo.getAllEntries().stream()
-                .filter(candidate -> candidate.getWhat().getId().toString().equals(outputId))
-                .filter(candidate -> candidate.isCraftable())
-                .findFirst().orElse(null);
+        var entry =
+                repo.getAllEntries().stream()
+                        .filter(
+                                candidate ->
+                                        candidate.getWhat().getId().toString().equals(outputId))
+                        .filter(candidate -> candidate.isCraftable())
+                        .findFirst()
+                        .orElse(null);
         if (entry == null) {
             return;
         }
         if (wirelessFixture != null) {
-            var slot = screen.getMenu().slots.stream().filter(RepoSlot.class::isInstance).map(RepoSlot.class::cast)
-                    .filter(candidate -> candidate.getEntry() == entry).findFirst().orElse(null);
+            var slot =
+                    screen.getMenu().slots.stream()
+                            .filter(RepoSlot.class::isInstance)
+                            .map(RepoSlot.class::cast)
+                            .filter(candidate -> candidate.getEntry() == entry)
+                            .findFirst()
+                            .orElse(null);
             if (slot == null) {
                 return;
             }
@@ -401,7 +551,8 @@ public final class CraftPlanScenario {
                 wirelessHoverStarted = true;
                 return;
             }
-            if (!wirelessTooltipReady(UiObservationStore.wirelessTooltip(), checks.containsKey("ttc-tooltip"))) {
+            if (!wirelessTooltipReady(
+                    UiObservationStore.wirelessTooltip(), checks.containsKey("ttc-tooltip"))) {
                 return;
             }
             if (checks.containsKey("ttc-tooltip")) {
@@ -411,7 +562,8 @@ public final class CraftPlanScenario {
         if (wirelessFixture != null) {
             screenshotUnchecked(wirelessFixture.screenshotPrefix() + "-terminal.png");
         }
-        ((MEStorageScreenAccessor) screen).ae2craftingtime_test_driver$click(entry, 2, ContainerInput.CLONE);
+        ((MEStorageScreenAccessor) screen)
+                .ae2craftingtime_test_driver$click(entry, 2, ContainerInput.CLONE);
         advance(next);
     }
 
@@ -423,34 +575,52 @@ public final class CraftPlanScenario {
             return;
         }
         if (options.scenario().equals(RequesterFixture.RECOVERY)) {
-            if (snapshot.itemCells().isEmpty() || !snapshot.badges().isEmpty() || snapshot.text().stream()
-                    .anyMatch(text -> text.key().startsWith("text.ae2craftingtime."))) return;
+            if (snapshot.itemCells().isEmpty()
+                    || !snapshot.badges().isEmpty()
+                    || snapshot.text().stream()
+                            .anyMatch(text -> text.key().startsWith("text.ae2craftingtime.")))
+                return;
             checks.put("screen", true);
             checks.put("host-content", true);
             checks.put("overlay-absent", true);
             checks.put("layout", LayoutValidator.validate(snapshot).isEmpty());
             if (!checks.get("layout")) return;
             screenshotUnchecked("read-recovery-screen.png");
-            try { writePass(); } catch (IOException error) { throw new IllegalStateException(error); }
+            try {
+                writePass();
+            } catch (IOException error) {
+                throw new IllegalStateException(error);
+            }
             return;
         }
         checks.put("screen", true);
         checks.put("ttc-row", snapshot.text().stream().anyMatch(CraftPlanScenario::isResolvedTtc));
-        checks.put("total-ttc", snapshot.text().stream()
-                .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc")));
+        checks.put(
+                "total-ttc",
+                snapshot.text().stream()
+                        .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc")));
         checks.put("layout", LayoutValidator.validate(snapshot).isEmpty());
         if (checks.values().stream().allMatch(Boolean::booleanValue)) {
-            var field = minecraft.screen.children().stream()
-                    .filter(child -> child.getClass().getName().equals("com.almostreliable.merequester.client.widgets.NumberField"))
-                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
-                    .filter(widget -> widget.visible).findFirst().orElseThrow();
+            var field =
+                    minecraft.screen.children().stream()
+                            .filter(
+                                    child ->
+                                            child.getClass()
+                                                    .getName()
+                                                    .equals(
+                                                            "com.almostreliable.merequester.client.widgets.NumberField"))
+                            .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                            .filter(widget -> widget.visible)
+                            .findFirst()
+                            .orElseThrow();
             if (requesterClickFrame < 0) {
                 DriverPlatform.click(minecraft, field.getX() + 3, field.getY() + 3);
                 requesterClickFrame = snapshot.frame();
                 return;
             }
             if (snapshot.frame() < requesterClickFrame + 3) return;
-            if (!field.isFocused()) throw new IllegalStateException("Requester amount input lost focus");
+            if (!field.isFocused())
+                throw new IllegalStateException("Requester amount input lost focus");
             screenshotUnchecked("merequester-screen.png");
             try {
                 writePass();
@@ -479,10 +649,14 @@ public final class CraftPlanScenario {
             return;
         }
         checks.put("screen", snapshot.menu().equals(Ae2NetworkAnalyserFixture.MENU));
-        checks.put("layout", snapshot.gui().x() >= 0 && snapshot.gui().y() >= 0
-                && snapshot.gui().x() + snapshot.gui().width() <= snapshot.screenWidth()
-                && snapshot.gui().y() + snapshot.gui().height() <= snapshot.screenHeight());
-        if (checks.values().stream().allMatch(Boolean::booleanValue) && NetworkAnalyserCheck.populated()) {
+        checks.put(
+                "layout",
+                snapshot.gui().x() >= 0
+                        && snapshot.gui().y() >= 0
+                        && snapshot.gui().x() + snapshot.gui().width() <= snapshot.screenWidth()
+                        && snapshot.gui().y() + snapshot.gui().height() <= snapshot.screenHeight());
+        if (checks.values().stream().allMatch(Boolean::booleanValue)
+                && NetworkAnalyserCheck.populated()) {
             screenshotUnchecked("ae2networkanalyser-screen.png");
             networkAnalyserFixture.captured = true;
         }
@@ -493,7 +667,9 @@ public final class CraftPlanScenario {
             if (amountSubmitted) return;
             amountSubmitted = true;
             if (addonFixture != null) addonFixture.configureAmount(amount);
-            ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next().onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+            ((CraftAmountScreenAccessor) amount)
+                    .ae2craftingtime_test_driver$next()
+                    .onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             return;
         }
         if (minecraft.screen instanceof CraftConfirmScreen) {
@@ -507,7 +683,8 @@ public final class CraftPlanScenario {
             return;
         }
         var snapshot = UiObservationStore.latest();
-        if (snapshot == null || snapshot.rows().stream().noneMatch(row -> row.outputId().equals(outputId))) {
+        if (snapshot == null
+                || snapshot.rows().stream().noneMatch(row -> row.outputId().equals(outputId))) {
             stableRows.reset();
             return;
         }
@@ -521,9 +698,12 @@ public final class CraftPlanScenario {
         }
         if (!options.scenario().equals("craft-plan")) {
             if (wirelessFixture != null) {
-                checks.put("plan-ttc", snapshot.rows().stream().filter(row -> row.outputId().equals(outputId))
-                        .flatMap(row -> row.description().stream())
-                        .anyMatch(CraftPlanScenario::isResolvedTtc));
+                checks.put(
+                        "plan-ttc",
+                        snapshot.rows().stream()
+                                .filter(row -> row.outputId().equals(outputId))
+                                .flatMap(row -> row.description().stream())
+                                .anyMatch(CraftPlanScenario::isResolvedTtc));
                 screenshot(wirelessFixture.screenshotPrefix() + "-plan.png");
                 if (wirelessFixture instanceof WcwtTerminalFixture) {
                     advance(ScenarioState.ADDON_CPU_SELECTED);
@@ -538,8 +718,12 @@ public final class CraftPlanScenario {
         orders.add(ids(snapshot));
         knownOrders.add(knownIds(snapshot));
         checks.put("screen", snapshot.screen().equals(CraftConfirmScreen.class.getName()));
-        checks.put("ttc-row", snapshot.rows().stream().filter(row -> row.outputId().equals(outputId))
-                .flatMap(row -> row.description().stream()).anyMatch(text -> text.key().equals("text.ae2craftingtime.ttc")));
+        checks.put(
+                "ttc-row",
+                snapshot.rows().stream()
+                        .filter(row -> row.outputId().equals(outputId))
+                        .flatMap(row -> row.description().stream())
+                        .anyMatch(text -> text.key().equals("text.ae2craftingtime.ttc")));
         checks.put("layout", LayoutValidator.validate(snapshot).isEmpty());
         screenshot("craft-plan.png");
         clickSort(snapshot);
@@ -552,20 +736,34 @@ public final class CraftPlanScenario {
             if (!stable(snapshot)) {
                 return;
             }
-            var button = screen.children().stream()
-                    .filter(child -> child.getClass().getName().endsWith(".ae2ct.gui.ChangeButton"))
-                    .map(net.minecraft.client.gui.components.Button.class::cast).findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Crafting Tree toolbar button is missing"));
+            var button =
+                    screen.children().stream()
+                            .filter(
+                                    child ->
+                                            child.getClass()
+                                                    .getName()
+                                                    .endsWith(".ae2ct.gui.ChangeButton"))
+                            .map(net.minecraft.client.gui.components.Button.class::cast)
+                            .findFirst()
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Crafting Tree toolbar button is missing"));
             button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             stableRows.reset();
             return;
         }
-        if (snapshot == null || !CraftingTreeScenario.isScreen(snapshot.screen()) || snapshot.frame() == lastFrame) {
+        if (snapshot == null
+                || !CraftingTreeScenario.isScreen(snapshot.screen())
+                || snapshot.frame() == lastFrame) {
             return;
         }
         lastFrame = snapshot.frame();
-        var target = snapshot.rows().stream().filter(row -> row.outputId().equals(outputId)).findFirst();
-        if (target.isEmpty() || (!checks.get("node-ttc") && !CraftingTreeScenario.nodeTtcDrawn(snapshot, target.get()))
+        var target =
+                snapshot.rows().stream().filter(row -> row.outputId().equals(outputId)).findFirst();
+        if (target.isEmpty()
+                || (!checks.get("node-ttc")
+                        && !CraftingTreeScenario.nodeTtcDrawn(snapshot, target.get()))
                 || !stableRows.observe(ids(snapshot))) {
             return;
         }
@@ -601,22 +799,28 @@ public final class CraftPlanScenario {
         if (cpuCheck == null) {
             var server = minecraft.getSingleplayerServer();
             var playerId = minecraft.player.getUUID();
-            cpuCheck = server.submit(() -> {
-                var player = server.getPlayerList().getPlayer(playerId);
-                if (player == null || !(player.containerMenu instanceof appeng.menu.me.crafting.CraftConfirmMenu menu)) {
-                    throw new IllegalStateException("server Crafting Plan menu is unavailable");
-                }
-                var context = StatsRequestContext.current(player);
-                var accessor = (CraftConfirmMenuAccessor) menu;
-                var cpu = addonFixture.cpu(player, context.grid());
-                if (cpu != null) {
-                    accessor.ae2craftingtime_test_driver$selectedCpu(cpu);
-                    var id = ProfilerBridge.networkId(context.grid());
-                    ProfilerBridge.clearStats(new ProfileKey(id, outputId));
-                    return id;
-                }
-                return null;
-            });
+            cpuCheck =
+                    server.submit(
+                            () -> {
+                                var player = server.getPlayerList().getPlayer(playerId);
+                                if (player == null
+                                        || !(player.containerMenu
+                                                instanceof
+                                                appeng.menu.me.crafting.CraftConfirmMenu menu)) {
+                                    throw new IllegalStateException(
+                                            "server Crafting Plan menu is unavailable");
+                                }
+                                var context = StatsRequestContext.current(player);
+                                var accessor = (CraftConfirmMenuAccessor) menu;
+                                var cpu = addonFixture.cpu(player, context.grid());
+                                if (cpu != null) {
+                                    accessor.ae2craftingtime_test_driver$selectedCpu(cpu);
+                                    var id = ProfilerBridge.networkId(context.grid());
+                                    ProfilerBridge.clearStats(new ProfileKey(id, outputId));
+                                    return id;
+                                }
+                                return null;
+                            });
         }
         if (!cpuCheck.isDone()) {
             return;
@@ -634,31 +838,48 @@ public final class CraftPlanScenario {
         if (submitCheck == null) {
             var server = minecraft.getSingleplayerServer();
             var playerId = minecraft.player.getUUID();
-            submitCheck = server.submit(() -> {
-                var player = server.getPlayerList().getPlayer(playerId);
-                if (player == null || !(player.containerMenu instanceof appeng.menu.me.crafting.CraftConfirmMenu menu)) {
-                    throw new IllegalStateException("server Crafting Plan menu is unavailable");
-                }
-                var plan = ((CraftConfirmMenuAccessor) menu).ae2craftingtime_test_driver$result();
-                if (plan == null) {
-                    throw new IllegalStateException("server Crafting Plan result is unavailable");
-                }
-                if (plan.simulation()) {
-                    var missing = new ArrayList<String>();
-                    for (var entry : plan.missingItems()) {
-                        missing.add(entry.getKey().getId() + "=" + entry.getLongValue());
-                    }
-                    throw new IllegalStateException("server Crafting Plan is a simulation; missing=" + missing);
-                }
-                if (wirelessFixture instanceof WcwtTerminalFixture) {
-                    DispatchObservation.watch(ProfilerBridge.networkId(StatsRequestContext.current(player).grid()), outputId);
-                    menu.startJob();
-                    return true;
-                }
-                DispatchObservation.watch(networkId, outputId);
-                addonFixture.startCraft(player, menu);
-                return true;
-            });
+            submitCheck =
+                    server.submit(
+                            () -> {
+                                var player = server.getPlayerList().getPlayer(playerId);
+                                if (player == null
+                                        || !(player.containerMenu
+                                                instanceof
+                                                appeng.menu.me.crafting.CraftConfirmMenu menu)) {
+                                    throw new IllegalStateException(
+                                            "server Crafting Plan menu is unavailable");
+                                }
+                                var plan =
+                                        ((CraftConfirmMenuAccessor) menu)
+                                                .ae2craftingtime_test_driver$result();
+                                if (plan == null) {
+                                    throw new IllegalStateException(
+                                            "server Crafting Plan result is unavailable");
+                                }
+                                if (plan.simulation()) {
+                                    var missing = new ArrayList<String>();
+                                    for (var entry : plan.missingItems()) {
+                                        missing.add(
+                                                entry.getKey().getId()
+                                                        + "="
+                                                        + entry.getLongValue());
+                                    }
+                                    throw new IllegalStateException(
+                                            "server Crafting Plan is a simulation; missing="
+                                                    + missing);
+                                }
+                                if (wirelessFixture instanceof WcwtTerminalFixture) {
+                                    DispatchObservation.watch(
+                                            ProfilerBridge.networkId(
+                                                    StatsRequestContext.current(player).grid()),
+                                            outputId);
+                                    menu.startJob();
+                                    return true;
+                                }
+                                DispatchObservation.watch(networkId, outputId);
+                                addonFixture.startCraft(player, menu);
+                                return true;
+                            });
         }
         if (submitCheck.isDone()) {
             submitCheck.join();
@@ -680,8 +901,11 @@ public final class CraftPlanScenario {
         if (!addonFixture.dispatchReady(observed)) return;
         if (sampleCheck == null) {
             var server = minecraft.getSingleplayerServer();
-            sampleCheck = server.submit(() -> ProfilerBridge.stats(new ProfileKey(networkId, outputId))
-                    .orElse(null));
+            sampleCheck =
+                    server.submit(
+                            () ->
+                                    ProfilerBridge.stats(new ProfileKey(networkId, outputId))
+                                            .orElse(null));
         }
         if (!sampleCheck.isDone()) {
             return;
@@ -690,12 +914,15 @@ public final class CraftPlanScenario {
             sampleCheck = null;
             return;
         }
-        if (!addonFixture.observeNativeStatus(minecraft, outputId, true, lastFrame, this::screenshotUnchecked)) return;
+        if (!addonFixture.observeNativeStatus(
+                minecraft, outputId, true, lastFrame, this::screenshotUnchecked)) return;
         beforeReload = sampleCheck.join();
         addonFixture.verifyDispatch(observed);
         if (addonFixture.reconnectRequested()
-                && beforeReload.sampleAmounts().stream().mapToLong(Long::longValue).sum() != observed.returned())
-            throw new IllegalStateException("Incomplete timing samples before reload: " + beforeReload);
+                && beforeReload.sampleAmounts().stream().mapToLong(Long::longValue).sum()
+                        != observed.returned())
+            throw new IllegalStateException(
+                    "Incomplete timing samples before reload: " + beforeReload);
         AdapterSmokePolicy.verifyCpu(DriverPlatform.TARGET, options.scenario(), observed);
         checks.put("job-accepted", true);
         checks.put("dispatch-amount", true);
@@ -711,18 +938,23 @@ public final class CraftPlanScenario {
             if (amountSubmitted) return;
             amountSubmitted = true;
             if (addonFixture != null) addonFixture.configureAmount(amount);
-            ((CraftAmountScreenAccessor) amount).ae2craftingtime_test_driver$next().onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+            ((CraftAmountScreenAccessor) amount)
+                    .ae2craftingtime_test_driver$next()
+                    .onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             return;
         }
         var snapshot = UiObservationStore.latest();
-        if (!(minecraft.screen instanceof CraftConfirmScreen) || snapshot == null || snapshot.frame() == lastFrame) {
+        if (!(minecraft.screen instanceof CraftConfirmScreen)
+                || snapshot == null
+                || snapshot.frame() == lastFrame) {
             return;
         }
         lastFrame = snapshot.frame();
-        var resolved = snapshot.rows().stream()
-                .filter(row -> row.outputId().equals(outputId))
-                .flatMap(row -> row.description().stream())
-                .anyMatch(CraftPlanScenario::isResolvedTtc);
+        var resolved =
+                snapshot.rows().stream()
+                        .filter(row -> row.outputId().equals(outputId))
+                        .flatMap(row -> row.description().stream())
+                        .anyMatch(CraftPlanScenario::isResolvedTtc);
         if (!resolved) {
             return;
         }
@@ -747,10 +979,15 @@ public final class CraftPlanScenario {
         }
         var ascending = knownOrders.get(2);
         var descending = knownOrders.get(3);
-        checks.put("sort-cycle", SortObservation.valid(orders.get(1), orders.get(2), orders.get(3),
-                ascending, descending));
-        var target = snapshot.rows().stream().filter(row -> row.outputId().equals(outputId)).findFirst()
-                .orElseThrow(() -> new IllegalStateException("target row is not visible"));
+        checks.put(
+                "sort-cycle",
+                SortObservation.valid(
+                        orders.get(1), orders.get(2), orders.get(3), ascending, descending));
+        var target =
+                snapshot.rows().stream()
+                        .filter(row -> row.outputId().equals(outputId))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException("target row is not visible"));
         moveMouse(target.cell().centerX(), target.cell().centerY());
         stableRows.reset();
         advance(ScenarioState.SORTS_CHECKED);
@@ -761,23 +998,45 @@ public final class CraftPlanScenario {
         if (!stable(snapshot)) {
             return;
         }
-        checks.put("tooltip", snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.details_hint"))
-                && snapshot.tooltip().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.reset_hint")));
-        checks.put("total-ttc", snapshot.text().stream()
-                .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc")));
+        checks.put(
+                "tooltip",
+                snapshot.tooltip().stream()
+                                .anyMatch(
+                                        text ->
+                                                text.key()
+                                                        .equals(
+                                                                "text.ae2craftingtime.details_hint"))
+                        && snapshot.tooltip().stream()
+                                .anyMatch(
+                                        text ->
+                                                text.key()
+                                                        .equals(
+                                                                "text.ae2craftingtime.reset_hint")));
+        checks.put(
+                "total-ttc",
+                snapshot.text().stream()
+                        .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc")));
         screenshot("craft-plan-tooltip.png");
         advance(ScenarioState.TOOLTIP_CHECKED);
     }
 
     private void writePass() throws IOException {
-        AdapterSmokePolicy.verifyRuntime(DriverPlatform.TARGET, options.scenario(),
+        AdapterSmokePolicy.verifyRuntime(
+                DriverPlatform.TARGET,
+                options.scenario(),
                 minecraft.getLanguageManager().getSelected());
-        if (!screenshotWrite.isDone()) { pendingPass = true; return; }
+        if (!screenshotWrite.isDone()) {
+            pendingPass = true;
+            return;
+        }
         screenshotWrite.join();
         pendingPass = false;
         cleanup();
-        var failed = checks.entrySet().stream().filter(entry -> !entry.getValue()).map(java.util.Map.Entry::getKey)
-                .toList();
+        var failed =
+                checks.entrySet().stream()
+                        .filter(entry -> !entry.getValue())
+                        .map(java.util.Map.Entry::getKey)
+                        .toList();
         if (!failed.isEmpty()) {
             fail("check_failed", "all checks true", String.join(",", failed));
             return;
@@ -786,7 +1045,10 @@ public final class CraftPlanScenario {
         advance(ScenarioState.RESULT_WRITTEN);
     }
 
-    void cleanup() { if (standard != null) standard.cleanup(); }
+    void cleanup() {
+        if (standard != null) standard.cleanup();
+    }
+
     private void requestQuit() {
         if (standard != null) standard.releaseKeys();
         if (providerDispatchStatus != null) {
@@ -807,7 +1069,9 @@ public final class CraftPlanScenario {
             if (cleanupFailure != null) observed += "; " + cleanupFailure;
         }
         treeStats.releaseKeys();
-        failure = new DriverResult.Failure(state.name(), code, ReportText.safe(expected), ReportText.safe(observed));
+        failure =
+                new DriverResult.Failure(
+                        state.name(), code, ReportText.safe(expected), ReportText.safe(observed));
         advance(ScenarioState.FAILED);
         try {
             screenshot("failure.png");
@@ -819,29 +1083,49 @@ public final class CraftPlanScenario {
         }
     }
 
-    boolean evidenceReady() { return screenshotWrite.isDone() && (resourceFixture == null || resourceFixture.evidenceReady()); }
+    boolean evidenceReady() {
+        return screenshotWrite.isDone()
+                && (resourceFixture == null || resourceFixture.evidenceReady());
+    }
 
-    private DriverResult result(boolean complete, String value, DriverResult.Failure resultFailure) {
-        return new DriverResult(1, complete, driverFile, DriverPlatform.TARGET, options.profile(), options.scenario(), value,
+    private DriverResult result(
+            boolean complete, String value, DriverResult.Failure resultFailure) {
+        return new DriverResult(
+                1,
+                complete,
+                driverFile,
+                DriverPlatform.TARGET,
+                options.profile(),
+                options.scenario(),
+                value,
                 minecraft.getLanguageManager().getSelected(),
                 AdapterSmokePolicy.selectedAdapters(),
-                addonFixture == null ? null : DispatchObservation.snapshot(), checks, screenshots, resultFailure);
+                addonFixture == null ? null : DispatchObservation.snapshot(),
+                checks,
+                screenshots,
+                resultFailure);
     }
 
     static boolean wirelessTooltipReady(List<UiSnapshot.ObservedText> tooltip, boolean requireTtc) {
-        return !tooltip.isEmpty() && (!requireTtc || tooltip.stream().anyMatch(CraftPlanScenario::isResolvedTtc));
+        return !tooltip.isEmpty()
+                && (!requireTtc || tooltip.stream().anyMatch(CraftPlanScenario::isResolvedTtc));
     }
 
     static boolean renderedPlan(UiSnapshot snapshot) {
-        return snapshot != null && snapshot.text().stream()
-                .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc"));
+        return snapshot != null
+                && snapshot.text().stream()
+                        .anyMatch(text -> text.key().equals("text.ae2craftingtime.total_ttc"));
     }
 
     static String planReadiness(UiSnapshot snapshot, String outputId) {
         if (snapshot == null) return "target=false total=false waiting=frame";
         boolean target = snapshot.rows().stream().anyMatch(row -> row.outputId().equals(outputId));
         boolean total = renderedPlan(snapshot);
-        return "target=" + target + " total=" + total + " waiting="
+        return "target="
+                + target
+                + " total="
+                + total
+                + " waiting="
                 + (!target ? "target" : !total ? "total-ttc" : "stable-rows");
     }
 
@@ -863,14 +1147,25 @@ public final class CraftPlanScenario {
 
     private static List<String> knownIds(UiSnapshot snapshot) {
         return snapshot.rows().stream()
-                .filter(row -> row.description().stream().anyMatch(text -> text.key().equals("text.ae2craftingtime.ttc")))
-                .map(UiSnapshot.Row::outputId).toList();
+                .filter(
+                        row ->
+                                row.description().stream()
+                                        .anyMatch(
+                                                text ->
+                                                        text.key()
+                                                                .equals(
+                                                                        "text.ae2craftingtime.ttc")))
+                .map(UiSnapshot.Row::outputId)
+                .toList();
     }
 
     private void clickSort(UiSnapshot snapshot) {
-        var button = minecraft.screen.children().stream().filter(TtcSortButton.class::isInstance)
-                .map(TtcSortButton.class::cast).findFirst()
-                .orElseThrow(() -> new IllegalStateException("TTC sort button is missing"));
+        var button =
+                minecraft.screen.children().stream()
+                        .filter(TtcSortButton.class::isInstance)
+                        .map(TtcSortButton.class::cast)
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException("TTC sort button is missing"));
         button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
         moveMouse(snapshot.gui().x() - 8, snapshot.gui().y() - 8);
         stableRows.reset();
@@ -880,26 +1175,48 @@ public final class CraftPlanScenario {
         var window = minecraft.getWindow();
         var rawX = guiX * (double) window.getScreenWidth() / window.getGuiScaledWidth();
         var rawY = guiY * (double) window.getScreenHeight() / window.getGuiScaledHeight();
-        ((MouseHandlerAccessor) minecraft.mouseHandler).ae2craftingtime_test_driver$move(
-                window.handle(), rawX, rawY);
+        ((MouseHandlerAccessor) minecraft.mouseHandler)
+                .ae2craftingtime_test_driver$move(window.handle(), rawX, rawY);
     }
 
     private void screenshot(String name) throws IOException {
         Files.createDirectories(options.output());
         if (screenshots.contains(name)) return;
         var window = minecraft.getWindow();
-        var snapshot = CaptureEvidence.snapshot(UiObservationStore.latest(), minecraft.screen == null ? "world" : minecraft.screen.getClass().getName(),
-                window.getGuiScaledWidth(), window.getGuiScaledHeight(), window.getGuiScale(), TestDriverRuntime.renderedFrames);
+        var snapshot =
+                CaptureEvidence.snapshot(
+                        UiObservationStore.latest(),
+                        minecraft.screen == null ? "world" : minecraft.screen.getClass().getName(),
+                        window.getGuiScaledWidth(),
+                        window.getGuiScaledHeight(),
+                        window.getGuiScale(),
+                        TestDriverRuntime.renderedFrames);
         long frame = TestDriverRuntime.renderedFrames;
         long started = System.nanoTime();
         int width = minecraft.getMainRenderTarget().width;
         int height = minecraft.getMainRenderTarget().height;
-        String renderer = (org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER) + " " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
-        screenshotWrite = DriverScreenshots.capture(minecraft, options.output().resolve(name)).thenRun(() -> {
-            try {
-                CaptureEvidence.write(options.output().resolve(name), options, snapshot, width, height, frame, renderer, started);
-            } catch (IOException error) { throw new java.io.UncheckedIOException(error); }
-        });
+        String renderer =
+                (org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)
+                        + " "
+                        + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
+        screenshotWrite =
+                DriverScreenshots.capture(minecraft, options.output().resolve(name))
+                        .thenRun(
+                                () -> {
+                                    try {
+                                        CaptureEvidence.write(
+                                                options.output().resolve(name),
+                                                options,
+                                                snapshot,
+                                                width,
+                                                height,
+                                                frame,
+                                                renderer,
+                                                started);
+                                    } catch (IOException error) {
+                                        throw new java.io.UncheckedIOException(error);
+                                    }
+                                });
         screenshots.add(name);
     }
 
@@ -915,13 +1232,16 @@ public final class CraftPlanScenario {
         if (wirelessSetup == null) {
             var server = minecraft.getSingleplayerServer();
             var playerId = minecraft.player.getUUID();
-            wirelessSetup = server.submit(() -> {
-                var player = server.getPlayerList().getPlayer(playerId);
-                if (player == null) {
-                    throw new IllegalStateException("fixture player is unavailable");
-                }
-                return wirelessFixture.setup(player, marker);
-            });
+            wirelessSetup =
+                    server.submit(
+                            () -> {
+                                var player = server.getPlayerList().getPlayer(playerId);
+                                if (player == null) {
+                                    throw new IllegalStateException(
+                                            "fixture player is unavailable");
+                                }
+                                return wirelessFixture.setup(player, marker);
+                            });
         }
         if (!wirelessSetup.isDone()) {
             return false;
@@ -940,13 +1260,16 @@ public final class CraftPlanScenario {
         if (networkAnalyserSetup == null) {
             var server = minecraft.getSingleplayerServer();
             var playerId = minecraft.player.getUUID();
-            networkAnalyserSetup = server.submit(() -> {
-                var player = server.getPlayerList().getPlayer(playerId);
-                if (player == null) {
-                    throw new IllegalStateException("fixture player is unavailable");
-                }
-                return networkAnalyserFixture.setup(player, marker);
-            });
+            networkAnalyserSetup =
+                    server.submit(
+                            () -> {
+                                var player = server.getPlayerList().getPlayer(playerId);
+                                if (player == null) {
+                                    throw new IllegalStateException(
+                                            "fixture player is unavailable");
+                                }
+                                return networkAnalyserFixture.setup(player, marker);
+                            });
         }
         if (!networkAnalyserSetup.isDone()) {
             return false;
@@ -966,8 +1289,17 @@ public final class CraftPlanScenario {
         if (!ScenarioFlow.allows(state, next, options.scenario())) {
             throw new IllegalStateException("invalid scenario transition " + state + " -> " + next);
         }
-        System.out.println("AE2CT phase " + java.time.Instant.now() + " case=" + options.scenario()
-                + " from=" + state + " to=" + next + " durationNanos=" + elapsed().toNanos());
+        System.out.println(
+                "AE2CT phase "
+                        + java.time.Instant.now()
+                        + " case="
+                        + options.scenario()
+                        + " from="
+                        + state
+                        + " to="
+                        + next
+                        + " durationNanos="
+                        + elapsed().toNanos());
         amountSubmitted = false;
         state = next;
         stateStarted = System.nanoTime();
@@ -984,18 +1316,22 @@ public final class CraftPlanScenario {
     }
 
     private String currentScreen() {
-        if (standard != null) return standard.checkpoint() + " screen=" + (minecraft.screen == null ? "none" : minecraft.screen.getClass().getName());
+        if (standard != null)
+            return standard.checkpoint()
+                    + " screen="
+                    + (minecraft.screen == null ? "none" : minecraft.screen.getClass().getName());
         if (minecraft.screen == null) {
             return "none";
         }
         var screen = minecraft.screen.getClass().getName();
         var snapshot = UiObservationStore.latest();
-        return state == ScenarioState.PLAN_STABLE ? screen + " " + planReadiness(snapshot, outputId) : screen;
+        return state == ScenarioState.PLAN_STABLE
+                ? screen + " " + planReadiness(snapshot, outputId)
+                : screen;
     }
 
     String checkpoint() {
         if (resourceFixture != null) return resourceFixture.checkpoint();
         return "state=" + state + " " + currentScreen();
     }
-
 }

@@ -3,8 +3,8 @@ package com.ctux.ae2craftingtime.mc1201.mixin;
 import appeng.menu.me.crafting.CraftingCPUMenu;
 import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.OptionFeature;
-import com.ctux.ae2craftingtime.mc1201.CraftingSuspensionResolver;
 import com.ctux.ae2craftingtime.mc1201.CraftingSuspensionMenuState;
+import com.ctux.ae2craftingtime.mc1201.CraftingSuspensionResolver;
 import com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime;
 import com.ctux.ae2craftingtime.mc1201.StatsNetwork;
 import com.ctux.ae2craftingtime.mc1201.StatsRequestContext;
@@ -25,8 +25,11 @@ public abstract class CraftingSuspensionMenuMixin implements CraftingSuspensionM
     public CraftingSuspension.Snapshot ae2craftingtime$suspensionSnapshot() {
         var menu = (CraftingCPUMenu) (Object) this;
         var snapshot = ae2craftingtime$snapshot;
-        return snapshot != null && snapshot.containerId() == menu.containerId
-                && snapshot.cpuContext() == StatsRequestContext.cpuContext(menu) ? snapshot : null;
+        return snapshot != null
+                        && snapshot.containerId() == menu.containerId
+                        && snapshot.cpuContext() == StatsRequestContext.cpuContext(menu)
+                ? snapshot
+                : null;
     }
 
     @Override
@@ -37,14 +40,21 @@ public abstract class CraftingSuspensionMenuMixin implements CraftingSuspensionM
     @Inject(method = "broadcastChanges", at = @At("RETURN"))
     private void ae2craftingtime$broadcast(CallbackInfo ci) {
         var menu = (CraftingCPUMenu) (Object) this;
-        if (!(menu.getPlayer() instanceof ServerPlayer player) || player.containerMenu != menu
+        if (!(menu.getPlayer() instanceof ServerPlayer player)
+                || player.containerMenu != menu
                 || !StatsNetwork.canSend(player)) return;
         var logic = CraftingSuspensionResolver.current(player);
         var supported = logic != null;
         var jobId = logic == null ? CraftingSuspension.NO_JOB : logic.ae2craftingtime$jobId();
         var enabled = supported && ServerOptionsRuntime.enabled(OptionFeature.CRAFTING_SUSPENSION);
-        var next = new CraftingSuspension.Snapshot(menu.containerId, StatsRequestContext.cpuContext(menu),
-                jobId, supported, enabled, enabled && logic.ae2craftingtime$suspended());
+        var next =
+                new CraftingSuspension.Snapshot(
+                        menu.containerId,
+                        StatsRequestContext.cpuContext(menu),
+                        jobId,
+                        supported,
+                        enabled,
+                        enabled && logic.ae2craftingtime$suspended());
         if (!Objects.equals(next, ae2craftingtime$snapshot)) {
             ae2craftingtime$snapshot = next;
             StatsNetwork.sendTo(player, new CraftingSuspensionS2C(next));

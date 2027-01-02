@@ -11,7 +11,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import org.junit.jupiter.api.Test;
 
 class AdvancedCpuRestore26MixinTest {
-    private final AdvancedCpuRestore26Mixin adapter = new AdvancedCpuRestore26Mixin() { };
+    private final AdvancedCpuRestore26Mixin adapter = new AdvancedCpuRestore26Mixin() {};
 
     @Test
     void readsEachWrittenCpuEntryWithoutSharingTheRootPayload() {
@@ -19,16 +19,22 @@ class AdvancedCpuRestore26MixinTest {
         var cpus = writer.childrenList("cpus");
         cpus.addChild().child("cpu").putString("marker", "first");
         cpus.addChild().child("cpu").putString("marker", "second");
-        var root = TagValueInput.create(ProblemReporter.DISCARDING, RegistryAccess.EMPTY, writer.buildResult());
-        Operation<ValueInput.ValueInputList> lists = args ->
-                ((ValueInput) args[0]).childrenListOrEmpty((String) args[1]);
+        var root =
+                TagValueInput.create(
+                        ProblemReporter.DISCARDING, RegistryAccess.EMPTY, writer.buildResult());
+        Operation<ValueInput.ValueInputList> lists =
+                args -> ((ValueInput) args[0]).childrenListOrEmpty((String) args[1]);
         Operation<ValueInput> child = args -> ((ValueInput) args[0]).childOrEmpty((String) args[1]);
 
         var entries = adapter.ae2craftingcore$readWrittenCpuList(root, "cpuList", lists).iterator();
-        assertEquals("first", adapter.ae2craftingcore$readCurrentCpu(root, "cpu", child, entries.next())
-                .getStringOr("marker", ""));
-        assertEquals("second", adapter.ae2craftingcore$readCurrentCpu(root, "cpu", child, entries.next())
-                .getStringOr("marker", ""));
+        assertEquals(
+                "first",
+                adapter.ae2craftingcore$readCurrentCpu(root, "cpu", child, entries.next())
+                        .getStringOr("marker", ""));
+        assertEquals(
+                "second",
+                adapter.ae2craftingcore$readCurrentCpu(root, "cpu", child, entries.next())
+                        .getStringOr("marker", ""));
     }
 
     @Test
@@ -36,10 +42,15 @@ class AdvancedCpuRestore26MixinTest {
         var writer = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
         writer.childrenList("cpuList").addChild().child("cpu").putString("marker", "legacy");
         writer.childrenList("cpus").addChild().child("cpu").putString("marker", "new");
-        var root = TagValueInput.create(ProblemReporter.DISCARDING, RegistryAccess.EMPTY, writer.buildResult());
-        Operation<ValueInput.ValueInputList> lists = args ->
-                ((ValueInput) args[0]).childrenListOrEmpty((String) args[1]);
-        var entry = adapter.ae2craftingcore$readWrittenCpuList(root, "cpuList", lists).iterator().next();
+        var root =
+                TagValueInput.create(
+                        ProblemReporter.DISCARDING, RegistryAccess.EMPTY, writer.buildResult());
+        Operation<ValueInput.ValueInputList> lists =
+                args -> ((ValueInput) args[0]).childrenListOrEmpty((String) args[1]);
+        var entry =
+                adapter.ae2craftingcore$readWrittenCpuList(root, "cpuList", lists)
+                        .iterator()
+                        .next();
         assertEquals("legacy", entry.childOrEmpty("cpu").getStringOr("marker", ""));
     }
 }

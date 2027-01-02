@@ -15,23 +15,33 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.grid.crafting.execution.output.ECOCraftingOutputDelivery", remap = false)
+@Mixin(
+        targets =
+                "cn.dancingsnow.neoecoae.grid.crafting.execution.output.ECOCraftingOutputDelivery",
+        remap = false)
 public abstract class NeoEcoDeliveryMixin {
     @Shadow @Final private ECOCraftingCPULogic host;
-    @Unique private static final String AE2CT_COMPLETED =
+
+    @Unique
+    private static final String AE2CT_COMPLETED =
             "Lcn/dancingsnow/neoecoae/grid/crafting/execution/cpu/ECOCraftingCPULogic;"
                     + "recordCompletedCraftingWork(JLappeng/api/stacks/AEKeyType;)V";
 
     // Observe the amount actually credited, before the last output can finish the job.
     // Simulations and delegating overloads never reach these calls.
-    @ModifyArgs(method = "insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;"
-            + "Ljava/lang/Long;Ljava/lang/Boolean;)J", at = @At(value = "INVOKE", target = AE2CT_COMPLETED))
-    private void ae2craftingtime$insert(Args args, AEKey key, long requested, Actionable mode,
-            Long limit, Boolean flag) {
+    @ModifyArgs(
+            method =
+                    "insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;"
+                            + "Ljava/lang/Long;Ljava/lang/Boolean;)J",
+            at = @At(value = "INVOKE", target = AE2CT_COMPLETED))
+    private void ae2craftingtime$insert(
+            Args args, AEKey key, long requested, Actionable mode, Long limit, Boolean flag) {
         ((NeoEcoGridObserver) host).ae2craftingtime$accepted(key, args.get(0));
     }
 
-    @ModifyArgs(method = "claimCraftingOutput", at = @At(value = "INVOKE", target = AE2CT_COMPLETED))
+    @ModifyArgs(
+            method = "claimCraftingOutput",
+            at = @At(value = "INVOKE", target = AE2CT_COMPLETED))
     private void ae2craftingtime$claim(Args args, ECOCraftingOutputClaimRequest request) {
         ((NeoEcoGridObserver) host).ae2craftingtime$accepted(request.actualKey(), args.get(0));
     }

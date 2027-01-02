@@ -1,12 +1,13 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
 import java.time.Instant;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 
 public final class TestDriverRuntime implements AutoCloseable {
-    private static final long INITIAL_DEDICATED_READY_NANOS = java.time.Duration.ofSeconds(10).toNanos();
+    private static final long INITIAL_DEDICATED_READY_NANOS =
+            java.time.Duration.ofSeconds(10).toNanos();
     static long renderedFrames;
     private final Minecraft minecraft = Minecraft.getInstance();
     private CraftPlanScenario scenario;
@@ -42,11 +43,24 @@ public final class TestDriverRuntime implements AutoCloseable {
         this.driverFile = driverFile;
         cases = options.scenario().equals("suite") ? SuitePlan.read(options) : List.of(options);
         var continuing = options.continuation() != null;
-        progress = options.scenario().equals("suite") ? (continuing
-                ? SuiteProgress.resume(cases, options.output().resolve("result.json")) : new SuiteProgress(cases)) : null;
+        progress =
+                options.scenario().equals("suite")
+                        ? (continuing
+                                ? SuiteProgress.resume(
+                                        cases, options.output().resolve("result.json"))
+                                : new SuiteProgress(cases))
+                        : null;
         index = progress == null ? 0 : progress.index();
-        oneWorld = progress != null && new com.google.gson.Gson().fromJson(
-                java.nio.file.Files.readString(options.output().resolve("suite-plan.json")), SuitePlan.class).schema() == 2;
+        oneWorld =
+                progress != null
+                        && new com.google.gson.Gson()
+                                        .fromJson(
+                                                java.nio.file.Files.readString(
+                                                        options.output()
+                                                                .resolve("suite-plan.json")),
+                                                SuitePlan.class)
+                                        .schema()
+                                == 2;
         if (progress != null) {
             for (var item : cases) {
                 SuitePlan.verifyWorld(minecraft.gameDirectory.toPath().resolve("saves"), item);
@@ -58,19 +72,25 @@ public final class TestDriverRuntime implements AutoCloseable {
         scenario = new CraftPlanScenario(minecraft, cases.get(index), driverFile);
         prewarm = options.prewarm() ? new ResourcePrewarmClient(minecraft, options) : null;
         driverProgress = new DriverProgress(options.output(), scenario.checkpoint());
-        endpoint = options.interactive() ? new InteractiveMcpServer(minecraft, scenario, options) : null;
+        endpoint =
+                options.interactive()
+                        ? new InteractiveMcpServer(minecraft, scenario, options)
+                        : null;
     }
 
     public void tick() {
         renderedFrames++;
-        driverProgress.callback(prewarm != null && !prewarmComplete ? prewarm.checkpoint() : scenario.checkpoint());
+        driverProgress.callback(
+                prewarm != null && !prewarmComplete ? prewarm.checkpoint() : scenario.checkpoint());
         if (prewarm != null && !prewarmComplete) {
             try {
                 // tick is the completed-frame callback on every loader, even with no screen open.
                 prewarm.afterRender();
                 prewarmComplete = prewarm.tick();
+            } catch (Exception failure) {
+                minecraft.stop();
+                throw new IllegalStateException("resource prewarm failed", failure);
             }
-            catch (Exception failure) { minecraft.stop(); throw new IllegalStateException("resource prewarm failed", failure); }
             if (!prewarmComplete) return;
             initialDedicatedConnectionComplete = true;
         }
@@ -97,14 +117,15 @@ public final class TestDriverRuntime implements AutoCloseable {
         }
         if (initialDedicatedParent != null) {
             if (!initialDedicatedConnectionStarted && minecraft.screen == initialDedicatedParent) {
-                DriverPlatform.connectInitialDedicatedServer(initialDedicatedParent,
-                        DriverPlatform.server(options.dedicatedAddress()));
+                DriverPlatform.connectInitialDedicatedServer(
+                        initialDedicatedParent, DriverPlatform.server(options.dedicatedAddress()));
                 initialDedicatedConnectionStarted = true;
             }
             return true;
         }
-        boolean ready = minecraft.getOverlay() == null
-                && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
+        boolean ready =
+                minecraft.getOverlay() == null
+                        && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
         if (!ready) {
             initialDedicatedReadyAt = 0;
             return true;
@@ -123,23 +144,43 @@ public final class TestDriverRuntime implements AutoCloseable {
             switchCase();
             return;
         }
-        if (oneWorld && minecraft.screen == null && minecraft.level != null && minecraft.player != null
+        if (oneWorld
+                && minecraft.screen == null
+                && minecraft.level != null
+                && minecraft.player != null
                 && minecraft.getSingleplayerServer() != null) {
             if (fixture == null) {
                 var server = minecraft.getSingleplayerServer();
                 var playerId = minecraft.player.getUUID();
-                fixture = server.submit(() -> {
-                    try {
-                    SuitePlan.verifyWorld(minecraft.gameDirectory.toPath().resolve("saves"), options);
-                    var world = minecraft.gameDirectory.toPath().resolve("saves").resolve(options.world());
-                    if (!server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toRealPath().equals(world.toRealPath())) {
-                        throw new IllegalStateException("Suite reset requires the requested disposable world");
-                    }
-                    return new SuiteFixture(server.overworld(), server.getPlayerList().getPlayer(playerId), FixtureMarker.read(world));
-                    } catch (java.io.IOException error) {
-                        throw new java.io.UncheckedIOException(error);
-                    }
-                });
+                fixture =
+                        server.submit(
+                                () -> {
+                                    try {
+                                        SuitePlan.verifyWorld(
+                                                minecraft.gameDirectory.toPath().resolve("saves"),
+                                                options);
+                                        var world =
+                                                minecraft
+                                                        .gameDirectory
+                                                        .toPath()
+                                                        .resolve("saves")
+                                                        .resolve(options.world());
+                                        if (!server.getWorldPath(
+                                                        net.minecraft.world.level.storage
+                                                                .LevelResource.ROOT)
+                                                .toRealPath()
+                                                .equals(world.toRealPath())) {
+                                            throw new IllegalStateException(
+                                                    "Suite reset requires the requested disposable world");
+                                        }
+                                        return new SuiteFixture(
+                                                server.overworld(),
+                                                server.getPlayerList().getPlayer(playerId),
+                                                FixtureMarker.read(world));
+                                    } catch (java.io.IOException error) {
+                                        throw new java.io.UncheckedIOException(error);
+                                    }
+                                });
             }
             if (!fixture.isDone()) return;
             fixture.join();
@@ -152,7 +193,9 @@ public final class TestDriverRuntime implements AutoCloseable {
         if (progress == null) {
             return;
         }
-        if (scenario.evidenceReady() && (scenario.state() == ScenarioState.RESULT_WRITTEN || scenario.state() == ScenarioState.FAILED)) {
+        if (scenario.evidenceReady()
+                && (scenario.state() == ScenarioState.RESULT_WRITTEN
+                        || scenario.state() == ScenarioState.FAILED)) {
             switching = true;
             try {
                 scenario.cleanup();
@@ -190,10 +233,14 @@ public final class TestDriverRuntime implements AutoCloseable {
                     minecraft.player.closeContainer();
                     minecraft.setScreen(null);
                     var playerId = minecraft.player.getUUID();
-                    reset = server.submit(() -> {
-                        fixture.join().restore(server.getPlayerList().getPlayer(playerId));
-                        return server.getTickCount();
-                    });
+                    reset =
+                            server.submit(
+                                    () -> {
+                                        fixture.join()
+                                                .restore(
+                                                        server.getPlayerList().getPlayer(playerId));
+                                        return server.getTickCount();
+                                    });
                     return;
                 }
                 if (System.nanoTime() - resetStarted > java.time.Duration.ofSeconds(30).toNanos()) {
@@ -201,7 +248,9 @@ public final class TestDriverRuntime implements AutoCloseable {
                 }
                 if (!reset.isDone() || server.getTickCount() < reset.join() + 2) return;
                 minecraft.gui.getChat().clearMessages(true);
-                com.ctux.ae2craftingtime.testdriver.mixin.ClientStatsAccessor.ae2craftingtime_test_driver$networkAmounts().clear();
+                com.ctux.ae2craftingtime.testdriver.mixin.ClientStatsAccessor
+                        .ae2craftingtime_test_driver$networkAmounts()
+                        .clear();
                 com.ctux.ae2craftingtime.mc1201.ClientStats.CACHE.clear();
                 com.ctux.ae2craftingtime.mc1201.ClientStatsRequests.clear();
                 UiObservationStore.reset();
@@ -214,8 +263,15 @@ public final class TestDriverRuntime implements AutoCloseable {
                 scenario = new CraftPlanScenario(minecraft, item, driverFile);
                 progress.start(Instant.now());
                 writeProgress();
-                System.out.println("AE2CT suite fixture-reset case=" + item.scenario() + " world=" + item.world()
-                        + " durationNanos=" + (System.nanoTime() - resetStarted) + " utc=" + Instant.now());
+                System.out.println(
+                        "AE2CT suite fixture-reset case="
+                                + item.scenario()
+                                + " world="
+                                + item.world()
+                                + " durationNanos="
+                                + (System.nanoTime() - resetStarted)
+                                + " utc="
+                                + Instant.now());
                 reset = null;
                 switching = false;
                 return;
@@ -265,7 +321,9 @@ public final class TestDriverRuntime implements AutoCloseable {
             reconnectStep = 2;
             return;
         }
-        if (minecraft.level == null || minecraft.player == null || minecraft.gameMode == null
+        if (minecraft.level == null
+                || minecraft.player == null
+                || minecraft.gameMode == null
                 || (reconnectServer == null && minecraft.getSingleplayerServer() == null)
                 || (reconnectServer != null && minecraft.getCurrentServer() == null)) return;
         scenario.reconnected();
@@ -275,7 +333,8 @@ public final class TestDriverRuntime implements AutoCloseable {
     }
 
     private void writeProgress() throws java.io.IOException {
-        AtomicResultWriter.write(options.output(), progress.snapshot(ProcessHandle.current().pid()));
+        AtomicResultWriter.write(
+                options.output(), progress.snapshot(ProcessHandle.current().pid()));
     }
 
     public void beforeRender() {

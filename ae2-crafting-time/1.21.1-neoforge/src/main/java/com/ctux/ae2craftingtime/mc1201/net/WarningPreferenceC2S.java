@@ -10,13 +10,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record WarningPreferenceC2S(boolean receive) implements CustomPacketPayload {
-    public static final Type<WarningPreferenceC2S> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath("ae2craftingtime", "warning_preference"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, WarningPreferenceC2S> STREAM_CODEC = StreamCodec.ofMember(
-            WarningPreferenceC2S::encode, WarningPreferenceC2S::decode);
+    public static final Type<WarningPreferenceC2S> TYPE =
+            new Type<>(
+                    ResourceLocation.fromNamespaceAndPath("ae2craftingtime", "warning_preference"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, WarningPreferenceC2S> STREAM_CODEC =
+            StreamCodec.ofMember(WarningPreferenceC2S::encode, WarningPreferenceC2S::decode);
 
     @Override
-    public Type<WarningPreferenceC2S> type() { return TYPE; }
+    public Type<WarningPreferenceC2S> type() {
+        return TYPE;
+    }
 
     public static void encode(WarningPreferenceC2S packet, FriendlyByteBuf buffer) {
         buffer.writeBoolean(packet.receive);
@@ -27,8 +30,10 @@ public record WarningPreferenceC2S(boolean receive) implements CustomPacketPaylo
     }
 
     public static void handle(WarningPreferenceC2S packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer sender) WarningPreferenceServer.set(sender, packet.receive);
-        });
+        context.enqueueWork(
+                () -> {
+                    if (context.player() instanceof ServerPlayer sender)
+                        WarningPreferenceServer.set(sender, packet.receive);
+                });
     }
 }

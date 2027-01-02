@@ -30,22 +30,32 @@ final class ForgeReadInterestRecovery {
             var channel = connection.channel();
             long now = System.nanoTime();
             long first = firstSeen.computeIfAbsent(channel, ignored -> now);
-            if (now - first < DELAY_NANOS || attempted.contains(channel) || !missingReadInterest(channel)) return;
+            if (now - first < DELAY_NANOS
+                    || attempted.contains(channel)
+                    || !missingReadInterest(channel)) return;
             attempted.add(channel);
-            channel.eventLoop().execute(() -> {
-                if (!missingReadInterest(channel)) return;
-                int before = selectionKey(channel).interestOps();
-                channel.read();
-                System.out.println("Forge test-client read interest rearmed: channel=" + channel.id().asLongText()
-                        + " before=" + before + " after=" + selectionKey(channel).interestOps());
-            });
+            channel.eventLoop()
+                    .execute(
+                            () -> {
+                                if (!missingReadInterest(channel)) return;
+                                int before = selectionKey(channel).interestOps();
+                                channel.read();
+                                System.out.println(
+                                        "Forge test-client read interest rearmed: channel="
+                                                + channel.id().asLongText()
+                                                + " before="
+                                                + before
+                                                + " after="
+                                                + selectionKey(channel).interestOps());
+                            });
         } catch (IllegalAccessException error) {
             throw new IllegalStateException("Cannot inspect Forge test-client connection", error);
         }
     }
 
     private static boolean missingReadInterest(Channel channel) {
-        if (!channel.isActive() || !channel.isRegistered() || !channel.config().isAutoRead()) return false;
+        if (!channel.isActive() || !channel.isRegistered() || !channel.config().isAutoRead())
+            return false;
         var key = selectionKey(channel);
         try {
             return key != null && key.isValid() && (key.interestOps() & SelectionKey.OP_READ) == 0;
@@ -58,7 +68,8 @@ final class ForgeReadInterestRecovery {
         try {
             return (SelectionKey) SELECTION_KEY.get(channel);
         } catch (IllegalAccessException error) {
-            throw new IllegalStateException("Cannot inspect Forge test-client read interest", error);
+            throw new IllegalStateException(
+                    "Cannot inspect Forge test-client read interest", error);
         }
     }
 
@@ -78,7 +89,8 @@ final class ForgeReadInterestRecovery {
             value.setAccessible(true);
             return value;
         } catch (NoSuchFieldException error) {
-            throw new IllegalStateException("Forge test-client read-interest field is unavailable", error);
+            throw new IllegalStateException(
+                    "Forge test-client read-interest field is unavailable", error);
         }
     }
 }

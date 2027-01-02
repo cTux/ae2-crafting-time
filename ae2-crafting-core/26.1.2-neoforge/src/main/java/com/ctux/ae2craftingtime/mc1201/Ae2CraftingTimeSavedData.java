@@ -6,34 +6,42 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-import java.util.List;
-
 public final class Ae2CraftingTimeSavedData extends SavedData {
     public static final String FILE_ID = "ae2-crafting-time";
-    public static final SavedDataType<Ae2CraftingTimeSavedData> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath("ae2craftingtime", FILE_ID),
-            Ae2CraftingTimeSavedData::new,
-            new Codec<Ae2CraftingTimeSavedData>() {
-                @Override
-                public <T> DataResult<T> encode(Ae2CraftingTimeSavedData data, DynamicOps<T> ops, T prefix) {
-                    return CompoundTag.CODEC.encode(data.save(ops), ops, prefix);
-                }
+    public static final SavedDataType<Ae2CraftingTimeSavedData> TYPE =
+            new SavedDataType<>(
+                    Identifier.fromNamespaceAndPath("ae2craftingtime", FILE_ID),
+                    Ae2CraftingTimeSavedData::new,
+                    new Codec<Ae2CraftingTimeSavedData>() {
+                        @Override
+                        public <T> DataResult<T> encode(
+                                Ae2CraftingTimeSavedData data, DynamicOps<T> ops, T prefix) {
+                            return CompoundTag.CODEC.encode(data.save(ops), ops, prefix);
+                        }
 
-                @Override
-                public <T> DataResult<Pair<Ae2CraftingTimeSavedData, T>> decode(DynamicOps<T> ops, T input) {
-                    return CompoundTag.CODEC.decode(ops, input)
-                            .map(decoded -> Pair.of(load(decoded.getFirst(), ops), decoded.getSecond()));
-                }
-            },
-            DataFixTypes.LEVEL);
+                        @Override
+                        public <T> DataResult<Pair<Ae2CraftingTimeSavedData, T>> decode(
+                                DynamicOps<T> ops, T input) {
+                            return CompoundTag.CODEC
+                                    .decode(ops, input)
+                                    .map(
+                                            decoded ->
+                                                    Pair.of(
+                                                            load(decoded.getFirst(), ops),
+                                                            decoded.getSecond()));
+                        }
+                    },
+                    DataFixTypes.LEVEL);
 
-    private final com.ctux.ae2craftingtime.core.SavedSampleHistory samples = new com.ctux.ae2craftingtime.core.SavedSampleHistory();
+    private final com.ctux.ae2craftingtime.core.SavedSampleHistory samples =
+            new com.ctux.ae2craftingtime.core.SavedSampleHistory();
     private List<ProviderLocateRecords.StoredStart> providerStarts = List.of();
     private List<ProviderLocateRecords.LocateRecord> providerRecords = List.of();
     private List<PersistedOutputStatus> statuses = List.of();
@@ -44,7 +52,8 @@ public final class Ae2CraftingTimeSavedData extends SavedData {
             data.samples.replace(PersistedSamplesTag.readOutputs(tag.getListOrEmpty("outputs")));
         }
         data.providerStarts = PersistedProviderTag.readStarts(tag.getListOrEmpty("providers"), ops);
-        data.providerRecords = PersistedProviderTag.readRecords(tag.getListOrEmpty("locateRecords"));
+        data.providerRecords =
+                PersistedProviderTag.readRecords(tag.getListOrEmpty("locateRecords"));
         data.statuses = PersistedStatusTag.readStatuses(tag.getListOrEmpty("statuses"));
         return data;
     }

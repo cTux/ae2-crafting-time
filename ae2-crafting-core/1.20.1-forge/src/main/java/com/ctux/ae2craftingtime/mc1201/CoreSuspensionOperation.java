@@ -12,21 +12,26 @@ public final class CoreSuspensionOperation {
     public static boolean request(ServerPlayer player, CraftingSuspension.Request request) {
         boolean accepted = decide(player, request);
         com.ctux.ae2craftingtime.core.DebugHub.emit(
-                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER, () ->
-                com.ctux.ae2craftingtime.core.DebugEvent.of(
-                        com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
-                        com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
-                        com.ctux.ae2craftingtime.core.DebugEvent.Kind.SUSPENSION,
-                        null,
-                        "ae2craftingcore:suspension", accepted ?
-                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED :
-                                com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
+                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                () ->
+                        com.ctux.ae2craftingtime.core.DebugEvent.of(
+                                com.ctux.ae2craftingtime.core.DebugEvent.Side.SERVER,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Module.CORE,
+                                com.ctux.ae2craftingtime.core.DebugEvent.Kind.SUSPENSION,
+                                null,
+                                "ae2craftingcore:suspension",
+                                accepted
+                                        ? com.ctux.ae2craftingtime.core.DebugEvent.Outcome.ACCEPTED
+                                        : com.ctux.ae2craftingtime.core.DebugEvent.Outcome.DENIED));
         return accepted;
     }
 
     private static boolean decide(ServerPlayer player, CraftingSuspension.Request request) {
-        if (player == null || player.getServer() == null || !player.getServer().isSameThread()
-                || request == null || !ServerOptionsRuntime.enabled(OptionFeature.CRAFTING_SUSPENSION)
+        if (player == null
+                || player.getServer() == null
+                || !player.getServer().isSameThread()
+                || request == null
+                || !ServerOptionsRuntime.enabled(OptionFeature.CRAFTING_SUSPENSION)
                 || !(player.containerMenu instanceof CraftingCPUMenu menu)) return false;
         if (menu.containerId != request.containerId()
                 || CoreMenuAccess.cpuContext(menu) != request.cpuContext()) return false;
@@ -38,9 +43,11 @@ public final class CoreSuspensionOperation {
 
     /** Exact native types are required; addon subclasses cannot enter this operation. */
     public static boolean standardCpuLogic(Object cpu, Object logic) {
-        return cpu != null && cpu.getClass() == CraftingCPUCluster.class
-                && logic != null && logic.getClass() == CraftingCpuLogic.class;
+        return cpu != null
+                && cpu.getClass() == CraftingCPUCluster.class
+                && logic != null
+                && logic.getClass() == CraftingCpuLogic.class;
     }
 
-    private CoreSuspensionOperation() { }
+    private CoreSuspensionOperation() {}
 }

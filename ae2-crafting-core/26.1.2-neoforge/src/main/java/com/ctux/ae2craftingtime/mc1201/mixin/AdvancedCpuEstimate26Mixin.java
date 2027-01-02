@@ -22,23 +22,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.pedroksl.advanced_ae.common.logic.AdvCraftingCPULogic", remap = false)
 public abstract class AdvancedCpuEstimate26Mixin implements EstimateRecoveryAccess {
     @Shadow @Final private AdvCraftingCPU cpu;
-    @Unique private final CraftingJobRecovery ae2craftingtime$recovery = ProfilerBridge.newRecovery();
 
-    @Inject(method = "readFromNBT(Lnet/minecraft/world/level/storage/ValueInput;)V", at = @At("HEAD"), remap = false)
+    @Unique
+    private final CraftingJobRecovery ae2craftingtime$recovery = ProfilerBridge.newRecovery();
+
+    @Inject(
+            method = "readFromNBT(Lnet/minecraft/world/level/storage/ValueInput;)V",
+            at = @At("HEAD"),
+            remap = false)
     private void ae2craftingtime$readEstimate(ValueInput data, CallbackInfo ci) {
         ProfilerBridge.readEstimate(cpu, ae2craftingtime$recovery, SavedEstimateValue.read(data));
     }
 
-    @ModifyArg(method = "writeToNBT(Lnet/minecraft/world/level/storage/ValueOutput;)V",
-            at = @At(value = "INVOKE", target = "Lnet/pedroksl/advanced_ae/common/logic/ExecutingCraftingJob;"
-                    + "writeToNBT(Lnet/minecraft/world/level/storage/ValueOutput;)V"), index = 0, remap = false)
+    @ModifyArg(
+            method = "writeToNBT(Lnet/minecraft/world/level/storage/ValueOutput;)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/pedroksl/advanced_ae/common/logic/ExecutingCraftingJob;"
+                                            + "writeToNBT(Lnet/minecraft/world/level/storage/ValueOutput;)V"),
+            index = 0,
+            remap = false)
     private ValueOutput ae2craftingtime$writeEstimate(ValueOutput job) {
         var logic = (AdvCraftingCPULogic) (Object) this;
         var link = logic.getLastLink();
         var output = logic.getFinalJobOutput();
-        SavedEstimateValue.write(job, ProfilerBridge.saveEstimate(cpu, ae2craftingtime$recovery,
-                cpu.getLevel().getServer(), link == null ? null : link.getCraftingID(),
-                output == null ? null : output.what(), cpu.getGrid()));
+        SavedEstimateValue.write(
+                job,
+                ProfilerBridge.saveEstimate(
+                        cpu,
+                        ae2craftingtime$recovery,
+                        cpu.getLevel().getServer(),
+                        link == null ? null : link.getCraftingID(),
+                        output == null ? null : output.what(),
+                        cpu.getGrid()));
         return job;
     }
 
@@ -52,9 +70,18 @@ public abstract class AdvancedCpuEstimate26Mixin implements EstimateRecoveryAcce
             ae2craftingtime$recovery.missedOutput();
             return;
         }
-        ProfilerBridge.restoreEstimate(cpu, ae2craftingtime$recovery, cpu.getLevel().getServer(),
-                link == null ? null : link.getCraftingID(), output == null ? null : output.what(), grid, acceptedOutput);
+        ProfilerBridge.restoreEstimate(
+                cpu,
+                ae2craftingtime$recovery,
+                cpu.getLevel().getServer(),
+                link == null ? null : link.getCraftingID(),
+                output == null ? null : output.what(),
+                grid,
+                acceptedOutput);
     }
 
-    @Override public void ae2craftingtime$clearRecovery() { ae2craftingtime$recovery.clear(); }
+    @Override
+    public void ae2craftingtime$clearRecovery() {
+        ae2craftingtime$recovery.clear();
+    }
 }

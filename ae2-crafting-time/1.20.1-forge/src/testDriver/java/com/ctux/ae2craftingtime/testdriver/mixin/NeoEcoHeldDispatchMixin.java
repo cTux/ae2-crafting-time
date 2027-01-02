@@ -8,11 +8,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = {"cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic",
-        "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"}, remap = false)
+@Mixin(
+        targets = {
+            "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPULogic",
+            "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic"
+        },
+        remap = false)
 public abstract class NeoEcoHeldDispatchMixin {
-    @Inject(method = "executeCrafting",
-            at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "executeCrafting", at = @At("HEAD"), cancellable = true, require = 0)
     private void holdFixtureDispatch(CallbackInfoReturnable<Integer> callback) {
         // Leave the real job active until the status menu has rendered it.
         if (NeoEcoStatusFixture.holdsDispatch(this)) callback.setReturnValue(0);

@@ -22,27 +22,54 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Adds a small learned TTC line inside the native Trinity material cell. */
 @Pseudo
-@Mixin(targets = "com.fish_dan_.data_energistics.client.screen.crafting.confirm.TrinityCraftConfirmMaterialTable", remap = false)
+@Mixin(
+        targets =
+                "com.fish_dan_.data_energistics.client.screen.crafting.confirm.TrinityCraftConfirmMaterialTable",
+        remap = false)
 public abstract class TrinityMaterialTableMixin {
     @Inject(method = "drawEntry", at = @At("RETURN"), remap = false, require = 0)
-    private void ae2craftingtime$drawTtc(GuiGraphics graphics, Minecraft minecraft, Font font,
-            CraftingPlanSummaryEntry entry, int x, int y, CallbackInfo ci) {
-        if (!ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS) || !ClientOptionsRuntime.profilingEnabled()
+    private void ae2craftingtime$drawTtc(
+            GuiGraphics graphics,
+            Minecraft minecraft,
+            Font font,
+            CraftingPlanSummaryEntry entry,
+            int x,
+            int y,
+            CallbackInfo ci) {
+        if (!ClientOptionsRuntime.enabled(OptionFeature.PLAN_ROWS)
+                || !ClientOptionsRuntime.profilingEnabled()
                 || entry.getCraftAmount() <= 0) return;
         var key = ProfilerBridge.key(entry.getWhat());
         ClientStatsRequests.requestBackground(key);
-        ClientStats.CACHE.get(key).flatMap(stats -> TimeEstimate.milliseconds(
-                AeKeyAmounts.normalize(entry.getWhat(), entry.getCraftAmount()), stats)).ifPresent(eta -> {
-            var label = TtcText.ttc(eta);
-            graphics.pose().pushPose();
-            graphics.pose().translate(x + 2, y + 17, 200);
-            graphics.pose().scale(0.5f, 0.5f, 1);
-            TtcBadge.fillRoundedRect(graphics, -2, -2, font.width(label) + 2,
-                    font.lineHeight + 2, TtcBadge.BACKGROUND);
-            graphics.drawString(font, label, 0, 0,
-                    RowTextColor.planTotalColor(ClientOptionsRuntime.current()),
-                    ClientOptionsRuntime.textShadow());
-            graphics.pose().popPose();
-        });
+        ClientStats.CACHE
+                .get(key)
+                .flatMap(
+                        stats ->
+                                TimeEstimate.milliseconds(
+                                        AeKeyAmounts.normalize(
+                                                entry.getWhat(), entry.getCraftAmount()),
+                                        stats))
+                .ifPresent(
+                        eta -> {
+                            var label = TtcText.ttc(eta);
+                            graphics.pose().pushPose();
+                            graphics.pose().translate(x + 2, y + 17, 200);
+                            graphics.pose().scale(0.5f, 0.5f, 1);
+                            TtcBadge.fillRoundedRect(
+                                    graphics,
+                                    -2,
+                                    -2,
+                                    font.width(label) + 2,
+                                    font.lineHeight + 2,
+                                    TtcBadge.BACKGROUND);
+                            graphics.drawString(
+                                    font,
+                                    label,
+                                    0,
+                                    0,
+                                    RowTextColor.planTotalColor(ClientOptionsRuntime.current()),
+                                    ClientOptionsRuntime.textShadow());
+                            graphics.pose().popPose();
+                        });
     }
 }

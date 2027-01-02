@@ -1,16 +1,16 @@
 package com.ctux.ae2craftingtime.testdriver;
 
+import appeng.api.config.Actionable;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.crafting.ICraftingSubmitResult;
-import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.security.IActionHost;
-import appeng.api.storage.ITerminalHost;
-import appeng.api.stacks.AEKey;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.ITerminalHost;
 import appeng.crafting.CraftingPlan;
-import appeng.api.config.Actionable;
 import appeng.menu.locator.MenuLocator;
 import appeng.menu.me.crafting.CraftConfirmMenu;
 import cn.dancingsnow.neoecoae.api.me.ECOCraftingCPU;
@@ -107,18 +107,29 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
 
     public static void drawLines(List<Component> lines) {
         if (renderedKey == null) return;
-        var quantities = lines.stream().filter(line -> !NeoEcoStatusText.isEstimate(line))
-                .map(Component::getString).toList();
-        var estimate = lines.stream().filter(NeoEcoStatusText::isEstimate).map(Component::getString)
-                .findFirst().orElse(null);
+        var quantities =
+                lines.stream()
+                        .filter(line -> !NeoEcoStatusText.isEstimate(line))
+                        .map(Component::getString)
+                        .toList();
+        var estimate =
+                lines.stream()
+                        .filter(NeoEcoStatusText::isEstimate)
+                        .map(Component::getString)
+                        .findFirst()
+                        .orElse(null);
         frame.put(renderedKey, new StatusCell(quantities, estimate, cellX, cellY));
         renderedKey = null;
     }
 
     public static void hover(AEKey key, List<Component> lines) {
         hoveredKey = key;
-        hoveredEstimate = lines.stream().filter(NeoEcoStatusText::isEstimate).map(Component::getString)
-                .findFirst().orElse(null);
+        hoveredEstimate =
+                lines.stream()
+                        .filter(NeoEcoStatusText::isEstimate)
+                        .map(Component::getString)
+                        .findFirst()
+                        .orElse(null);
     }
 
     void startBaseline(ServerPlayer player) {
@@ -138,15 +149,21 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
             heldLogic = null;
             phase++;
         }
-        return poll(client, player -> {
-            if (selected.isBusy()) return false;
-            var output = plan.finalOutput().what();
-            if (stock(output) != baselineStock + 1
-                    || ProfilerBridge.stats(ProfilerBridge.key(ProfilerBridge.networkId(grid), output)).isPresent()) {
-                throw new IllegalStateException("Baseline expected one real output with no Crafting Time sample");
-            }
-            return true;
-        });
+        return poll(
+                client,
+                player -> {
+                    if (selected.isBusy()) return false;
+                    var output = plan.finalOutput().what();
+                    if (stock(output) != baselineStock + 1
+                            || ProfilerBridge.stats(
+                                            ProfilerBridge.key(
+                                                    ProfilerBridge.networkId(grid), output))
+                                    .isPresent()) {
+                        throw new IllegalStateException(
+                                "Baseline expected one real output with no Crafting Time sample");
+                    }
+                    return true;
+                });
     }
 
     @Override
@@ -164,18 +181,23 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         if (phase == 0 && renderedMillis > 0) {
             if (!verifyRowViews(client, capture)) return false;
             phase++;
-            schedule(client, player -> {
-                setSuspended(selected, true);
-                expectEstimate(false);
-            });
+            schedule(
+                    client,
+                    player -> {
+                        setSuspended(selected, true);
+                        expectEstimate(false);
+                    });
         } else if (phase == 1 && renderedSerial >= 0 && renderedMillis == -1) {
-            if (hasRowEstimate()) throw new IllegalStateException("Paused NeoEco job still shows per-item TTC");
+            if (hasRowEstimate())
+                throw new IllegalStateException("Paused NeoEco job still shows per-item TTC");
             capture.accept("neoeco-native-status-paused.png");
             phase++;
-            schedule(client, player -> {
-                setSuspended(selected, false);
-                expectEstimate(true);
-            });
+            schedule(
+                    client,
+                    player -> {
+                        setSuspended(selected, false);
+                        expectEstimate(true);
+                    });
         } else if (phase == 2 && renderedMillis > 0) {
             verifyMixedRows(true);
             phase++;
@@ -186,13 +208,16 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
             phase++;
         } else if (phase == 5 && renderedSerial >= 0 && renderedMillis == -1) {
             if (hasRowEstimate() || renderedRows.containsKey(AEItemKey.of(Items.GOLD_INGOT))) {
-                throw new IllegalStateException("NeoEco shows rows from the preceding job after restart");
+                throw new IllegalStateException(
+                        "NeoEco shows rows from the preceding job after restart");
             }
             capture.accept("neoeco-native-status-after-restart.png");
             phase++;
             schedule(client, this::submitExact);
         } else if (phase == 6 && poll(client, this::exactFinished)) {
-            ClientOptionsRuntime.current().features().setEnabled(OptionFeature.STATUS_ROWS, originalRows);
+            ClientOptionsRuntime.current()
+                    .features()
+                    .setEnabled(OptionFeature.STATUS_ROWS, originalRows);
             observeRows = false;
             return true;
         }
@@ -200,7 +225,9 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
     }
 
     @Override
-    boolean reconnectRequested() { return reconnect; }
+    boolean reconnectRequested() {
+        return reconnect;
+    }
 
     @Override
     void reconnected() {
@@ -227,17 +254,22 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
             case 1 -> {
                 if (!gold.equals(hoveredKey) || hoveredEstimate == null) return false;
                 if (!hoveredEstimate.equals(renderedRows.get(gold).estimate())) {
-                    throw new IllegalStateException("NeoEco hover TTC did not match the selected item");
+                    throw new IllegalStateException(
+                            "NeoEco hover TTC did not match the selected item");
                 }
                 capture.accept("neoeco-native-status-hover.png");
                 widenGoldEstimate = true;
             }
             case 2 -> {
                 var cell = renderedRows.get(gold);
-                if (cell.estimate() != null || !gold.equals(hoveredKey) || hoveredEstimate == null
-                        || !hoveredEstimate.contains(TimeEstimate.formatDuration(WIDE_MILLIS))) return false;
+                if (cell.estimate() != null
+                        || !gold.equals(hoveredKey)
+                        || hoveredEstimate == null
+                        || !hoveredEstimate.contains(TimeEstimate.formatDuration(WIDE_MILLIS)))
+                    return false;
                 if (cell.quantities().isEmpty() || !hasRowEstimate()) {
-                    throw new IllegalStateException("An oversized NeoEco estimate hid native quantities or another estimate");
+                    throw new IllegalStateException(
+                            "An oversized NeoEco estimate hid native quantities or another estimate");
                 }
                 capture.accept("neoeco-native-status-crowded.png");
                 features.setEnabled(OptionFeature.STATUS_ROWS, false);
@@ -271,7 +303,8 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         var window = client.getWindow();
         double rawX = x * (double) window.getScreenWidth() / window.getGuiScaledWidth();
         double rawY = y * (double) window.getScreenHeight() / window.getGuiScaledHeight();
-        ((MouseHandlerAccessor) client.mouseHandler).ae2craftingtime_test_driver$move(window.getWindow(), rawX, rawY);
+        ((MouseHandlerAccessor) client.mouseHandler)
+                .ae2craftingtime_test_driver$move(window.getWindow(), rawX, rawY);
     }
 
     private void verifyMixedRows(boolean enabled) {
@@ -279,18 +312,26 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         var gold = requiredCell(Items.GOLD_INGOT);
         var diamond = requiredCell(Items.DIAMOND);
         var stored = requiredCell(Items.COBBLESTONE);
-        if (output == null || output.quantities().isEmpty() || gold.quantities().isEmpty()
-                || diamond.quantities().isEmpty() || stored.quantities().isEmpty()
-                || diamond.estimate() != null || stored.estimate() != null
-                || (output.estimate() != null) != enabled || (gold.estimate() != null) != enabled
+        if (output == null
+                || output.quantities().isEmpty()
+                || gold.quantities().isEmpty()
+                || diamond.quantities().isEmpty()
+                || stored.quantities().isEmpty()
+                || diamond.estimate() != null
+                || stored.estimate() != null
+                || (output.estimate() != null) != enabled
+                || (gold.estimate() != null) != enabled
                 || enabled && output.estimate().equals(gold.estimate())) {
-            throw new IllegalStateException("Unexpected NeoEco item rows (enabled=" + enabled + "): " + renderedRows);
+            throw new IllegalStateException(
+                    "Unexpected NeoEco item rows (enabled=" + enabled + "): " + renderedRows);
         }
     }
 
     private static StatusCell requiredCell(net.minecraft.world.item.Item item) {
         var cell = renderedRows.get(AEItemKey.of(item));
-        if (cell == null) throw new IllegalStateException("Missing NeoEco item row for " + item + ": " + renderedRows);
+        if (cell == null)
+            throw new IllegalStateException(
+                    "Missing NeoEco item row for " + item + ": " + renderedRows);
         return cell;
     }
 
@@ -320,7 +361,8 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         plan = ((CraftConfirmMenuAccessor) menu).ae2craftingtime_test_driver$result();
         selected = (ECOCraftingCPU) cpu(player, grid);
         if (selected == null || plan == null || plan.simulation()) {
-            throw new IllegalStateException("NeoEco status fixture needs a real CPU and follow-up plan");
+            throw new IllegalStateException(
+                    "NeoEco status fixture needs a real CPU and follow-up plan");
         }
         locator = menu.getLocator();
         submit(player, profiled ? mixedPlan(player) : plan);
@@ -330,9 +372,11 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
 
     private void openStatus(ServerPlayer player) {
         try {
-            var status = Class.forName("cn.dancingsnow.neoecoae.gui.computation.ECOCraftingStatusUI");
-            if (!Boolean.TRUE.equals(status.getMethod("tryOpen", ServerPlayer.class, MenuLocator.class)
-                    .invoke(null, player, locator))) {
+            var status =
+                    Class.forName("cn.dancingsnow.neoecoae.gui.computation.ECOCraftingStatusUI");
+            if (!Boolean.TRUE.equals(
+                    status.getMethod("tryOpen", ServerPlayer.class, MenuLocator.class)
+                            .invoke(null, player, locator))) {
                 throw new IllegalStateException("NeoEco declined the real terminal status request");
             }
         } catch (ReflectiveOperationException exception) {
@@ -360,14 +404,27 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         emitted.addAll(plan.emittedItems());
         emitted.add(gold, 3);
         emitted.add(AEItemKey.of(Items.DIAMOND), 1);
-        return new CraftingPlan(plan.finalOutput(), plan.bytes(), plan.simulation(), plan.multiplePaths(),
-                plan.usedItems(), emitted, plan.missingItems(), plan.patternTimes());
+        return new CraftingPlan(
+                plan.finalOutput(),
+                plan.bytes(),
+                plan.simulation(),
+                plan.multiplePaths(),
+                plan.usedItems(),
+                emitted,
+                plan.missingItems(),
+                plan.patternTimes());
     }
 
     private void submit(ServerPlayer player, ICraftingPlan submittedPlan) {
         var previousJobs = activeJobs();
-        var result = grid.getCraftingService().submitJob(submittedPlan, null, selected, true,
-                IActionSource.ofPlayer(player));
+        var result =
+                grid.getCraftingService()
+                        .submitJob(
+                                submittedPlan,
+                                null,
+                                selected,
+                                true,
+                                IActionSource.ofPlayer(player));
         selected = acceptedCpu(result, previousJobs);
         heldLogic = selected.getLogic();
     }
@@ -379,17 +436,22 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         // Standalone AE2 submissions return no requester link. NeoEco still
         // creates a separately registered CPU with a real crafting ID.
         var newCpus = activeCpus().filter(cpu -> !previousJobs.contains(getJobId(cpu))).toList();
-        if (newCpus.size() != 1) throw new IllegalStateException("Expected one new active NeoEco CPU: " + newCpus);
+        if (newCpus.size() != 1)
+            throw new IllegalStateException("Expected one new active NeoEco CPU: " + newCpus);
         return newCpus.get(0);
     }
 
     private Set<UUID> activeJobs() {
-        return activeCpus().map(NeoEcoStatusFixture::getJobId).collect(java.util.stream.Collectors.toSet());
+        return activeCpus()
+                .map(NeoEcoStatusFixture::getJobId)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     private java.util.stream.Stream<ECOCraftingCPU> activeCpus() {
-        return grid.getCraftingService().getCpus().stream().filter(ECOCraftingCPU.class::isInstance)
-                .map(ECOCraftingCPU.class::cast).filter(ECOCraftingCPU::isBusy);
+        return grid.getCraftingService().getCpus().stream()
+                .filter(ECOCraftingCPU.class::isInstance)
+                .map(ECOCraftingCPU.class::cast)
+                .filter(ECOCraftingCPU::isBusy);
     }
 
     private ECOCraftingCPU activeCpu(UUID jobId) {
@@ -425,26 +487,33 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         expectEstimate(true);
         setSuspended(selected, true);
         savedJob = getJobId(selected);
-        if (savedJob == null) throw new IllegalStateException("NeoEco job has no persisted identity");
+        if (savedJob == null)
+            throw new IllegalStateException("NeoEco job has no persisted identity");
     }
 
     private boolean restoreRunningStatus(ServerPlayer player) {
         var host = locator.locate(player, ITerminalHost.class);
-        if (!(host instanceof IActionHost actionHost) || actionHost.getActionableNode() == null) return false;
+        if (!(host instanceof IActionHost actionHost) || actionHost.getActionableNode() == null)
+            return false;
         grid = actionHost.getActionableNode().getGrid();
         if (grid == null) return false;
         var restored = activeCpu(savedJob);
         if (restored == null) return false;
         if (selected == restored
                 || !Boolean.TRUE.equals(callLogic(restored, "isJobSuspended", new Class<?>[0]))) {
-            throw new IllegalStateException("Restart did not restore the same suspended NeoEco job on a new CPU object");
+            throw new IllegalStateException(
+                    "Restart did not restore the same suspended NeoEco job on a new CPU object");
         }
         selected = restored;
         heldLogic = restored.getLogic();
         setSuspended(restored, false);
         expectEstimate(false);
-        if (ProfilerBridge.stats(ProfilerBridge.key(ProfilerBridge.networkId(grid), plan.finalOutput().what()))
-                .orElseThrow().sampleCount() != learnedSamples) {
+        if (ProfilerBridge.stats(
+                                ProfilerBridge.key(
+                                        ProfilerBridge.networkId(grid), plan.finalOutput().what()))
+                        .orElseThrow()
+                        .sampleCount()
+                != learnedSamples) {
             throw new IllegalStateException("Restart did not retain learned NeoEco history");
         }
         openStatus(player);
@@ -456,17 +525,19 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
     }
 
     private static void setSuspended(ECOCraftingCPU cpu, boolean suspended) {
-        callLogic(cpu, "setJobSuspended", new Class<?>[] { boolean.class }, suspended);
+        callLogic(cpu, "setJobSuspended", new Class<?>[] {boolean.class}, suspended);
     }
 
-    private static Object callLogic(ECOCraftingCPU cpu, String method, Class<?>[] parameters, Object... arguments) {
+    private static Object callLogic(
+            ECOCraftingCPU cpu, String method, Class<?>[] parameters, Object... arguments) {
         // The driver compiles against the retained 20.3 API. In 20.5 these methods
         // are declared on the concrete execution class instead of the API base class.
         try {
             var logic = cpu.getLogic();
             return logic.getClass().getMethod(method, parameters).invoke(logic, arguments);
         } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Cannot call the NeoEco crafting logic: " + method, exception);
+            throw new IllegalStateException(
+                    "Cannot call the NeoEco crafting logic: " + method, exception);
         }
     }
 
@@ -475,16 +546,29 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         var output = plan.finalOutput().what();
         exactStock = stock(output);
         try {
-            var options = Class.forName("cn.dancingsnow.neoecoae.api.me.planning.ECOPlannerOptions");
-            var defaults = options.getConstructor(boolean.class, boolean.class, Set.class)
-                    .newInstance(true, false, Set.of());
-            var request = Class.forName("cn.dancingsnow.neoecoae.api.me.bigorder.ECOBigOrderRequest");
-            var exact = request.getConstructor(AEKey.class, BigInteger.class, boolean.class, options)
-                    .newInstance(output, BigInteger.ONE, true, defaults);
-            Function<ICraftingPlan, ICraftingSubmitResult> submit = exactPlan ->
-                    grid.getCraftingService().submitJob(exactPlan, null, selected, false, IActionSource.ofPlayer(player));
+            var options =
+                    Class.forName("cn.dancingsnow.neoecoae.api.me.planning.ECOPlannerOptions");
+            var defaults =
+                    options.getConstructor(boolean.class, boolean.class, Set.class)
+                            .newInstance(true, false, Set.of());
+            var request =
+                    Class.forName("cn.dancingsnow.neoecoae.api.me.bigorder.ECOBigOrderRequest");
+            var exact =
+                    request.getConstructor(AEKey.class, BigInteger.class, boolean.class, options)
+                            .newInstance(output, BigInteger.ONE, true, defaults);
+            Function<ICraftingPlan, ICraftingSubmitResult> submit =
+                    exactPlan ->
+                            grid.getCraftingService()
+                                    .submitJob(
+                                            exactPlan,
+                                            null,
+                                            selected,
+                                            false,
+                                            IActionSource.ofPlayer(player));
             var previousJobs = activeJobs();
-            var result = (ICraftingSubmitResult) request.getMethod("submit", Function.class).invoke(exact, submit);
+            var result =
+                    (ICraftingSubmitResult)
+                            request.getMethod("submit", Function.class).invoke(exact, submit);
             selected = acceptedCpu(result, previousJobs);
             expectEstimate(false);
         } catch (ReflectiveOperationException exception) {
@@ -498,17 +582,21 @@ public class NeoEcoStatusFixture extends NeoEcoFixture {
         expectEstimate(false);
         if (selected.isBusy()) return false;
         var output = plan.finalOutput().what();
-        if (stock(output) != exactStock + 1) throw new IllegalStateException("Exact order did not return one output");
+        if (stock(output) != exactStock + 1)
+            throw new IllegalStateException("Exact order did not return one output");
         if (ProfilerBridge.stats(ProfilerBridge.key(ProfilerBridge.networkId(grid), output))
-                .orElseThrow().sampleCount() != learnedSamples) {
+                        .orElseThrow()
+                        .sampleCount()
+                != learnedSamples) {
             throw new IllegalStateException("Exact order added a Crafting Time sample");
         }
         return true;
     }
 
     private long stock(AEKey output) {
-        return grid.getStorageService().getInventory().extract(output, Long.MAX_VALUE, Actionable.SIMULATE,
-                IActionSource.empty());
+        return grid.getStorageService()
+                .getInventory()
+                .extract(output, Long.MAX_VALUE, Actionable.SIMULATE, IActionSource.empty());
     }
 
     private void expectEstimate(boolean known) {

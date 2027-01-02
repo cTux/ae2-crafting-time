@@ -20,13 +20,15 @@ public record CraftingSuspensionC2S(CraftingSuspension.Request request) {
         return new CraftingSuspensionC2S(CraftingSuspension.decodeRequest(bytes));
     }
 
-    public static void handle(CraftingSuspensionC2S packet, Supplier<NetworkEvent.Context> supplier) {
+    public static void handle(
+            CraftingSuspensionC2S packet, Supplier<NetworkEvent.Context> supplier) {
         var context = supplier.get();
-        context.enqueueWork(() -> {
-            var player = context.getSender();
-            if (player != null && StatsNetwork.canSend(player))
-                CoreSuspensionOperation.request(player, packet.request);
-        });
+        context.enqueueWork(
+                () -> {
+                    var player = context.getSender();
+                    if (player != null && StatsNetwork.canSend(player))
+                        CoreSuspensionOperation.request(player, packet.request);
+                });
         context.setPacketHandled(true);
     }
 }

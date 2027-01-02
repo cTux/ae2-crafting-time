@@ -30,16 +30,27 @@ public abstract class NeoEcoStatusFrameMixin {
     }
 
     @Inject(method = "drawItem", at = @At("HEAD"), require = 0)
-    private static void observeItem(@Coerce Object context, Font font, @Coerce Object entry,
-            float x, float y, boolean colored, CallbackInfo callback) {
+    private static void observeItem(
+            @Coerce Object context,
+            Font font,
+            @Coerce Object entry,
+            float x,
+            float y,
+            boolean colored,
+            CallbackInfo callback) {
         if (NeoEcoStatusFixture.observeRows() && entry instanceof NeoEcoStatusEntry row) {
             NeoEcoStatusFixture.drawKey(row.key(), Math.round(x) + 54, Math.round(y) + 10);
         }
     }
 
     @Inject(method = "drawItemDescription", at = @At("HEAD"), require = 0)
-    private static void observeDescription(@Coerce Object context, Font font, List<Component> lines,
-            float x, float y, CallbackInfo callback) {
+    private static void observeDescription(
+            @Coerce Object context,
+            Font font,
+            List<Component> lines,
+            float x,
+            float y,
+            CallbackInfo callback) {
         NeoEcoStatusFixture.drawLines(lines);
     }
 }

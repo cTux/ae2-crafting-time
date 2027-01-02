@@ -40,12 +40,19 @@ final class ExpandedAeFixture extends AddonCpuFixture<ExpandedAeFixture.Placemen
         if (storage.getCluster() == null || storage.getCluster() != accelerator.getCluster()) {
             var first = placement.cpu().storage();
             var second = placement.accelerator();
-            var min = new BlockPos(Math.min(first.getX(), second.getX()), Math.min(first.getY(), second.getY()),
-                    Math.min(first.getZ(), second.getZ()));
-            var max = new BlockPos(Math.max(first.getX(), second.getX()), Math.max(first.getY(), second.getY()),
-                    Math.max(first.getZ(), second.getZ()));
+            var min =
+                    new BlockPos(
+                            Math.min(first.getX(), second.getX()),
+                            Math.min(first.getY(), second.getY()),
+                            Math.min(first.getZ(), second.getZ()));
+            var max =
+                    new BlockPos(
+                            Math.max(first.getX(), second.getX()),
+                            Math.max(first.getY(), second.getY()),
+                            Math.max(first.getZ(), second.getZ()));
             var calculator = new CraftingCPUCalculator(storage);
-            calculator.updateBlockEntities(calculator.createCluster(level, min, max), level, min, max);
+            calculator.updateBlockEntities(
+                    calculator.createCluster(level, min, max), level, min, max);
         }
         return nativeCpu.finish(player, placement.cpu());
     }
@@ -54,12 +61,12 @@ final class ExpandedAeFixture extends AddonCpuFixture<ExpandedAeFixture.Placemen
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
         var cpu = nativeCpu.cpu(player, placement.cpu(), grid);
         if (cpu != null && cpu.getCoProcessors() != 2) {
-            throw new IllegalStateException("Expanded AE accelerator expected 2 co-processors, got "
-                    + cpu.getCoProcessors());
+            throw new IllegalStateException(
+                    "Expanded AE accelerator expected 2 co-processors, got "
+                            + cpu.getCoProcessors());
         }
         return cpu;
     }
 
-    record Placement(NativeCpuFixture.Placement cpu, BlockPos accelerator) {
-    }
+    record Placement(NativeCpuFixture.Placement cpu, BlockPos accelerator) {}
 }

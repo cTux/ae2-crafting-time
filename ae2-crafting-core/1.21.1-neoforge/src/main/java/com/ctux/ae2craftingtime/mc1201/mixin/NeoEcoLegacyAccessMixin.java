@@ -37,13 +37,20 @@ public abstract class NeoEcoLegacyAccessMixin implements NeoEcoAccess, NeoEcoDis
 
     @Override
     public void ae2craftingtime$dispatched(AEKey key, long amount, Actionable mode) {
-        if (mode == Actionable.MODULATE) ((NeoEcoGridObserver) this).ae2craftingtime$dispatch(key, amount);
+        if (mode == Actionable.MODULATE)
+            ((NeoEcoGridObserver) this).ae2craftingtime$dispatch(key, amount);
     }
 
     // Both intermediate and final credits happen before the job can be cleared.
-    @ModifyArgs(method = "insert", at = @At(value = "INVOKE",
-            target = "Lcn/dancingsnow/neoecoae/api/me/ElapsedTimeTracker;decrementItems(JLappeng/api/stacks/AEKeyType;)V"),
-            require = 2, allow = 2)
+    @ModifyArgs(
+            method = "insert",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lcn/dancingsnow/neoecoae/api/me/ElapsedTimeTracker;decrementItems(JLappeng/api/stacks/AEKeyType;)V"),
+            require = 2,
+            allow = 2)
     private void ae2craftingtime$credit(Args args, AEKey key, long requested, Actionable mode) {
         ((NeoEcoGridObserver) this).ae2craftingtime$accepted(key, args.get(0));
     }

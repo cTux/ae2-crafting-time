@@ -12,9 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "cn.dancingsnow.neoecoae.api.me.ECOCraftingCPULogic", remap = false)
 public abstract class NeoEcoFastPathObservationMixin {
     // Driver only: this overload is absent on retained older artifacts.
-    @Inject(method = "recordPushedPattern(Lcn/dancingsnow/neoecoae/api/me/ExecutingCraftingJob;Lcn/dancingsnow/neoecoae/impl/crafting/fastpath/ECOExtractedPatternExecution;JZ)V",
-            at = @At("HEAD"), require = 0)
-    private void observe(@Coerce Object job, @Coerce Object execution, long count, boolean fast, CallbackInfo ci) {
+    @Inject(
+            method =
+                    "recordPushedPattern(Lcn/dancingsnow/neoecoae/api/me/ExecutingCraftingJob;Lcn/dancingsnow/neoecoae/impl/crafting/fastpath/ECOExtractedPatternExecution;JZ)V",
+            at = @At("HEAD"),
+            require = 0)
+    private void observe(
+            @Coerce Object job,
+            @Coerce Object execution,
+            long count,
+            boolean fast,
+            CallbackInfo ci) {
         if (fast) DispatchObservation.fastPath(this, count);
     }
 }

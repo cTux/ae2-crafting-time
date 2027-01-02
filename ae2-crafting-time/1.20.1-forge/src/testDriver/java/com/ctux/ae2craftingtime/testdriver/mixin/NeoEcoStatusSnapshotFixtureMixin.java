@@ -12,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCpuStatusPanel$ServerState", remap = false)
+@Mixin(
+        targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCpuStatusPanel$ServerState",
+        remap = false)
 public abstract class NeoEcoStatusSnapshotFixtureMixin {
     @Inject(method = "snapshot", at = @At("RETURN"), cancellable = true, require = 0)
     private void adjustItemPayload(CallbackInfoReturnable<CompoundTag> callback) {

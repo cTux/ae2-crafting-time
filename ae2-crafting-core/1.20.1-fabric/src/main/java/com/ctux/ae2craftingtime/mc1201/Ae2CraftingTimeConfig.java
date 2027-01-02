@@ -34,13 +34,16 @@ public final class Ae2CraftingTimeConfig {
         switch (key) {
             case "enabled" -> ENABLED.set(parseBoolean(value, ENABLED.get()));
             case "showInTree" -> SHOW_IN_TREE.set(parseBoolean(value, SHOW_IN_TREE.get()));
-            case "showChatMessages" -> SHOW_CHAT_MESSAGES.set(parseBoolean(value, SHOW_CHAT_MESSAGES.get()));
-            case "notifyOnDelayed" -> NOTIFY_ON_DELAYED.set(parseBoolean(value, NOTIFY_ON_DELAYED.get()));
+            case "showChatMessages" ->
+                    SHOW_CHAT_MESSAGES.set(parseBoolean(value, SHOW_CHAT_MESSAGES.get()));
+            case "notifyOnDelayed" ->
+                    NOTIFY_ON_DELAYED.set(parseBoolean(value, NOTIFY_ON_DELAYED.get()));
             case "maxSamples" -> MAX_SAMPLES.set(parseInt(value, MAX_SAMPLES.get(), 1, 100));
-            case "outlierMultiplier" -> OUTLIER_MULTIPLIER
-                    .set(ConfigNumbers.parseDouble(value, OUTLIER_MULTIPLIER.get(), 1.0, 1000.0));
-            default -> {
-            }
+            case "outlierMultiplier" ->
+                    OUTLIER_MULTIPLIER.set(
+                            ConfigNumbers.parseDouble(
+                                    value, OUTLIER_MULTIPLIER.get(), 1.0, 1000.0));
+            default -> {}
         }
     }
 
@@ -110,6 +113,5 @@ public final class Ae2CraftingTimeConfig {
         }
     }
 
-    private Ae2CraftingTimeConfig() {
-    }
+    private Ae2CraftingTimeConfig() {}
 }

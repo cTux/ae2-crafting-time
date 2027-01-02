@@ -19,10 +19,12 @@ class Ae2CraftingTimeSavedDataTest {
     @Test
     void savedDataRoundTripsSamples() {
         var data = new Ae2CraftingTimeSavedData();
-        data.replaceFrom(List.of(new PersistedOutputSamples(
-                new ProfileKey("minecraft:iron_plate"),
-                ProfileUnit.ITEM,
-                List.of(new PersistedCraftSample(2, 20)))));
+        data.replaceFrom(
+                List.of(
+                        new PersistedOutputSamples(
+                                new ProfileKey("minecraft:iron_plate"),
+                                ProfileUnit.ITEM,
+                                List.of(new PersistedCraftSample(2, 20)))));
 
         var tag = data.save(new CompoundTag());
         var loaded = Ae2CraftingTimeSavedData.load(tag);

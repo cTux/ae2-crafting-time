@@ -20,17 +20,35 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 
 @Pseudo
-@Mixin(targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCpuStatusPanel$ServerState", remap = false)
+@Mixin(
+        targets = "cn.dancingsnow.neoecoae.gui.computation.ComputationCpuStatusPanel$ServerState",
+        remap = false)
 public abstract class NeoEcoStatusPageMixin {
-    @WrapOperation(method = "snapshot", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lcn/dancingsnow/neoecoae/gui/computation/ComputationCpuStatusPanel$ServerState;"
-                    + "page(Lappeng/api/networking/crafting/ICraftingCPU;Ljava/util/List;IILjava/util/Map;II)Lnet/minecraft/nbt/ListTag;"),
+    @WrapOperation(
+            method = "snapshot",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            ordinal = 0,
+                            target =
+                                    "Lcn/dancingsnow/neoecoae/gui/computation/ComputationCpuStatusPanel$ServerState;"
+                                            + "page(Lappeng/api/networking/crafting/ICraftingCPU;Ljava/util/List;IILjava/util/Map;II)Lnet/minecraft/nbt/ListTag;"),
             require = 0)
-    private ListTag ae2craftingtime$itemPage(@Coerce Object state, ICraftingCPU cpu, List<?> entries, int from,
-            int to, Map<?, ?> visible, int visibleFrom, int visibleTo, Operation<ListTag> original) {
+    private ListTag ae2craftingtime$itemPage(
+            @Coerce Object state,
+            ICraftingCPU cpu,
+            List<?> entries,
+            int from,
+            int to,
+            Map<?, ?> visible,
+            int visibleFrom,
+            int visibleTo,
+            Operation<ListTag> original) {
         var page = original.call(state, cpu, entries, from, to, visible, visibleFrom, visibleTo);
-        if (!(cpu instanceof NeoEcoStatusCpu eco) || !cpu.isBusy()
-                || !ProfilerBridge.tracksExternalJob(cpu) || ProfilerBridge.isSuspended(cpu)) return page;
+        if (!(cpu instanceof NeoEcoStatusCpu eco)
+                || !cpu.isBusy()
+                || !ProfilerBridge.tracksExternalJob(cpu)
+                || ProfilerBridge.isSuspended(cpu)) return page;
         var grid = eco.getGrid();
         if (grid == null || page.size() != to - Math.min(from, to)) return page;
         var networkId = ProfilerBridge.networkId(grid);
@@ -43,7 +61,10 @@ public abstract class NeoEcoStatusPageMixin {
             if (amount <= 0) continue;
             var tag = page.getCompound(index);
             ProfilerBridge.stats(ProfilerBridge.key(networkId, key))
-                    .flatMap(stats -> TimeEstimate.milliseconds(AeKeyAmounts.normalize(key, amount), stats))
+                    .flatMap(
+                            stats ->
+                                    TimeEstimate.milliseconds(
+                                            AeKeyAmounts.normalize(key, amount), stats))
                     .ifPresent(estimate -> NeoEcoStatusPayload.write(tag, estimate));
         }
         return page;

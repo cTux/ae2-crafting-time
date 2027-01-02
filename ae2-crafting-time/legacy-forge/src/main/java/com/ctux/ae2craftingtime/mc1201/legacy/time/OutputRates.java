@@ -27,8 +27,11 @@ public record OutputRates(Map<String, Double> rates) implements PacketWritable {
     }
 
     public OutputRates(FriendlyByteBuf data) {
-        this(data.<String, Double, HashMap<String, Double>>readMap(FriendlyByteBuf.limitValue(HashMap::new, LIMIT),
-                buf -> buf.readUtf(256), FriendlyByteBuf::readDouble));
+        this(
+                data.<String, Double, HashMap<String, Double>>readMap(
+                        FriendlyByteBuf.limitValue(HashMap::new, LIMIT),
+                        buf -> buf.readUtf(256),
+                        FriendlyByteBuf::readDouble));
     }
 
     @Override

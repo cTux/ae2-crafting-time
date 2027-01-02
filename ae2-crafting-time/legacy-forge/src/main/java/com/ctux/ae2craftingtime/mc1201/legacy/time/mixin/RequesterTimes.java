@@ -18,36 +18,48 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "com.almostreliable.merequester.client.abstraction.AbstractRequesterScreen", remap = false)
+@Mixin(
+        targets = "com.almostreliable.merequester.client.abstraction.AbstractRequesterScreen",
+        remap = false)
 abstract class RequesterTimes {
     @Shadow @Final protected ArrayList<Object> lines;
     @Shadow @Final private Scrollbar scrollbar;
     @Shadow protected int rowAmount;
 
     @Inject(method = "drawFG", at = @At("TAIL"), require = 0)
-    private void craftingTimes(PoseStack pose, int x, int y, int mouseX, int mouseY, CallbackInfo ci) {
+    private void craftingTimes(
+            PoseStack pose, int x, int y, int mouseX, int mouseY, CallbackInfo ci) {
         var screen = (AbstractContainerScreen<?>) (Object) this;
         if (!(screen.getMenu() instanceof RateMenu menu) || menu.outputRates() == null) return;
         var font = Minecraft.getInstance().font;
         long total = 0;
         boolean known = true;
         for (var line : lines) {
-            if (line instanceof Requests.Request request && RequesterKey.of(request) != null && request.getState()) {
-                var seconds = menu.outputRates().seconds(RequesterKey.of(request), request.getAmount());
+            if (line instanceof Requests.Request request
+                    && RequesterKey.of(request) != null
+                    && request.getState()) {
+                var seconds =
+                        menu.outputRates().seconds(RequesterKey.of(request), request.getAmount());
                 if (seconds < 0) known = false;
                 else total += seconds;
             }
         }
         if (total > 0 || !known) {
             var label = TimeDisplay.label(known ? total : -1);
-            font.drawShadow(pose, label, (screen.getXSize() - font.width(label)) / 2f, -11, 0xFFFFFF);
+            font.drawShadow(
+                    pose, label, (screen.getXSize() - font.width(label)) / 2f, -11, 0xFFFFFF);
         }
         int first = scrollbar.getCurrentScroll();
         for (int row = 0; row < rowAmount && first + row < lines.size(); row++) {
-            if (lines.get(first + row) instanceof Requests.Request request && RequesterKey.of(request) != null) {
-                var label = TimeDisplay.label(menu.outputRates().seconds(RequesterKey.of(request), request.getAmount()));
+            if (lines.get(first + row) instanceof Requests.Request request
+                    && RequesterKey.of(request) != null) {
+                var label =
+                        TimeDisplay.label(
+                                menu.outputRates()
+                                        .seconds(RequesterKey.of(request), request.getAmount()));
                 int left = -font.width(label) - 3;
-                if (screen.getGuiLeft() + left >= 0) font.drawShadow(pose, label, left, 24 + row * 19, 0xFFFFFF);
+                if (screen.getGuiLeft() + left >= 0)
+                    font.drawShadow(pose, label, left, 24 + row * 19, 0xFFFFFF);
             }
         }
     }

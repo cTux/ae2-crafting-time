@@ -22,24 +22,32 @@ public record CraftingSuspensionS2C(CraftingSuspension.Snapshot snapshot) {
         return new CraftingSuspensionS2C(CraftingSuspension.decodeSnapshot(bytes));
     }
 
-    public static void handle(CraftingSuspensionS2C packet, Supplier<NetworkEvent.Context> supplier) {
+    public static void handle(
+            CraftingSuspensionS2C packet, Supplier<NetworkEvent.Context> supplier) {
         var context = supplier.get();
-        context.enqueueWork(com.ctux.ae2craftingtime.mc1201.ClientConnectionSession.guard(
-                context.getNetworkManager(), () -> {
-                    var player = Minecraft.getInstance().player;
-                    if (player != null && player.containerMenu instanceof CraftingCPUMenu menu
-                            && menu.containerId == packet.snapshot.containerId()
-                            && StatsRequestContext.cpuContext(menu) == packet.snapshot.cpuContext()) {
-                        var state = (CraftingSuspensionMenuState) menu;
-                        var previous = state.ae2craftingtime$suspensionSnapshot();
-                        state.ae2craftingtime$acceptSuspension(packet.snapshot);
-                        // A final return can end the job without an AE2 row delta.
-                        if (packet.snapshot.confirmsJobEnd(previous)
-                                && Minecraft.getInstance().screen instanceof
-                                appeng.client.gui.me.crafting.CraftingCPUScreen<?> screen && screen.getMenu() == menu)
-                            screen.postUpdate(appeng.menu.me.crafting.CraftingStatus.EMPTY);
-                    }
-                }));
+        context.enqueueWork(
+                com.ctux.ae2craftingtime.mc1201.ClientConnectionSession.guard(
+                        context.getNetworkManager(),
+                        () -> {
+                            var player = Minecraft.getInstance().player;
+                            if (player != null
+                                    && player.containerMenu instanceof CraftingCPUMenu menu
+                                    && menu.containerId == packet.snapshot.containerId()
+                                    && StatsRequestContext.cpuContext(menu)
+                                            == packet.snapshot.cpuContext()) {
+                                var state = (CraftingSuspensionMenuState) menu;
+                                var previous = state.ae2craftingtime$suspensionSnapshot();
+                                state.ae2craftingtime$acceptSuspension(packet.snapshot);
+                                // A final return can end the job without an AE2 row delta.
+                                if (packet.snapshot.confirmsJobEnd(previous)
+                                        && Minecraft.getInstance().screen
+                                                instanceof
+                                                appeng.client.gui.me.crafting.CraftingCPUScreen<?>
+                                                        screen
+                                        && screen.getMenu() == menu)
+                                    screen.postUpdate(appeng.menu.me.crafting.CraftingStatus.EMPTY);
+                            }
+                        }));
         context.setPacketHandled(true);
     }
 }

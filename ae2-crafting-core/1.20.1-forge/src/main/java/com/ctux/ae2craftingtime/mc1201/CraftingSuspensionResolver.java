@@ -32,16 +32,27 @@ public final class CraftingSuspensionResolver {
         ICraftingCPU selected = null;
         try {
             for (var adapter : ForgeSuspensionSelection.active()) {
-                var cpu = IntegrationRead.field(menu, CraftingCPUMenu.class, adapter.slot(), ICraftingCPU.class);
+                var cpu =
+                        IntegrationRead.field(
+                                menu, CraftingCPUMenu.class, adapter.slot(), ICraftingCPU.class);
                 if (cpu == null) continue;
-                if (selected != null || !cpu.getClass().getName().equals(adapter.cpu())
+                if (selected != null
+                        || !cpu.getClass().getName().equals(adapter.cpu())
                         || IntegrationRead.invoke(cpu, "getGrid", IGrid.class) != grid
-                        || !grid.getCraftingService().getCpus().contains(cpu) || logic(cpu) == null) return null;
+                        || !grid.getCraftingService().getCpus().contains(cpu)
+                        || logic(cpu) == null) return null;
                 if (menu instanceof CraftingStatusMenu status) {
-                    var serials = IntegrationRead.field(status, CraftingStatusMenu.class, "cpuSerialMap", Map.class);
-                    var listed = IntegrationRead.field(status, CraftingStatusMenu.class, "lastCpuSet", Set.class);
-                    if (serials == null || listed == null || !listed.contains(cpu)
-                            || !Integer.valueOf(status.getSelectedCpuSerial()).equals(serials.get(cpu))) return null;
+                    var serials =
+                            IntegrationRead.field(
+                                    status, CraftingStatusMenu.class, "cpuSerialMap", Map.class);
+                    var listed =
+                            IntegrationRead.field(
+                                    status, CraftingStatusMenu.class, "lastCpuSet", Set.class);
+                    if (serials == null
+                            || listed == null
+                            || !listed.contains(cpu)
+                            || !Integer.valueOf(status.getSelectedCpuSerial())
+                                    .equals(serials.get(cpu))) return null;
                 }
                 selected = cpu;
             }
@@ -55,7 +66,8 @@ public final class CraftingSuspensionResolver {
         for (var adapter : ForgeSuspensionSelection.active()) {
             if (!cpu.getClass().getName().equals(adapter.cpu())) continue;
             var value = IntegrationRead.field(cpu, adapter.field(), Object.class);
-            if (value instanceof CraftingSuspensionAccess logic && value.getClass().getName().equals(adapter.logic())
+            if (value instanceof CraftingSuspensionAccess logic
+                    && value.getClass().getName().equals(adapter.logic())
                     && IntegrationRead.field(value, "cpu", Object.class) == cpu) return logic;
         }
         return null;

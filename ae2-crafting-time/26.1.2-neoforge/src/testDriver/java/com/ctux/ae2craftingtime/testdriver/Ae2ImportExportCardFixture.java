@@ -7,12 +7,11 @@ import appeng.blockentity.networking.WirelessAccessPointBlockEntity;
 import appeng.core.definitions.AEItems;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import com.ctux.ae2craftingtime.mc1201.ProfilerBridge;
+import java.util.Objects;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
-
-import java.util.Objects;
 
 final class Ae2ImportExportCardFixture extends WirelessTerminalFixture {
     @Override
@@ -44,16 +43,26 @@ final class Ae2ImportExportCardFixture extends WirelessTerminalFixture {
     }
 
     @Override
-    ItemStack finishSetup(ServerPlayer player, FixtureMarker marker, IGrid grid,
-            WirelessAccessPointBlockEntity accessPoint, ItemStack stack) {
+    ItemStack finishSetup(
+            ServerPlayer player,
+            FixtureMarker marker,
+            IGrid grid,
+            WirelessAccessPointBlockEntity accessPoint,
+            ItemStack stack) {
         var terminal = (WirelessTerminalItem) stack.getItem();
-        var exportCard = BuiltInRegistries.ITEM.getOptional(
-                Objects.requireNonNull(Identifier.tryBuild(modId(), "export_card"))).orElse(null);
-        if (exportCard == null || !terminal.getUpgrades(stack).addItems(new ItemStack(exportCard)).isEmpty()) {
+        var exportCard =
+                BuiltInRegistries.ITEM
+                        .getOptional(
+                                Objects.requireNonNull(Identifier.tryBuild(modId(), "export_card")))
+                        .orElse(null);
+        if (exportCard == null
+                || !terminal.getUpgrades(stack).addItems(new ItemStack(exportCard)).isEmpty()) {
             throw new IllegalStateException("AE2 Import Export Card could not be installed");
         }
-        var output = BuiltInRegistries.ITEM.getOptional(
-                Objects.requireNonNull(Identifier.tryParse(marker.outputId()))).orElse(null);
+        var output =
+                BuiltInRegistries.ITEM
+                        .getOptional(Objects.requireNonNull(Identifier.tryParse(marker.outputId())))
+                        .orElse(null);
         if (output == null) {
             throw new IllegalStateException("fixture output is unavailable");
         }

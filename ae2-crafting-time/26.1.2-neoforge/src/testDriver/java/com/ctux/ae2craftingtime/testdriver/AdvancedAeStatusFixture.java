@@ -23,9 +23,16 @@ final class AdvancedAeStatusFixture {
     boolean submit(ServerPlayer player, ICraftingPlan plan) {
         if (submitted) return true;
         var core = (AdvCraftingBlockEntity) player.level().getBlockEntity(placement.core());
-        var result = core.getCluster().submitJob(core.getMainNode().getGrid(), plan,
-                IActionSource.ofPlayer(player), null);
-        if (!result.successful()) throw new IllegalStateException("AdvancedAE rejected the status smoke craft: " + result.errorCode());
+        var result =
+                core.getCluster()
+                        .submitJob(
+                                core.getMainNode().getGrid(),
+                                plan,
+                                IActionSource.ofPlayer(player),
+                                null);
+        if (!result.successful())
+            throw new IllegalStateException(
+                    "AdvancedAE rejected the status smoke craft: " + result.errorCode());
         submitted = true;
         return true;
     }
@@ -50,7 +57,11 @@ final class AdvancedAeStatusFixture {
 
     long waiting(ServerPlayer player) {
         var core = (AdvCraftingBlockEntity) player.level().getBlockEntity(placement.core());
-        return core.getCluster().getActiveCPUs().get(0).craftingLogic
-                .getWaitingFor(appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.DIAMOND));
+        return core.getCluster()
+                .getActiveCPUs()
+                .get(0)
+                .craftingLogic
+                .getWaitingFor(
+                        appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.DIAMOND));
     }
 }

@@ -10,11 +10,13 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(CraftingCPUMenu.class)
 public abstract class ReplacementCpuMenuMixin implements CoreMenuAccess.Replacements {
-    @Override public ICraftingCPU ae2craftingtime$replacement(IGrid grid) {
+    @Override
+    public ICraftingCPU ae2craftingtime$replacement(IGrid grid) {
         return CraftingSuspensionResolver.replacement((CraftingCPUMenu) (Object) this, grid);
     }
 
-    @Override public Object ae2craftingtime$profileScope(ICraftingCPU cpu) {
+    @Override
+    public Object ae2craftingtime$profileScope(ICraftingCPU cpu) {
         var logic = CraftingSuspensionResolver.logic(cpu);
         return logic instanceof NativePlayerPause ? logic : cpu;
     }

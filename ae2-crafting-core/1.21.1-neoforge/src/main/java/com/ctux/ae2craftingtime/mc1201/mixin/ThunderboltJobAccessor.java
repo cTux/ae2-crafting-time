@@ -8,5 +8,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Pseudo
 @Mixin(targets = "com.moakiee.thunderbolt.api.crafting.batch.BatchJobView", remap = false)
 public interface ThunderboltJobAccessor {
-    @Invoker("craftingId") UUID ae2craftingtime$craftingId();
+    @Invoker("craftingId")
+    UUID ae2craftingtime$craftingId();
 }

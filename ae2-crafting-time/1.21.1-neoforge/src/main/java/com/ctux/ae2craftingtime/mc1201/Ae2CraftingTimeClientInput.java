@@ -3,8 +3,8 @@ package com.ctux.ae2craftingtime.mc1201;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = TimeModIds.ID, value = Dist.CLIENT)
@@ -32,6 +32,5 @@ public final class Ae2CraftingTimeClientInput {
         }
     }
 
-    private Ae2CraftingTimeClientInput() {
-    }
+    private Ae2CraftingTimeClientInput() {}
 }

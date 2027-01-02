@@ -16,7 +16,11 @@ public record CpuTtcRequestC2S(CpuTtcPacketCodec.Request request) {
 
     public void handle(ServerPlayer player) {
         var response = CpuTtcRequestHandler.collect(player, request);
-        if (response != null) StatsNetwork.sendTo(player, new CpuTtcSnapshotS2C(
-                new CpuTtcPacketCodec.Snapshot(response.session(), response.sequence(), response.entries())));
+        if (response != null)
+            StatsNetwork.sendTo(
+                    player,
+                    new CpuTtcSnapshotS2C(
+                            new CpuTtcPacketCodec.Snapshot(
+                                    response.session(), response.sequence(), response.entries())));
     }
 }

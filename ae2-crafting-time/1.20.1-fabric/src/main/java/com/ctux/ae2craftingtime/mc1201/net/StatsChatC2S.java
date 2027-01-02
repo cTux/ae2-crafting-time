@@ -21,7 +21,9 @@ public record StatsChatC2S(String outputId, long amount, StatsChatAction action)
     }
 
     public static StatsChatC2S decode(FriendlyByteBuf buffer) {
-        return new StatsChatC2S(buffer.readUtf(PacketLimits.MAX_OUTPUT_ID_LENGTH), buffer.readVarLong(),
+        return new StatsChatC2S(
+                buffer.readUtf(PacketLimits.MAX_OUTPUT_ID_LENGTH),
+                buffer.readVarLong(),
                 buffer.readEnum(StatsChatAction.class));
     }
 

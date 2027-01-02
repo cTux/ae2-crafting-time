@@ -1,7 +1,7 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import appeng.items.tools.powered.WirelessTerminalItem;
 import appeng.api.config.Actionable;
+import appeng.items.tools.powered.WirelessTerminalItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,11 @@ final class WcwtTerminalFixture extends WirelessTerminalFixture {
 
     @Override
     ItemStack terminalStack() {
-        var terminal = (WirelessTerminalItem) BuiltInRegistries.ITEM.getOptional(Identifier.parse(itemId())).orElseThrow();
+        var terminal =
+                (WirelessTerminalItem)
+                        BuiltInRegistries.ITEM
+                                .getOptional(Identifier.parse(itemId()))
+                                .orElseThrow();
         var stack = new ItemStack(terminal);
         terminal.injectAEPower(stack, terminal.getAEMaxPower(stack), Actionable.MODULATE);
         return stack;

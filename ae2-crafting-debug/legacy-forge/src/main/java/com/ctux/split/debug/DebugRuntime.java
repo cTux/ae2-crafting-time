@@ -21,43 +21,71 @@ public final class DebugRuntime {
     private static volatile DebugWriter server;
 
     public DebugRuntime() {
-        MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> server = start(Side.SERVER));
-        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
-            stop(Side.SERVER, server);
-            server = null;
-        });
+        MinecraftForge.EVENT_BUS.addListener(
+                (ServerStartedEvent event) -> server = start(Side.SERVER));
+        MinecraftForge.EVENT_BUS.addListener(
+                (ServerStoppedEvent event) -> {
+                    stop(Side.SERVER, server);
+                    server = null;
+                });
         if (FMLEnvironment.dist.isClient()) Client.register();
     }
 
     private static final class Client {
         static void register() {
-            SessionEvents.register(() -> {
-                stop(Side.CLIENT, client);
-                client = start(Side.CLIENT);
-            }, () -> {
-                stop(Side.CLIENT, client);
-                client = null;
-            });
-            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
-                if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
-                    com.ctux.split.debug.client.CraftingScreens.observe();
-            });
+            SessionEvents.register(
+                    () -> {
+                        stop(Side.CLIENT, client);
+                        client = start(Side.CLIENT);
+                    },
+                    () -> {
+                        stop(Side.CLIENT, client);
+                        client = null;
+                    });
+            MinecraftForge.EVENT_BUS.addListener(
+                    (net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
+                        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
+                            com.ctux.split.debug.client.CraftingScreens.observe();
+                    });
         }
     }
 
     private static DebugWriter start(Side side) {
         var log = LoggerFactory.getLogger("ae2craftingdebug");
         try {
-            var writer = new DebugWriter(FMLPaths.GAMEDIR.get().resolve("logs/ae2-crafting"),
-                    DebugLimits.DEFAULT, side, PROCESS, log::warn);
+            var writer =
+                    new DebugWriter(
+                            FMLPaths.GAMEDIR.get().resolve("logs/ae2-crafting"),
+                            DebugLimits.DEFAULT,
+                            side,
+                            PROCESS,
+                            log::warn);
             DebugHub.install(side, writer::submit);
-            for (var id : new String[]{"ae2craftingcore", "ae2craftingtime", "ae2craftingguide",
-                    "ae2issuesmonitor", "ae2craftingdebug", "ae2", "minecraft"}) {
+            for (var id :
+                    new String[] {
+                        "ae2craftingcore",
+                        "ae2craftingtime",
+                        "ae2craftingguide",
+                        "ae2issuesmonitor",
+                        "ae2craftingdebug",
+                        "ae2",
+                        "minecraft"
+                    }) {
                 var mod = ModList.get().getModContainerById(id);
-                var version = mod.map(container -> container.getModInfo().getVersion().toString()).orElse("missing");
-                writer.submit(DebugEvent.of(side, DebugEvent.Module.DEBUG, DebugEvent.Kind.STARTUP, null,
-                        DebugEvent.safeResource("ae2craftingdebug:version/" + id + "/" + version),
-                        mod.isPresent() ? DebugEvent.Outcome.AVAILABLE : DebugEvent.Outcome.MISSING));
+                var version =
+                        mod.map(container -> container.getModInfo().getVersion().toString())
+                                .orElse("missing");
+                writer.submit(
+                        DebugEvent.of(
+                                side,
+                                DebugEvent.Module.DEBUG,
+                                DebugEvent.Kind.STARTUP,
+                                null,
+                                DebugEvent.safeResource(
+                                        "ae2craftingdebug:version/" + id + "/" + version),
+                                mod.isPresent()
+                                        ? DebugEvent.Outcome.AVAILABLE
+                                        : DebugEvent.Outcome.MISSING));
             }
             return writer;
         } catch (IOException failure) {
@@ -69,8 +97,14 @@ public final class DebugRuntime {
     private static void stop(Side side, DebugWriter writer) {
         if (writer == null) return;
         DebugHub.close(side);
-        writer.submit(DebugEvent.of(side, DebugEvent.Module.DEBUG, DebugEvent.Kind.SESSION_CLOSED,
-                null, null, DebugEvent.Outcome.COMPLETED));
+        writer.submit(
+                DebugEvent.of(
+                        side,
+                        DebugEvent.Module.DEBUG,
+                        DebugEvent.Kind.SESSION_CLOSED,
+                        null,
+                        null,
+                        DebugEvent.Outcome.COMPLETED));
         writer.close();
     }
 
@@ -82,11 +116,17 @@ public final class DebugRuntime {
     public static void describeCrash(net.minecraft.SystemReport report, Throwable cause) {
         var local = client;
         var remote = server;
-        if (local != null) report.setDetail("AE2 Crafting Debug - recent client actions", local.actions());
-        if (remote != null) report.setDetail("AE2 Crafting Debug - recent server actions", remote.actions());
-        report.setDetail("AE2 Crafting Debug - likely origin", DebugHistory.crashOrigin(cause, frame -> {
-            String id = frame.getModuleName();
-            return id != null && ModList.get().isLoaded(id) ? id : null;
-        }));
+        if (local != null)
+            report.setDetail("AE2 Crafting Debug - recent client actions", local.actions());
+        if (remote != null)
+            report.setDetail("AE2 Crafting Debug - recent server actions", remote.actions());
+        report.setDetail(
+                "AE2 Crafting Debug - likely origin",
+                DebugHistory.crashOrigin(
+                        cause,
+                        frame -> {
+                            String id = frame.getModuleName();
+                            return id != null && ModList.get().isLoaded(id) ? id : null;
+                        }));
     }
 }

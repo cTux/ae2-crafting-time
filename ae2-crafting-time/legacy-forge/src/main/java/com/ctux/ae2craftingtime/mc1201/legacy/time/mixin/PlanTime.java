@@ -13,13 +13,21 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(value = CraftConfirmMenu.class, remap = false)
 abstract class PlanTime implements TimedMenu {
     @Shadow private ICraftingPlan result;
-    @Shadow protected abstract IGrid getGrid();
-    @Unique @GuiSync(1192) public long seconds;
+
+    @Shadow
+    protected abstract IGrid getGrid();
+
+    @Unique
+    @GuiSync(1192)
+    public long seconds;
 
     @Override
     public void updateCraftingTime() {
         var grid = getGrid();
-        seconds = result == null || grid == null ? 0 : JobHistory.estimate(grid, result.finalOutput(), 0);
+        seconds =
+                result == null || grid == null
+                        ? 0
+                        : JobHistory.estimate(grid, result.finalOutput(), 0);
     }
 
     @Override

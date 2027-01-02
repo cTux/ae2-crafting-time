@@ -12,10 +12,16 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class ConnectionReadOrderingMixin {
     @Shadow private Channel channel;
 
-    @Redirect(method = "setProtocol", at = @At(value = "INVOKE",
-            target = "Lio/netty/channel/ChannelConfig;setAutoRead(Z)Lio/netty/channel/ChannelConfig;",
-            remap = false))
-    private ChannelConfig ae2craftingtime_test_driver$queueAutoRead(ChannelConfig config, boolean enabled) {
+    @Redirect(
+            method = "setProtocol",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lio/netty/channel/ChannelConfig;setAutoRead(Z)Lio/netty/channel/ChannelConfig;",
+                            remap = false))
+    private ChannelConfig ae2craftingtime_test_driver$queueAutoRead(
+            ChannelConfig config, boolean enabled) {
         // Match Forge: the connector's queued clearReadPending must run before enabling reads.
         channel.eventLoop().execute(() -> config.setAutoRead(enabled));
         return config;

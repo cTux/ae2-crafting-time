@@ -20,18 +20,29 @@ public record ProviderLocateC2S(String outputId) {
         return new ProviderLocateC2S(buffer.readUtf(PacketLimits.MAX_OUTPUT_ID_LENGTH));
     }
 
-    public static void handle(ProviderLocateC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
+    public static void handle(
+            ProviderLocateC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                ProviderLocateServer.locate(player, packet.outputId,
-                        (target, highlight) -> com.ctux.ae2craftingtime.mc1201.StatsNetwork.sendTo(target,
-                                new ProviderHighlightS2C(highlight.networkId(), highlight.dimensionId(),
-                                        highlight.positions(), highlight.outputId(), highlight.durationSeconds(),
-                                        highlight.plateOnly(), highlight.displayKey())));
-            }
-        });
+        context.enqueueWork(
+                () -> {
+                    ServerPlayer player = context.getSender();
+                    if (player != null) {
+                        ProviderLocateServer.locate(
+                                player,
+                                packet.outputId,
+                                (target, highlight) ->
+                                        com.ctux.ae2craftingtime.mc1201.StatsNetwork.sendTo(
+                                                target,
+                                                new ProviderHighlightS2C(
+                                                        highlight.networkId(),
+                                                        highlight.dimensionId(),
+                                                        highlight.positions(),
+                                                        highlight.outputId(),
+                                                        highlight.durationSeconds(),
+                                                        highlight.plateOnly(),
+                                                        highlight.displayKey())));
+                    }
+                });
         context.setPacketHandled(true);
     }
 }

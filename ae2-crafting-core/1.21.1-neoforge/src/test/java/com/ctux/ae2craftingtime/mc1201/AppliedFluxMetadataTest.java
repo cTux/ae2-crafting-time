@@ -17,24 +17,26 @@ import org.junit.jupiter.params.provider.CsvSource;
 class AppliedFluxMetadataTest {
     @ParameterizedTest
     @CsvSource({
-            "1.20.1-forge, mods.toml, 1.20-1.3.6-forge, false",
-            "1.20.1-forge, mods.toml, 1.20-1.3.7-forge, true",
-            "1.20.1-forge, mods.toml, 1.20-1.3.8-forge, true",
-            "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.3-neoforge, false",
-            "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.4-neoforge, true",
-            "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.5-neoforge, true",
-            "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.0-neoforge, false",
-            "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.1-neoforge, true",
-            "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.2-neoforge, true"
+        "1.20.1-forge, mods.toml, 1.20-1.3.6-forge, false",
+        "1.20.1-forge, mods.toml, 1.20-1.3.7-forge, true",
+        "1.20.1-forge, mods.toml, 1.20-1.3.8-forge, true",
+        "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.3-neoforge, false",
+        "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.4-neoforge, true",
+        "1.21.1-neoforge, neoforge.mods.toml, 1.21-2.1.5-neoforge, true",
+        "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.0-neoforge, false",
+        "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.1-neoforge, true",
+        "26.1.2-neoforge, neoforge.mods.toml, 26.1-1.0.2-neoforge, true"
     })
-    void acceptsSupportedDeclaredVersions(String target, String filename, String version,
-                                          boolean accepted) throws Exception {
+    void acceptsSupportedDeclaredVersions(
+            String target, String filename, String version, boolean accepted) throws Exception {
         Path metadata = Path.of("..", "..", "ae2-crafting-core", target, "compatibility", filename);
         Config config = new TomlParser().parse(Files.readString(metadata));
         List<Config> dependencies = config.get(List.of("dependencies", "${mod_id}"));
-        Config appflux = dependencies.stream()
-                .filter(dependency -> "appflux".equals(dependency.get("modId")))
-                .findFirst().orElseThrow();
+        Config appflux =
+                dependencies.stream()
+                        .filter(dependency -> "appflux".equals(dependency.get("modId")))
+                        .findFirst()
+                        .orElseThrow();
         VersionRange range = VersionRange.createFromVersionSpec(appflux.get("versionRange"));
 
         assertEquals(accepted, range.containsVersion(new DefaultArtifactVersion(version)));

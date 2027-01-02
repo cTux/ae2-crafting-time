@@ -1,8 +1,8 @@
 package com.ctux.ae2craftingtime.mc1201;
 
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -32,6 +32,5 @@ public final class Ae2CraftingTimeClientInput {
         }
     }
 
-    private Ae2CraftingTimeClientInput() {
-    }
+    private Ae2CraftingTimeClientInput() {}
 }

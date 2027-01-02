@@ -14,12 +14,14 @@ public record ServerOptionsUpdateC2S(byte[] bytes) {
         return new ServerOptionsUpdateC2S(buffer.readByteArray(64));
     }
 
-    public static void handle(ServerOptionsUpdateC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
+    public static void handle(
+            ServerOptionsUpdateC2S packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() -> {
-            var sender = context.getSender();
-            if (sender != null) ServerOptionsRuntime.accept(sender, packet.bytes);
-        });
+        context.enqueueWork(
+                () -> {
+                    var sender = context.getSender();
+                    if (sender != null) ServerOptionsRuntime.accept(sender, packet.bytes);
+                });
         context.setPacketHandled(true);
     }
 }

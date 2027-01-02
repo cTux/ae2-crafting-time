@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class NeoEcoLegacyFastPathMixin {
     @Inject(method = "tryPushVerifiedFastPathBatch", at = @At("RETURN"), require = 0)
     private void observeBatch(CallbackInfoReturnable<Integer> callback) {
-        if (callback.getReturnValueI() > 0) DispatchObservation.fastPath(this, callback.getReturnValueI());
+        if (callback.getReturnValueI() > 0)
+            DispatchObservation.fastPath(this, callback.getReturnValueI());
     }
 }

@@ -7,31 +7,39 @@ import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.me.cluster.implementations.CraftingCPUCalculator;
+import java.util.Arrays;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import stone.mae2.bootstrap.MAE2Blocks;
 
-import java.util.Arrays;
-import java.util.Objects;
-
-final class ModernAe2AdditionsFixture
-        extends AddonCpuFixture<ModernAe2AdditionsFixture.Placement> {
+final class ModernAe2AdditionsFixture extends AddonCpuFixture<ModernAe2AdditionsFixture.Placement> {
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
         if (player == null) {
             throw new IllegalStateException("fixture player is unavailable");
         }
-        var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
+        var terminal =
+                new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
         var level = player.serverLevel();
         if (!(level.getBlockEntity(terminal) instanceof IInWorldGridNodeHost terminalHost)) {
             throw new IllegalStateException("Modern AE2 Additions fixture terminal is unavailable");
         }
-        var grid = Arrays.stream(Direction.values()).map(terminalHost::getGridNode).filter(Objects::nonNull)
-                .map(node -> node.getGrid()).filter(Objects::nonNull).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Modern AE2 Additions fixture grid is unavailable"));
+        var grid =
+                Arrays.stream(Direction.values())
+                        .map(terminalHost::getGridNode)
+                        .filter(Objects::nonNull)
+                        .map(node -> node.getGrid())
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "Modern AE2 Additions fixture grid is unavailable"));
         CpuCraftInputs.prepare(grid, player);
-        for (var anchor : BlockPos.betweenClosed(terminal.offset(-12, -4, -12), terminal.offset(12, 4, 12))) {
+        for (var anchor :
+                BlockPos.betweenClosed(terminal.offset(-12, -4, -12), terminal.offset(12, 4, 12))) {
             if (!(level.getBlockEntity(anchor) instanceof IInWorldGridNodeHost host)) {
                 continue;
             }
@@ -39,11 +47,14 @@ final class ModernAe2AdditionsFixture
                 var node = host.getGridNode(direction);
                 var storage = anchor.relative(direction).immutable();
                 var accelerator = storage.relative(direction).immutable();
-                if (node != null && node.getGrid() == grid && level.getBlockState(storage).isAir()
+                if (node != null
+                        && node.getGrid() == grid
+                        && level.getBlockState(storage).isAir()
                         && level.getBlockState(accelerator).isAir()) {
-                    level.setBlockAndUpdate(storage, AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
-                    level.setBlockAndUpdate(accelerator,
-                            MAE2Blocks.ACCELERATOR_4x.get().defaultBlockState());
+                    level.setBlockAndUpdate(
+                            storage, AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
+                    level.setBlockAndUpdate(
+                            accelerator, MAE2Blocks.ACCELERATOR_4x.get().defaultBlockState());
                     return new Placement(storage, accelerator, terminal);
                 }
             }
@@ -56,28 +67,41 @@ final class ModernAe2AdditionsFixture
     protected boolean finish(ServerPlayer player, Placement placement) {
         var level = player.serverLevel();
         if (!(level.getBlockEntity(placement.storage()) instanceof CraftingBlockEntity storage)
-                || !(level.getBlockEntity(placement.accelerator()) instanceof CraftingBlockEntity accelerator)) {
+                || !(level.getBlockEntity(placement.accelerator())
+                        instanceof CraftingBlockEntity accelerator)) {
             throw new IllegalStateException("Modern AE2 Additions crafting CPU was not placed");
         }
         if (!storage.getMainNode().isReady()) {
             return false;
         }
         if (!storage.isFormed()) {
-            var min = new BlockPos(Math.min(placement.storage().getX(), placement.accelerator().getX()),
-                    Math.min(placement.storage().getY(), placement.accelerator().getY()),
-                    Math.min(placement.storage().getZ(), placement.accelerator().getZ()));
-            var max = new BlockPos(Math.max(placement.storage().getX(), placement.accelerator().getX()),
-                    Math.max(placement.storage().getY(), placement.accelerator().getY()),
-                    Math.max(placement.storage().getZ(), placement.accelerator().getZ()));
+            var min =
+                    new BlockPos(
+                            Math.min(placement.storage().getX(), placement.accelerator().getX()),
+                            Math.min(placement.storage().getY(), placement.accelerator().getY()),
+                            Math.min(placement.storage().getZ(), placement.accelerator().getZ()));
+            var max =
+                    new BlockPos(
+                            Math.max(placement.storage().getX(), placement.accelerator().getX()),
+                            Math.max(placement.storage().getY(), placement.accelerator().getY()),
+                            Math.max(placement.storage().getZ(), placement.accelerator().getZ()));
             var calculator = new CraftingCPUCalculator(storage);
-            calculator.updateBlockEntities(calculator.createCluster(level, min, max), level, min, max);
+            calculator.updateBlockEntities(
+                    calculator.createCluster(level, min, max), level, min, max);
         }
-        if (!(level.getBlockEntity(placement.terminal()) instanceof IInWorldGridNodeHost terminalHost)) {
+        if (!(level.getBlockEntity(placement.terminal())
+                instanceof IInWorldGridNodeHost terminalHost)) {
             throw new IllegalStateException("Modern AE2 Additions fixture terminal is unavailable");
         }
-        var terminalNode = Arrays.stream(Direction.values()).map(terminalHost::getGridNode)
-                .filter(Objects::nonNull).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Modern AE2 Additions fixture terminal node is unavailable"));
+        var terminalNode =
+                Arrays.stream(Direction.values())
+                        .map(terminalHost::getGridNode)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "Modern AE2 Additions fixture terminal node is unavailable"));
         var storageNode = storage.getMainNode().getNode();
         if (storageNode == null) {
             return false;
@@ -85,7 +109,8 @@ final class ModernAe2AdditionsFixture
         if (terminalNode.getGrid() != storageNode.getGrid()) {
             GridHelper.createConnection(terminalNode, storageNode);
         }
-        return storage.getCluster() != null && !storage.getCluster().isBusy()
+        return storage.getCluster() != null
+                && !storage.getCluster().isBusy()
                 && storageNode.getGrid() == terminalNode.getGrid()
                 && CpuCraftInputs.ready(terminalNode.getGrid(), player);
     }
@@ -93,18 +118,23 @@ final class ModernAe2AdditionsFixture
     @Override
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
         if (player == null
-                || !(player.serverLevel().getBlockEntity(placement.storage()) instanceof CraftingBlockEntity storage)
+                || !(player.serverLevel().getBlockEntity(placement.storage())
+                        instanceof CraftingBlockEntity storage)
                 || storage.getCluster() == null) {
             return null;
         }
         var cpu = storage.getCluster();
         if (!cpu.isActive() || cpu.getGrid() != grid || cpu.getCoProcessors() != 4) {
-            throw new IllegalStateException("Modern AE2 Additions CPU is not selectable; active=" + cpu.isActive()
-                    + " sameGrid=" + (cpu.getGrid() == grid) + " coProcessors=" + cpu.getCoProcessors());
+            throw new IllegalStateException(
+                    "Modern AE2 Additions CPU is not selectable; active="
+                            + cpu.isActive()
+                            + " sameGrid="
+                            + (cpu.getGrid() == grid)
+                            + " coProcessors="
+                            + cpu.getCoProcessors());
         }
         return cpu;
     }
 
-    record Placement(BlockPos storage, BlockPos accelerator, BlockPos terminal) {
-    }
+    record Placement(BlockPos storage, BlockPos accelerator, BlockPos terminal) {}
 }

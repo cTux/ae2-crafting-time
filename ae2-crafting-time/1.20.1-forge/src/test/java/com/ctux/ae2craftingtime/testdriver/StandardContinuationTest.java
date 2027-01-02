@@ -1,6 +1,9 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
@@ -18,26 +21,42 @@ import org.junit.jupiter.api.io.TempDir;
 class StandardContinuationTest {
     @TempDir Path directory;
 
-    @Test void restoresTheMatchingStageAndPreviouslyCapturedScreenshots() throws Exception {
+    @Test
+    void restoresTheMatchingStageAndPreviouslyCapturedScreenshots() throws Exception {
         for (var leaf : List.of("standard-status-controls", "badge-background")) {
             var path = directory.resolve(leaf + ".json");
             Files.writeString(path, continuation().toString());
-            withContinuation(path, () -> {
-                var captures = new ArrayList<String>();
-                var scenario = new StandardAe2Scenario(leaf, "world", directory, false, captures);
-                assertTrue(scenario.checkpoint().startsWith(leaf.equals("badge-background")
-                        ? "phase=BADGE_RELAUNCH " : "phase=STATUS_RELAUNCH "));
-                assertEquals(List.of("before.png"), captures);
-                captures.add("after.png");
-                assertEquals(List.of("before.png", "after.png"), captures);
-            });
+            withContinuation(
+                    path,
+                    () -> {
+                        var captures = new ArrayList<String>();
+                        var scenario =
+                                new StandardAe2Scenario(leaf, "world", directory, false, captures);
+                        assertTrue(
+                                scenario.checkpoint()
+                                        .startsWith(
+                                                leaf.equals("badge-background")
+                                                        ? "phase=BADGE_RELAUNCH "
+                                                        : "phase=STATUS_RELAUNCH "));
+                        assertEquals(List.of("before.png"), captures);
+                        captures.add("after.png");
+                        assertEquals(List.of("before.png", "after.png"), captures);
+                    });
         }
     }
 
-    @Test void rejectsEveryMissingOrMismatchedContinuationIdentityField() throws Exception {
+    @Test
+    void rejectsEveryMissingOrMismatchedContinuationIdentityField() throws Exception {
         for (var leaf : List.of("standard-status-controls", "badge-background")) {
             var path = directory.resolve(leaf + ".json");
-            for (var field : List.of("schema", "world", "campaign", "checks", "screenshots", "configSha256")) {
+            for (var field :
+                    List.of(
+                            "schema",
+                            "world",
+                            "campaign",
+                            "checks",
+                            "screenshots",
+                            "configSha256")) {
                 var value = continuation();
                 switch (field) {
                     case "schema" -> value.addProperty(field, 2);
@@ -45,44 +64,80 @@ class StandardContinuationTest {
                     default -> value.add(field, JsonNull.INSTANCE);
                 }
                 Files.writeString(path, value.toString());
-                withContinuation(path, () -> {
-                    var failure = assertThrows(IllegalStateException.class,
-                            () -> new StandardAe2Scenario(leaf, "world", directory, false), field);
-                    assertTrue(failure.getMessage().contains("continuation identity differs"));
-                });
+                withContinuation(
+                        path,
+                        () -> {
+                            var failure =
+                                    assertThrows(
+                                            IllegalStateException.class,
+                                            () ->
+                                                    new StandardAe2Scenario(
+                                                            leaf, "world", directory, false),
+                                            field);
+                            assertTrue(
+                                    failure.getMessage().contains("continuation identity differs"));
+                        });
             }
             Files.writeString(path, "null");
-            withContinuation(path, () -> assertThrows(IllegalStateException.class,
-                    () -> new StandardAe2Scenario(leaf, "world", directory, false)));
+            withContinuation(
+                    path,
+                    () ->
+                            assertThrows(
+                                    IllegalStateException.class,
+                                    () ->
+                                            new StandardAe2Scenario(
+                                                    leaf, "world", directory, false)));
         }
     }
 
-    @Test void exposesMissingAndMalformedContinuationFilesInsteadOfStartingFresh() throws Exception {
+    @Test
+    void exposesMissingAndMalformedContinuationFilesInsteadOfStartingFresh() throws Exception {
         for (var leaf : List.of("standard-status-controls", "badge-background")) {
             var missing = directory.resolve(leaf + "-missing.json");
-            withContinuation(missing, () -> {
-                var failure = assertThrows(IllegalStateException.class,
-                        () -> new StandardAe2Scenario(leaf, "world", directory, false));
-                assertInstanceOf(IOException.class, failure.getCause());
-                assertTrue(failure.getMessage().contains("Cannot read"));
-            });
+            withContinuation(
+                    missing,
+                    () -> {
+                        var failure =
+                                assertThrows(
+                                        IllegalStateException.class,
+                                        () ->
+                                                new StandardAe2Scenario(
+                                                        leaf, "world", directory, false));
+                        assertInstanceOf(IOException.class, failure.getCause());
+                        assertTrue(failure.getMessage().contains("Cannot read"));
+                    });
             var malformed = directory.resolve(leaf + "-malformed.json");
             Files.writeString(malformed, "{not json");
-            withContinuation(malformed, () -> assertThrows(JsonSyntaxException.class,
-                    () -> new StandardAe2Scenario(leaf, "world", directory, false)));
+            withContinuation(
+                    malformed,
+                    () ->
+                            assertThrows(
+                                    JsonSyntaxException.class,
+                                    () ->
+                                            new StandardAe2Scenario(
+                                                    leaf, "world", directory, false)));
         }
     }
 
-    @Test void unrelatedScenariosAndBlankPathsKeepTheFreshPreparationStage() {
-        withContinuation(directory.resolve("missing.json"), () -> assertTrue(
-                new StandardAe2Scenario("waiting-status", "world", directory, false)
-                        .checkpoint().startsWith("phase=PREPARE ")));
-        withContinuation(Path.of(""), () -> {
-            for (var leaf : List.of("standard-status-controls", "badge-background")) {
-                assertTrue(new StandardAe2Scenario(leaf, "world", directory, false)
-                        .checkpoint().startsWith("phase=PREPARE "));
-            }
-        });
+    @Test
+    void unrelatedScenariosAndBlankPathsKeepTheFreshPreparationStage() {
+        withContinuation(
+                directory.resolve("missing.json"),
+                () ->
+                        assertTrue(
+                                new StandardAe2Scenario("waiting-status", "world", directory, false)
+                                        .checkpoint()
+                                        .startsWith("phase=PREPARE ")));
+        withContinuation(
+                Path.of(""),
+                () -> {
+                    for (var leaf : List.of("standard-status-controls", "badge-background")) {
+                        assertTrue(
+                                new StandardAe2Scenario(leaf, "world", directory, false)
+                                        .checkpoint()
+                                        .startsWith("phase=PREPARE "));
+                    }
+                });
     }
 
     private JsonObject continuation() {
@@ -110,10 +165,11 @@ class StandardContinuationTest {
         try {
             check.run();
         } finally {
-            previous.forEach((name, value) -> {
-                if (value == null) System.clearProperty("ae2craftingtime.test." + name);
-                else System.setProperty("ae2craftingtime.test." + name, value);
-            });
+            previous.forEach(
+                    (name, value) -> {
+                        if (value == null) System.clearProperty("ae2craftingtime.test." + name);
+                        else System.setProperty("ae2craftingtime.test." + name, value);
+                    });
         }
     }
 }

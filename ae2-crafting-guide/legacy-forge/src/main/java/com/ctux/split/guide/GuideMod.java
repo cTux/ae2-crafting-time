@@ -28,11 +28,17 @@ public final class GuideMod {
             super(new Properties().stacksTo(1).tab(CreativeModeTab.TAB_MISC));
         }
 
-        @Override public String getDescriptionId() { return "item.ae2craftingtime.guide"; }
+        @Override
+        public String getDescriptionId() {
+            return "item.ae2craftingtime.guide";
+        }
 
-        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        @Override
+        public InteractionResultHolder<ItemStack> use(
+                Level level, Player player, InteractionHand hand) {
             if (level.isClientSide()) GuideClient.open();
-            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+            return InteractionResultHolder.sidedSuccess(
+                    player.getItemInHand(hand), level.isClientSide());
         }
     }
 }

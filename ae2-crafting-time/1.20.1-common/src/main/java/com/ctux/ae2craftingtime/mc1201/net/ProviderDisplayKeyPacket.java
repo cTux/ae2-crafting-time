@@ -18,7 +18,8 @@ public final class ProviderDisplayKeyPacket {
         buffer.markReaderIndex();
         int rawId = buffer.readVarInt();
         if (rawId < 0 || rawId > 127 || AEKeyType.fromRawId(rawId) == null) {
-            // Unknown optional integration: retain the plate and discard only its terminal key field.
+            // Unknown optional integration: retain the plate and discard only its terminal key
+            // field.
             buffer.readerIndex(buffer.writerIndex());
             return null;
         }
@@ -26,6 +27,5 @@ public final class ProviderDisplayKeyPacket {
         return AEKey.readKey(buffer);
     }
 
-    private ProviderDisplayKeyPacket() {
-    }
+    private ProviderDisplayKeyPacket() {}
 }

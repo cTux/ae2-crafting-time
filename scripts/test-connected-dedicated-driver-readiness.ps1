@@ -23,7 +23,7 @@ foreach ($relative in $runtimes) {
     $text = Get-Content -LiteralPath (Join-Path $root $relative) -Raw
     if ($text -notmatch 'initialDedicatedParent = DriverPlatform\.prepareInitialDedicatedConnect\(minecraft\)' -or
         $text -notmatch 'minecraft\.screen == initialDedicatedParent' -or
-        $text -notmatch 'connectInitialDedicatedServer\(initialDedicatedParent,') {
+        $text -notmatch 'connectInitialDedicatedServer\(\s*initialDedicatedParent,') {
         throw "Initial dedicated connection does not use the prepared multiplayer screen callback: $relative"
     }
 }
@@ -32,7 +32,7 @@ foreach ($relative in $platforms) {
     $text = Get-Content -LiteralPath (Join-Path $root $relative) -Raw
     if ($text -notmatch 'new net\.minecraft\.client\.gui\.screens\.multiplayer\.JoinMultiplayerScreen\(' -or
         $text -notmatch 'minecraft\.setScreen\(multiplayer\)' -or
-        $text -notmatch 'JoinMultiplayerScreenAccessor\) multiplayer' -or
+        $text -notmatch 'JoinMultiplayerScreenAccessor\)\s+multiplayer' -or
         $text -notmatch 'ae2craftingtime_test_driver\$setEditingServer\(server\)' -or
         $text -notmatch 'ae2craftingtime_test_driver\$directJoinCallback\(true\)' -or
         $text -notmatch 'static double blockInteractionRange\(') {
@@ -41,8 +41,8 @@ foreach ($relative in $platforms) {
 }
 
 $fabricPlatform = Get-Content -LiteralPath (Join-Path $root $platforms[1]) -Raw
-if ($fabricPlatform -notmatch 'CompletableFuture\.delayedExecutor\(1, java\.util\.concurrent\.TimeUnit\.SECONDS\)' -or
-    $fabricPlatform -notmatch '\(\) -> minecraft\.execute\(\(\) -> connectServer\(') {
+if ($fabricPlatform -notmatch 'CompletableFuture\.delayedExecutor\(\s*1,\s*java\.util\.concurrent\.TimeUnit\.SECONDS\)' -or
+    $fabricPlatform -notmatch '\(\)\s*->\s*minecraft\.execute\(\s*\(\)\s*->\s*connectServer\(') {
     throw 'Fabric reconnect does not wait for the dedicated server to finish the prior disconnect'
 }
 

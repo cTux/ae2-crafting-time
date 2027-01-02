@@ -6,10 +6,6 @@ subprojects {
     }
 
     plugins.withType(JavaPlugin).configureEach {
-        if (projectDir.parentFile == rootProject.file('versions')) {
-            apply from: rootProject.file('gradle/port-sources.gradle')
-        }
-
         java {
             toolchain.languageVersion = JavaLanguageVersion.of(17)
         }

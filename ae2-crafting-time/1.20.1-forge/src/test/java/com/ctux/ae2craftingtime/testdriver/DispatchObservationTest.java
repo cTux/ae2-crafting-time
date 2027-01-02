@@ -1,6 +1,8 @@
 package com.ctux.ae2craftingtime.testdriver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,12 +40,20 @@ class DispatchObservationTest {
         assertEquals(4, DispatchObservation.snapshot().fastPathCrafts());
         assertTrue(DispatchObservation.snapshot().completedExactlyOnce());
         DispatchObservation.amount(scope, "output", 4, true);
-        assertFalse(DispatchObservation.snapshot().completedExactlyOnce(), "duplicate dispatch must fail");
-        assertFalse(new DispatchObservation.Snapshot(4, 4, 4, 2, 1, true, 0, "scope", 0).completedExactlyOnce());
-        assertFalse(new DispatchObservation.Snapshot(4, 4, 4, 1, 2, true, 0, "scope", 0).completedExactlyOnce());
+        assertFalse(
+                DispatchObservation.snapshot().completedExactlyOnce(),
+                "duplicate dispatch must fail");
+        assertFalse(
+                new DispatchObservation.Snapshot(4, 4, 4, 2, 1, true, 0, "scope", 0)
+                        .completedExactlyOnce());
+        assertFalse(
+                new DispatchObservation.Snapshot(4, 4, 4, 1, 2, true, 0, "scope", 0)
+                        .completedExactlyOnce());
         DispatchObservation.watch(null, null);
         DispatchObservation.accepted("network", "output", scope, 4);
-        assertEquals(new DispatchObservation.Snapshot(0, 0, 0, 0, 0, false, 0, "", 0),
-                DispatchObservation.snapshot(), "a new case must not inherit a prior job's evidence");
+        assertEquals(
+                new DispatchObservation.Snapshot(0, 0, 0, 0, 0, false, 0, "", 0),
+                DispatchObservation.snapshot(),
+                "a new case must not inherit a prior job's evidence");
     }
 }

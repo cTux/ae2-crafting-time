@@ -20,32 +20,47 @@ public final class TestDriverMod implements ClientModInitializer {
                         ConnectionProbe.client();
                     });
         if (Boolean.getBoolean("ae2craftingtime.test.observeConnection")) {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-                    (handler, client) -> ConnectionObservation.endConnection());
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
+                    .register((handler, client) -> ConnectionObservation.endConnection());
             return;
         }
         var options = DriverOptions.load();
         if (options == null) return;
-        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
-            try {
-                var version = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion();
-                runtime = new TestDriverRuntime(options, "ae2-crafting-time-" + version.getFriendlyString()
-                        + "-fabric-1.20.1-test-driver.jar");
-            } catch (Exception error) {
-                throw new IllegalStateException("Cannot start AE2 Crafting Time test driver", error);
-            }
-        });
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            ScreenEvents.beforeRender(screen).register((s, graphics, x, y, delta) -> runtime.beforeRender());
-            ScreenEvents.afterRender(screen).register((s, graphics, x, y, delta) -> runtime.afterRender());
-        });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            try {
-                runtime.close();
-            } catch (Exception error) {
-                throw new IllegalStateException("Cannot close test driver", error);
-            }
-        });
+        ClientLifecycleEvents.CLIENT_STARTED.register(
+                client -> {
+                    try {
+                        var version =
+                                FabricLoader.getInstance()
+                                        .getModContainer(MOD_ID)
+                                        .orElseThrow()
+                                        .getMetadata()
+                                        .getVersion();
+                        runtime =
+                                new TestDriverRuntime(
+                                        options,
+                                        "ae2-crafting-time-"
+                                                + version.getFriendlyString()
+                                                + "-fabric-1.20.1-test-driver.jar");
+                    } catch (Exception error) {
+                        throw new IllegalStateException(
+                                "Cannot start AE2 Crafting Time test driver", error);
+                    }
+                });
+        ScreenEvents.AFTER_INIT.register(
+                (client, screen, width, height) -> {
+                    ScreenEvents.beforeRender(screen)
+                            .register((s, graphics, x, y, delta) -> runtime.beforeRender());
+                    ScreenEvents.afterRender(screen)
+                            .register((s, graphics, x, y, delta) -> runtime.afterRender());
+                });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(
+                client -> {
+                    try {
+                        runtime.close();
+                    } catch (Exception error) {
+                        throw new IllegalStateException("Cannot close test driver", error);
+                    }
+                });
     }
 
     public static void afterFrame() {

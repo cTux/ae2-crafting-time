@@ -10,31 +10,42 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
-import appeng.blockentity.crafting.PatternProviderBlockEntity;
-import appeng.blockentity.grid.AENetworkedBlockEntity;
 import appeng.block.crafting.PatternProviderBlock;
 import appeng.block.crafting.PushDirection;
-import appeng.core.definitions.AEBlocks;
-import appeng.crafting.CraftingLink;
+import appeng.blockentity.crafting.PatternProviderBlockEntity;
+import appeng.blockentity.grid.AENetworkedBlockEntity;
 import appeng.client.gui.me.common.MEStorageScreen;
 import appeng.client.gui.me.crafting.CraftingCPUScreen;
-import com.ctux.ae2craftingtime.testdriver.mixin.MEStorageScreenAccessor;
-import appeng.menu.me.crafting.CraftConfirmMenu;
+import appeng.core.definitions.AEBlocks;
+import appeng.crafting.CraftingLink;
 import appeng.menu.me.crafting.CraftAmountMenu;
-import com.ctux.ae2craftingtime.testdriver.mixin.CraftConfirmMenuAccessor;
+import appeng.menu.me.crafting.CraftConfirmMenu;
 import com.ctux.ae2craftingtime.core.OptionFeature;
 import com.ctux.ae2craftingtime.mc1201.ClientOptionsRuntime;
+import com.ctux.ae2craftingtime.testdriver.mixin.CraftConfirmMenuAccessor;
+import com.ctux.ae2craftingtime.testdriver.mixin.MEStorageScreenAccessor;
 import com.fish_dan_.data_energistics.blockentity.trinity.TrinityDataCoreBlockEntity;
 import com.fish_dan_.data_energistics.blockentity.trinity.TrinityInformationExchangeDepotBlockEntity;
 import com.fish_dan_.data_energistics.common.crafting.trinity.execution.cpu.TrinityDataCoreVirtualCpu;
-import com.fish_dan_.data_energistics.menu.crafting.TrinityCraftAmountMenuState;
+import com.fish_dan_.data_energistics.common.trinity.autobuild.TrinityAutoBuildBlockMap;
 import com.fish_dan_.data_energistics.common.trinity.autobuild.TrinityAutoBuildOptions;
 import com.fish_dan_.data_energistics.common.trinity.autobuild.TrinityAutoBuildRequest;
-import com.fish_dan_.data_energistics.common.trinity.autobuild.TrinityAutoBuildBlockMap;
+import com.fish_dan_.data_energistics.menu.crafting.TrinityCraftAmountMenuState;
 import com.fish_dan_.data_energistics.registry.DEBlocks;
 import com.fish_dan_.data_energistics.registry.DEVerticalMultiBlocks;
 import com.google.gson.Gson;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.lang.reflect.Field;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -47,20 +58,9 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-import java.lang.reflect.Field;
-import java.math.BigInteger;
-import java.util.Arrays;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.Consumer;
-
 /** Disposable real Trinity main, CPU, crafting child and furnace job. */
-class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrinityFixture.Placement> {
+class DataEnergisticsTrinityFixture
+        extends AddonCpuFixture<DataEnergisticsTrinityFixture.Placement> {
     private static final AEItemKey INPUT = AEItemKey.of(Items.SAND);
     private static final AEItemKey OUTPUT = AEItemKey.of(Items.GLASS);
     private static final Gson JSON = new Gson();
@@ -83,7 +83,8 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     private volatile boolean nativeActive;
     private Integer statusWorkerSerial;
     private volatile String coordinatorName;
-    private final TrinityActiveStatusFreshness activeStatusFreshness = new TrinityActiveStatusFreshness();
+    private final TrinityActiveStatusFreshness activeStatusFreshness =
+            new TrinityActiveStatusFreshness();
     private final SetupStageProgress setup = new SetupStageProgress();
     private int planBadgeStage;
     private long planBadgeFrame = -1;
@@ -103,7 +104,9 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     private final List<NativePlanRequest> planRequests = new ArrayList<>();
 
     @Override
-    AEKey exactOutputKey() { return Objects.requireNonNull(outputKey(), "Trinity exact output key is unavailable"); }
+    AEKey exactOutputKey() {
+        return Objects.requireNonNull(outputKey(), "Trinity exact output key is unavailable");
+    }
 
     @Override
     String planRequestEvidence(ServerPlayer player) {
@@ -113,52 +116,77 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         var target = request.what();
         var encoded = target.toTagGeneric(player.level().registryAccess()).toString();
         if (!exactOutputKey().equals(target))
-            throw new IllegalStateException("Trinity Craft Amount target differs from the exact fixture output: " + encoded);
+            throw new IllegalStateException(
+                    "Trinity Craft Amount target differs from the exact fixture output: "
+                            + encoded);
         var mode = ((TrinityCraftAmountMenuState) menu).data_energistics$quantityMode();
-        planRequests.add(new NativePlanRequest(planRequests.size() + 1, target.getId().toString(), encoded,
-                mode.name()));
+        planRequests.add(
+                new NativePlanRequest(
+                        planRequests.size() + 1, target.getId().toString(), encoded, mode.name()));
         return JSON.toJson(planRequests);
     }
 
     @Override
     protected Placement place(ServerPlayer player, FixtureMarker marker) {
         var level = player.serverLevel();
-        var terminal = new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
+        var terminal =
+                new BlockPos(marker.terminal().x(), marker.terminal().y(), marker.terminal().z());
         for (int distance : List.of(64, 80, 96)) {
             var x = terminal.getX() + distance;
             var z = terminal.getZ();
             int surface = 0;
             for (int dx = -24; dx <= 24; dx++)
                 for (int dz = -24; dz <= 24; dz++)
-                    surface = Math.max(surface, level.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz));
+                    surface =
+                            Math.max(
+                                    surface,
+                                    level.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz));
             var origin = new BlockPos(x, surface + 26, z);
             var provider = origin.above(35);
             var volume = rotatedUnion(origin);
             for (int depth = 0; depth < 4; depth++) volume.add(provider.below(depth));
             if (requiresFurnaceOutputHold()) volume.add(outputHoldPower(provider));
             if (usesPhysicalSuffix()) volume.add(outputSuffixBuffer(provider));
-            if (volume.stream().anyMatch(pos -> pos.getY() < level.getMinBuildHeight()
-                    || pos.getY() >= level.getMaxBuildHeight())) continue;
+            if (volume.stream()
+                    .anyMatch(
+                            pos ->
+                                    pos.getY() < level.getMinBuildHeight()
+                                            || pos.getY() >= level.getMaxBuildHeight())) continue;
             preloadStructureChunks(level, origin);
             if (volume.stream().anyMatch(pos -> !level.getBlockState(pos).isAir())) continue;
             level.setBlockAndUpdate(origin, DEBlocks.TRINITY_DATA_CORE.get().defaultBlockState());
-            level.setBlockAndUpdate(provider, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState()
-                    .setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
+            level.setBlockAndUpdate(
+                    provider,
+                    AEBlocks.PATTERN_PROVIDER
+                            .block()
+                            .defaultBlockState()
+                            .setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.DOWN));
             level.setBlockAndUpdate(provider.below(), Blocks.FURNACE.defaultBlockState());
             level.setBlockAndUpdate(provider.below(2), Blocks.HOPPER.defaultBlockState());
-            level.setBlockAndUpdate(provider.below(3), AEBlocks.INTERFACE.block().defaultBlockState());
-            if (usesPhysicalSuffix()) level.setBlockAndUpdate(outputSuffixBuffer(provider), Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(
+                    provider.below(3), AEBlocks.INTERFACE.block().defaultBlockState());
+            if (usesPhysicalSuffix())
+                level.setBlockAndUpdate(
+                        outputSuffixBuffer(provider), Blocks.BARREL.defaultBlockState());
             ((FurnaceBlockEntity) level.getBlockEntity(provider.below()))
                     .setItem(1, new ItemStack(Items.COAL, 64));
-            ((PatternProviderBlockEntity) level.getBlockEntity(provider)).getLogic().getPatternInv()
-                    .setItemDirect(0, PatternDetailsHelper.encodeProcessingPattern(
-                            List.of(new GenericStack(INPUT, 1)), List.of(new GenericStack(OUTPUT, 1))));
-            ((PatternProviderBlockEntity) level.getBlockEntity(provider)).getLogic().updatePatterns();
+            ((PatternProviderBlockEntity) level.getBlockEntity(provider))
+                    .getLogic()
+                    .getPatternInv()
+                    .setItemDirect(
+                            0,
+                            PatternDetailsHelper.encodeProcessingPattern(
+                                    List.of(new GenericStack(INPUT, 1)),
+                                    List.of(new GenericStack(OUTPUT, 1))));
+            ((PatternProviderBlockEntity) level.getBlockEntity(provider))
+                    .getLogic()
+                    .updatePatterns();
             placement = new Placement(origin, terminal, provider, volume);
             setup.observe("placed", System.nanoTime());
             return placement;
         }
-        throw new IllegalStateException("no empty loaded volume for Trinity main and child structures");
+        throw new IllegalStateException(
+                "no empty loaded volume for Trinity main and child structures");
     }
 
     // Shipped main offsets are left [-13,13], up [-2,25], front [-24,7]; both
@@ -169,7 +197,10 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
             for (int x = -13; x <= 13; x++)
                 for (int z = -24; z <= 24; z++)
                     for (int y = -25; y <= 25; y++)
-                        positions.add(origin.relative(front.getClockWise(), x).relative(front, z).above(y));
+                        positions.add(
+                                origin.relative(front.getClockWise(), x)
+                                        .relative(front, z)
+                                        .above(y));
         return positions;
     }
 
@@ -179,24 +210,36 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
                 level.getChunk(cx, cz);
     }
 
-    protected IGrid connectFixtureGrid(ServerPlayer player, TrinityDataCoreBlockEntity host,
-            Placement placement, boolean includeProviders) {
+    protected IGrid connectFixtureGrid(
+            ServerPlayer player,
+            TrinityDataCoreBlockEntity host,
+            Placement placement,
+            boolean includeProviders) {
         var level = player.serverLevel();
         var terminalEntity = level.getBlockEntity(placement.terminal());
         if (!(terminalEntity instanceof IInWorldGridNodeHost terminalHost)) {
             await("terminal-node");
             return null;
         }
-        var terminalNode = Arrays.stream(Direction.values()).map(terminalHost::getGridNode)
-                .filter(Objects::nonNull).findFirst().orElse(null);
+        var terminalNode =
+                Arrays.stream(Direction.values())
+                        .map(terminalHost::getGridNode)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElse(null);
         if (terminalNode == null || terminalNode.getGrid() == null) {
             await("terminal-node");
             return null;
         }
-        var depot = host.compartmentHost$getCompartments(DEVerticalMultiBlocks.trinityDataCoreMainKey().structureName()).stream()
-                .filter(TrinityInformationExchangeDepotBlockEntity.class::isInstance)
-                .map(TrinityInformationExchangeDepotBlockEntity.class::cast)
-                .findFirst().orElse(null);
+        var depot =
+                host
+                        .compartmentHost$getCompartments(
+                                DEVerticalMultiBlocks.trinityDataCoreMainKey().structureName())
+                        .stream()
+                        .filter(TrinityInformationExchangeDepotBlockEntity.class::isInstance)
+                        .map(TrinityInformationExchangeDepotBlockEntity.class::cast)
+                        .findFirst()
+                        .orElse(null);
         if (depot == null || depot.getGridNode() == null || depot.getGridNode().getGrid() == null) {
             await("information-exchange-depot");
             return null;
@@ -215,7 +258,8 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
                     await("provider-grid-node");
                     return null;
                 }
-                if (node.getGrid() != terminalNode.getGrid()) GridHelper.createConnection(terminalNode, node);
+                if (node.getGrid() != terminalNode.getGrid())
+                    GridHelper.createConnection(terminalNode, node);
             }
         }
         return terminalNode.getGrid();
@@ -228,7 +272,8 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         if (host == null || !host.getMainNode().isReady()) return await("host-node");
         if (!host.isStructureFormed()) {
             if (!placement.mainRequested) {
-                host.autoBuildTrinityStructure(player, request(TrinityAutoBuildRequest.MAIN_STRUCTURE_INDEX));
+                host.autoBuildTrinityStructure(
+                        player, request(TrinityAutoBuildRequest.MAIN_STRUCTURE_INDEX));
                 placement.mainRequested = true;
             }
             return await("main-formation");
@@ -236,14 +281,16 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         if (connectFixtureGrid(player, host, placement, false) == null) return false;
         if (!host.isCpuStructureFormed()) {
             if (!placement.cpuRequested) {
-                host.autoBuildTrinityStructure(player, request(TrinityAutoBuildRequest.CPU_STRUCTURE_INDEX));
+                host.autoBuildTrinityStructure(
+                        player, request(TrinityAutoBuildRequest.CPU_STRUCTURE_INDEX));
                 placement.cpuRequested = true;
             }
             return await("cpu-formation");
         }
         if (!host.isCraftingStructureFormed()) {
             if (!placement.craftingRequested) {
-                host.autoBuildTrinityStructure(player, request(TrinityAutoBuildRequest.CRAFTING_STRUCTURE_INDEX));
+                host.autoBuildTrinityStructure(
+                        player, request(TrinityAutoBuildRequest.CRAFTING_STRUCTURE_INDEX));
                 placement.craftingRequested = true;
             }
             return await("crafting-formation");
@@ -252,44 +299,74 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
             throw new IllegalStateException("Trinity crafting child has no mounted pattern core");
         var grid = connectFixtureGrid(player, host, placement, true);
         if (grid == null) return false;
-        if (host.craftingExecutionRoute() == null || host.craftingExecutionRoute().serviceGrid() != grid)
+        if (host.craftingExecutionRoute() == null
+                || host.craftingExecutionRoute().serviceGrid() != grid)
             return await("crafting-route");
         var storage = grid.getStorageService().getInventory();
         long present = storage.getAvailableStacks().get(INPUT);
-        if (present < 64 && storage.insert(INPUT, 64 - present, Actionable.MODULATE,
-                IActionSource.ofPlayer(player)) != 64 - present)
+        if (present < 64
+                && storage.insert(
+                                INPUT,
+                                64 - present,
+                                Actionable.MODULATE,
+                                IActionSource.ofPlayer(player))
+                        != 64 - present)
             throw new IllegalStateException("Trinity fixture cannot store sand input");
         var provider = (PatternProviderBlockEntity) level.getBlockEntity(placement.provider());
         var patterns = provider.getLogic().getAvailablePatterns();
         var registered = grid.getCraftingService().getCraftingFor(OUTPUT);
         if (registered.isEmpty()) return await("glass-pattern");
-        if (patterns.size() != 1 || registered.size() != 1 || registered.iterator().next() != patterns.getFirst())
-            throw new IllegalStateException("Trinity fixture provider is not the unique glass pattern source");
-        if (!host.getCpuPartitions().stream().anyMatch(cpu -> cpu.number() == 0 && cpu.isActive()
-                && grid.getCraftingService().getCpus().contains(cpu))) return await("coordinator-published");
+        if (patterns.size() != 1
+                || registered.size() != 1
+                || registered.iterator().next() != patterns.getFirst())
+            throw new IllegalStateException(
+                    "Trinity fixture provider is not the unique glass pattern source");
+        if (!host.getCpuPartitions().stream()
+                .anyMatch(
+                        cpu ->
+                                cpu.number() == 0
+                                        && cpu.isActive()
+                                        && grid.getCraftingService().getCpus().contains(cpu)))
+            return await("coordinator-published");
         if (!finishVariant(player, grid, placement)) return await("variant-pattern");
         setup.observe("ready", System.nanoTime());
         return true;
     }
 
-    protected boolean finishVariant(ServerPlayer player, IGrid grid, Placement placement) { return true; }
+    protected boolean finishVariant(ServerPlayer player, IGrid grid, Placement placement) {
+        return true;
+    }
 
-    protected AEItemKey inputKey() { return INPUT; }
+    protected AEItemKey inputKey() {
+        return INPUT;
+    }
 
-    protected AEItemKey outputKey() { return OUTPUT; }
+    protected AEItemKey outputKey() {
+        return OUTPUT;
+    }
 
     protected void verifyVariant(IGrid grid, boolean complete) {}
 
-    protected boolean nativeCompletion(TrinityNativeCompletion completion, IGrid grid,
-            long inputDelta, long outputDelta) { return completion.complete(); }
+    protected boolean nativeCompletion(
+            TrinityNativeCompletion completion, IGrid grid, long inputDelta, long outputDelta) {
+        return completion.complete();
+    }
 
-    protected Map<String, Long> nativeVariantAmounts(IGrid grid) { return Map.of(); }
+    protected Map<String, Long> nativeVariantAmounts(IGrid grid) {
+        return Map.of();
+    }
 
-    protected boolean requiresImmediateWorkerCapture() { return false; }
+    protected boolean requiresImmediateWorkerCapture() {
+        return false;
+    }
 
-    protected boolean requiresFurnaceOutputHold() { return true; }
+    protected boolean requiresFurnaceOutputHold() {
+        return true;
+    }
 
-    protected boolean usesPhysicalSuffix() { return false; }
+    protected boolean usesPhysicalSuffix() {
+        return false;
+    }
 
     protected static BlockPos outputHoldPower(BlockPos provider) {
         return provider.below(2).east();
@@ -304,8 +381,10 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     }
 
     protected final BarrelBlockEntity suffixBuffer(net.minecraft.server.level.ServerLevel level) {
-        if (placement == null || !placement.owned().contains(outputSuffixBuffer(placement.provider())))
-            throw new IllegalStateException("Trinity physical suffix buffer is outside the owned fixture");
+        if (placement == null
+                || !placement.owned().contains(outputSuffixBuffer(placement.provider())))
+            throw new IllegalStateException(
+                    "Trinity physical suffix buffer is outside the owned fixture");
         var barrel = level.getBlockEntity(outputSuffixBuffer(placement.provider()));
         if (!(barrel instanceof BarrelBlockEntity result))
             throw new IllegalStateException("Trinity physical suffix buffer is missing");
@@ -314,18 +393,22 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
 
     private static int amount(ItemStack stack, net.minecraft.world.item.Item expected) {
         if (stack.isEmpty()) return 0;
-        if (!stack.is(expected)) throw new IllegalStateException("unexpected item in Trinity furnace suffix");
+        if (!stack.is(expected))
+            throw new IllegalStateException("unexpected item in Trinity furnace suffix");
         return stack.getCount();
     }
 
     private static void requireUnusedBufferSlotsEmpty(BarrelBlockEntity barrel) {
         for (int slot = 1; slot < barrel.getContainerSize(); slot++)
             if (!barrel.getItem(slot).isEmpty())
-                throw new IllegalStateException("Trinity physical suffix buffer contains unrelated items");
+                throw new IllegalStateException(
+                        "Trinity physical suffix buffer contains unrelated items");
     }
 
     private void bufferOnePhysicalSuffix(ServerPlayer player) {
-        var furnace = (FurnaceBlockEntity) player.serverLevel().getBlockEntity(placement.provider().below());
+        var furnace =
+                (FurnaceBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.provider().below());
         var barrel = suffixBuffer(player);
         requireUnusedBufferSlotsEmpty(barrel);
         int sand = amount(furnace.getItem(0), Items.SAND);
@@ -336,25 +419,35 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         int slot = source == TrinityPhysicalSuffix.Source.OUTPUT ? 2 : 0;
         var realStack = furnace.removeItem(slot, 1);
         if (realStack.getCount() != 1)
-            throw new IllegalStateException("Trinity furnace could not transfer its physical suffix");
+            throw new IllegalStateException(
+                    "Trinity furnace could not transfer its physical suffix");
         barrel.setItem(0, realStack);
         furnace.setChanged();
         barrel.setChanged();
         suffixBuffered = true;
-        bufferedSuffixItem = source == TrinityPhysicalSuffix.Source.OUTPUT ? "minecraft:glass" : "minecraft:sand";
+        bufferedSuffixItem =
+                source == TrinityPhysicalSuffix.Source.OUTPUT
+                        ? "minecraft:glass"
+                        : "minecraft:sand";
     }
 
     protected final void restorePhysicalSuffix(ServerPlayer player) {
-        if (!suffixBuffered) throw new IllegalStateException("Trinity has no physical suffix to restore");
-        var furnace = (FurnaceBlockEntity) player.serverLevel().getBlockEntity(placement.provider().below());
+        if (!suffixBuffered)
+            throw new IllegalStateException("Trinity has no physical suffix to restore");
+        var furnace =
+                (FurnaceBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.provider().below());
         var barrel = suffixBuffer(player);
         requireUnusedBufferSlotsEmpty(barrel);
         var realStack = barrel.getItem(0).copy();
-        if (realStack.getCount() != 1 || !furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty())
+        if (realStack.getCount() != 1
+                || !furnace.getItem(0).isEmpty()
+                || !furnace.getItem(2).isEmpty())
             throw new IllegalStateException("Trinity physical suffix changed before restoration");
         int slot = "minecraft:glass".equals(bufferedSuffixItem) ? 2 : 0;
         if (!realStack.is(slot == 2 ? Items.GLASS : Items.SAND))
-            throw new IllegalStateException("Trinity physical suffix item changed before restoration");
+            throw new IllegalStateException(
+                    "Trinity physical suffix item changed before restoration");
         barrel.setItem(0, ItemStack.EMPTY);
         furnace.setItem(slot, realStack);
         barrel.setChanged();
@@ -364,7 +457,8 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     }
 
     protected final void discardCancelledPhysicalSuffix(ServerPlayer player) {
-        if (!suffixBuffered) throw new IllegalStateException("cancelled Trinity job has no held suffix");
+        if (!suffixBuffered)
+            throw new IllegalStateException("cancelled Trinity job has no held suffix");
         var barrel = suffixBuffer(player);
         requireUnusedBufferSlotsEmpty(barrel);
         if (barrel.getItem(0).getCount() != 1)
@@ -399,13 +493,18 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         throw new IllegalStateException("unexpected item in Trinity physical suffix buffer");
     }
 
-    protected final boolean twoGlassBeforeStatus() { return twoGlassBeforeStatus; }
+    protected final boolean twoGlassBeforeStatus() {
+        return twoGlassBeforeStatus;
+    }
 
-    protected final boolean physicalSuffixBuffered() { return suffixBuffered; }
+    protected final boolean physicalSuffixBuffered() {
+        return suffixBuffered;
+    }
 
     protected final long bufferedPrefixHoldNanos() {
         if (bufferedPrefixHoldNanos == null || bufferedPrefixHoldNanos <= 0)
-            throw new IllegalStateException("Trinity physical prefix hold has no measured duration");
+            throw new IllegalStateException(
+                    "Trinity physical prefix hold has no measured duration");
         return bufferedPrefixHoldNanos;
     }
 
@@ -422,8 +521,11 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
             throw new IllegalStateException("invalid restored Trinity suffix item");
         requireUnusedBufferSlotsEmpty(suffixBuffer(player));
         if (bufferedSand(player) + bufferedGlass(player) != 1
-                || !(itemId.equals("minecraft:sand") ? bufferedSand(player) == 1 : bufferedGlass(player) == 1))
-            throw new IllegalStateException("restored Trinity suffix differs from the physical barrel");
+                || !(itemId.equals("minecraft:sand")
+                        ? bufferedSand(player) == 1
+                        : bufferedGlass(player) == 1))
+            throw new IllegalStateException(
+                    "restored Trinity suffix differs from the physical barrel");
         suffixBuffered = true;
         bufferedSuffixItem = itemId;
     }
@@ -431,10 +533,12 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     protected final void adoptOutputHold(ServerPlayer player) {
         var power = outputHoldPower(placement.provider());
         var hopper = placement.provider().below(2);
-        if (!placement.owned().contains(power) || !player.serverLevel().getBlockState(power).is(Blocks.REDSTONE_BLOCK)
+        if (!placement.owned().contains(power)
+                || !player.serverLevel().getBlockState(power).is(Blocks.REDSTONE_BLOCK)
                 || !player.serverLevel().getBlockState(hopper).is(Blocks.HOPPER)
                 || player.serverLevel().getBlockState(hopper).getValue(HopperBlock.ENABLED))
-            throw new IllegalStateException("restored Trinity output hopper is not physically held");
+            throw new IllegalStateException(
+                    "restored Trinity output hopper is not physically held");
         outputHoldArmed = true;
         outputHoldReleased = false;
         activeStatusCaptured = false;
@@ -447,21 +551,27 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         armOutputHold(player.serverLevel(), placement);
     }
 
-    protected final void armOutputHold(net.minecraft.server.level.ServerLevel level, Placement placement) {
+    protected final void armOutputHold(
+            net.minecraft.server.level.ServerLevel level, Placement placement) {
         if (!requiresFurnaceOutputHold()) return;
         if (outputHoldArmed && !outputHoldReleased)
-            throw new IllegalStateException("previous Trinity furnace output hold was not released");
+            throw new IllegalStateException(
+                    "previous Trinity furnace output hold was not released");
         var power = outputHoldPower(placement.provider());
         var hopper = placement.provider().below(2);
-        if (!placement.owned().contains(power) || power.getY() < level.getMinBuildHeight()
-                || power.getY() >= level.getMaxBuildHeight() || !level.getBlockState(power).isAir()
+        if (!placement.owned().contains(power)
+                || power.getY() < level.getMinBuildHeight()
+                || power.getY() >= level.getMaxBuildHeight()
+                || !level.getBlockState(power).isAir()
                 || !level.getBlockState(hopper).is(Blocks.HOPPER)
                 || !level.getBlockState(hopper).getValue(HopperBlock.ENABLED))
-            throw new IllegalStateException("Trinity furnace output hold has no empty enabled hopper");
+            throw new IllegalStateException(
+                    "Trinity furnace output hold has no empty enabled hopper");
         level.setBlockAndUpdate(power, Blocks.REDSTONE_BLOCK.defaultBlockState());
         if (!level.getBlockState(power).is(Blocks.REDSTONE_BLOCK)
                 || level.getBlockState(hopper).getValue(HopperBlock.ENABLED))
-            throw new IllegalStateException("redstone did not disable the owned Trinity output hopper");
+            throw new IllegalStateException(
+                    "redstone did not disable the owned Trinity output hopper");
         outputHoldArmed = true;
         outputHoldReleased = false;
         outputHoldStartedNanos = System.nanoTime();
@@ -477,7 +587,8 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         if (!level.getBlockState(power).is(Blocks.REDSTONE_BLOCK)
                 || !level.getBlockState(hopper).is(Blocks.HOPPER)
                 || level.getBlockState(hopper).getValue(HopperBlock.ENABLED))
-            throw new IllegalStateException("Trinity furnace output hold changed before native Status capture");
+            throw new IllegalStateException(
+                    "Trinity furnace output hold changed before native Status capture");
         level.setBlockAndUpdate(power, Blocks.AIR.defaultBlockState());
         if (!level.getBlockState(power).isAir()
                 || !level.getBlockState(hopper).getValue(HopperBlock.ENABLED))
@@ -487,7 +598,9 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     }
 
     @Override
-    protected String setupDetail() { return setup.stage(); }
+    protected String setupDetail() {
+        return setup.stage();
+    }
 
     protected boolean await(String stage) {
         return setup.observe(stage, System.nanoTime());
@@ -501,13 +614,21 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
 
     @Override
     protected ICraftingCPU cpu(ServerPlayer player, Placement placement, IGrid grid) {
-        var host = (TrinityDataCoreBlockEntity) player.serverLevel().getBlockEntity(placement.origin());
-        if (host == null || host.craftingExecutionRoute() == null
+        var host =
+                (TrinityDataCoreBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.origin());
+        if (host == null
+                || host.craftingExecutionRoute() == null
                 || host.craftingExecutionRoute().serviceGrid() != grid) return null;
         return host.getCpuPartitions().stream()
-                .filter(cpu -> cpu.number() == 0 && cpu.isActive() && !cpu.isBusy()
-                        && grid.getCraftingService().getCpus().contains(cpu))
-                .findFirst().orElse(null);
+                .filter(
+                        cpu ->
+                                cpu.number() == 0
+                                        && cpu.isActive()
+                                        && !cpu.isBusy()
+                                        && grid.getCraftingService().getCpus().contains(cpu))
+                .findFirst()
+                .orElse(null);
     }
 
     @Override
@@ -531,69 +652,104 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         twoGlassBeforeStatus = false;
         furnaceGlassBeforeStatus = 0;
         if (suffixBuffered || usesPhysicalSuffix() && !suffixBuffer(player).getItem(0).isEmpty())
-            throw new IllegalStateException("previous Trinity physical suffix was not cleared before the new job");
-        submittedHost = (TrinityDataCoreBlockEntity) player.serverLevel().getBlockEntity(placement.origin());
-        var grid = Objects.requireNonNull(submittedHost.craftingExecutionRoute(),
-                "Trinity worker has no crafting route").serviceGrid();
+            throw new IllegalStateException(
+                    "previous Trinity physical suffix was not cleared before the new job");
+        submittedHost =
+                (TrinityDataCoreBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.origin());
+        var grid =
+                Objects.requireNonNull(
+                                submittedHost.craftingExecutionRoute(),
+                                "Trinity worker has no crafting route")
+                        .serviceGrid();
         if (submittedHost.getCpuPartitions().stream().anyMatch(TrinityDataCoreVirtualCpu::isBusy))
             throw new IllegalStateException("Trinity fixture host already has a busy worker");
-        var output = ((CraftConfirmMenuAccessor) menu).ae2craftingtime_test_driver$result().finalOutput();
+        var output =
+                ((CraftConfirmMenuAccessor) menu)
+                        .ae2craftingtime_test_driver$result()
+                        .finalOutput();
         if (!outputKey().equals(output.what()) || output.amount() <= 0)
-            throw new IllegalStateException("Trinity fixture plan has unexpected final output: " + output);
+            throw new IllegalStateException(
+                    "Trinity fixture plan has unexpected final output: " + output);
         requested = output.amount();
         submittedGrid = grid;
         beforeInput = grid.getStorageService().getInventory().getAvailableStacks().get(inputKey());
-        beforeOutput = grid.getStorageService().getInventory().getAvailableStacks().get(outputKey());
+        beforeOutput =
+                grid.getStorageService().getInventory().getAvailableStacks().get(outputKey());
         armOutputHold(player, placement);
         super.startCraft(player, placement, menu);
         captureSubmittedWorker(submittedHost, grid);
         if (requiresImmediateWorkerCapture() && worker == null)
-            throw new IllegalStateException("synchronous native Trinity submission has no capturable worker/job");
+            throw new IllegalStateException(
+                    "synchronous native Trinity submission has no capturable worker/job");
     }
 
     private void captureSubmittedWorker(TrinityDataCoreBlockEntity host, IGrid grid) {
         if (worker != null) return;
-        worker = host.getCpuPartitions().stream()
-                .filter(cpu -> cpu.number() > 0 && cpu.isBusy()
-                        && grid.getCraftingService().getCpus().contains(cpu))
-                .findFirst().orElse(null);
+        worker =
+                host.getCpuPartitions().stream()
+                        .filter(
+                                cpu ->
+                                        cpu.number() > 0
+                                                && cpu.isBusy()
+                                                && grid.getCraftingService()
+                                                        .getCpus()
+                                                        .contains(cpu))
+                        .findFirst()
+                        .orElse(null);
         if (worker == null) return;
         link = jobLink(worker);
         jobId = link.getCraftingID();
         if (expectedResumeJobId != null && !expectedResumeJobId.equals(jobId))
-            throw new IllegalStateException("restored Trinity worker has a different native job UUID");
+            throw new IllegalStateException(
+                    "restored Trinity worker has a different native job UUID");
         activeJobId = jobId;
     }
 
     @Override
     String nativeEvidence(ServerPlayer player, IGrid observedMenuGrid) {
-        var host = (TrinityDataCoreBlockEntity) player.serverLevel().getBlockEntity(
-                placement.origin());
+        var host =
+                (TrinityDataCoreBlockEntity)
+                        player.serverLevel().getBlockEntity(placement.origin());
         if (host == null || host.craftingExecutionRoute() == null)
             throw new IllegalStateException("retained Trinity host lost its native crafting route");
         var grid = host.craftingExecutionRoute().serviceGrid();
-        if (grid == null || grid != submittedGrid
+        if (grid == null
+                || grid != submittedGrid
                 || observedMenuGrid != null && observedMenuGrid != grid)
             throw new IllegalStateException("retained Trinity job changed its native service grid");
-        var coordinator = host.getCpuPartitions().stream().filter(cpu -> cpu.number() == 0
-                && grid.getCraftingService().getCpus().contains(cpu)).toList();
+        var coordinator =
+                host.getCpuPartitions().stream()
+                        .filter(
+                                cpu ->
+                                        cpu.number() == 0
+                                                && grid.getCraftingService()
+                                                        .getCpus()
+                                                        .contains(cpu))
+                        .toList();
         if (coordinator.size() != 1 || coordinator.getFirst().getName() == null)
-            throw new IllegalStateException("retained Trinity coordinator is not uniquely published");
+            throw new IllegalStateException(
+                    "retained Trinity coordinator is not uniquely published");
         coordinatorName = coordinator.getFirst().getName().getString();
         captureSubmittedWorker(host, grid);
         if (worker == null) return null;
         if (usesPhysicalSuffix() && !suffixBuffered && !twoGlassBeforeStatus) {
-            var furnace = (FurnaceBlockEntity) player.serverLevel().getBlockEntity(placement.provider().below());
+            var furnace =
+                    (FurnaceBlockEntity)
+                            player.serverLevel().getBlockEntity(placement.provider().below());
             furnaceGlassBeforeStatus = amount(furnace.getItem(2), Items.GLASS);
-            twoGlassBeforeStatus = TrinityPhysicalSuffix.twoGlassReady(
-                    furnaceGlassBeforeStatus, suffixBuffer(player).getItem(0).getCount());
+            twoGlassBeforeStatus =
+                    TrinityPhysicalSuffix.twoGlassReady(
+                            furnaceGlassBeforeStatus, suffixBuffer(player).getItem(0).getCount());
         }
         if (activeStatusFreshness.accepted() != null && outputHoldArmed && !outputHoldReleased) {
             if (!worker.isBusy() || !jobId.equals(jobLink(worker).getCraftingID()))
-                throw new IllegalStateException("Trinity job changed before held output was released");
+                throw new IllegalStateException(
+                        "Trinity job changed before held output was released");
             if (usesPhysicalSuffix() && !suffixBuffered) {
                 if (!twoGlassBeforeStatus)
-                    throw new IllegalStateException("two physical glass outputs were not observed before Status capture");
+                    throw new IllegalStateException(
+                            "two physical glass outputs were not observed before Status capture");
                 bufferOnePhysicalSuffix(player);
             } else if (suffixBuffered) {
                 restorePhysicalSuffix(player);
@@ -617,29 +773,70 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         if (!worker.isBusy() && worker.getJobStatus() == null) sawTerminal = true;
         long input = grid.getStorageService().getInventory().getAvailableStacks().get(inputKey());
         long output = grid.getStorageService().getInventory().getAvailableStacks().get(outputKey());
-        var completion = new TrinityNativeCompletion(jobId, activeJobId,
-                host == submittedHost, grid == submittedGrid && host.craftingExecutionRoute() != null
-                        && host.craftingExecutionRoute().serviceGrid() == grid,
-                sawTerminal, link.isDone(), link.isStandalone(), link.isCanceled(), requested,
-                beforeInput - input, output - beforeOutput, maxWaiting, waitingDecrement);
+        var completion =
+                new TrinityNativeCompletion(
+                        jobId,
+                        activeJobId,
+                        host == submittedHost,
+                        grid == submittedGrid
+                                && host.craftingExecutionRoute() != null
+                                && host.craftingExecutionRoute().serviceGrid() == grid,
+                        sawTerminal,
+                        link.isDone(),
+                        link.isStandalone(),
+                        link.isCanceled(),
+                        requested,
+                        beforeInput - input,
+                        output - beforeOutput,
+                        maxWaiting,
+                        waitingDecrement);
         nativeDone = nativeCompletion(completion, grid, beforeInput - input, output - beforeOutput);
         if (nativeDone && requiresFurnaceOutputHold() && (!outputHoldArmed || !outputHoldReleased))
-            throw new IllegalStateException("Trinity furnace job completed without a released output hold");
+            throw new IllegalStateException(
+                    "Trinity furnace job completed without a released output hold");
         verifyVariant(grid, nativeDone);
-        return JSON.toJson(new NativeObservation(jobId.toString(), activeJobId.toString(),
-                worker.number(), worker.getStableDispatchIdentity(), requested,
-                placement.origin().offset(-24, -25, -24).toShortString(),
-                placement.origin().offset(24, 25, 24).toShortString(),
-                placement.provider().toShortString(),
-                host.isStructureFormed(), host.isCpuStructureFormed(), host.isCraftingStructureFormed(),
-                maxWaiting.toString(), waiting.toString(), waitingDecrement.toString(), sawAcceptedOutput,
-                completion.sameHost(), completion.sameGrid(), sawTerminal,
-                link.isDone(), link.isStandalone(), link.isCanceled(), nativeDone,
-                beforeInput, input, beforeInput - input, beforeOutput, output,
-                output - beforeOutput, outputHoldArmed, outputHoldReleased,
-                outputHoldDurationNanos, twoGlassBeforeStatus, furnaceGlassBeforeStatus, suffixBuffered,
-                bufferedSuffixItem, bufferedPrefixJobId, bufferedPrefixGlass,
-                bufferedPrefixHoldNanos, nativeVariantAmounts(grid), activeStatusFreshness.accepted()));
+        return JSON.toJson(
+                new NativeObservation(
+                        jobId.toString(),
+                        activeJobId.toString(),
+                        worker.number(),
+                        worker.getStableDispatchIdentity(),
+                        requested,
+                        placement.origin().offset(-24, -25, -24).toShortString(),
+                        placement.origin().offset(24, 25, 24).toShortString(),
+                        placement.provider().toShortString(),
+                        host.isStructureFormed(),
+                        host.isCpuStructureFormed(),
+                        host.isCraftingStructureFormed(),
+                        maxWaiting.toString(),
+                        waiting.toString(),
+                        waitingDecrement.toString(),
+                        sawAcceptedOutput,
+                        completion.sameHost(),
+                        completion.sameGrid(),
+                        sawTerminal,
+                        link.isDone(),
+                        link.isStandalone(),
+                        link.isCanceled(),
+                        nativeDone,
+                        beforeInput,
+                        input,
+                        beforeInput - input,
+                        beforeOutput,
+                        output,
+                        output - beforeOutput,
+                        outputHoldArmed,
+                        outputHoldReleased,
+                        outputHoldDurationNanos,
+                        twoGlassBeforeStatus,
+                        furnaceGlassBeforeStatus,
+                        suffixBuffered,
+                        bufferedSuffixItem,
+                        bufferedPrefixJobId,
+                        bufferedPrefixGlass,
+                        bufferedPrefixHoldNanos,
+                        nativeVariantAmounts(grid),
+                        activeStatusFreshness.accepted()));
     }
 
     @Override
@@ -647,7 +844,10 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         return nativeDone;
     }
 
-    @Override boolean nativeActive() { return nativeActive; }
+    @Override
+    boolean nativeActive() {
+        return nativeActive;
+    }
 
     @Override
     boolean selectCpuOnClient(net.minecraft.client.Minecraft minecraft) {
@@ -657,25 +857,43 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         return true;
     }
 
-    @Override boolean requiresNativeCompletion() { return true; }
-
-    @Override int expectedSampleCount(boolean freshJob) { return freshJob ? 2 : 1; }
-
-    @Override String nativeJobId() { return jobId == null ? null : jobId.toString(); }
+    @Override
+    boolean requiresNativeCompletion() {
+        return true;
+    }
 
     @Override
-    boolean visibleCpuSelection(net.minecraft.client.Minecraft minecraft, String outputId,
-            long priorFrame, Consumer<String> screenshot) {
+    int expectedSampleCount(boolean freshJob) {
+        return freshJob ? 2 : 1;
+    }
+
+    @Override
+    String nativeJobId() {
+        return jobId == null ? null : jobId.toString();
+    }
+
+    @Override
+    boolean visibleCpuSelection(
+            net.minecraft.client.Minecraft minecraft,
+            String outputId,
+            long priorFrame,
+            Consumer<String> screenshot) {
         var snapshot = UiObservationStore.latest();
-        if (snapshot == null || snapshot.frame() == priorFrame || snapshot.text().stream().noneMatch(text ->
-                text.key().equals("native-trinity-cpu-selection") && text.rendered().contains("Trinity"))) return false;
+        if (snapshot == null
+                || snapshot.frame() == priorFrame
+                || snapshot.text().stream()
+                        .noneMatch(
+                                text ->
+                                        text.key().equals("native-trinity-cpu-selection")
+                                                && text.rendered().contains("Trinity")))
+            return false;
         screenshot.accept("trinity-selected-cpu-plan.png");
         return true;
     }
 
     @Override
-    boolean observePlanPresentation(net.minecraft.client.Minecraft minecraft, long frame,
-            Consumer<String> screenshot) {
+    boolean observePlanPresentation(
+            net.minecraft.client.Minecraft minecraft, long frame, Consumer<String> screenshot) {
         var features = ClientOptionsRuntime.current().features();
         if (planBadgeStage == 0) {
             planBadgeOriginal = features.enabled(OptionFeature.BADGE_BACKGROUND);
@@ -700,18 +918,26 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         return true;
     }
 
-    @Override void cleanupClient() {
+    @Override
+    void cleanupClient() {
         if (planBadgeStage > 0)
-            ClientOptionsRuntime.current().features().setEnabled(
-                    OptionFeature.BADGE_BACKGROUND, planBadgeOriginal);
+            ClientOptionsRuntime.current()
+                    .features()
+                    .setEnabled(OptionFeature.BADGE_BACKGROUND, planBadgeOriginal);
     }
 
     @Override
-    boolean observeNativeStatus(net.minecraft.client.Minecraft minecraft, String outputId,
-            boolean completed, long priorFrame, Consumer<String> screenshot) {
-        if (!completed && usesPhysicalSuffix() && !suffixBuffered && !twoGlassBeforeStatus) return false;
+    boolean observeNativeStatus(
+            net.minecraft.client.Minecraft minecraft,
+            String outputId,
+            boolean completed,
+            long priorFrame,
+            Consumer<String> screenshot) {
+        if (!completed && usesPhysicalSuffix() && !suffixBuffered && !twoGlassBeforeStatus)
+            return false;
         if (minecraft.screen instanceof MEStorageScreen<?> storage) {
-            var button = ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
+            var button =
+                    ((MEStorageScreenAccessor) storage).ae2craftingtime_test_driver$statusButton();
             DriverPlatform.click(minecraft, button.getX() + 4, button.getY() + 4);
             return false;
         }
@@ -719,38 +945,62 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         var snapshot = UiObservationStore.latest();
         if (snapshot == null || snapshot.frame() <= priorFrame) return false;
         if (completed) {
-            if (statusWorkerSerial == null || snapshot.cpuCards().stream()
-                    .anyMatch(value -> value.serial() == statusWorkerSerial)) return false;
+            if (statusWorkerSerial == null
+                    || snapshot.cpuCards().stream()
+                            .anyMatch(value -> value.serial() == statusWorkerSerial)) return false;
             var coordinator = TrinityStatusCoordinator.card(snapshot.cpuCards(), coordinatorName);
             if (coordinator == null || coordinator.jobId() != null) return false;
             if (!coordinator.selected()) {
-                DriverPlatform.click(minecraft, coordinator.bounds().centerX(), coordinator.bounds().centerY());
+                DriverPlatform.click(
+                        minecraft, coordinator.bounds().centerX(), coordinator.bounds().centerY());
                 return false;
             }
             var status = snapshot.status();
-            if (status != null && (!"native".equals(status.provenance())
-                    || status.selectedJobUuid() != null || status.selectedCpuSerial() == null
-                    || status.selectedCpuSerial() != coordinator.serial()
-                    || Objects.equals(status.identity(), activeStatusFreshness.baselineIdentity()))) return false;
+            if (status != null
+                    && (!"native".equals(status.provenance())
+                            || status.selectedJobUuid() != null
+                            || status.selectedCpuSerial() == null
+                            || status.selectedCpuSerial() != coordinator.serial()
+                            || Objects.equals(
+                                    status.identity(), activeStatusFreshness.baselineIdentity())))
+                return false;
             screenshot.accept("trinity-completed-status.png");
         } else {
-            var card = snapshot.cpuCards().stream()
-                    .filter(value -> outputId.equals(value.jobId()) && value.amount() > 0)
-                    .findFirst().orElse(null);
+            var card =
+                    snapshot.cpuCards().stream()
+                            .filter(value -> outputId.equals(value.jobId()) && value.amount() > 0)
+                            .findFirst()
+                            .orElse(null);
             if (card == null) return false;
             if (!card.selected()) {
                 DriverPlatform.click(minecraft, card.bounds().centerX(), card.bounds().centerY());
                 return false;
             }
             var status = snapshot.status();
-            if (!activeStatusFreshness.observe(status, card.selected(), card.serial(),
-                    nativeJobId(), outputId, snapshot.frame())) return false;
-            if (requiresLearnedActiveStatus() && (status.startCount() <= 0 || status.remainingCount() <= 0
-                    || snapshot.rows().stream().filter(row -> outputId.equals(row.outputId()))
-                            .filter(row -> row.activeAmount() > 0 || row.pendingAmount() > 0)
-                            .flatMap(row -> row.description().stream())
-                            .noneMatch(text -> text.key().equals("text.ae2craftingtime.ttc")
-                                    && !text.arguments().contains("text.ae2craftingtime.collecting_data")))) return false;
+            if (!activeStatusFreshness.observe(
+                    status,
+                    card.selected(),
+                    card.serial(),
+                    nativeJobId(),
+                    outputId,
+                    snapshot.frame())) return false;
+            if (requiresLearnedActiveStatus()
+                    && (status.startCount() <= 0
+                            || status.remainingCount() <= 0
+                            || snapshot.rows().stream()
+                                    .filter(row -> outputId.equals(row.outputId()))
+                                    .filter(
+                                            row ->
+                                                    row.activeAmount() > 0
+                                                            || row.pendingAmount() > 0)
+                                    .flatMap(row -> row.description().stream())
+                                    .noneMatch(
+                                            text ->
+                                                    text.key().equals("text.ae2craftingtime.ttc")
+                                                            && !text.arguments()
+                                                                    .contains(
+                                                                            "text.ae2craftingtime.collecting_data"))))
+                return false;
             statusWorkerSerial = card.serial();
             screenshot.accept("trinity-active-status.png");
             activeStatusCaptured = true;
@@ -759,7 +1009,9 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         return true;
     }
 
-    protected boolean requiresLearnedActiveStatus() { return false; }
+    protected boolean requiresLearnedActiveStatus() {
+        return false;
+    }
 
     @Override
     String confirmScreenName() {
@@ -772,7 +1024,9 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     }
 
     @Override
-    boolean requiresPlanRows() { return false; }
+    boolean requiresPlanRows() {
+        return false;
+    }
 
     protected UUID expectedResumeJobId;
 
@@ -783,12 +1037,15 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
             var logic = logicField.get(worker);
             var jobField = logic.getClass().getDeclaredField("job");
             jobField.setAccessible(true);
-            var job = Objects.requireNonNull(jobField.get(logic), "Trinity worker has no accepted job");
+            var job =
+                    Objects.requireNonNull(
+                            jobField.get(logic), "Trinity worker has no accepted job");
             Field linkField = job.getClass().getDeclaredField("link");
             linkField.setAccessible(true);
             return (CraftingLink) linkField.get(job);
         } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("cannot read native Trinity worker job identity", error);
+            throw new IllegalStateException(
+                    "cannot read native Trinity worker job identity", error);
         }
     }
 
@@ -801,8 +1058,10 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
     protected void cleanup(ServerPlayer player, Placement placement) {
         var level = player.serverLevel();
         if (placement.owned().contains(outputSuffixBuffer(placement.provider()))
-                && level.getBlockEntity(outputSuffixBuffer(placement.provider())) instanceof BarrelBlockEntity barrel) {
-            for (int slot = 0; slot < barrel.getContainerSize(); slot++) barrel.setItem(slot, ItemStack.EMPTY);
+                && level.getBlockEntity(outputSuffixBuffer(placement.provider()))
+                        instanceof BarrelBlockEntity barrel) {
+            for (int slot = 0; slot < barrel.getContainerSize(); slot++)
+                barrel.setItem(slot, ItemStack.EMPTY);
             barrel.setChanged();
         }
         for (var pos : placement.owned()) {
@@ -811,23 +1070,50 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
         }
     }
 
-    private record NativeObservation(String submittedJobId, String activeJobId,
-            int workerNumber, String workerIdentity, long requestedOutput,
-            String checkedStructureMin, String checkedStructureMax, String checkedProvider,
-            boolean mainFormed, boolean cpuFormed, boolean craftingFormed, String peakWaiting,
-            String currentWaiting, String waitingDecrement, boolean acceptedOutput,
-            boolean sameHost, boolean sameGrid, boolean terminal,
-            boolean linkDone, boolean linkStandalone, boolean linkCanceled, boolean complete,
-            long inputBefore, long inputNow, long dispatchedInput,
-            long outputBefore, long outputNow, long networkOutputDelta,
-            boolean outputHoldArmed, boolean outputHoldReleased, Long outputHoldDurationNanos,
-            boolean twoGlassBeforeStatus, int furnaceGlassBeforeStatus,
-            boolean physicalSuffixBuffered, String bufferedSuffixItem,
-            String bufferedPrefixJobId, int bufferedPrefixGlass, Long bufferedPrefixHoldNanos,
+    private record NativeObservation(
+            String submittedJobId,
+            String activeJobId,
+            int workerNumber,
+            String workerIdentity,
+            long requestedOutput,
+            String checkedStructureMin,
+            String checkedStructureMax,
+            String checkedProvider,
+            boolean mainFormed,
+            boolean cpuFormed,
+            boolean craftingFormed,
+            String peakWaiting,
+            String currentWaiting,
+            String waitingDecrement,
+            boolean acceptedOutput,
+            boolean sameHost,
+            boolean sameGrid,
+            boolean terminal,
+            boolean linkDone,
+            boolean linkStandalone,
+            boolean linkCanceled,
+            boolean complete,
+            long inputBefore,
+            long inputNow,
+            long dispatchedInput,
+            long outputBefore,
+            long outputNow,
+            long networkOutputDelta,
+            boolean outputHoldArmed,
+            boolean outputHoldReleased,
+            Long outputHoldDurationNanos,
+            boolean twoGlassBeforeStatus,
+            int furnaceGlassBeforeStatus,
+            boolean physicalSuffixBuffered,
+            String bufferedSuffixItem,
+            String bufferedPrefixJobId,
+            int bufferedPrefixGlass,
+            Long bufferedPrefixHoldNanos,
             Map<String, Long> variantAmounts,
             TrinityActiveStatusFreshness.Evidence activeStatusFreshness) {}
 
-    private record NativePlanRequest(int ordinal, String targetId, String encodedTarget, String quantityMode) {}
+    private record NativePlanRequest(
+            int ordinal, String targetId, String encodedTarget, String quantityMode) {}
 
     static final class Placement {
         private final BlockPos origin;
@@ -845,9 +1131,20 @@ class DataEnergisticsTrinityFixture extends AddonCpuFixture<DataEnergisticsTrini
             this.owned = owned;
         }
 
-        BlockPos origin() { return origin; }
-        BlockPos terminal() { return terminal; }
-        BlockPos provider() { return provider; }
-        Set<BlockPos> owned() { return owned; }
+        BlockPos origin() {
+            return origin;
+        }
+
+        BlockPos terminal() {
+            return terminal;
+        }
+
+        BlockPos provider() {
+            return provider;
+        }
+
+        Set<BlockPos> owned() {
+            return owned;
+        }
     }
 }

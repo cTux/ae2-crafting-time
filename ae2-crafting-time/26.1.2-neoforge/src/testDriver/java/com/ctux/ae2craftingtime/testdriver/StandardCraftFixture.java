@@ -26,11 +26,13 @@ import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 final class StandardCraftFixture {
     static final int QUANTITY_CASES = 10;
 
-    record AddonQuantityCase(String name, appeng.api.stacks.AEKey key, long stored, long active, long pending) {}
+    record AddonQuantityCase(
+            String name, appeng.api.stacks.AEKey key, long stored, long active, long pending) {}
 
     static java.util.List<AddonQuantityCase> addonQuantityCases() {
         if (DriverPlatform.isModLoaded("appbot") || DriverPlatform.isModLoaded("appmek")) {
-            throw new IllegalStateException("No 26.1.2 addon-key status fixture supports this installed addon");
+            throw new IllegalStateException(
+                    "No 26.1.2 addon-key status fixture supports this installed addon");
         }
         return java.util.List.of();
     }
@@ -45,24 +47,45 @@ final class StandardCraftFixture {
     }
 
     static appeng.menu.me.crafting.CraftingStatus addonQuantityStatus(AddonQuantityCase addon) {
-        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900010L, addon.key(),
-                        addon.stored(), addon.active(), addon.pending())));
+        return fullStatus(
+                java.util.List.of(
+                        new appeng.menu.me.crafting.CraftingStatusEntry(
+                                900010L,
+                                addon.key(),
+                                addon.stored(),
+                                addon.active(),
+                                addon.pending())));
     }
 
     static appeng.menu.me.crafting.CraftingStatus quantityStatus(int index) {
-        long[][] amounts = {{4, 10, 200}, {0, 10, 200}, {10, 0, 200}, {4, 10, 0},
-                {10, 0, 0}, {0, 10, 0}, {0, 0, 10}, {0, 0, 0},
-                {1_000_000_000L, 2_000_000_000L, 3_000_000_000L}, {500, 1500, 2500}};
+        long[][] amounts = {
+            {4, 10, 200},
+            {0, 10, 200},
+            {10, 0, 200},
+            {4, 10, 0},
+            {10, 0, 0},
+            {0, 10, 0},
+            {0, 0, 10},
+            {0, 0, 0},
+            {1_000_000_000L, 2_000_000_000L, 3_000_000_000L},
+            {500, 1500, 2500}
+        };
         var values = amounts[index];
-        var key = index == 9 ? appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)
-                : AEItemKey.of(Items.STONE);
-        return fullStatus(java.util.List.of(new appeng.menu.me.crafting.CraftingStatusEntry(900000L + index, key,
-                        values[0], values[1], values[2])));
+        var key =
+                index == 9
+                        ? appeng.api.stacks.AEFluidKey.of(
+                                net.minecraft.world.level.material.Fluids.WATER)
+                        : AEItemKey.of(Items.STONE);
+        return fullStatus(
+                java.util.List.of(
+                        new appeng.menu.me.crafting.CraftingStatusEntry(
+                                900000L + index, key, values[0], values[1], values[2])));
     }
 
-    static appeng.menu.me.crafting.CraftingStatus progressStatus(long elapsedNanos, long remaining) {
-        return new appeng.menu.me.crafting.CraftingStatus(true,
-                elapsedNanos, remaining, 100, quantityStatus(0).getEntries(), false);
+    static appeng.menu.me.crafting.CraftingStatus progressStatus(
+            long elapsedNanos, long remaining) {
+        return new appeng.menu.me.crafting.CraftingStatus(
+                true, elapsedNanos, remaining, 100, quantityStatus(0).getEntries(), false);
     }
 
     BlockPos terminal;
@@ -76,12 +99,19 @@ final class StandardCraftFixture {
     boolean recurrentPlan;
     boolean resourceFixture;
     boolean storedVariantPlan;
-    private java.util.List<java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>> cpuListPlans;
+    private java.util.List<
+                    java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>>
+            cpuListPlans;
     private boolean cpuListSubmitted;
-    private java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan> replacementPlan;
+    private java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>
+            replacementPlan;
     private boolean replacementSubmitted;
-    /** Stable identities survive removal so later actions never reinterpret shifted fixture slots. */
+
+    /**
+     * Stable identities survive removal so later actions never reinterpret shifted fixture slots.
+     */
     private java.util.List<CraftingBlockEntity> cpuListIdentities;
+
     private int sampleMultiplier = 1;
     private boolean restarting;
     private int originShift;
@@ -92,7 +122,10 @@ final class StandardCraftFixture {
     private boolean preparedFinalOutput;
     String checkpoint = "new";
 
-    void bindTerminal(BlockPos value) { terminal = value; }
+    void bindTerminal(BlockPos value) {
+        terminal = value;
+    }
+
     void configureResourceFixture() {
         resourceFixture = true;
         // Production lifecycle checks must leave the always-loaded spawn area.
@@ -103,7 +136,11 @@ final class StandardCraftFixture {
         cpuCount = 2;
         busyCpuCount = 2;
     }
-    void refreshCpuIdentities() { cpuListIdentities = null; }
+
+    void refreshCpuIdentities() {
+        cpuListIdentities = null;
+    }
+
     void refreshCpuIdentities(ServerPlayer player) {
         cpuListIdentities = null;
         var current = cpuListCpus(player);
@@ -111,12 +148,14 @@ final class StandardCraftFixture {
     }
 
     boolean attachSavedCpuList(ServerPlayer player) {
-        if (terminal == null || !cpuListScenario) throw new IllegalStateException("Saved CPU-list terminal is not bound");
+        if (terminal == null || !cpuListScenario)
+            throw new IllegalStateException("Saved CPU-list terminal is not bound");
         var level = player.level();
         if (!(level.getBlockEntity(terminal.south(2)) instanceof IInWorldGridNodeHost controller)
                 || controller.getGridNode(Direction.UP) == null) return false;
         var grid = controller.getGridNode(Direction.UP).getGrid();
-        if (grid == null || !(level.getBlockEntity(terminal.east(2)) instanceof DriveBlockEntity drive)
+        if (grid == null
+                || !(level.getBlockEntity(terminal.east(2)) instanceof DriveBlockEntity drive)
                 || drive.getOriginalCellInventory(0) == null) return false;
         cpuListIdentities = null;
         var cpus = cpuListCpus(player);
@@ -125,11 +164,13 @@ final class StandardCraftFixture {
             var cluster = block.getCluster();
             if (cluster == null || !cluster.isActive() || cluster.getGrid() != grid) return false;
         }
-        if (cpus.stream().filter(block -> block.getCluster().isBusy()).count() != busyCpuCount) return false;
+        if (cpus.stream().filter(block -> block.getCluster().isBusy()).count() != busyCpuCount)
+            return false;
         var network = ProfilerBridge.networkId(grid);
         if (ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.STONE))).isEmpty()
-                || ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE))).isEmpty())
-            return false;
+                || ProfilerBridge.stats(
+                                ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE)))
+                        .isEmpty()) return false;
         cpuListIdentities = cpus;
         return true;
     }
@@ -138,74 +179,117 @@ final class StandardCraftFixture {
         var level = player.level();
         if (terminal == null) {
             checkpoint = "placing";
-            terminal = new BlockPos(marker.terminal().x() + 60, marker.terminal().y(), marker.terminal().z() + originShift);
-            for (var pos : BlockPos.betweenClosed(terminal.offset(cpuListScenario ? -(cpuCount * 2) : -3, -2, -3),
-                    terminal.offset(cpuListScenario ? 13 : 9, 3, 3))) {
-                level.setBlockAndUpdate(pos, pos.getY() == terminal.getY() - 2
-                        ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            terminal =
+                    new BlockPos(
+                            marker.terminal().x() + 60,
+                            marker.terminal().y(),
+                            marker.terminal().z() + originShift);
+            for (var pos :
+                    BlockPos.betweenClosed(
+                            terminal.offset(cpuListScenario ? -(cpuCount * 2) : -3, -2, -3),
+                            terminal.offset(cpuListScenario ? 13 : 9, 3, 3))) {
+                level.setBlockAndUpdate(
+                        pos,
+                        pos.getY() == terminal.getY() - 2
+                                ? Blocks.STONE.defaultBlockState()
+                                : Blocks.AIR.defaultBlockState());
             }
-            PartHelper.setPart(level, terminal, null, player,
+            PartHelper.setPart(
+                    level,
+                    terminal,
+                    null,
+                    player,
                     AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
-            PartHelper.setPart(level, terminal, Direction.NORTH, player, AEParts.CRAFTING_TERMINAL.get());
-            DispatchStatusFixture.place(player, terminal.west(2), resourceFixture ? "256k_crafting_storage" : "16k_crafting_storage");
-            if (cpuListScenario) for (int index = 1; index < cpuCount; index++)
-                    DispatchStatusFixture.place(player, terminal.west(2 + index * 2),
+            PartHelper.setPart(
+                    level, terminal, Direction.NORTH, player, AEParts.CRAFTING_TERMINAL.get());
+            DispatchStatusFixture.place(
+                    player,
+                    terminal.west(2),
+                    resourceFixture ? "256k_crafting_storage" : "16k_crafting_storage");
+            if (cpuListScenario)
+                for (int index = 1; index < cpuCount; index++)
+                    DispatchStatusFixture.place(
+                            player,
+                            terminal.west(2 + index * 2),
                             resourceFixture ? "256k_crafting_storage" : "16k_crafting_storage");
             DispatchStatusFixture.place(player, terminal.east(2), "drive");
             DispatchStatusFixture.place(player, terminal.below(), "creative_energy_cell");
-            if (cpuListScenario) DispatchStatusFixture.place(player, terminal.south(2), "controller");
+            if (cpuListScenario)
+                DispatchStatusFixture.place(player, terminal.south(2), "controller");
             for (int offset : new int[] {4, 8}) {
                 DispatchStatusFixture.place(player, terminal.east(offset), "pattern_provider");
-                level.setBlockAndUpdate(terminal.east(offset).below(),
+                level.setBlockAndUpdate(
+                        terminal.east(offset).below(),
                         (holdFinalOutput ? Blocks.CHEST : Blocks.FURNACE).defaultBlockState());
             }
             if (cpuListScenario) {
                 DispatchStatusFixture.place(player, terminal.east(12), "pattern_provider");
-                level.setBlockAndUpdate(terminal.east(12).below(), Blocks.FURNACE.defaultBlockState());
+                level.setBlockAndUpdate(
+                        terminal.east(12).below(), Blocks.FURNACE.defaultBlockState());
             }
             if (resourceFixture) {
-                level.setBlockAndUpdate(terminal.east(4).above(2), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(
+                        terminal.east(4).above(2), Blocks.STONE.defaultBlockState());
             }
             if (holdFinalOutput) {
                 var obstruction = terminal.east(8).north();
-                PartHelper.setPart(level, obstruction, null, player, AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
-                PartHelper.setPart(level, obstruction, Direction.NORTH, player, AEParts.CRAFTING_TERMINAL.get());
+                PartHelper.setPart(
+                        level,
+                        obstruction,
+                        null,
+                        player,
+                        AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT));
+                PartHelper.setPart(
+                        level,
+                        obstruction,
+                        Direction.NORTH,
+                        player,
+                        AEParts.CRAFTING_TERMINAL.get());
             }
-            if (cpuListScenario ? persistentCpuListWiring : Boolean.getBoolean("ae2craftingtime.test.persistentFixture")) {
+            if (cpuListScenario
+                    ? persistentCpuListWiring
+                    : Boolean.getBoolean("ae2craftingtime.test.persistentFixture")) {
                 var cable = AEParts.COVERED_DENSE_CABLE.item(appeng.api.util.AEColor.TRANSPARENT);
                 for (int offset = 1; offset < (cpuListScenario ? cpuCount * 2 : 2); offset += 2) {
                     PartHelper.setPart(level, terminal.west(offset), null, player, cable);
                 }
                 for (int offset = 1; offset < (cpuListScenario ? 12 : 8); offset++) {
                     var position = terminal.east(offset);
-                    if (level.isEmptyBlock(position)) PartHelper.setPart(level, position, null, player, cable);
+                    if (level.isEmptyBlock(position))
+                        PartHelper.setPart(level, position, null, player, cable);
                 }
                 if (cpuListScenario) {
-                    // Keep every CPU and provider on one physical channel backbone after a process restart.
+                    // Keep every CPU and provider on one physical channel backbone after a process
+                    // restart.
                     for (int x = -(cpuCount * 2); x <= 12; x++) {
                         for (int south = 1; south <= 2; south++) {
                             var position = terminal.offset(x, 0, south);
-                            if (level.isEmptyBlock(position)) PartHelper.setPart(level, position, null, player, cable);
+                            if (level.isEmptyBlock(position))
+                                PartHelper.setPart(level, position, null, player, cable);
                         }
                     }
                 }
             }
-            // Face the provider four blocks east and three south; send absolute rotation to the client.
-            player.connection.teleport(terminal.getX() + 0.5, terminal.getY() - 1, terminal.getZ() - 2.5,
-                    -53.13f, 2f);
+            // Face the provider four blocks east and three south; send absolute rotation to the
+            // client.
+            player.connection.teleport(
+                    terminal.getX() + 0.5, terminal.getY() - 1, terminal.getZ() - 2.5, -53.13f, 2f);
             return false;
         }
         checkpoint = "terminal-node";
-        var node = ((IInWorldGridNodeHost) level.getBlockEntity(
-                cpuListScenario ? terminal.south(2) : terminal)).getGridNode(
-                        cpuListScenario ? Direction.UP : Direction.NORTH);
+        var node =
+                ((IInWorldGridNodeHost)
+                                level.getBlockEntity(
+                                        cpuListScenario ? terminal.south(2) : terminal))
+                        .getGridNode(cpuListScenario ? Direction.UP : Direction.NORTH);
         if (node == null) return false;
         checkpoint = "cpu";
         var cpu = cpu(player);
         if (!cpu.isFormed()) {
             var calculator = new CraftingCPUCalculator(cpu);
             var pos = terminal.west(2);
-            calculator.updateBlockEntities(calculator.createCluster(level, pos, pos), level, pos, pos);
+            calculator.updateBlockEntities(
+                    calculator.createCluster(level, pos, pos), level, pos, pos);
         }
         if (cpuListScenario) {
             var index = 0;
@@ -213,26 +297,41 @@ final class StandardCraftFixture {
                 if (!extra.isFormed()) {
                     var calculator = new CraftingCPUCalculator(extra);
                     var pos = terminal.west(2 + index * 2);
-                    calculator.updateBlockEntities(calculator.createCluster(level, pos, pos), level, pos, pos);
+                    calculator.updateBlockEntities(
+                            calculator.createCluster(level, pos, pos), level, pos, pos);
                 }
-                extra.setName(index < 5 ? java.util.List.of("Alpha CPU",
-                        "Beta CPU with a deliberately long English tooltip name", "Gamma CPU", "Delta CPU",
-                        "Zulu shortest CPU").get(index)
-                        : "Idle CPU " + (index + 1));
+                extra.setName(
+                        index < 5
+                                ? java.util.List.of(
+                                                "Alpha CPU",
+                                                "Beta CPU with a deliberately long English tooltip name",
+                                                "Gamma CPU",
+                                                "Delta CPU",
+                                                "Zulu shortest CPU")
+                                        .get(index)
+                                : "Idle CPU " + (index + 1));
                 index++;
             }
             if (index == cpuCount && cpuListIdentities == null) {
                 cpuListIdentities = cpuListCpus(player);
             }
         }
-        var nodes = new java.util.ArrayList<>(java.util.List.of(terminal.west(2), terminal.east(2), terminal.below(),
-                terminal.east(4), terminal.east(8)));
+        var nodes =
+                new java.util.ArrayList<>(
+                        java.util.List.of(
+                                terminal.west(2),
+                                terminal.east(2),
+                                terminal.below(),
+                                terminal.east(4),
+                                terminal.east(8)));
         if (cpuListScenario) nodes.add(0, terminal);
         if (cpuListScenario) nodes.add(terminal.east(12));
-        if (cpuListScenario) for (int index = 1; index < cpuCount; index++) nodes.add(terminal.west(2 + index * 2));
+        if (cpuListScenario)
+            for (int index = 1; index < cpuCount; index++) nodes.add(terminal.west(2 + index * 2));
         for (var pos : nodes) {
             checkpoint = "node " + pos;
-            var other = ((IInWorldGridNodeHost) level.getBlockEntity(pos)).getGridNode(Direction.UP);
+            var other =
+                    ((IInWorldGridNodeHost) level.getBlockEntity(pos)).getGridNode(Direction.UP);
             if (other == null) return false;
             if (node.getGrid() != other.getGrid()) GridHelper.createConnection(node, other);
         }
@@ -241,21 +340,45 @@ final class StandardCraftFixture {
         checkpoint = "patterns";
         if (!initialized) {
             var drive = (DriveBlockEntity) level.getBlockEntity(terminal.east(2));
-            drive.getInternalInventory().setItemDirect(0, appeng.core.definitions.AEItems.ITEM_CELL_1K.stack());
+            drive.getInternalInventory()
+                    .setItemDirect(0, appeng.core.definitions.AEItems.ITEM_CELL_1K.stack());
             if (resourceFixture) ServerDriverPlatform.installResourceStorage(drive, false);
             if (!missingPlanInput) {
-                drive.getOriginalCellInventory(0).insert(AEItemKey.of(Items.COBBLESTONE), cpuListScenario ? 4096 : 2, Actionable.MODULATE,
-                        IActionSource.empty());
-                if (cpuListScenario) drive.getOriginalCellInventory(0).insert(AEItemKey.of(Items.SAND), 256,
-                        Actionable.MODULATE, IActionSource.empty());
-                if (holdFinalOutput) drive.getOriginalCellInventory(0).insert(AEItemKey.of(Items.SAND), 2,
-                        Actionable.MODULATE, IActionSource.empty());
+                drive.getOriginalCellInventory(0)
+                        .insert(
+                                AEItemKey.of(Items.COBBLESTONE),
+                                cpuListScenario ? 4096 : 2,
+                                Actionable.MODULATE,
+                                IActionSource.empty());
+                if (cpuListScenario)
+                    drive.getOriginalCellInventory(0)
+                            .insert(
+                                    AEItemKey.of(Items.SAND),
+                                    256,
+                                    Actionable.MODULATE,
+                                    IActionSource.empty());
+                if (holdFinalOutput)
+                    drive.getOriginalCellInventory(0)
+                            .insert(
+                                    AEItemKey.of(Items.SAND),
+                                    2,
+                                    Actionable.MODULATE,
+                                    IActionSource.empty());
             }
             if (!resourceFixture) {
-                pattern(player, 4, 0, recurrentPlan ? Items.SMOOTH_STONE : Items.COBBLESTONE, Items.STONE);
+                pattern(
+                        player,
+                        4,
+                        0,
+                        recurrentPlan ? Items.SMOOTH_STONE : Items.COBBLESTONE,
+                        Items.STONE);
                 if (holdFinalOutput) {
                     pattern(player, 4, 1, Items.SAND, Items.GLASS);
-                    pattern(player, 8, java.util.List.of(Items.STONE, Items.GLASS), Items.SMOOTH_STONE);
+                    pattern(
+                            player,
+                            8,
+                            java.util.List.of(Items.STONE, Items.GLASS),
+                            Items.SMOOTH_STONE);
                 } else {
                     if (storedVariantPlan) storedVariantPattern(player);
                     else pattern(player, 8, Items.STONE, Items.SMOOTH_STONE);
@@ -267,7 +390,9 @@ final class StandardCraftFixture {
         }
         checkpoint = "craftable";
         return resourceFixture
-                ? resourceCpus(player).size() == 2 && resourceCpus(player).stream().allMatch(candidate -> candidate.getCluster().isActive())
+                ? resourceCpus(player).size() == 2
+                        && resourceCpus(player).stream()
+                                .allMatch(candidate -> candidate.getCluster().isActive())
                 : node.getGrid().getCraftingService().isCraftable(AEItemKey.of(Items.SMOOTH_STONE));
     }
 
@@ -279,8 +404,12 @@ final class StandardCraftFixture {
 
     void supplyPlanInput(ServerPlayer player) {
         var drive = (DriveBlockEntity) player.level().getBlockEntity(terminal.east(2));
-        drive.getOriginalCellInventory(0).insert(AEItemKey.of(Items.COBBLESTONE), 2, Actionable.MODULATE,
-                IActionSource.empty());
+        drive.getOriginalCellInventory(0)
+                .insert(
+                        AEItemKey.of(Items.COBBLESTONE),
+                        2,
+                        Actionable.MODULATE,
+                        IActionSource.empty());
     }
 
     void setRecurrent(ServerPlayer player, boolean value) {
@@ -294,7 +423,8 @@ final class StandardCraftFixture {
 
     void seed(ServerPlayer player, long amount, long durationTicks, boolean clear) {
         var grid = cpu(player).getMainNode().getGrid();
-        if (cpu(player).getCluster().isBusy()) throw new IllegalStateException("Seed requires an idle fixture");
+        if (cpu(player).getCluster().isBusy())
+            throw new IllegalStateException("Seed requires an idle fixture");
         var network = ProfilerBridge.networkId(grid);
         var key = AEItemKey.of(Items.STONE);
         if (clear) ProfilerBridge.clearStats(ProfilerBridge.key(network, key));
@@ -302,43 +432,75 @@ final class StandardCraftFixture {
         ProfilerBridge.start(network, this, key, amount, tick);
         ProfilerBridge.complete(network, this, key, amount, tick + durationTicks);
     }
+
     void seed(ServerPlayer player, net.minecraft.world.item.Item item) {
         var grid = cpu(player).getMainNode().getGrid();
         var network = ProfilerBridge.networkId(grid);
         var tick = player.level().getGameTime();
         var key = AEItemKey.of(item);
         ProfilerBridge.start(network, this, key, 1, tick);
-        ProfilerBridge.complete(network, this, key, 1,
-                tick + sampleMultiplier * (item == Items.STONE ? 100 : 40));
+        ProfilerBridge.complete(
+                network, this, key, 1, tick + sampleMultiplier * (item == Items.STONE ? 100 : 40));
     }
 
     void preparePartialJob(ServerPlayer player) {
         var grid = cpu(player).getMainNode().getGrid();
-        grid.getStorageService().getInventory().extract(AEItemKey.of(Items.SMOOTH_STONE),
-                Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
-        ProfilerBridge.clearStats(ProfilerBridge.key(ProfilerBridge.networkId(grid), AEItemKey.of(Items.SMOOTH_STONE)));
+        grid.getStorageService()
+                .getInventory()
+                .extract(
+                        AEItemKey.of(Items.SMOOTH_STONE),
+                        Long.MAX_VALUE,
+                        Actionable.MODULATE,
+                        IActionSource.empty());
+        ProfilerBridge.clearStats(
+                ProfilerBridge.key(
+                        ProfilerBridge.networkId(grid), AEItemKey.of(Items.SMOOTH_STONE)));
         initialSamples = null;
         returnedStone = false;
     }
 
-    private void pattern(ServerPlayer player, int offset, net.minecraft.world.item.Item input, net.minecraft.world.item.Item output) {
+    private void pattern(
+            ServerPlayer player,
+            int offset,
+            net.minecraft.world.item.Item input,
+            net.minecraft.world.item.Item output) {
         pattern(player, offset, 0, input, output);
     }
 
-    private void pattern(ServerPlayer player, int offset, int slot, net.minecraft.world.item.Item input,
+    private void pattern(
+            ServerPlayer player,
+            int offset,
+            int slot,
+            net.minecraft.world.item.Item input,
             net.minecraft.world.item.Item output) {
-        var provider = (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(offset));
-        provider.getLogic().getPatternInv().setItemDirect(slot, ServerDriverPlatform.processingPattern(
-                new GenericStack(AEItemKey.of(input), 1), new GenericStack(AEItemKey.of(output), 1)));
+        var provider =
+                (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(offset));
+        provider.getLogic()
+                .getPatternInv()
+                .setItemDirect(
+                        slot,
+                        ServerDriverPlatform.processingPattern(
+                                new GenericStack(AEItemKey.of(input), 1),
+                                new GenericStack(AEItemKey.of(output), 1)));
         provider.getLogic().updatePatterns();
     }
 
-    private void pattern(ServerPlayer player, int offset, java.util.List<net.minecraft.world.item.Item> inputs,
+    private void pattern(
+            ServerPlayer player,
+            int offset,
+            java.util.List<net.minecraft.world.item.Item> inputs,
             net.minecraft.world.item.Item output) {
-        var provider = (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(offset));
-        provider.getLogic().getPatternInv().setItemDirect(0, ServerDriverPlatform.processingPattern(inputs.stream()
-                .map(item -> new GenericStack(AEItemKey.of(item), 1)).toList(),
-                new GenericStack(AEItemKey.of(output), 1)));
+        var provider =
+                (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(offset));
+        provider.getLogic()
+                .getPatternInv()
+                .setItemDirect(
+                        0,
+                        ServerDriverPlatform.processingPattern(
+                                inputs.stream()
+                                        .map(item -> new GenericStack(AEItemKey.of(item), 1))
+                                        .toList(),
+                                new GenericStack(AEItemKey.of(output), 1)));
         provider.getLogic().updatePatterns();
     }
 
@@ -350,14 +512,27 @@ final class StandardCraftFixture {
 
     private void storedVariantPattern(ServerPlayer player) {
         var provider = (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(8));
-        provider.getLogic().getPatternInv().setItemDirect(0, ServerDriverPlatform.processingPattern(
-                java.util.List.of(new GenericStack(storedVariantKey(1), 1),
-                        new GenericStack(AEItemKey.of(Items.DIRT), 1),
-                        new GenericStack(appeng.api.stacks.AEFluidKey.of(
-                                net.minecraft.world.level.material.Fluids.WATER), 1)),
-                new GenericStack(AEItemKey.of(Items.SMOOTH_STONE), 1)));
-        provider.getLogic().getPatternInv().setItemDirect(1, ServerDriverPlatform.processingPattern(
-                new GenericStack(storedVariantKey(1), 1), new GenericStack(storedVariantKey(1), 1)));
+        provider.getLogic()
+                .getPatternInv()
+                .setItemDirect(
+                        0,
+                        ServerDriverPlatform.processingPattern(
+                                java.util.List.of(
+                                        new GenericStack(storedVariantKey(1), 1),
+                                        new GenericStack(AEItemKey.of(Items.DIRT), 1),
+                                        new GenericStack(
+                                                appeng.api.stacks.AEFluidKey.of(
+                                                        net.minecraft.world.level.material.Fluids
+                                                                .WATER),
+                                                1)),
+                                new GenericStack(AEItemKey.of(Items.SMOOTH_STONE), 1)));
+        provider.getLogic()
+                .getPatternInv()
+                .setItemDirect(
+                        1,
+                        ServerDriverPlatform.processingPattern(
+                                new GenericStack(storedVariantKey(1), 1),
+                                new GenericStack(storedVariantKey(1), 1)));
         provider.getLogic().updatePatterns();
     }
 
@@ -365,29 +540,46 @@ final class StandardCraftFixture {
         var drive = (DriveBlockEntity) player.level().getBlockEntity(terminal.east(2));
         var storage = drive.getOriginalCellInventory(0);
         for (var damage : new int[] {1, 2, 3})
-            storage.extract(storedVariantKey(damage), Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
+            storage.extract(
+                    storedVariantKey(damage),
+                    Long.MAX_VALUE,
+                    Actionable.MODULATE,
+                    IActionSource.empty());
         if (near) {
-            if (storage.insert(storedVariantKey(2), 1, Actionable.MODULATE, IActionSource.empty()) != 1)
-                throw new IllegalStateException("Could not store near-match pickaxe");
-            if (storage.insert(storedVariantKey(3), 1, Actionable.MODULATE, IActionSource.empty()) != 1)
+            if (storage.insert(storedVariantKey(2), 1, Actionable.MODULATE, IActionSource.empty())
+                    != 1) throw new IllegalStateException("Could not store near-match pickaxe");
+            if (storage.insert(storedVariantKey(3), 1, Actionable.MODULATE, IActionSource.empty())
+                    != 1)
                 throw new IllegalStateException("Could not store second near-match pickaxe");
         }
-        if (exact && storage.insert(storedVariantKey(1), 1, Actionable.MODULATE, IActionSource.empty()) != 1)
-            throw new IllegalStateException("Could not store exact pickaxe");
+        if (exact
+                && storage.insert(
+                                storedVariantKey(1), 1, Actionable.MODULATE, IActionSource.empty())
+                        != 1) throw new IllegalStateException("Could not store exact pickaxe");
         var actual = storage.getAvailableStacks();
         if (actual.get(storedVariantKey(1)) != (exact ? 1 : 0)
                 || actual.get(storedVariantKey(2)) != (near ? 1 : 0)
                 || actual.get(storedVariantKey(3)) != (near ? 1 : 0))
-            throw new IllegalStateException("Stored-variant authoritative stock does not match the requested transition");
-        System.out.println("AE2CT variant storage exact=" + actual.get(storedVariantKey(1))
-                + " near-2=" + actual.get(storedVariantKey(2)) + " near-3=" + actual.get(storedVariantKey(3)));
+            throw new IllegalStateException(
+                    "Stored-variant authoritative stock does not match the requested transition");
+        System.out.println(
+                "AE2CT variant storage exact="
+                        + actual.get(storedVariantKey(1))
+                        + " near-2="
+                        + actual.get(storedVariantKey(2))
+                        + " near-3="
+                        + actual.get(storedVariantKey(3)));
     }
 
     void setStoredVariantOtherStock(ServerPlayer player) {
         var drive = (DriveBlockEntity) player.level().getBlockEntity(terminal.east(2));
-        if (drive.getOriginalCellInventory(0).insert(AEItemKey.of(Items.IRON_SWORD), 1,
-                Actionable.MODULATE, IActionSource.empty()) != 1)
-            throw new IllegalStateException("Could not store unrelated sword");
+        if (drive.getOriginalCellInventory(0)
+                        .insert(
+                                AEItemKey.of(Items.IRON_SWORD),
+                                1,
+                                Actionable.MODULATE,
+                                IActionSource.empty())
+                != 1) throw new IllegalStateException("Could not store unrelated sword");
     }
 
     CraftingBlockEntity cpu(ServerPlayer player) {
@@ -398,21 +590,34 @@ final class StandardCraftFixture {
         return cpuListCpus(player).subList(0, 2);
     }
 
-    void configureResourcePatterns(ServerPlayer player, java.util.List<appeng.api.stacks.AEKey> outputs,
-            boolean chemical, boolean clearSamples) {
+    void configureResourcePatterns(
+            ServerPlayer player,
+            java.util.List<appeng.api.stacks.AEKey> outputs,
+            boolean chemical,
+            boolean clearSamples) {
         var drive = (DriveBlockEntity) player.level().getBlockEntity(terminal.east(2));
         ServerDriverPlatform.installResourceStorage(drive, chemical);
         var provider = (PatternProviderBlockEntity) player.level().getBlockEntity(terminal.east(4));
         var inventory = provider.getLogic().getPatternInv();
         var network = ProfilerBridge.networkId(cpu(player).getMainNode().getGrid());
-        if (clearSamples) outputs.forEach(key -> ProfilerBridge.clearStats(ProfilerBridge.key(network, key)));
-        for (int slot = 0; slot < inventory.size(); slot++) inventory.setItemDirect(slot, ItemStack.EMPTY);
+        if (clearSamples)
+            outputs.forEach(key -> ProfilerBridge.clearStats(ProfilerBridge.key(network, key)));
+        for (int slot = 0; slot < inventory.size(); slot++)
+            inventory.setItemDirect(slot, ItemStack.EMPTY);
         for (int slot = 0; slot < outputs.size(); slot++) {
             var input = slot == 0 ? AEItemKey.of(Items.COBBLESTONE) : AEItemKey.of(Items.SAND);
-            cpu(player).getMainNode().getGrid().getStorageService().getInventory().insert(
-                    input, 1, Actionable.MODULATE, IActionSource.empty());
-            inventory.setItemDirect(slot, ServerDriverPlatform.processingPattern(
-                    new GenericStack(input, 1), new GenericStack(outputs.get(slot), outputs.get(slot).getAmountPerUnit())));
+            cpu(player)
+                    .getMainNode()
+                    .getGrid()
+                    .getStorageService()
+                    .getInventory()
+                    .insert(input, 1, Actionable.MODULATE, IActionSource.empty());
+            inventory.setItemDirect(
+                    slot,
+                    ServerDriverPlatform.processingPattern(
+                            new GenericStack(input, 1),
+                            new GenericStack(
+                                    outputs.get(slot), outputs.get(slot).getAmountPerUnit())));
         }
         provider.getLogic().updatePatterns();
     }
@@ -421,7 +626,9 @@ final class StandardCraftFixture {
         return removeOne(target(player, 4), slot == 0 ? Items.COBBLESTONE : Items.SAND);
     }
 
-    java.util.List<BlockPos> resourceProviders() { return java.util.List.of(terminal.east(4)); }
+    java.util.List<BlockPos> resourceProviders() {
+        return java.util.List.of(terminal.east(4));
+    }
 
     boolean removeResourceProvider(ServerPlayer player) {
         var pos = terminal.east(4);
@@ -429,19 +636,22 @@ final class StandardCraftFixture {
         return player.level().getBlockEntity(pos) == null;
     }
 
-
-    void cleanupResourceFixture(ServerPlayer player, java.util.List<appeng.api.stacks.AEKey> outputs,
+    void cleanupResourceFixture(
+            ServerPlayer player,
+            java.util.List<appeng.api.stacks.AEKey> outputs,
             boolean clearSamples) {
         if (terminal == null) return;
         for (int index = 0; index < 2; index++) {
             var blockEntity = player.level().getBlockEntity(terminal.west(2 + index * 2));
-            if (blockEntity instanceof CraftingBlockEntity cpu && cpu.getCluster() != null
+            if (blockEntity instanceof CraftingBlockEntity cpu
+                    && cpu.getCluster() != null
                     && cpu.getCluster().isBusy()) cpu.getCluster().craftingLogic.cancel();
         }
         var providerBlockEntity = player.level().getBlockEntity(terminal.east(4));
         if (providerBlockEntity instanceof PatternProviderBlockEntity provider) {
             var inventory = provider.getLogic().getPatternInv();
-            for (int slot = 0; slot < inventory.size(); slot++) inventory.setItemDirect(slot, ItemStack.EMPTY);
+            for (int slot = 0; slot < inventory.size(); slot++)
+                inventory.setItemDirect(slot, ItemStack.EMPTY);
             provider.getLogic().updatePatterns();
         }
         var targetBlockEntity = player.level().getBlockEntity(terminal.east(4).below());
@@ -450,14 +660,27 @@ final class StandardCraftFixture {
             target.setChanged();
         }
         var cpuBlockEntity = player.level().getBlockEntity(terminal.west(2));
-        if (!(cpuBlockEntity instanceof CraftingBlockEntity owner) || owner.getMainNode().getGrid() == null) return;
+        if (!(cpuBlockEntity instanceof CraftingBlockEntity owner)
+                || owner.getMainNode().getGrid() == null) return;
         var grid = owner.getMainNode().getGrid();
-        for (var output : outputs) grid.getStorageService().getInventory().extract(
-                output, Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
-        grid.getStorageService().getInventory().extract(
-                AEItemKey.of(Items.COBBLESTONE), Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
-        grid.getStorageService().getInventory().extract(
-                AEItemKey.of(Items.SAND), Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
+        for (var output : outputs)
+            grid.getStorageService()
+                    .getInventory()
+                    .extract(output, Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
+        grid.getStorageService()
+                .getInventory()
+                .extract(
+                        AEItemKey.of(Items.COBBLESTONE),
+                        Long.MAX_VALUE,
+                        Actionable.MODULATE,
+                        IActionSource.empty());
+        grid.getStorageService()
+                .getInventory()
+                .extract(
+                        AEItemKey.of(Items.SAND),
+                        Long.MAX_VALUE,
+                        Actionable.MODULATE,
+                        IActionSource.empty());
         if (clearSamples) {
             var network = ProfilerBridge.networkId(grid);
             outputs.forEach(key -> ProfilerBridge.clearStats(ProfilerBridge.key(network, key)));
@@ -466,13 +689,16 @@ final class StandardCraftFixture {
 
     boolean resourceDelayed(ServerPlayer player, appeng.api.stacks.AEKey key) {
         var grid = cpu(player).getMainNode().getGrid();
-        return ProfilerBridge.isStillDelayed(ProfilerBridge.key(ProfilerBridge.networkId(grid), key));
+        return ProfilerBridge.isStillDelayed(
+                ProfilerBridge.key(ProfilerBridge.networkId(grid), key));
     }
 
     void teardownResourceFixture(ServerPlayer player) {
         if (terminal == null) return;
         var level = player.level();
-        for (var pos : BlockPos.betweenClosed(terminal.offset(-(cpuCount * 2), -2, -3), terminal.offset(13, 3, 3))) {
+        for (var pos :
+                BlockPos.betweenClosed(
+                        terminal.offset(-(cpuCount * 2), -2, -3), terminal.offset(13, 3, 3))) {
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         }
         terminal = null;
@@ -485,7 +711,8 @@ final class StandardCraftFixture {
             sampleMultiplier = 3_600;
             var network = ProfilerBridge.networkId(cpu(player).getMainNode().getGrid());
             ProfilerBridge.clearStats(ProfilerBridge.key(network, AEItemKey.of(Items.STONE)));
-            ProfilerBridge.clearStats(ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE)));
+            ProfilerBridge.clearStats(
+                    ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE)));
             seed(player);
         }
         var cpus = cpuListCpus(player);
@@ -496,10 +723,19 @@ final class StandardCraftFixture {
         if (cpuListPlans == null) {
             var jobs = jobsForCpuList();
             var source = IActionSource.ofMachine(cpu(player));
-            cpuListPlans = jobs.stream().map(job ->
-                    service.beginCraftingCalculation(player.level(), () -> source,
-                            AEItemKey.of(job.item()), job.amount(),
-                            appeng.api.networking.crafting.CalculationStrategy.REPORT_MISSING_ITEMS)).toList();
+            cpuListPlans =
+                    jobs.stream()
+                            .map(
+                                    job ->
+                                            service.beginCraftingCalculation(
+                                                    player.level(),
+                                                    () -> source,
+                                                    AEItemKey.of(job.item()),
+                                                    job.amount(),
+                                                    appeng.api.networking.crafting
+                                                            .CalculationStrategy
+                                                            .REPORT_MISSING_ITEMS))
+                            .toList();
             checkpoint = "cpu-list-calculating";
             return false;
         }
@@ -509,26 +745,39 @@ final class StandardCraftFixture {
             checkpoint = "cpu-list-submitting";
             for (var i = 0; i < busyCpuCount; i++) {
                 try {
-                    var result = service.submitJob(cpuListPlans.get(i).get(), null, cpus.get(i).getCluster(), false,
-                            IActionSource.ofMachine(cpus.get(i)));
-                    if (!result.successful()) throw new IllegalStateException("multi-CPU submission failed: " + result);
+                    var result =
+                            service.submitJob(
+                                    cpuListPlans.get(i).get(),
+                                    null,
+                                    cpus.get(i).getCluster(),
+                                    false,
+                                    IActionSource.ofMachine(cpus.get(i)));
+                    if (!result.successful())
+                        throw new IllegalStateException("multi-CPU submission failed: " + result);
                 } catch (Exception error) {
                     throw new IllegalStateException("multi-CPU calculation failed", error);
                 }
             }
             cpuListSubmitted = true;
         }
-        var observedBusy = cpus.subList(0, busyCpuCount).stream().filter(cpu -> cpu.getCluster().isBusy()).count();
+        var observedBusy =
+                cpus.subList(0, busyCpuCount).stream()
+                        .filter(cpu -> cpu.getCluster().isBusy())
+                        .count();
         checkpoint = "cpu-list-busy=" + observedBusy + "/" + busyCpuCount;
         return observedBusy == busyCpuCount;
     }
 
     void makeCpuListPartial(ServerPlayer player) {
         var grid = cpu(player).getMainNode().getGrid();
-        ProfilerBridge.clearStats(ProfilerBridge.key(ProfilerBridge.networkId(grid), AEItemKey.of(Items.SMOOTH_STONE)));
+        ProfilerBridge.clearStats(
+                ProfilerBridge.key(
+                        ProfilerBridge.networkId(grid), AEItemKey.of(Items.SMOOTH_STONE)));
     }
 
-    void restoreCpuListSamples(ServerPlayer player) { seed(player, Items.SMOOTH_STONE); }
+    void restoreCpuListSamples(ServerPlayer player) {
+        seed(player, Items.SMOOTH_STONE);
+    }
 
     void renameCpuList(ServerPlayer player) {
         var cpus = cpuListCpus(player);
@@ -542,11 +791,14 @@ final class StandardCraftFixture {
         return !cpuListCpus(player).get(0).getCluster().isBusy();
     }
 
-    void cancelSecondCpu(ServerPlayer player) { cpuListCpus(player).get(1).getCluster().craftingLogic.cancel(); }
+    void cancelSecondCpu(ServerPlayer player) {
+        cpuListCpus(player).get(1).getCluster().craftingLogic.cancel();
+    }
 
     boolean acceptRestoredCpuOutput(ServerPlayer player) {
         var cluster = cpuListCpus(player).get(1).getCluster();
-        if (cluster == null || !cluster.isBusy()) throw new IllegalStateException("Restored CPU is no longer busy");
+        if (cluster == null || !cluster.isBusy())
+            throw new IllegalStateException("Restored CPU is no longer busy");
         var output = AEItemKey.of(Items.STONE);
         var waiting = cluster.craftingLogic.getWaitingFor(output);
         if (waiting == 0) return false;
@@ -560,7 +812,8 @@ final class StandardCraftFixture {
             throw new IllegalStateException("Accepted output changed the restored crafting UUID");
         var after = ProfilerBridge.remainingJobEstimate(cluster).orElseThrow();
         if (!(after.durationMs() < before.durationMs()))
-            throw new IllegalStateException("Accepted output did not reduce the restored remaining estimate");
+            throw new IllegalStateException(
+                    "Accepted output did not reduce the restored remaining estimate");
         return true;
     }
 
@@ -568,18 +821,31 @@ final class StandardCraftFixture {
         var replacementCpu = cpuListCpus(player).get(1);
         var service = cpu(player).getMainNode().getGrid().getCraftingService();
         if (replacementPlan == null) {
-            replacementPlan = service.beginCraftingCalculation(player.level(),
-                    () -> IActionSource.ofMachine(replacementCpu), AEItemKey.of(Items.SMOOTH_STONE), 8,
-                    appeng.api.networking.crafting.CalculationStrategy.REPORT_MISSING_ITEMS);
+            replacementPlan =
+                    service.beginCraftingCalculation(
+                            player.level(),
+                            () -> IActionSource.ofMachine(replacementCpu),
+                            AEItemKey.of(Items.SMOOTH_STONE),
+                            8,
+                            appeng.api.networking.crafting.CalculationStrategy
+                                    .REPORT_MISSING_ITEMS);
             return false;
         }
         if (!replacementPlan.isDone()) return false;
         if (!replacementSubmitted) {
             try {
-                var result = service.submitJob(replacementPlan.get(), null, replacementCpu.getCluster(), false,
-                        IActionSource.ofMachine(replacementCpu));
-                if (!result.successful()) throw new IllegalStateException("replacement submission failed: " + result);
-            } catch (Exception error) { throw new IllegalStateException("replacement calculation failed", error); }
+                var result =
+                        service.submitJob(
+                                replacementPlan.get(),
+                                null,
+                                replacementCpu.getCluster(),
+                                false,
+                                IActionSource.ofMachine(replacementCpu));
+                if (!result.successful())
+                    throw new IllegalStateException("replacement submission failed: " + result);
+            } catch (Exception error) {
+                throw new IllegalStateException("replacement calculation failed", error);
+            }
             replacementSubmitted = true;
         }
         return replacementCpu.getCluster().isBusy();
@@ -619,7 +885,8 @@ final class StandardCraftFixture {
     void moveVariantTerminal(ServerPlayer player, StandardCraftFixture other) {
         var terminalNode = variantTerminalNode(player);
         var previous = terminalNode.getGrid();
-        for (var connection : java.util.List.copyOf(terminalNode.getConnections())) connection.destroy();
+        for (var connection : java.util.List.copyOf(terminalNode.getConnections()))
+            connection.destroy();
         GridHelper.createConnection(terminalNode, other.cpu(player).getMainNode().getNode());
         if (terminalNode.getGrid() == previous)
             throw new IllegalStateException("Fixture failed to replace the active terminal grid");
@@ -628,11 +895,13 @@ final class StandardCraftFixture {
     boolean variantTerminalReady(ServerPlayer player, StandardCraftFixture other) {
         var terminalNode = variantTerminalNode(player);
         var grid = terminalNode.getGrid();
-        if (grid == null || grid != other.cpu(player).getMainNode().getGrid()
-                || !other.cpu(player).getCluster().isActive() || grid.getCraftingService().getCpus().isEmpty())
-            return false;
+        if (grid == null
+                || grid != other.cpu(player).getMainNode().getGrid()
+                || !other.cpu(player).getCluster().isActive()
+                || grid.getCraftingService().getCpus().isEmpty()) return false;
         var stock = grid.getStorageService().getInventory().getAvailableStacks();
-        return stock.get(other.storedVariantKey(1)) == 0 && stock.get(other.storedVariantKey(2)) == 1
+        return stock.get(other.storedVariantKey(1)) == 0
+                && stock.get(other.storedVariantKey(2)) == 1
                 && stock.get(other.storedVariantKey(3)) == 1;
     }
 
@@ -640,7 +909,8 @@ final class StandardCraftFixture {
         var part = ((IPartHost) player.level().getBlockEntity(terminal)).getPart(Direction.NORTH);
         if (!(part instanceof appeng.parts.reporting.CraftingTerminalPart terminalPart)
                 || terminalPart.getActionableNode() == null)
-            throw new IllegalStateException("Fixture crafting terminal part is missing its actionable node");
+            throw new IllegalStateException(
+                    "Fixture crafting terminal part is missing its actionable node");
         return terminalPart.getActionableNode();
     }
 
@@ -656,17 +926,24 @@ final class StandardCraftFixture {
     }
 
     String cpuListServerEstimates(ServerPlayer player) {
-        return liveCpuListCpus(player).stream().filter(cpu -> cpu.getCluster().isBusy()).map(cpu ->
-                ProfilerBridge.remainingJobEstimate(cpu.getCluster()).stream().map(value -> Double.toString(value.durationMs() / 1000))
-                        .findFirst().orElse("unknown")).collect(java.util.stream.Collectors.joining(","));
+        return liveCpuListCpus(player).stream()
+                .filter(cpu -> cpu.getCluster().isBusy())
+                .map(
+                        cpu ->
+                                ProfilerBridge.remainingJobEstimate(cpu.getCluster()).stream()
+                                        .map(value -> Double.toString(value.durationMs() / 1000))
+                                        .findFirst()
+                                        .orElse("unknown"))
+                .collect(java.util.stream.Collectors.joining(","));
     }
 
     String cpuListServerState(ServerPlayer player) {
         var grid = cpu(player).getMainNode().getGrid();
-        var serials = player.containerMenu instanceof appeng.menu.me.crafting.CraftingStatusMenu menu
-                ? ((com.ctux.ae2craftingtime.mc1201.mixin.CraftingStatusMenuAccessor) menu)
-                        .ae2craftingtime$getCpuSerialMap()
-                : java.util.Map.<appeng.api.networking.crafting.ICraftingCPU, Integer>of();
+        var serials =
+                player.containerMenu instanceof appeng.menu.me.crafting.CraftingStatusMenu menu
+                        ? ((com.ctux.ae2craftingtime.mc1201.mixin.CraftingStatusMenuAccessor) menu)
+                                .ae2craftingtime$getCpuSerialMap()
+                        : java.util.Map.<appeng.api.networking.crafting.ICraftingCPU, Integer>of();
         var cpus = cpuListCpus(player);
         var rows = new java.util.ArrayList<CpuListTtcControl.CpuState>();
         for (int index = 0; index < cpus.size(); index++) {
@@ -675,63 +952,109 @@ final class StandardCraftFixture {
             var cluster = live ? block.getCluster() : null;
             var status = cluster == null ? null : cluster.getJobStatus();
             var job = status == null ? null : status.crafting();
-            var estimate = status == null ? java.util.Optional.<com.ctux.ae2craftingtime.core.TtcEstimate>empty() : ProfilerBridge.remainingJobEstimate(cluster);
+            var estimate =
+                    status == null
+                            ? java.util.Optional.<com.ctux.ae2craftingtime.core.TtcEstimate>empty()
+                            : ProfilerBridge.remainingJobEstimate(cluster);
             var link = cluster == null ? null : cluster.craftingLogic.getLastLink();
-            rows.add(new CpuListTtcControl.CpuState(block.getBlockPos().toShortString(),
-                    cluster == null ? -1 : serials.getOrDefault(cluster, -1),
-                    job == null ? null : job.what().getId().toString(), job == null ? 0 : job.amount(),
-                    live, status != null, estimate.orElse(null),
-                    status == null ? 0 : status.elapsedTimeNanos(), status == null ? 0 : status.progress(),
-                    link == null ? null : link.getCraftingID().toString()));
+            rows.add(
+                    new CpuListTtcControl.CpuState(
+                            block.getBlockPos().toShortString(),
+                            cluster == null ? -1 : serials.getOrDefault(cluster, -1),
+                            job == null ? null : job.what().getId().toString(),
+                            job == null ? 0 : job.amount(),
+                            live,
+                            status != null,
+                            estimate.orElse(null),
+                            status == null ? 0 : status.elapsedTimeNanos(),
+                            status == null ? 0 : status.progress(),
+                            link == null ? null : link.getCraftingID().toString()));
         }
         var network = ProfilerBridge.networkId(grid);
-        var selected = player.containerMenu instanceof appeng.menu.me.crafting.CraftingStatusMenu menu
-                ? menu.getSelectedCpuSerial() : -1;
-        var stock = ((DriveBlockEntity) player.level().getBlockEntity(terminal.east(2)))
-                .getOriginalCellInventory(0).getAvailableStacks();
-        return new com.google.gson.Gson().toJson(new CpuListTtcControl.ServerState(network.toString(),
-                player.containerMenu.containerId, selected,
-                ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.STONE))).isPresent(),
-                ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE))).isPresent(), rows,
-                stock.get(AEItemKey.of(Items.COBBLESTONE)), stock.get(AEItemKey.of(Items.SAND)),
-                ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.STONE)))
-                        .map(stats -> stats.sampleCount()).orElse(0),
-                ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(Items.SMOOTH_STONE)))
-                        .map(stats -> stats.sampleCount()).orElse(0)));
+        var selected =
+                player.containerMenu instanceof appeng.menu.me.crafting.CraftingStatusMenu menu
+                        ? menu.getSelectedCpuSerial()
+                        : -1;
+        var stock =
+                ((DriveBlockEntity) player.level().getBlockEntity(terminal.east(2)))
+                        .getOriginalCellInventory(0)
+                        .getAvailableStacks();
+        return new com.google.gson.Gson()
+                .toJson(
+                        new CpuListTtcControl.ServerState(
+                                network.toString(),
+                                player.containerMenu.containerId,
+                                selected,
+                                ProfilerBridge.stats(
+                                                ProfilerBridge.key(
+                                                        network, AEItemKey.of(Items.STONE)))
+                                        .isPresent(),
+                                ProfilerBridge.stats(
+                                                ProfilerBridge.key(
+                                                        network, AEItemKey.of(Items.SMOOTH_STONE)))
+                                        .isPresent(),
+                                rows,
+                                stock.get(AEItemKey.of(Items.COBBLESTONE)),
+                                stock.get(AEItemKey.of(Items.SAND)),
+                                ProfilerBridge.stats(
+                                                ProfilerBridge.key(
+                                                        network, AEItemKey.of(Items.STONE)))
+                                        .map(stats -> stats.sampleCount())
+                                        .orElse(0),
+                                ProfilerBridge.stats(
+                                                ProfilerBridge.key(
+                                                        network, AEItemKey.of(Items.SMOOTH_STONE)))
+                                        .map(stats -> stats.sampleCount())
+                                        .orElse(0)));
     }
 
     private java.util.List<CraftingBlockEntity> cpuListCpus(ServerPlayer player) {
         if (cpuListIdentities != null) return cpuListIdentities;
         return java.util.stream.IntStream.range(0, cpuCount)
                 .mapToObj(index -> player.level().getBlockEntity(terminal.west(2 + index * 2)))
-                .filter(CraftingBlockEntity.class::isInstance).map(CraftingBlockEntity.class::cast).toList();
-    }
-
-    private java.util.List<CraftingBlockEntity> liveCpuListCpus(ServerPlayer player) {
-        return cpuListCpus(player).stream().filter(cpu -> player.level().getBlockEntity(cpu.getBlockPos()) == cpu)
+                .filter(CraftingBlockEntity.class::isInstance)
+                .map(CraftingBlockEntity.class::cast)
                 .toList();
     }
 
-    private record CpuJob(net.minecraft.world.item.Item item, long amount) { }
+    private java.util.List<CraftingBlockEntity> liveCpuListCpus(ServerPlayer player) {
+        return cpuListCpus(player).stream()
+                .filter(cpu -> player.level().getBlockEntity(cpu.getBlockPos()) == cpu)
+                .toList();
+    }
+
+    private record CpuJob(net.minecraft.world.item.Item item, long amount) {}
 
     private java.util.List<CpuJob> jobsForCpuList() {
-        if (busyCpuCount == 5) return java.util.List.of(new CpuJob(Items.GLASS, 4),
-                new CpuJob(Items.SMOOTH_STONE, 8), new CpuJob(Items.SMOOTH_STONE, 12),
-                new CpuJob(Items.SMOOTH_STONE, 12), new CpuJob(Items.STONE, 1));
+        if (busyCpuCount == 5)
+            return java.util.List.of(
+                    new CpuJob(Items.GLASS, 4),
+                    new CpuJob(Items.SMOOTH_STONE, 8),
+                    new CpuJob(Items.SMOOTH_STONE, 12),
+                    new CpuJob(Items.SMOOTH_STONE, 12),
+                    new CpuJob(Items.STONE, 1));
         return java.util.stream.IntStream.range(0, busyCpuCount)
-                .mapToObj(index -> new CpuJob(Items.SMOOTH_STONE, 32L + index)).toList();
+                .mapToObj(index -> new CpuJob(Items.SMOOTH_STONE, 32L + index))
+                .toList();
     }
 
     private int[] sampleCounts(ServerPlayer player) {
         var network = ProfilerBridge.networkId(cpu(player).getMainNode().getGrid());
         return java.util.stream.Stream.of(Items.STONE, Items.SMOOTH_STONE)
-                .mapToInt(item -> ProfilerBridge.stats(ProfilerBridge.key(network, AEItemKey.of(item)))
-                        .map(stats -> stats.sampleCount()).orElse(0)).toArray();
+                .mapToInt(
+                        item ->
+                                ProfilerBridge.stats(
+                                                ProfilerBridge.key(network, AEItemKey.of(item)))
+                                        .map(stats -> stats.sampleCount())
+                                        .orElse(0))
+                .toArray();
     }
 
     boolean observedNewSamples(ServerPlayer player) {
         var current = sampleCounts(player);
-        return initialSamples != null && current[0] > initialSamples[0] && current[1] > initialSamples[1];
+        return initialSamples != null
+                && current[0] > initialSamples[0]
+                && current[1] > initialSamples[1];
     }
 
     boolean finalOutputReady(ServerPlayer player) {
@@ -758,17 +1081,28 @@ final class StandardCraftFixture {
         var storage = cpu(player).getMainNode().getGrid().getStorageService().getInventory();
         if (holdFinalOutput || preparedFinalOutput) return pumpDelayed(player, storage);
         for (int offset : cpuListScenario ? new int[] {4, 8, 12} : new int[] {4, 8}) {
-            var furnace = (FurnaceBlockEntity) player.level().getBlockEntity(terminal.east(offset).below());
+            var furnace =
+                    (FurnaceBlockEntity)
+                            player.level().getBlockEntity(terminal.east(offset).below());
             if (fuel && furnace.getItem(1).isEmpty()) furnace.setItem(1, new ItemStack(Items.COAL));
             var output = furnace.getItem(2);
             if (!output.isEmpty() && !(offset == 8 && holdFinalOutput)) {
-                long inserted = storage.insert(AEItemKey.of(output), output.getCount(), Actionable.MODULATE, IActionSource.ofMachine(cpu(player)));
+                long inserted =
+                        storage.insert(
+                                AEItemKey.of(output),
+                                output.getCount(),
+                                Actionable.MODULATE,
+                                IActionSource.ofMachine(cpu(player)));
                 if (offset == 4 && inserted > 0) returnedStone = true;
                 furnace.removeItem(2, (int) inserted);
                 furnace.setChanged();
             }
         }
-        return storage.extract(AEItemKey.of(Items.SMOOTH_STONE), Long.MAX_VALUE, Actionable.SIMULATE, IActionSource.empty());
+        return storage.extract(
+                AEItemKey.of(Items.SMOOTH_STONE),
+                Long.MAX_VALUE,
+                Actionable.SIMULATE,
+                IActionSource.empty());
     }
 
     void viewSharedProvider(ServerPlayer player) {
@@ -790,9 +1124,14 @@ final class StandardCraftFixture {
             var output = delayedRelease.equals("minecraft:stone") ? Items.STONE : Items.GLASS;
             var input = output == Items.STONE ? Items.COBBLESTONE : Items.SAND;
             if (removeOne(target(player, 4), input)) {
-                var inserted = storage.insert(AEItemKey.of(output), 1, Actionable.MODULATE,
-                        IActionSource.ofMachine(cpu(player)));
-                if (inserted != 1) throw new IllegalStateException("Could not return delayed " + delayedRelease);
+                var inserted =
+                        storage.insert(
+                                AEItemKey.of(output),
+                                1,
+                                Actionable.MODULATE,
+                                IActionSource.ofMachine(cpu(player)));
+                if (inserted != 1)
+                    throw new IllegalStateException("Could not return delayed " + delayedRelease);
                 returnedStone |= output == Items.STONE;
                 delayedRelease = null;
             }
@@ -807,24 +1146,36 @@ final class StandardCraftFixture {
             }
         }
         if (preparedFinalOutput && !holdFinalOutput && removeOne(finalTarget, Items.SMOOTH_STONE)) {
-            var inserted = storage.insert(AEItemKey.of(Items.SMOOTH_STONE), 1, Actionable.MODULATE,
-                    IActionSource.ofMachine(cpu(player)));
-            if (inserted != 1) throw new IllegalStateException("Could not return final delayed output");
+            var inserted =
+                    storage.insert(
+                            AEItemKey.of(Items.SMOOTH_STONE),
+                            1,
+                            Actionable.MODULATE,
+                            IActionSource.ofMachine(cpu(player)));
+            if (inserted != 1)
+                throw new IllegalStateException("Could not return final delayed output");
         }
-        return storage.extract(AEItemKey.of(Items.SMOOTH_STONE), Long.MAX_VALUE, Actionable.SIMULATE,
+        return storage.extract(
+                AEItemKey.of(Items.SMOOTH_STONE),
+                Long.MAX_VALUE,
+                Actionable.SIMULATE,
                 IActionSource.empty());
     }
 
     private net.minecraft.world.Container target(ServerPlayer player, int offset) {
-        return (net.minecraft.world.Container) player.level().getBlockEntity(terminal.east(offset).below());
+        return (net.minecraft.world.Container)
+                player.level().getBlockEntity(terminal.east(offset).below());
     }
 
-    private static boolean contains(net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
-        for (int slot = 0; slot < target.getContainerSize(); slot++) if (target.getItem(slot).is(item)) return true;
+    private static boolean contains(
+            net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
+        for (int slot = 0; slot < target.getContainerSize(); slot++)
+            if (target.getItem(slot).is(item)) return true;
         return false;
     }
 
-    private static boolean removeOne(net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
+    private static boolean removeOne(
+            net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < target.getContainerSize(); slot++) {
             if (target.getItem(slot).is(item)) {
                 target.removeItem(slot, 1);
@@ -835,7 +1186,8 @@ final class StandardCraftFixture {
         return false;
     }
 
-    private static void addOne(net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
+    private static void addOne(
+            net.minecraft.world.Container target, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < target.getContainerSize(); slot++) {
             if (target.getItem(slot).isEmpty()) {
                 target.setItem(slot, new ItemStack(item));
@@ -847,45 +1199,96 @@ final class StandardCraftFixture {
     }
 
     // Shared driver sources compile on this target, but suspension is Forge 1.20.1 only.
-    record SuspensionState(String jobId, boolean busy, boolean suspended, boolean profilerSuspended, long undispatched,
-            long waiting, long remaining, long networkOutput, long networkRaw,
-            int furnaceInput, int furnaceOutput) { }
+    record SuspensionState(
+            String jobId,
+            boolean busy,
+            boolean suspended,
+            boolean profilerSuspended,
+            long undispatched,
+            long waiting,
+            long remaining,
+            long networkOutput,
+            long networkRaw,
+            int furnaceInput,
+            int furnaceOutput) {}
 
-    Object suspensionScope(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void checkNativeAction(boolean enabled) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void verifyBusyRejection(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void observeCancel() { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void configureSuspension() { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void enableSuspension(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    void updateCoreServerFeature(ServerPlayer player,
-            com.ctux.ae2craftingtime.core.OptionFeature feature, boolean enabled) {
+    Object suspensionScope(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void checkNativeAction(boolean enabled) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void verifyBusyRejection(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void observeCancel() {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void configureSuspension() {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void enableSuspension(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    void updateCoreServerFeature(
+            ServerPlayer player,
+            com.ctux.ae2craftingtime.core.OptionFeature feature,
+            boolean enabled) {
         if (!com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreOwnership()
                 || !player.level().getServer().isSameThread())
             throw new IllegalStateException("Split Core fixture update requires the server thread");
-        var values = new java.util.LinkedHashMap<>(
-                com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreValues());
-        values.put(com.ctux.ae2craftingtime.core.SplitSettingsRegistry.CORE + ":" + feature.key(),
+        var values =
+                new java.util.LinkedHashMap<>(
+                        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreValues());
+        values.put(
+                com.ctux.ae2craftingtime.core.SplitSettingsRegistry.CORE + ":" + feature.key(),
                 Boolean.toString(enabled));
         int revision = com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision();
-        var update = new com.ctux.ae2craftingtime.core.CoreSettingsWire.Message(
-                com.ctux.ae2craftingtime.core.CoreSettingsWire.Action.UPDATE,
-                revision, false, 0, values);
-        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreMessage(player,
-                com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(update));
+        var update =
+                new com.ctux.ae2craftingtime.core.CoreSettingsWire.Message(
+                        com.ctux.ae2craftingtime.core.CoreSettingsWire.Action.UPDATE,
+                        revision,
+                        false,
+                        0,
+                        values);
+        com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreMessage(
+                player, com.ctux.ae2craftingtime.core.CoreSettingsWire.encode(update));
         if (com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.coreRevision() != revision + 1
                 || com.ctux.ae2craftingtime.mc1201.ServerOptionsRuntime.enabled(feature) != enabled)
             throw new IllegalStateException("Split Core rejected fixture setting " + feature.key());
     }
-    void beginSuspensionCase(ServerPlayer player, int amount) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    boolean submitSuspensionLarge(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    boolean submitSuspensionSmall(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
-    appeng.me.cluster.implementations.CraftingCPUCluster suspensionCpu(ServerPlayer player, int index) {
+
+    void beginSuspensionCase(ServerPlayer player, int amount) {
         throw new UnsupportedOperationException("Forge-only suspension fixture");
     }
+
+    boolean submitSuspensionLarge(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    boolean submitSuspensionSmall(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
+    appeng.me.cluster.implementations.CraftingCPUCluster suspensionCpu(
+            ServerPlayer player, int index) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
     boolean suspensionRestoredReady(ServerPlayer player) {
         throw new UnsupportedOperationException("Forge-only suspension fixture");
     }
-    long pumpSuspension(ServerPlayer player) { throw new UnsupportedOperationException("Forge-only suspension fixture"); }
+
+    long pumpSuspension(ServerPlayer player) {
+        throw new UnsupportedOperationException("Forge-only suspension fixture");
+    }
+
     SuspensionState suspensionState(ServerPlayer player, int index) {
         throw new UnsupportedOperationException("Forge-only suspension fixture");
     }

@@ -17,11 +17,21 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ThunderboltCpuMixin {
     @Shadow @Final private CraftingCPUCluster cluster;
 
-    @WrapOperation(method = "tickCraftingLogic", at = @At(value = "INVOKE",
-            target = "Lappeng/crafting/execution/CraftingCpuLogic;executeCrafting(ILappeng/me/service/CraftingService;"
-                    + "Lappeng/api/networking/energy/IEnergyService;Lnet/minecraft/world/level/Level;)I"))
-    private int ae2craftingtime$batchScope(CraftingCpuLogic logic, int ops, CraftingService crafting,
-            IEnergyService energy, Level level, Operation<Integer> original) {
+    @WrapOperation(
+            method = "tickCraftingLogic",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lappeng/crafting/execution/CraftingCpuLogic;executeCrafting(ILappeng/me/service/CraftingService;"
+                                            + "Lappeng/api/networking/energy/IEnergyService;Lnet/minecraft/world/level/Level;)I"))
+    private int ae2craftingtime$batchScope(
+            CraftingCpuLogic logic,
+            int ops,
+            CraftingService crafting,
+            IEnergyService energy,
+            Level level,
+            Operation<Integer> original) {
         var link = logic.getLastLink();
         return new ThunderboltDispatch(link == null ? null : link.getCraftingID(), cluster)
                 .execute(() -> original.call(logic, ops, crafting, energy, level));

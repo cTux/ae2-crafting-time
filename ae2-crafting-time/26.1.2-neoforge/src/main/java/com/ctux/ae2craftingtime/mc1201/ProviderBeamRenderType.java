@@ -11,15 +11,18 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 public final class ProviderBeamRenderType {
-    public static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath("ae2craftingtime", "provider_beam"))
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-            .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .build();
-    public static final RenderType TYPE = RenderType.create("ae2craftingtime_provider_beam",
-            RenderSetup.builder(PIPELINE).createRenderSetup());
+    public static final RenderPipeline PIPELINE =
+            RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                    .withLocation(
+                            Identifier.fromNamespaceAndPath("ae2craftingtime", "provider_beam"))
+                    .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                    .withCull(false)
+                    .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+                    .build();
+    public static final RenderType TYPE =
+            RenderType.create(
+                    "ae2craftingtime_provider_beam",
+                    RenderSetup.builder(PIPELINE).createRenderSetup());
 
-    private ProviderBeamRenderType() {
-    }
+    private ProviderBeamRenderType() {}
 }

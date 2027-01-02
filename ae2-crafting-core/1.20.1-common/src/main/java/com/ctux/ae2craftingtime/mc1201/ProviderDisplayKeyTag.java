@@ -21,6 +21,5 @@ public final class ProviderDisplayKeyTag {
         }
     }
 
-    private ProviderDisplayKeyTag() {
-    }
+    private ProviderDisplayKeyTag() {}
 }

@@ -34,13 +34,16 @@ public final class ProviderHighlightRender {
         // this dimension only. Replacement with another block entity and a
         // surviving host without its provider part both count as broken;
         // unloaded chunks stay unknown so reload never clears intact red.
-        ProviderHighlightClient.trimPositions(levelDimension,
-                pos -> ProviderBlockTargets.keepForHighlight(minecraft.level, pos));
+        ProviderHighlightClient.trimPositions(
+                levelDimension, pos -> ProviderBlockTargets.keepForHighlight(minecraft.level, pos));
         var rainbow = ProviderHighlightClient.rainbowRgb();
         var pulse = ProviderHighlightClient.pulseAlpha();
         var alpha = (int) (pulse * 255);
-        var argb = alpha << 24 | (int) (rainbow[0] * 255) << 16 | (int) (rainbow[1] * 255) << 8
-                | (int) (rainbow[2] * 255);
+        var argb =
+                alpha << 24
+                        | (int) (rainbow[0] * 255) << 16
+                        | (int) (rainbow[1] * 255) << 8
+                        | (int) (rainbow[2] * 255);
         var redArgb = alpha << 24 | 0xFF2626;
         // Click edges first in their own batch, then persistent plates. Each
         // identity keeps its own edge so two locates within 15s stay independent.
@@ -53,8 +56,13 @@ public final class ProviderHighlightRender {
             }
             hasEdge = true;
             for (var pos : highlight.positions()) {
-                ProviderHighlightShapes.renderThickRainbowBox(event.getPoseStack(), lines,
-                        pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z, argb,
+                ProviderHighlightShapes.renderThickRainbowBox(
+                        event.getPoseStack(),
+                        lines,
+                        pos.getX() - camera.x,
+                        pos.getY() - camera.y,
+                        pos.getZ() - camera.z,
+                        argb,
                         ProviderHighlightShapes.LINE_WIDTH);
             }
         }
@@ -65,10 +73,16 @@ public final class ProviderHighlightRender {
         for (var beam : ProviderHighlightClient.renderBeams()) {
             if (!levelDimension.equals(beam.dimensionId())) continue;
             var pos = beam.position();
-            ProviderHighlightShapes.renderBeam(event.getPoseStack(), beamConsumer,
-                    pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z,
-                    pos.getY(), minecraft.level.getMaxY() + 1,
-                    minecraft.options.renderDistance().get(), redArgb);
+            ProviderHighlightShapes.renderBeam(
+                    event.getPoseStack(),
+                    beamConsumer,
+                    pos.getX() - camera.x,
+                    pos.getY() - camera.y,
+                    pos.getZ() - camera.z,
+                    pos.getY(),
+                    minecraft.level.getMaxY() + 1,
+                    minecraft.options.renderDistance().get(),
+                    redArgb);
         }
         consumers.endBatch(ProviderBeamRenderType.TYPE);
         // Plates persist while their output still reports a stall.
@@ -82,8 +96,8 @@ public final class ProviderHighlightRender {
             var originY = pos.getY() - camera.y;
             var originZ = pos.getZ() - camera.z;
             for (var face : ProviderFaceIcons.visibleFaces(pos, camera.x, camera.y, camera.z)) {
-                ProviderHighlightShapes.renderFacePlate(event.getPoseStack(), filled, originX, originY,
-                        originZ, face, redArgb);
+                ProviderHighlightShapes.renderFacePlate(
+                        event.getPoseStack(), filled, originX, originY, originZ, face, redArgb);
             }
         }
         consumers.endBatch(RenderTypes.debugFilledBox());
@@ -113,8 +127,13 @@ public final class ProviderHighlightRender {
                 continue;
             }
             if (key instanceof AEItemKey item) {
-                itemResolver.updateForTopItem(ITEM_STATE, ProviderHighlightShapes.resolveItem(item), ItemDisplayContext.FIXED,
-                        minecraft.level, null, 0);
+                itemResolver.updateForTopItem(
+                        ITEM_STATE,
+                        ProviderHighlightShapes.resolveItem(item),
+                        ItemDisplayContext.FIXED,
+                        minecraft.level,
+                        null,
+                        0);
             } else {
                 RESOURCE_STATE.clear();
                 RESOURCE_STATE.extract(key, minecraft.level, 0);
@@ -127,8 +146,12 @@ public final class ProviderHighlightRender {
             var light = 0xF000F0;
             for (var face : ProviderFaceIcons.visibleFaces(pos, camera.x, camera.y, camera.z)) {
                 pose.pushPose();
-                ProviderHighlightShapes.orientFaceForItem(pose, pos.getX() - camera.x, pos.getY() - camera.y,
-                        pos.getZ() - camera.z, face);
+                ProviderHighlightShapes.orientFaceForItem(
+                        pose,
+                        pos.getX() - camera.x,
+                        pos.getY() - camera.y,
+                        pos.getZ() - camera.z,
+                        face);
                 if (key instanceof AEItemKey) {
                     ITEM_STATE.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
                 } else {
@@ -139,6 +162,5 @@ public final class ProviderHighlightRender {
         }
     }
 
-    private ProviderHighlightRender() {
-    }
+    private ProviderHighlightRender() {}
 }
