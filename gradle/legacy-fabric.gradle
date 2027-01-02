@@ -15,7 +15,7 @@ tasks.named('checkSplitArtifacts') {
                 throw new GradleException('AE2 11 has no native guide reader')
             }
             ['en_us', 'uk_ua'].each { locale ->
-                def lang = guide.matching { include "assets/ae2craftingguide/lang/$locale.json" }.singleFile
+                def lang = guide.matching { include "assets/ae2craftingguide/lang/${locale}.json" }.singleFile
                 def pages = new groovy.json.JsonSlurper().parse(lang, 'UTF-8')
                 ['core', 'time', 'monitor', 'debug'].each { chapter ->
                     if (!pages["guide.ae2craftingtime.$chapter"]) {
