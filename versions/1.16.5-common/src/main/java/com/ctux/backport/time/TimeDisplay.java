@@ -26,6 +26,28 @@ public final class TimeDisplay {
         received = System.nanoTime();
     }
 
+    public static boolean canSuspend() {
+        return visible()
+                && current.state != null
+                && current.state.hasJob()
+                && current.state.enabled();
+    }
+
+    public static boolean suspended() {
+        return canSuspend() && current.state.suspended();
+    }
+
+    public static void toggle() {
+        if (!canSuspend()) return;
+        var state = current.state;
+        TimeMod.send(
+                new com.ctux.ae2craftingtime.core.CraftingSuspension.Request(
+                        state.containerId(),
+                        state.cpuContext(),
+                        state.jobId(),
+                        !state.suspended()));
+    }
+
     private static boolean visible() {
         var player = Minecraft.getInstance().player;
         return player != null
@@ -38,14 +60,17 @@ public final class TimeDisplay {
         if (!visible()) return;
         var font = Minecraft.getInstance().font;
         Component label =
-                current.seconds < 0
-                        ? new TranslatableComponent("ae2craftingtime.learning")
-                        : new TranslatableComponent("ae2craftingtime.seconds", current.seconds);
+                suspended()
+                        ? new TranslatableComponent("gui.ae2craftingtime.suspended")
+                        : current.seconds < 0
+                                ? new TranslatableComponent("ae2craftingtime.learning")
+                                : new TranslatableComponent(
+                                        "ae2craftingtime.seconds", current.seconds);
         font.drawShadow(pose, label, 8, -10, 0xffffff);
     }
 
     public static void row(List<Component> lines, ItemStack stack, long amount) {
-        if (!visible() || amount <= 0) return;
+        if (!visible() || suspended() || amount <= 0) return;
         Double rate = current.rates.get(stack.getItem());
         lines.add(
                 rate == null

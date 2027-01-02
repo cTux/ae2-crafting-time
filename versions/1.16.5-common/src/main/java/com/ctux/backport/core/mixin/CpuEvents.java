@@ -7,11 +7,13 @@ import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
+import com.ctux.ae2craftingtime.core.CraftingSuspension;
 import com.ctux.ae2craftingtime.core.DebugEvent;
 import com.ctux.ae2craftingtime.core.DebugHub;
 import com.ctux.ae2craftingtime.core.ProfileKey;
 import com.ctux.ae2craftingtime.core.ProfileUnit;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,13 +36,50 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
     }
 
     @Unique private long ctuxRequested;
+    @Unique private UUID ctuxIdentity = CraftingSuspension.NO_JOB;
+    @Unique private final CraftingSuspension ctuxPause = new CraftingSuspension();
+    @Unique private boolean ctuxInterrupted;
+
+    @Shadow
+    private void markDirty() {
+        throw new AssertionError();
+    }
+
+    @Override
+    public UUID ctuxJobId() {
+        return ctuxIdentity;
+    }
+
+    @Override
+    public boolean ctuxSuspended() {
+        return ctuxPause.suspended();
+    }
+
+    @Override
+    public void ctuxSuspend(boolean desired) {
+        IGrid grid = getGrid();
+        if (grid == null || !ctuxPause.set(desired, true, ctuxRequested > 0 && finalOutput != null))
+            return;
+        ctuxInterrupted = true;
+        var history = NetworkHistory.of(grid);
+        history.recipes.setSuspended(
+                this, desired, grid.getPivot().getWorld().getLevelData().getGameTime());
+        history.incidents.finish(this, NetworkHistory.network(grid));
+        history.setDirty();
+        markDirty();
+    }
+
+    @Inject(method = "executeCrafting", at = @At("HEAD"), cancellable = true)
+    private void ctuxBlockDispatch(CallbackInfo ci) {
+        if (ctuxSuspended()) ci.cancel();
+    }
 
     @Shadow
     public abstract long getRemainingItemCount();
 
     @Inject(method = "updateCraftingLogic", at = @At("HEAD"))
     private void ctuxWatch(CallbackInfo ci) {
-        if (ctuxRequested <= 0 || finalOutput == null) return;
+        if (ctuxSuspended() || ctuxRequested <= 0 || finalOutput == null) return;
         IGrid grid = getGrid();
         if (grid == null) return;
         long tick = grid.getPivot().getWorld().getLevelData().getGameTime();
@@ -55,6 +94,8 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
             method = {"destroy", "cancel", "completeJob"},
             at = @At("HEAD"))
     private void ctuxFinish(CallbackInfo ci) {
+        ctuxPause.read(false, false);
+        ctuxIdentity = CraftingSuspension.NO_JOB;
         IGrid grid = getGrid();
         if (grid == null) return;
         var history = NetworkHistory.of(grid);
@@ -116,6 +157,9 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
             CallbackInfoReturnable<ICraftingLink> result) {
         if (result.getReturnValue() == null) return;
         ctuxRequested = finalOutput.getStackSize();
+        ctuxIdentity = UUID.randomUUID();
+        ctuxInterrupted = false;
+        ctuxPause.read(false, false);
         DebugHub.emit(
                 DebugEvent.Side.SERVER,
                 () ->
@@ -134,8 +178,8 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
         if (grid == null || finalOutput == null || ctuxRequested <= 0) return;
         NetworkHistory history = NetworkHistory.of(grid);
         ProfileKey key = NetworkHistory.key(grid, finalOutput);
-        history.profiler.recordJob(key, ProfileUnit.ITEM, ctuxRequested, getElapsedTime());
-        history.recipes.clearPending(this);
+        if (!ctuxInterrupted)
+            history.profiler.recordJob(key, ProfileUnit.ITEM, ctuxRequested, getElapsedTime());
         history.setDirty();
         ctuxRequested = 0;
         DebugHub.emit(
@@ -152,8 +196,6 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
 
     @Inject(method = "cancel", at = @At("HEAD"))
     private void ctuxCancelled(CallbackInfo ci) {
-        IGrid grid = getGrid();
-        if (grid != null) NetworkHistory.of(grid).recipes.clearPending(this);
         ctuxRequested = 0;
         DebugHub.emit(
                 DebugEvent.Side.SERVER,
@@ -170,10 +212,20 @@ public abstract class CpuEvents implements com.ctux.backport.core.JobView {
     @Inject(method = "writeToNBT", at = @At("RETURN"))
     private void ctuxSave(CompoundTag tag, CallbackInfo ci) {
         tag.putLong("ae2craftingcoreRequested", ctuxRequested);
+        tag.putUUID("ctuxJob", ctuxIdentity);
+        tag.putBoolean("ctuxPaused", ctuxSuspended());
+        tag.putBoolean("ctuxInterrupted", ctuxInterrupted);
     }
 
     @Inject(method = "readFromNBT", at = @At("RETURN"))
     private void ctuxLoad(CompoundTag tag, CallbackInfo ci) {
         ctuxRequested = tag.getLong("ae2craftingcoreRequested");
+        boolean busy = ctuxRequested > 0 && finalOutput != null;
+        ctuxIdentity =
+                !busy
+                        ? CraftingSuspension.NO_JOB
+                        : tag.hasUUID("ctuxJob") ? tag.getUUID("ctuxJob") : UUID.randomUUID();
+        ctuxPause.read(tag.getBoolean("ctuxPaused"), busy);
+        ctuxInterrupted = ctuxSuspended() || tag.getBoolean("ctuxInterrupted");
     }
 }

@@ -60,7 +60,7 @@ modules.each { key, entry ->
                 file.parentFile.mkdirs()
                 def text = template.getText('UTF-8').replace('modId="ae2"', 'modId="appliedenergistics2"')
                 def values = [version: release, core: versions.coreVersion, minecraft: '1.16.5',
-                        forge: '36.2.42', loader: 36, nextLoader: 37, ae2: '8.4.7', nextAe2: 9]
+                        forge: '36.2.39', loader: 36, nextLoader: 37, ae2: '8.4.7', nextAe2: 9]
                 values.each { k, v -> text = text.replace('$' + '{' + k + '}', v.toString()) }
                 file.setText(text, 'UTF-8')
             }
@@ -83,7 +83,7 @@ modules.each { key, entry ->
             from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'data/ae2issuesmonitor/**' }
         }
         if (key == 'time') {
-            from(new File(legacy, 'time/resources')) { include 'assets/**' }
+            from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include 'assets/ae2craftingtime/**' }
         }
         if (key in ['core','time']) {
             from(rootProject.file('versions/1.16.5-common/src/main/resources')) { include mixin }
@@ -154,6 +154,17 @@ modules.each { key, entry ->
 }
 
 def bundle = destination.map { it.file('ae2-crafting-time-standalone-' + versions.timeVersion + '-' + loader + '-1.16.5.jar') }
+def portable = evaluationDependsOn(':shared')
+def binaryTest = tasks.register('productionJava8Test', Test) {
+    group = 'verification'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+    testClassesDirs = files(portable.tasks.named('java8TestClasses'))
+    classpath = files(products.core, products.time) + testClassesDirs +
+            files(portable.tasks.named('convertJava8Api')) + configurations.jvmDowngrader +
+            portable.configurations.testRuntimeClasspath.filter { it.name.endsWith('.jar') }
+    useJUnitPlatform()
+}
+verify.configure { dependsOn binaryTest }
 def components1165 = ['core','time','guide'].collect { products[it] }
 def script = rootProject.file('scripts/standalone.py')
 def standaloneArgs = { mode ->

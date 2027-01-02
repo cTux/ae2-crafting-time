@@ -97,3 +97,14 @@ tasks.register('java8Test', Test) {
     classpath = testClassesDirs + files(convertApi) + configurations.jvmDowngrader + configurations.testRuntimeClasspath
     useJUnitPlatform()
 }
+
+// Only the converted tests belong on the classpath beside remapped production JARs.
+// A missing production class must not fall back to the copy in portable-tests.jar.
+tasks.register('java8TestClasses', Sync) {
+    dependsOn java8Classes
+    from(java8Classes)
+    into layout.buildDirectory.dir('java8/tests')
+    include { entry ->
+        entry.directory || sourceSets.test.output.any { new File(it, entry.path).isFile() }
+    }
+}

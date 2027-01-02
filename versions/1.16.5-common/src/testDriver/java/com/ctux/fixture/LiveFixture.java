@@ -49,10 +49,13 @@ public final class LiveFixture {
     private static volatile int bookTicks;
     private static volatile int monitorTicks;
     private static boolean opened;
+    private static int confirmAt;
     private static BlockPos base;
     private static Future<ICraftingJob> plan;
     private static ICraftingLink link;
-    private static int completed;
+    private static volatile int completed;
+    private static int pausedTicks;
+    private static volatile int pauseStep;
     private static IActionSource source;
     private static IGrid grid;
 
@@ -60,6 +63,35 @@ public final class LiveFixture {
 
     static void client() {
         Minecraft client = Minecraft.getInstance();
+        if (completed == 1
+                && client.screen instanceof appeng.client.gui.me.crafting.CraftingCPUScreen
+                && com.ctux.backport.time.TimeDisplay.canSuspend()) {
+            boolean paused = com.ctux.backport.time.TimeDisplay.suspended();
+            if (pauseStep == 0 && !paused || pauseStep == 1 && paused && ++pausedTicks >= 60) {
+                String label =
+                        net.minecraft.client.resources.language.I18n.get(
+                                paused
+                                        ? "gui.ae2craftingtime.resume"
+                                        : "gui.ae2craftingtime.suspend");
+                for (Object child : client.screen.children()) {
+                    if (child instanceof net.minecraft.client.gui.components.Button) {
+                        net.minecraft.client.gui.components.Button button =
+                                (net.minecraft.client.gui.components.Button) child;
+                        if (button.visible
+                                && button.active
+                                && button.getMessage().getString().equals(label)) {
+                            button.onPress();
+                            pauseStep++;
+                            System.out.println("FIXTURE pressed " + label);
+                            break;
+                        }
+                    }
+                }
+            } else if (pauseStep == 2 && !paused) {
+                pauseStep = 3;
+                System.out.println("FIXTURE resumed");
+            }
+        }
         if (!started && client.screen instanceof TitleScreen && client.getOverlay() == null) {
             started = true;
             if (new File(client.gameDirectory, "saves/" + WORLD).exists())
@@ -92,6 +124,7 @@ public final class LiveFixture {
                                     flat)));
         }
         if (done) {
+            if (client.level != null) client.level.disconnect();
             client.clearLevel();
             client.stop();
             return;
@@ -212,11 +245,44 @@ public final class LiveFixture {
         } else if (link == null && plan.isDone()) {
             ICraftingJob job = plan.get();
             if (job.isSimulation()) throw new AssertionError("Simulation only");
+            if (completed == 1) {
+                if (confirmAt == 0) {
+                    if (!appeng.container.ContainerOpener.openContainer(
+                            appeng.container.me.crafting.CraftConfirmContainer.TYPE,
+                            player,
+                            appeng.container.ContainerLocator.forTileEntity(
+                                    level.getBlockEntity(base.above().west()))))
+                        throw new AssertionError("Plan did not open");
+                    appeng.container.me.crafting.CraftConfirmContainer confirm =
+                            (appeng.container.me.crafting.CraftConfirmContainer)
+                                    player.containerMenu;
+                    confirm.setItemToCreate(output);
+                    confirm.setJob(plan);
+                    confirmAt = ticks;
+                    System.out.println("FIXTURE plan open");
+                    return;
+                }
+                if (ticks - confirmAt < 100) return;
+                com.ctux.backport.time.Timing timing =
+                        com.ctux.backport.time.Timing.capture(player);
+                if (timing == null
+                        || timing.seconds <= 0
+                        || !timing.rates.containsKey(Items.OAK_PLANKS))
+                    throw new AssertionError("Missing plan total or recipe");
+                player.closeContainer();
+            }
             link = crafting.submitJob(job, null, null, false, source);
             if (link == null) throw new AssertionError("No CPU accepted job");
+            if (!appeng.container.ContainerOpener.openContainer(
+                    appeng.container.me.crafting.CraftingCPUContainer.TYPE,
+                    player,
+                    appeng.container.ContainerLocator.forTileEntity(
+                            level.getBlockEntity(base.south()))))
+                throw new AssertionError("Status did not open");
             System.out.println("FIXTURE job submitted");
         } else if (link != null && crafting.getCpus().stream().noneMatch(c -> c.isBusy())) {
             NetworkHistory data = NetworkHistory.of(grid);
+            player.closeContainer();
             long estimate = data.profiler.remainingSeconds(NetworkHistory.key(grid, output), 64, 0);
             if (estimate < 0) throw new AssertionError("No learned estimate");
             System.out.println(
@@ -229,6 +295,7 @@ public final class LiveFixture {
             link = null;
             plan = null;
             if (completed == 2) {
+                if (pauseStep != 3) throw new AssertionError("Suspension round trip missing");
                 IAEItemStack stored =
                         storage.getInventory(channel).getStorageList().findPrecise(output);
                 if (stored == null || stored.getStackSize() != 128)

@@ -1,10 +1,15 @@
 package com.ctux.backport.time;
 
+import appeng.api.config.SecurityPermissions;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.crafting.CraftingItemList;
+import appeng.api.networking.security.ISecurityGrid;
 import appeng.api.storage.channels.IItemStorageChannel;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.core.Api;
+import com.ctux.ae2craftingtime.core.CraftingSuspension;
+import com.ctux.ae2craftingtime.core.CraftingSuspension.Request;
+import com.ctux.ae2craftingtime.core.CraftingSuspension.Snapshot;
 import com.ctux.ae2craftingtime.mc1201.NetworkHistory;
 import com.ctux.backport.core.JobView;
 import com.ctux.backport.time.mixin.PlanAccess;
@@ -19,6 +24,44 @@ import net.minecraft.world.item.Item;
 public final class Timing {
     public static final int LIMIT = 1024;
     public final int window;
+    Snapshot state;
+
+    private static boolean allowed(ServerPlayer player, IGrid grid) {
+        ISecurityGrid security = grid.getCache(ISecurityGrid.class);
+        return security.hasPermission(player, SecurityPermissions.CRAFT);
+    }
+
+    private static long context(int window, JobView job) {
+        return ((long) window << 32) | (job.ctuxJobId().hashCode() & 0xffffffffL);
+    }
+
+    public static void apply(ServerPlayer player, Request request) {
+        if (player == null || request == null) return;
+        var menu = player.containerMenu;
+        if (!(menu instanceof StatusAccess status)
+                || request.containerId() != menu.containerId
+                || !menu.stillValid(player)
+                || player.isSpectator()) return;
+        var cpu = status.ctuxCpu();
+        if (cpu == null || !cpu.isBusy()) return;
+        JobView job = (JobView) (Object) cpu;
+        if (!request.jobId().equals(job.ctuxJobId())
+                || request.cpuContext() != context(menu.containerId, job)) return;
+        IGrid grid = job.ctuxGrid();
+        if (grid != null && allowed(player, grid)) job.ctuxSuspend(request.desired());
+    }
+
+    static Request request(FriendlyByteBuf buf) {
+        if (buf.readableBytes() != CraftingSuspension.LENGTH) return null;
+        byte[] raw = new byte[CraftingSuspension.LENGTH];
+        buf.readBytes(raw);
+        try {
+            return CraftingSuspension.decodeRequest(raw);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
     public final long seconds;
     public final Map<Item, Double> rates = new LinkedHashMap<>();
 
@@ -34,6 +77,7 @@ public final class Timing {
         IAEItemStack output;
         long amount;
         long elapsed;
+        JobView selected = null;
         var rows =
                 Api.instance().storage().getStorageChannel(IItemStorageChannel.class).createList();
         if (menu instanceof PlanAccess plan) {
@@ -48,6 +92,7 @@ public final class Timing {
             var cpu = ((StatusAccess) menu).ctuxCpu();
             if (cpu == null || !cpu.isBusy()) return null;
             JobView job = (JobView) (Object) cpu;
+            selected = job;
             grid = job.ctuxGrid();
             output = job.ctuxOutput();
             amount = job.ctuxAmount();
@@ -62,6 +107,17 @@ public final class Timing {
                         menu.containerId,
                         data.profiler.remainingSeconds(
                                 NetworkHistory.key(grid, output), amount, elapsed));
+        if (selected != null && allowed(player, grid) && !player.isSpectator()) {
+            timing.state =
+                    new Snapshot(
+                            menu.containerId,
+                            context(menu.containerId, selected),
+                            selected.ctuxJobId(),
+                            true,
+                            true,
+                            selected.ctuxSuspended());
+            if (selected.ctuxSuspended()) return timing;
+        }
         for (var row : rows) {
             data.recipes
                     .stats(NetworkHistory.key(grid, row))
@@ -74,6 +130,8 @@ public final class Timing {
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(window);
         buf.writeLong(seconds);
+        buf.writeBoolean(state != null);
+        if (state != null) buf.writeBytes(CraftingSuspension.encode(state));
         buf.writeVarInt(rates.size());
         rates.forEach(
                 (item, rate) -> {
@@ -84,6 +142,11 @@ public final class Timing {
 
     public static Timing decode(FriendlyByteBuf buf) {
         Timing timing = new Timing(buf.readVarInt(), buf.readLong());
+        if (buf.readBoolean()) {
+            byte[] raw = new byte[CraftingSuspension.LENGTH];
+            buf.readBytes(raw);
+            timing.state = CraftingSuspension.decodeSnapshot(raw);
+        }
         int size = buf.readVarInt();
         if (size < 0 || size > LIMIT)
             throw new IllegalArgumentException("Invalid timing row count");
