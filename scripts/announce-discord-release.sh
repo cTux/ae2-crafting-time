@@ -111,7 +111,7 @@ if targets != expected:
 rows = []
 for loader, versions in sorted(downloads.items()):
     versions.sort(key=lambda item: tuple(map(int, item[0].split("."))), reverse=True)
-    links = " · ".join(f"[{mc} · v{version}]({url})" if patch else f"[{mc}]({url})"
+    links = " Â· ".join(f"[{mc} Â· v{version}]({url})" if patch else f"[{mc}]({url})"
                        for mc, version, url in versions)
     rows.append(f"**{loader}** Â· {links}")
 slug = matrix[0].get("curseSlug", matrix[0]["modName"])

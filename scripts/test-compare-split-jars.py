@@ -26,18 +26,19 @@ assert before != sample("1.0.10", dependency="1.1")
 assert before != sample("1.0.10", resource=b"changed")
 
 
-def bundle(day, content):
+def bundle(day, content, version="1.0.0"):
     nested = io.BytesIO()
     with zipfile.ZipFile(nested, "w") as mod:
         mod.writestr(zipfile.ZipInfo("guide.md", (2026, 1, day, 0, 0, 0)), content)
     outer = io.BytesIO()
     with zipfile.ZipFile(outer, "w") as jar:
         jar.writestr("fabric.mod.json", '{"version":"1.0.2"}')
+        jar.writestr("META-INF/ae2-crafting-time-standalone.properties", f"version={version}\n")
         jar.writestr("META-INF/jars/ae2-crafting-guide-1.0.1.jar", nested.getvalue())
-    return payload(outer, "standalone", "1.0.0")
+    return payload(outer, "standalone", version)
 
 
-assert bundle(1, "book") == bundle(2, "book")
+assert bundle(1, "book") == bundle(2, "book", "1.0.1")
 assert bundle(1, "book") != bundle(1, "different")
 
 

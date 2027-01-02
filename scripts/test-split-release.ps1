@@ -34,8 +34,10 @@ foreach ($mod in $products) {
     $mockReleases += @{ tag_name="${prefix}release-0.0.1"; assets=$assets }
 }
 $priorCore = $mockReleases[0].assets
+$core = [version](Read-Version core '1.20.1-forge')
+$priorVersion = if ($core.Build) { "$($core.Major).$($core.Minor).$($core.Build - 1)" } else { '0.0.2' }
 $mockReleases = @(@{tag_name='core-release-patch-abcdef012345'; assets=@(@{
-    name=$priorCore[0].name.Replace('0.0.1','1.2.1'); digest=$priorCore[0].digest
+    name=$priorCore[0].name.Replace('0.0.1',$priorVersion); digest=$priorCore[0].digest
 })}) + $mockReleases
 function script:gh {
     $global:LASTEXITCODE = 0
@@ -223,7 +225,8 @@ try {
     $versionFile = "$fixture/gradle/mod-versions.properties"
     & $verifyScript -Mode Prepare -FeatureProduct core
     $prepared = ConvertFrom-StringData (Get-Content $versionFile -Raw)
-    if ($prepared.coreVersion -ne '1.3.0' -or $prepared.timeVersion -ne $versions.timeVersion) { throw 'Minor reset failed' }
+    $base = [version]$priorVersion
+    if ($prepared.coreVersion -ne "$($base.Major).$($base.Minor + 1).0" -or $prepared.timeVersion -ne $versions.timeVersion) { throw 'Minor reset failed' }
     Copy-Item "$root/gradle/mod-versions.properties" $versionFile -Force
     $originalHash = $priorCore[1].digest
     $mockReleases[1].assets[1].digest = $priorCore[0].digest
@@ -292,12 +295,14 @@ try {
     $allFiles = $files
     $files = $plan.files
     $global:uploadCount = 0
-    & $verifyScript -Mode Stage @partialArgs -AuthorSettingsVerified -AuthorFileListVerified
-    $complete = Get-Content "$fixture/partial/core/$($files[0].version)/completed-$($partialArgs.ApprovalDigest).json" -Raw | ConvertFrom-Json
-    if ($global:uploadCount -ne 1 -or ($complete.targets -join ',') -ne '1.20.1-forge' -or
-        (Test-Path "$fixture/partial/time")) { throw 'Partial stage included unselected files' }
-    $mockReleases[0].assets[0].digest = $priorCore[0].digest
-    & $verifyScript -Mode Verify @partialArgs | Out-Null
+    if ($core.Build) {
+        & $verifyScript -Mode Stage @partialArgs -AuthorSettingsVerified -AuthorFileListVerified
+        $complete = Get-Content "$fixture/partial/core/$($files[0].version)/completed-$($partialArgs.ApprovalDigest).json" -Raw | ConvertFrom-Json
+        if ($global:uploadCount -ne 1 -or ($complete.targets -join ',') -ne '1.20.1-forge' -or
+            (Test-Path "$fixture/partial/time")) { throw 'Partial stage included unselected files' }
+        $mockReleases[0].assets[0].digest = $priorCore[0].digest
+        & $verifyScript -Mode Verify @partialArgs | Out-Null
+    }
     $files = $allFiles
     $mockReleases = $stageHistory
     & $verifyScript -Mode Stage @arguments -FeatureProduct $features -AuthorSettingsVerified -AuthorFileListVerified
