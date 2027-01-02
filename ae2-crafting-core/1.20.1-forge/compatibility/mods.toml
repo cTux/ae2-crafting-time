@@ -1,7 +1,7 @@
 [[dependencies."${mod_id}"]]
 modId = "guideme"
 mandatory = false
-versionRange = "[20.1.15,)"
+versionRange = "[20.1.13,)"
 ordering = "AFTER"
 side = "BOTH"
 
